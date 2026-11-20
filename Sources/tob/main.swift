@@ -454,7 +454,7 @@ struct Context: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "context",
         abstract: "TOB's cross-project briefing and durable memory (by domain).",
-        subcommands: [Show.self, Remember.self, Recall.self, ListDomains.self],
+        subcommands: [Show.self, Remember.self, Recall.self, ListDomains.self, Search.self],
         defaultSubcommand: Show.self
     )
 
@@ -712,6 +712,40 @@ struct ListDomains: AsyncParsableCommand {
             let exists = FileManager.default.fileExists(atPath: file.path)
             let marker = exists ? "•" : " "
             print("  \(marker) \(d)")
+        }
+    }
+}
+
+/// `tob context search <query>` — full-text search the Obsidian vault (`~/Private/notes`).
+struct Search: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "search",
+        abstract: "Full-text search TOB's Obsidian vault (~/Private/notes)."
+    )
+
+    @Argument(help: "Search query (case-insensitive, matches note contents).")
+    var query: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: kit.lifeNotesVault.path) else {
+            print("Vault not found at \(kit.lifeNotesVault.path)")
+            return
+        }
+        let client = ObsidianClient(vault: kit.lifeNotesVault)
+        let results = client.search(containing: query)
+        if results.isEmpty {
+            print("No vault notes matched '\(query)'.")
+            return
+        }
+        print("🔍 Vault search: '\(query)' — \(results.count) match(es)")
+        print()
+        for (url, snippet) in results {
+            let rel = url.path.replacingOccurrences(of: kit.lifeNotesVault.path + "/", with: "")
+            print("  • \(rel)")
+            print("    …\(snippet)…")
+            print()
         }
     }
 }
