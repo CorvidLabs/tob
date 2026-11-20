@@ -856,7 +856,7 @@ struct Voice: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "voice",
         abstract: "Local text-to-speech on this Mac.",
-        subcommands: [Speak.self, GenerateVoice.self, ListVoices.self],
+        subcommands: [Speak.self, GenerateVoice.self, ListVoices.self, DownloadVoices.self],
         defaultSubcommand: Speak.self
     )
 }
@@ -908,6 +908,25 @@ struct ListVoices: AsyncParsableCommand {
         task.waitUntilExit()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         print(String(decoding: data, as: UTF8.self))
+    }
+}
+
+/// `tob voice download` — open macOS System Settings to download enhanced voices.
+struct DownloadVoices: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "download",
+        abstract: "Open System Settings to download enhanced macOS voices."
+    )
+
+    mutating func run() throws {
+        print("🔊 voice download — opening System Settings → Accessibility → Spoken Content → Voices")
+        print("   Look for voices marked 'Enhanced' or 'High Quality' (e.g. Samantha, Daniel, Alex).")
+        print("   Download them, then use: tob voice speak \"hello\" --voice Samantha")
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        task.arguments = ["x-apple.systempreferences:com.apple.preference.accessibility"]
+        try task.run()
+        task.waitUntilExit()
     }
 }
 
