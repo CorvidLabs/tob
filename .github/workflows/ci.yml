@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# Runs on this Mac's self-hosted runner. Adjust `runs-on` labels to match
+# your self-hosted runner registration (e.g. self-hosted, macos, m5-ultra).
+jobs:
+  build:
+    runs-on: self-hosted
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Swift
+        uses: swift-actions/setup-swift@v1
+        with:
+          swift-version: 6.4.2
+
+      - name: Build
+        run: swift build
+
+      - name: Run `tob env`
+        run: swift run tob env
+
+      - name: Run doctor (local project only)
+        run: swift run tob doctor || true
