@@ -23,7 +23,8 @@ struct Tob: AsyncParsableCommand {
             Notes.self,
             State.self,
             Log.self,
-            Context.self
+            Context.self,
+            Guide.self
         ]
     )
 }
@@ -608,5 +609,118 @@ struct Recall: AsyncParsableCommand {
         }
         let contents = try String(contentsOf: ctxFile, encoding: .utf8)
         print(contents.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+}
+
+// MARK: - guide
+
+/// Practical, copy-pasteable guidance for the tools TOB wraps — so TOB teaches
+/// you how to use HI, specsync, and chough instead of just forwarding to them.
+struct Guide: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "guide",
+        abstract: "Guidance for the tools TOB wraps (hi, specsync, chough)."
+    )
+
+    @Argument(help: "Topic: hi | specsync | chough (omitted = list all topics)")
+    var topic: String?
+
+    mutating func run() {
+        guard let topic else {
+            print("📘 TOB guidance — pick a topic:")
+            print()
+            print("  tob guide hi        — how to read/write Human Intent criteria")
+            print("  tob guide specsync  — how to run specsync checks")
+            print("  tob guide chough    — how to use the chough binary")
+            print()
+            print("Run `tob guide <topic>` for practical, copy-pasteable examples.")
+            return
+        }
+
+        switch topic.lowercased() {
+        case "hi": runHIGuide()
+        case "specsync": runSpecSyncGuide()
+        case "chough": runChoughGuide()
+        default:
+            print("Unknown topic: \(topic) (use hi | specsync | chough)")
+        }
+    }
+
+    private func runHIGuide() {
+        print("📘 Human Intent (HI) — read/write criterion files")
+        print()
+        print("HI files live in a project's `hi/` directory (default: CorvidLabs/chough/hi).")
+        print("Each file is one criterion with an ID that never moves.")
+        print()
+        print("Examples:")
+        print()
+        print("  # List all HI criteria in the default directory")
+        print("  tob hi list")
+        print()
+        print("  # List criteria in a specific project")
+        print("  tob hi --directory ~/Development/AppState/hi list")
+        print()
+        print("  # Read a criterion")
+        print("  tob hi read gate.md")
+        print()
+        print("  # Write (create or overwrite) a criterion")
+        print("  tob hi write scratch.md \"this is the criterion text\"")
+        print()
+        print("Tips:")
+        print("  • One sentence per paragraph, blank line between paragraphs.")
+        print("  • Each criterion has a stable ID — never reuse or renumber.")
+        print("  • Nothing lands that you (the human) did not agree to.")
+    }
+
+    private func runSpecSyncGuide() {
+        print("📘 SpecSync — validate specs against source code")
+        print()
+        print("specsync checks that your `.spec.md` files match your actual source.")
+        print()
+        print("Examples:")
+        print()
+        print("  # Check the default project (CorvidLabs/chough)")
+        print("  tob specsync check")
+        print()
+        print("  # Check a specific project")
+        print("  tob specsync --root ~/Development/AppState check")
+        print()
+        print("  # See detailed status")
+        print("  tob specsync status")
+        print()
+        print("  # Re-validate everything (ignore cache)")
+        print("  tob specsync --root ~/Development/AppState check --force")
+        print()
+        print("Tips:")
+        print("  • Run `tob specsync check` before declaring a task done.")
+        print("  • If you change source without updating specs, this catches the drift.")
+        print("  • `⊘ Skipped N unchanged spec(s)` means specs already match — that's good.")
+    }
+
+    private func runChoughGuide() {
+        print("📘 Chough — CorvidLabs agent session tool")
+        print()
+        print("chough manages agent sessions and the work flowing through them.")
+        print()
+        print("Examples:")
+        print()
+        print("  # Start a new session (required before most chough commands)")
+        print("  tob chough session new <key>")
+        print()
+        print("  # See the current session status")
+        print("  tob chough status")
+        print()
+        print("  # See what's next / due")
+        print("  tob chough next")
+        print()
+        print("  # List all sessions")
+        print("  tob chough session list")
+        print()
+        print("  # Run in a specific project")
+        print("  tob chough --root ~/Development/AppState status")
+        print()
+        print("Tips:")
+        print("  • `Error: no open session` means you need `chough session new <key>` first.")
+        print("  • chough is a Rust binary at ~/.local/bin/chough — TOB forwards to it unchanged.")
     }
 }
