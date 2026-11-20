@@ -50,6 +50,13 @@ jobs:
           ref: 1.17.2
           path: swift-log
 
+      - name: Checkout Cache (sibling — transitive dep of AppState)
+        uses: actions/checkout@v4
+        with:
+          repository: 0xLeif/Cache
+          ref: 2.1.3
+          path: Cache
+
       # NOTE: swift-actions/setup-swift@v1/v2 do not list Swift 6.4.2 in their
       # supported versions, so that step would fail. The runner already has
       # Swift 6.4.2 (Xcode 27.2) preinstalled.
