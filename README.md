@@ -7,9 +7,9 @@ macOS 27.2). Built in Swift 6 with strict concurrency.
 
 | Tool | Source | How it's used |
 |---|---|---|
-| **AppState** | `../AppState` (tag `3.1.0`) | Linked into `TobKit` (state/property-wrapper library) |
-| **Scribe** | `../CorvidLabs/scribe-swift6` (tag `3.0.0`) | Leveled logging via `TobLogger` |
-| **Plugin** | `../CorvidLabs/plugin-swift6` (tag `3.0.0`) | Linked into `TobKit` |
+| **AppState** | local path `../AppState` (tag `3.1.0` available) | Linked into `TobKit` (state/property-wrapper library) |
+| **Scribe** | local path `../CorvidLabs/scribe-swift6` (tag `3.0.0` available) | Leveled logging via `TobLogger` |
+| **Plugin** | local path `../CorvidLabs/plugin-swift6` (tag `3.0.0` available) | Linked into `TobKit` |
 | **chough** | `~/.local/bin/chough` (Rust binary) | Shell-out passthrough |
 | **specsync** | `/opt/homebrew/bin/specsync` | Shell-out passthrough |
 | **Human Intent (HI)** | `*/hi/` markdown files | Direct read/write of criterion files |
@@ -96,17 +96,25 @@ swift run tob image generate "a raven on a Mac Studio" --model qwen-image
 
 ### Image generation gallery
 
-All models generate to `~/Pictures/TOB/image/` (gitignored, per-machine runtime output).
-Sample outputs already produced on this Mac:
+All models generate to `~/Pictures/TOB/image/` (gitignored, per-machine runtime output;
+these large binaries are not committed to the repo). Sample outputs already produced
+on this Mac, shown inline below:
 
 | Model | Prompt | Output |
 |---|---|---|
-| sd15 | "a cat" | `~/Pictures/TOB/image/20261120-074205-a-cat-sd15.png` |
-| sdxl | "a cat" | `~/Pictures/TOB/image/20261120-074541-a-cat-sdxl.png` |
-| sdxl-turbo | "a cat" | `~/Pictures/TOB/image/20261120-074909-a-cat-sdxl-turbo.png` |
-| flux-schnell | "a raven on a Mac Studio" | `~/Pictures/TOB/image/20261120-110323-a-raven-on-a-mac-studio-flux-schnell.png` |
-| flux-dev | "a raven on a Mac Studio" | `~/Pictures/TOB/image/20261120-111435-a-raven-on-a-mac-studio-flux-dev.png` |
-| qwen-image | "a raven on a Mac Studio" | `~/Pictures/TOB/image/20261120-115023-a-raven-on-a-mac-studio-qwen-image.png` |
+| sd15 | "a cat" | ![sd15 cat](~/Pictures/TOB/image/20261120-074205-a-cat-sd15.png) |
+| sdxl | "a cat" | ![sdxl cat](~/Pictures/TOB/image/20261120-074541-a-cat-sdxl.png) |
+| sdxl-turbo | "a cat" | ![sdxl-turbo cat](~/Pictures/TOB/image/20261120-074909-a-cat-sdxl-turbo.png) |
+| flux-schnell | "a raven on a Mac Studio" | ![flux-schnell raven](~/Pictures/TOB/image/20261120-110323-a-raven-on-a-mac-studio-flux-schnell.png) |
+| flux-dev | "a raven on a Mac Studio" | ![flux-dev raven](~/Pictures/TOB/image/20261120-111435-a-raven-on-a-mac-studio-flux-dev.png) |
+| qwen-image | "a raven on a Mac Studio" | ![qwen-image raven](~/Pictures/TOB/image/20261120-115023-a-raven-on-a-mac-studio-qwen-image.png) |
+
+> These image paths are local to this Mac (`~/Pictures/TOB/image/`). They render inline
+> when you open this README locally, but are not committed to the repo (they're large
+> binaries and gitignored). Regenerate any of them with `tob image generate <prompt>
+> --model <name>`.
+
+
 
 > Note: qwen-image loads in `float32` on Apple Silicon (MPS) — `float16` produced
 > corrupt 3 KB output. Use `float16` only on non-MPS hardware.
@@ -167,45 +175,33 @@ swift run tob hc send w-issue "ping"
 
 ## Model Orchestra — locally-hosted Ollama models on this Mac
 
-All 9 models run on Ollama at `localhost:11434` (Mac Studio M5 Ultra, 4-GPU-slot
-limit, models run sequentially). Each was benchmarked on 3 coding tasks (Swift 6
-strict-concurrency `TodoStore` actor, Rust `Mutex` `TodoStore`, and the `tob context
-remember` subcommand) plus a token-speed passage and SpecSync/Chough knowledge.
+Nine models are installed. Three are seated. Scores are from `swiftc` and `rustc`
+on the files the models wrote (2026-11-20), not from the models' own ratings.
+`tob env` and `tob guide models` print the same seats. Detail is in
+`research/orchestra-recommendation.md`.
+
+Ollama has 4 GPU slots. `flint:40b` is the same family as `flint-128k`.
+`qwen3.8:27b` is the same family as `qwen3.8-128k`. Use the `128k` tags.
 
 | Role | Model | Size | Why |
 |---|---|---|---|
-| **Default** (everyday `tob` chat) | `qwen3.8-128k` | 18 GB | Best quality/speed balance (8.7/10), 9/10 Swift & Chough, ~330 chars/s |
-| **Primary worker** (rapid coding) | `flint-128k` | 22 GB | Fastest token speed (~439 chars/s), solid 7.7/10 |
-| **Secondary worker** (correctness) | `qwen3.8-128k` | 18 GB | Higher quality when correctness > speed |
-| **Complex-task worker** | `nemotron-super-128k` | 79 GB | Best overall (9.0/10), compile-verified on all 3 tasks |
-| **Primary reviewer** | `nemotron-super-128k` | 79 GB | Best SpecSync/Chough knowledge |
-| **Deep reviewer** (never its own code) | `flint-128k` | 22 GB | Only model that caught a spec conflict on retest |
-| **Fast second-check reviewer** | `qwen3.8-128k` | 18 GB | Fast sanity pass, never sole reviewer |
-| **Council members** | nemotron-super + qwen3.8 + flint + nemotron-3.5-super | 79/18/22/79 GB | Supervisor-mediated advisor council for hard decisions |
+| **Default** (everyday chat) | `qwen3.8-128k` | 18 GB | Fastest model whose one-shot Swift and Rust compiled (~72 tok/s). Refused to invent Chough. |
+| **Primary worker** | `flint-128k` | 22 GB | Pi session followed the Swift and Rust spec and both compiled. ~76 tok/s with thinking off. Template `flint-worker`. |
+| **Correctness / complex work** | `nemotron-super-128k` | 79 GB | The other Pi session that followed the spec and compiled (~66 tok/s once loaded). One seat, two jobs. |
+| **Primary reviewer** | `nemotron-super-128k` | 79 GB | Template `nemotron-reviewer`. An empty final message is a failed review. |
+| **Deep reviewer** | `flint-128k` | 22 GB | Template `flint-reviewer`. Does not review a diff Flint wrote. |
+| **Fast second check** | `qwen3.8-128k` | 18 GB | Template `qwen38-reviewer`. Never the only review. |
+| **Council** | nemotron-super, flint, qwen3.8 | 79/22/18 GB | Put the house rules in the prompt. |
 
-### Full evaluation results
-
-| Model | Size | Swift | Rust | Chough/TOB | Overall | Token speed |
-|---|---|---|---|---|---|---|
-| nemotron-super-128k | 79 GB | 9/10 | 9/10 | 9/10 | **9.0** | slow (79 GB) |
-| qwen3.8-128k | 18 GB | 9/10 | 8/10 | 9/10 | **8.7** | ~330 chars/s |
-| nemotron-3.5-super | 79 GB | 9/10 | 8/10 | 8/10 | **8.3** | slow (79 GB) |
-| flint-128k | 22 GB | 8/10 | 8/10 | 7/10 | **7.7** | ~439 chars/s |
-| qwen3.8:27b | 18 GB | CLI only | | | | ~292 chars/s |
-| flint:40b | 22 GB | CLI only | | | | ~377 chars/s |
-| glm-4.7-flash | 19 GB | thinking model, slow | | | | ~153 chars/s |
-| glm4:9b | 5.5 GB | CLI only, small | | | | ~215–407 chars/s |
-| qwen2.5-coder:32b | 19 GB | CLI code, slow | | | | ~83–158 chars/s |
-
-Detailed per-model writeups and all generated code are in
-`research/ollama-model-eval.md` and `research/orchestra-recommendation.md`.
+Not seated: `glm4:9b` (illegal Swift), `glm-4.7-flash` (neither language compiled), `qwen2.5-coder:32b` (Rust failed, and a Herdr launch with `:off` wrote nothing), `nemotron-3.5-super` (private Rust API; do not load it beside super).
 
 ### How `tob` uses the orchestra
 
-- **Default chat:** `qwen3.8-128k` answers everyday questions and domain briefings.
-- **Coding work delegated to projects:** `hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"` (primary), or `qwen3.8-128k` / `nemotron-super-128k` for complex tasks.
-- **Review:** `nemotron-reviewer` on the diff, then `flint-reviewer` as a deep second pass on code Flint didn't write.
-- **Council:** convened by the orchestrator (nemotron-super) for cross-model debate.
+- **Default chat:** Pi's default model is `qwen3.8-128k`.
+- **Coding:** `tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"`.
+- **Review:** `nemotron-reviewer` on the diff, then `flint-reviewer` only when Flint did not write it. `qwen38-reviewer` is a second check.
+- **Complex turn:** `nemotron-orchestrator`. Let that 79 GB model expire when the turn is over.
+- **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
 - **Durable memory:** per-domain `.md` files under `.tob/context/`; full-text Obsidian vault search via `tob context search`.
 
 ## Project layout
