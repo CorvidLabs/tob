@@ -733,6 +733,18 @@ struct Guide: AsyncParsableCommand {
 
 // MARK: - image
 
+/// Resolve an executable name by searching PATH (so activated venvs are honored).
+private func resolveExecutable(_ name: String) -> String? {
+    guard let pathEnv = ProcessInfo.processInfo.environment["PATH"] else { return nil }
+    for dir in pathEnv.components(separatedBy: ":") where !dir.isEmpty {
+        let candidate = URL(fileURLWithPath: dir).appendingPathComponent(name).path
+        if FileManager.default.isExecutableFile(atPath: candidate) {
+            return candidate
+        }
+    }
+    return nil
+}
+
 /// Local image generation on this Mac.
 ///
 /// Shells out to a Python/diffusers backend (see research/image-gen.md).
@@ -777,8 +789,10 @@ struct GenerateImage: AsyncParsableCommand {
             var args: [String] = [promptValue]
             if let model { args += ["--model", model] }
             args += ["--out", outDir.path]
+            // Resolve python3 from PATH so an activated venv is honored.
+            let pythonPath = resolveExecutable("python3") ?? "/usr/bin/python3"
             let task = Process()
-            task.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+            task.executableURL = URL(fileURLWithPath: pythonPath)
             task.arguments = [script.path] + args
             try task.run()
             task.waitUntilExit()
