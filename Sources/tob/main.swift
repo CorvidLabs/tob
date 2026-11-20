@@ -906,7 +906,7 @@ struct GenerateImage: AsyncParsableCommand {
     @Argument(help: "Image prompt (multi-word input is joined automatically).")
     var prompt: [String]
 
-    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, flux-schnell, flux-dev, sdxl-turbo).")
+    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, flux-schnell, flux-dev, sdxl-turbo, qwen-image).")
     var model: String?
 
     @Option(name: .shortAndLong, help: "Output directory (default ~/Pictures/TOB/image).")
@@ -950,6 +950,7 @@ struct GenerateImage: AsyncParsableCommand {
             print("     sdxl      SDXL                     ~7 GB   quality default")
             print("     flux-schnell  FLUX.1 [schnell]    ~10-12 GB 4-step, fast+good")
             print("     flux-dev    FLUX.1 [dev]          ~24 GB  top quality (HF token)")
+            print("     qwen-image  Qwen/Qwen-Image       ~20 GB  Qwen image gen (HF token)")
             print("     sdxl-turbo  SDXL Turbo/Lightning  ~2.5-7 GB ultra-fast")
             print()
             print("   Your 512 GB RAM makes all of these feasible; disk/download size is the")
@@ -975,6 +976,7 @@ struct ListModels: AsyncParsableCommand {
         print("  sdxl          SDXL                     ~7 GB   quality default")
         print("  flux-schnell  FLUX.1 [schnell]        ~10-12 GB  4-step, fast+good")
         print("  flux-dev      FLUX.1 [dev]            ~24 GB   top quality (HF token)")
+        print("  qwen-image    Qwen/Qwen-Image         ~20 GB  Qwen image gen (HF token)")
         print("  sdxl-turbo    SDXL Turbo/Lightning    ~2.5-7 GB ultra-fast")
         print()
         print("  Your 512 GB RAM makes all of these feasible; disk/download size is the")
