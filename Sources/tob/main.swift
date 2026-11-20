@@ -26,7 +26,8 @@ struct Tob: AsyncParsableCommand {
             Context.self,
             Guide.self,
             Image.self,
-            Voice.self
+            Voice.self,
+            Hc.self
         ]
     )
 }
@@ -1143,6 +1144,50 @@ struct GenerateVoice: AsyncParsableCommand {
             print("piper exited with status \(task.terminationStatus)")
         } else {
             print("🔊 synthesized: \(outPath.path)")
+        }
+    }
+}
+
+// MARK: - hc
+
+/// Drive Herdr Core (`hc`) natively from TOB.
+///
+/// `hc` runs programs and coding agents in terminals that stay alive
+/// (`~/.local/bin/hc`). This subcommand forwards args to `hc` so TOB
+/// can list, attach to, read, and manage Herdr terminals without leaving the
+/// `tob` CLI.
+///
+/// Examples:
+///
+///     tob hc ls
+///     tob hc run --bg --name w-issue --cwd . flint-worker "add tob hc support"
+///     tob hc read w-issue
+///     tob hc send w-issue "ping"
+struct Hc: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "hc",
+        abstract: "Drive Herdr Core (`hc`) terminals from TOB."
+    )
+
+    @Argument(help: "Arguments forwarded to `hc` (e.g. `ls`, `run`, `read`, `send`).")
+    var args: [String] = []
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: kit.hcBinary) else {
+            print("hc binary not found at \(kit.hcBinary)")
+            print("Install Herdr Core, or point TOB at a different hc path.")
+            throw ExitCode(1)
+        }
+        let client = HcClient(executable: kit.hcBinary)
+        let result = try client.run(args)
+        print(result.standardOutput, terminator: "")
+        if !result.standardError.isEmpty {
+            FileHandle.standardError.write(Data(result.standardError.utf8))
+        }
+        if result.exitCode != 0 {
+            throw ExitCode(result.exitCode)
         }
     }
 }

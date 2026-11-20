@@ -55,4 +55,9 @@ public struct TobKit {
     public var specsyncBinary: String {
         "/opt/homebrew/bin/specsync"
     }
+
+    /// Path to the installed `hc` (Herdr Core) binary, if present.
+    public var hcBinary: String {
+        "~/.local/bin/hc"
+    }
 }
