@@ -14,6 +14,8 @@ struct Tob: AsyncParsableCommand {
         """,
         subcommands: [
             Env.self,
+            Projects.self,
+            Status.self,
             Chough.self,
             SpecSync.self,
             Doctor.self,
@@ -296,5 +298,138 @@ struct Log: AsyncParsableCommand {
         default: throw ValidationError("unknown level: \(level) (use info | warning | error | debug)")
         }
         await logger.flush()
+    }
+}
+
+// MARK: - projects
+
+/// A discovered local project on this Mac.
+struct DiscoveredProject {
+    let name: String
+    let path: URL
+    let kind: String        // "swift-package", "rust", "obsidian-vault", "other"
+    let hasPackageSwift: Bool
+    let hasChough: Bool
+    let hasSpecSync: Bool
+}
+
+struct Projects: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "projects",
+        abstract: "List known local projects on this Mac (the workspace TOB can reach into)."
+    )
+
+    @Option(name: .shortAndLong, help: "Root directory to scan (default: ~/Development).")
+    var root: String?
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let rootURL = root.map { URL(fileURLWithPath: $0) } ?? kit.homeDirectory.appendingPathComponent("Development", isDirectory: true)
+
+        // Known project roots worth surfacing in the workspace.
+        let known: [URL] = [
+            kit.homeDirectory.appendingPathComponent("Development/AppState", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/augur", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/plugin-swift6", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/scribe-swift6", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/starling", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/_tob", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Life/_notes", isDirectory: true),
+        ]
+
+        var found: [DiscoveredProject] = []
+        for url in known where FileManager.default.fileExists(atPath: url.path) {
+            let name = url.lastPathComponent
+            let hasPkg = FileManager.default.fileExists(atPath: url.appendingPathComponent("Package.swift").path)
+            let hasChough = FileManager.default.fileExists(atPath: url.appendingPathComponent(".chough").path)
+            let hasSpec = FileManager.default.fileExists(atPath: url.appendingPathComponent(".specsync").path)
+            let hasCargo = FileManager.default.fileExists(atPath: url.appendingPathComponent("Cargo.toml").path)
+            let kind: String
+            if url.lastPathComponent == "_notes" { kind = "obsidian-vault" }
+            else if hasCargo { kind = "rust" }
+            else if hasPkg { kind = "swift-package" }
+            else { kind = "other" }
+            found.append(DiscoveredProject(
+                name: name,
+                path: url,
+                kind: kind,
+                hasPackageSwift: hasPkg,
+                hasChough: hasChough,
+                hasSpecSync: hasSpec
+            ))
+        }
+
+        print("📁 Workspace projects (root: \(rootURL.path))")
+        for p in found {
+            var tags: [String] = []
+            if p.hasPackageSwift { tags.append("SPM") }
+            if p.hasChough { tags.append("chough") }
+            if p.hasSpecSync { tags.append("specsync") }
+            let tagLine = tags.isEmpty ? "" : "  [\(tags.joined(separator: ", "))]"
+            print("• \(p.name)  (\(p.kind))\(tagLine)")
+            print("    \(p.path.path)")
+        }
+        if found.isEmpty {
+            print("  (none found)")
+        }
+    }
+}
+
+// MARK: - status
+
+/// Workspace dashboard: a quick read of each project that has chough or specsync.
+struct Status: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "status",
+        abstract: "Workspace dashboard — chough + specsync status across known projects."
+    )
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let projects: [URL] = [
+            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/AppState", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/augur", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/_tob", isDirectory: true),
+        ]
+
+        print("📋 Workspace status")
+        for url in projects where FileManager.default.fileExists(atPath: url.path) {
+            print()
+            print("— \(url.lastPathComponent) —")
+            let hasChough = FileManager.default.fileExists(atPath: url.appendingPathComponent(".chough").path)
+            let hasSpec = FileManager.default.fileExists(atPath: url.appendingPathComponent(".specsync").path)
+
+            if hasChough {
+                let chough = ChoughClient(executable: kit.choughBinary, root: url)
+                do {
+                    let result = try chough.status()
+                    print(result.standardOutput, terminator: "")
+                    if result.exitCode != 0 {
+                        print("(chough exited \(result.exitCode))")
+                    }
+                } catch {
+                    print("(chough unavailable: \(error))")
+                }
+            }
+            if hasSpec {
+                let spec = SpecSyncClient(executable: kit.specsyncBinary, root: url)
+                do {
+                    let result = try spec.check()
+                    print(result.standardOutput, terminator: "")
+                    if result.exitCode != 0 {
+                        print("(specsync exited \(result.exitCode))")
+                    }
+                } catch {
+                    print("(specsync unavailable: \(error))")
+                }
+            }
+            if !hasChough && !hasSpec {
+                print("  (no chough or specsync records)")
+            }
+        }
+        print()
+        print("🏁 workspace status complete")
     }
 }
