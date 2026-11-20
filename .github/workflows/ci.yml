@@ -6,32 +6,52 @@ on:
   pull_request:
     branches: [ main ]
 
-# Runs on this Mac's self-hosted runner. Adjust `runs-on` labels to match
-# your self-hosted runner registration (e.g. self-hosted, macos, m5-ultra).
+# Runs on this Mac's self-hosted runner (Swift 6.4.2 preinstalled).
+# Checks out the dogfooded sibling packages as siblings of this repo so
+# the local path dependencies in Package.swift resolve.
 jobs:
   build:
     runs-on: self-hosted
     timeout-minutes: 30
     steps:
-      - name: Checkout
+      - name: Checkout LocalTools
         uses: actions/checkout@v4
+        with:
+          path: tob
 
-      # NOTE: The self-hosted runner (local-tools-mac-arm64) already has
-      # Swift 6.4.2 (Xcode 27.2) preinstalled, so we skip setup-swift.
-      # swift-actions/setup-swift@v1/v2 do not list Swift 6.4.2 in their
-      # supported versions, so that step would fail.
+      - name: Checkout AppState (sibling)
+        uses: actions/checkout@v4
+        with:
+          repository: 0xLeif/AppState
+          ref: 3.1.0
+          path: AppState
 
-      # The runner reaches github.com over SSH (checkout uses it), but some
-      # transitive deps (e.g. swift-log via Scribe) are fetched over HTTPS.
-      # Redirect all github HTTPS to SSH so SPM can clone them.
-      - name: Configure git to fetch GitHub over SSH
-        run: git config --global url."git@github.com:".insteadOf "https://github.com/"
+      - name: Checkout Scribe (sibling)
+        uses: actions/checkout@v4
+        with:
+          repository: 0xLeif/Scribe
+          ref: 3.0.0
+          path: CorvidLabs/scribe-swift6
+
+      - name: Checkout Plugin (sibling)
+        uses: actions/checkout@v4
+        with:
+          repository: 0xLeif/Plugin
+          ref: 3.0.0
+          path: CorvidLabs/plugin-swift6
+
+      # NOTE: swift-actions/setup-swift@v1/v2 do not list Swift 6.4.2 in their
+      # supported versions, so that step would fail. The runner already has
+      # Swift 6.4.2 (Xcode 27.2) preinstalled.
 
       - name: Build
+        working-directory: tob
         run: swift build
 
       - name: Run `tob env`
+        working-directory: tob
         run: swift run tob env
 
       - name: Run doctor (local project only)
+        working-directory: tob
         run: swift run tob doctor || true

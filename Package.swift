@@ -26,21 +26,21 @@ let package = Package(
         .executable(name: "tob", targets: ["tob"])
     ],
     dependencies: [
-        // Remote Swift packages (tags) — reproducible on CI and other machines.
-        // Local dogfooding: point these back at ../AppState etc. for live edits.
-        .package(url: "git@github.com:0xLeif/AppState.git", from: "3.1.0"),
-        .package(url: "git@github.com:0xLeif/Scribe.git", from: "3.0.0"),
-        .package(url: "git@github.com:0xLeif/Plugin.git", from: "3.0.0"),
+        // Local Swift packages — dogfood what's already on this Mac.
+        // CI checks these out as siblings (see .github/workflows/ci.yml).
+        .package(path: "../AppState"),
+        .package(path: "../CorvidLabs/scribe-swift6"),
+        .package(path: "../CorvidLabs/plugin-swift6"),
         // Swift CLI parsing.
-        .package(url: "git@github.com:apple/swift-argument-parser.git", from: "1.3.0")
+        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0")
     ],
     targets: [
         .target(
             name: "TobKit",
             dependencies: [
                 .product(name: "AppState", package: "AppState"),
-                .product(name: "Scribe", package: "Scribe"),
-                .product(name: "Plugin", package: "Plugin"),
+                .product(name: "Scribe", package: "scribe-swift6"),
+                .product(name: "Plugin", package: "plugin-swift6"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ],
             swiftSettings: [
