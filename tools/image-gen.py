@@ -119,11 +119,19 @@ def load_pipeline(model_name: str, device: str, dtype: torch.dtype):
         )
     elif model_name == "qwen-image":
         from diffusers import QwenImagePipeline
+        # Qwen-Image needs float32 on MPS (float16 produces NaN/corrupt output).
+        qwen_dtype = torch.float32 if device == "mps" else dtype
         pipe = QwenImagePipeline.from_pretrained(
             repo_id,
-            torch_dtype=dtype,
+            torch_dtype=qwen_dtype,
             use_safetensors=True,
         )
+        pipe.to(device)
+        try:
+            pipe.enable_attention_slicing()
+        except Exception:
+            pass
+        return pipe
     else:
         # FLUX family — use AutoPipelineForText2Image which handles FLUX.
         pipe = AutoPipelineForText2Image.from_pretrained(
