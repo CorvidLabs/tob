@@ -96,23 +96,21 @@ swift run tob image generate "a raven on a Mac Studio" --model qwen-image
 
 ### Image generation gallery
 
-All models generate to `~/Pictures/TOB/image/` (gitignored, per-machine runtime output;
-these large binaries are not committed to the repo). Sample outputs already produced
-on this Mac, shown inline below:
+All models generate to `~/Pictures/TOB/image/` on this Mac. Sample outputs are
+committed to `docs/images/` and shown inline below:
 
 | Model | Prompt | Output |
 |---|---|---|
-| sd15 | "a cat" | ![sd15 cat](~/Pictures/TOB/image/20261120-074205-a-cat-sd15.png) |
-| sdxl | "a cat" | ![sdxl cat](~/Pictures/TOB/image/20261120-074541-a-cat-sdxl.png) |
-| sdxl-turbo | "a cat" | ![sdxl-turbo cat](~/Pictures/TOB/image/20261120-074909-a-cat-sdxl-turbo.png) |
-| flux-schnell | "a raven on a Mac Studio" | ![flux-schnell raven](~/Pictures/TOB/image/20261120-110323-a-raven-on-a-mac-studio-flux-schnell.png) |
-| flux-dev | "a raven on a Mac Studio" | ![flux-dev raven](~/Pictures/TOB/image/20261120-111435-a-raven-on-a-mac-studio-flux-dev.png) |
-| qwen-image | "a raven on a Mac Studio" | ![qwen-image raven](~/Pictures/TOB/image/20261120-115023-a-raven-on-a-mac-studio-qwen-image.png) |
+| sd15 | "a cat" | ![sd15 cat](docs/images/sd15-cat.png) |
+| sdxl | "a cat" | ![sdxl cat](docs/images/sdxl-cat.png) |
+| sdxl-turbo | "a cat" | ![sdxl-turbo cat](docs/images/sdxl-turbo-cat.png) |
+| flux-schnell | "a raven on a Mac Studio" | ![flux-schnell raven](docs/images/flux-schnell-raven.png) |
+| flux-dev | "a raven on a Mac Studio" | ![flux-dev raven](docs/images/flux-dev-raven.png) |
+| qwen-image | "a raven on a Mac Studio" | ![qwen-image raven](docs/images/qwen-image-raven.png) |
 
-> These image paths are local to this Mac (`~/Pictures/TOB/image/`). They render inline
-> when you open this README locally, but are not committed to the repo (they're large
-> binaries and gitignored). Regenerate any of them with `tob image generate <prompt>
-> --model <name>`.
+> These images are stored in `docs/images/` and committed to the repo, so they render
+> inline wherever this README is viewed. Regenerate any of them with `tob image
+> generate <prompt> --model <name>` (outputs go to `~/Pictures/TOB/image/`).
 
 
 
