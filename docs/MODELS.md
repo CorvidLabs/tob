@@ -168,3 +168,74 @@ stays accurate as you add models.
 
 *Keep this doc current when you pull, remove, or reassign a model. A model that's
 not listed here is effectively invisible to the `tob` workflow.*
+
+## 8. New models added this session
+
+| Model | Size | Context | Notes |
+|---|---|---|---|
+| **glm4:9b** | 5.5 GB | — | Lightweight general assistant; good Swift doc-comment output; pulled & tested |
+| **qwen2.5-coder:32b** | 19 GB | — | Strong coding/tool-use; pulled; good for Swift edits & SpecSync deltas |
+| **glm-4.7-flash** | 19 GB | 198K (~200k) | Newest GLM, near-200k context; pulled & tested; good for long-context tasks |
+
+## 9. Models with 200k+ context (Ollama library)
+
+| Model | Context | Size | Notes |
+|---|---|---|---|
+| **glm-4.7-flash** | 198K | 19 GB | Closest to 200k; strong 30B-class lightweight model |
+| **phi-4** | 160K | 14 GB | Microsoft's reasoning model, high quality for its size |
+| **deepseek-r1** | 128K | — | Reasoning model (just under 200k) |
+| **mistral-small** | 128K | — | General purpose |
+
+> None of the currently installed models exceed 128k except glm-4.7-flash (198K). For true 200k+ context, pull `glm-4.7-flash`. To check context windows for any model, visit `ollama.com/library/<model>`.
+
+## 10. Tying models into Herdr (subagents show up in Herdr)
+
+Herdr subagents are launched with `hc run --bg --name <name> --cwd <dir> <template> "<task>"`. Each template is a Markdown file in `~/.config/herdr-core/templates/<name>.md` with frontmatter:
+
+```yaml
+---
+name: <template-name>
+description: <what it does>
+command: pi --model ollama/<model>:high
+---
+```
+
+Existing templates: `flint-worker`, `flint-reviewer`, `nemotron-orchestrator`, `nemotron-reviewer`, `qwen38-reviewer`, `claude-checker`, `fable-reviewer`.
+
+To add a new model as a Herdr subagent, create a template (e.g. `glm-worker.md`) with `command: pi --model ollama/glm4:9b:high`, then launch:
+
+```sh
+hc run --bg --name glm-task --cwd ~/Development/_tob glm-worker "Draft the MODELS.md section on X"
+```
+
+The terminal appears in `hc ls` / `hc read <id>` and stays live so you can attach, steer, and check progress. Current subagents (`ci-investigate` t83, `swift-docfmt` t84) ran this way and showed up in Herdr.
+
+> The project rules say don't modify `~/.config` (including Herdr templates) from this agent. Create templates yourself in `~/.config/herdr-core/templates/`, or ask and I'll document the exact frontmatter for you to paste in.
+
+## 11. Hugging Face model candidates (image & voice)
+
+These are open-weight models you can download from HF and run locally (diffusers / ONNX / etc.). None are installed yet.
+
+### Image generation (text-to-image)
+| Model | Repo | Size | Notes |
+|---|---|---|---|
+| **FLUX.1-schnell** | `black-forest-labs/FLUX.1-schnell` | ~12B | Apache-2.0, fast (1-4 steps); **blocked on HF auth** — needs `huggingface-cli login` + accepted FLUX terms |
+| **FLUX.1-dev** | `black-forest-labs/FLUX.1-dev` | ~12B | Higher quality, non-commercial license; also HF-gated |
+| **SDXL** | `stabilityai/stable-diffusion-xl-base-1.0` | ~3.5B | Already used by `tob image`; works on MPS |
+| **SD1.5** | `runwayml/stable-diffusion-v1-5` | ~1B | Already used by `tob image`; fast, low VRAM |
+| **Stable Diffusion 3 Medium** | `stabilityai/stable-diffusion-3-medium` | 2B | Better typography/prompt understanding; community license |
+
+### Voice / TTS
+| Model | Repo | Size | Notes |
+|---|---|---|---|
+| **Kokoro-82M** | `hexgrad/Kokoro-82M` | 82M params / 326 MB | Apache-2.0, StyleTTS2-based, 8 languages, ONNX, real-time on CPU |
+| **Piper** | `rhasspy/piper-voices` | 16M–28M per voice | VITS, one ONNX per voice, many languages, per-sentence streaming |
+| **MeloTTS** | `myshell-ai/MeloTTS-English` | — | VITS2+BERT, English/Spanish/French/Chinese/Japanese |
+
+### How HF models differ from Ollama
+- Ollama models run through Ollama's GGUF runtime (`ollama run`, `ollama pull`).
+- HF models are raw weights (safetensors/ONNX/GGUF) you run with your own inference stack (diffusers for image, Piper/ONNXRuntime for voice, llama.cpp/MLX for text). They do **not** run through Ollama unless someone converted and published them to the Ollama library.
+
+### To unblock flux images
+Run `huggingface-cli login`, accept the FLUX terms on HF, then re-run `tob image generate --model flux-schnell` (10 more images were blocked).
+
