@@ -19,6 +19,21 @@ public struct TobKit {
         "macOS \(ProcessInfo.processInfo.operatingSystemVersionString) on \(hostName)"
     }
 
+    /// Seated local Ollama models after the 2026-11-20 compile check.
+    /// `flint:40b` and `qwen3.8:27b` are the same families as the `128k` tags.
+    public var orchestraSummary: String {
+        """
+        orchestra (Ollama, 4 GPU slots):
+          chat / fast second check: qwen3.8-128k (18 GB, ~72 tok/s) — template qwen38-reviewer, never the only review
+          worker: flint-128k (22 GB, ~76 tok/s with thinking off) — template flint-worker
+          correctness, complex work, primary review: nemotron-super-128k (79 GB, ~66 tok/s) — nemotron-orchestrator, nemotron-reviewer
+          deep review: flint-reviewer, only on a diff Flint did not write
+          council: nemotron-super-128k, flint-128k, qwen3.8-128k
+          not seated: glm4:9b, glm-4.7-flash, qwen2.5-coder:32b, flint:40b, qwen3.8:27b, nemotron-3.5-super
+          load nemotron-super for a complex turn or a review, then let it expire. Do not load both 79 GB models.
+        """
+    }
+
     private var hostName: String {
         var buffer = [CChar](repeating: 0, count: Int(MAXHOSTNAMELEN))
         gethostname(&buffer, buffer.count)
