@@ -1,0 +1,29 @@
+{
+  "" : {
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe-primary.dia",
+    "emit-module-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe-primary-emit-module.dia",
+    "pch" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe-primary.swiftdeps"
+  },
+  "/Users/tob/Development/CorvidLabs/scribe-swift6/Sources/Scribe/Scribe.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe.dia",
+    "index-unit-output-path" : "/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/Scribe~partial.swiftmodule"
+  },
+  "/Users/tob/Development/CorvidLabs/scribe-swift6/Sources/Scribe/ScribePlugin.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/ScribePlugin.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/ScribePlugin.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/ScribePlugin.dia",
+    "index-unit-output-path" : "/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/ScribePlugin.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/ScribePlugin.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/ScribePlugin.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/ScribePlugin.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Scribe.build/Debug/Scribe-t.build/Objects-normal/arm64/ScribePlugin~partial.swiftmodule"
+  }
+}

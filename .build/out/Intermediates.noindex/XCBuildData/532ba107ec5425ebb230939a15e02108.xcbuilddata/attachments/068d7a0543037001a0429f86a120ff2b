@@ -1,0 +1,19 @@
+{
+  "" : {
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit-primary.dia",
+    "emit-module-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit-primary-emit-module.dia",
+    "pch" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit-primary.swiftdeps"
+  },
+  "/Users/tob/Development/_tob/Sources/TobKit/TobKit.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit.dia",
+    "index-unit-output-path" : "/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/LocalTools.build/Debug/TobKit-t.build/Objects-normal/arm64/TobKit~partial.swiftmodule"
+  }
+}

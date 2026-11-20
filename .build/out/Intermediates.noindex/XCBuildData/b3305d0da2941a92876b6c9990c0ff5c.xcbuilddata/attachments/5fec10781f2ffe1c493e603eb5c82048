@@ -1,0 +1,409 @@
+{
+  "" : {
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState-primary.dia",
+    "emit-module-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState-primary-emit-module.dia",
+    "pch" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState-primary.swiftdeps"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Application+internal.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+internal.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+internal.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+internal.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+internal.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+internal.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+internal.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+internal.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+internal~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Application+public.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+public.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+public.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+public.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+public.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+public.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+public.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+public.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+public~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Application.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Dependency/Application+Dependency.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Dependency.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Dependency.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Dependency.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Dependency.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Dependency.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Dependency.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Dependency.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Dependency~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Dependency/Application+ModelContainer.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelContainer.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelContainer.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelContainer.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelContainer.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelContainer.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelContainer.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelContainer.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelContainer~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Dependency/Slice/Application+DependencySlice.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+DependencySlice.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+DependencySlice.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+DependencySlice.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+DependencySlice.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+DependencySlice.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+DependencySlice.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+DependencySlice.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+DependencySlice~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/Application+ApplicationPreview.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ApplicationPreview.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ApplicationPreview.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ApplicationPreview.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ApplicationPreview.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ApplicationPreview.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ApplicationPreview.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ApplicationPreview.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ApplicationPreview~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/Application+PersistenceFailure.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+PersistenceFailure.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+PersistenceFailure.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+PersistenceFailure.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+PersistenceFailure.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+PersistenceFailure.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+PersistenceFailure.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+PersistenceFailure.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+PersistenceFailure~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/Application+Scope.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Scope.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Scope.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Scope.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Scope.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Scope.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Scope.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Scope.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Scope~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/ApplicationLogger.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ApplicationLogger.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ApplicationLogger.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ApplicationLogger.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ApplicationLogger.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ApplicationLogger.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ApplicationLogger.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ApplicationLogger.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ApplicationLogger~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/FileManager+AppState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManager+AppState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManager+AppState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManager+AppState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManager+AppState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManager+AppState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManager+AppState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManager+AppState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManager+AppState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/FileManaging.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManaging.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManaging.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManaging.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManaging.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManaging.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManaging.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManaging.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileManaging~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/Loggable.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Loggable.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Loggable.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Loggable.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Loggable.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Loggable.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Loggable.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Loggable.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Loggable~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/MutableApplicationState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/MutableApplicationState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/MutableApplicationState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/MutableApplicationState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/MutableApplicationState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/MutableApplicationState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/MutableApplicationState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/MutableApplicationState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/MutableApplicationState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/UbiquitousKeyValueStoreManaging.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UbiquitousKeyValueStoreManaging.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UbiquitousKeyValueStoreManaging.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UbiquitousKeyValueStoreManaging.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UbiquitousKeyValueStoreManaging.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UbiquitousKeyValueStoreManaging.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UbiquitousKeyValueStoreManaging.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UbiquitousKeyValueStoreManaging.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UbiquitousKeyValueStoreManaging~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/Helper/UserDefaultsManaging.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UserDefaultsManaging.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UserDefaultsManaging.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UserDefaultsManaging.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UserDefaultsManaging.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UserDefaultsManaging.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UserDefaultsManaging.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UserDefaultsManaging.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/UserDefaultsManaging~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Application+FileState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+FileState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+FileState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+FileState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+FileState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+FileState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+FileState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+FileState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+FileState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Application+ModelState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+ModelState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Application+SecureState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SecureState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SecureState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SecureState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SecureState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SecureState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SecureState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SecureState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SecureState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Application+State.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+State.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+State.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+State.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+State.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+State.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+State.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+State.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+State~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Application+StoredState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+StoredState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+StoredState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+StoredState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+StoredState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+StoredState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+StoredState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+StoredState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+StoredState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Application+SyncState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SyncState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SyncState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SyncState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SyncState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SyncState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SyncState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SyncState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+SyncState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Slice/Application+OptionalSlice.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSlice.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSlice.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSlice.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSlice.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSlice.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSlice.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSlice.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSlice~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Slice/Application+OptionalSliceOptionalValue.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSliceOptionalValue.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSliceOptionalValue.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSliceOptionalValue.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSliceOptionalValue.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSliceOptionalValue.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSliceOptionalValue.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSliceOptionalValue.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+OptionalSliceOptionalValue~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Application/Types/State/Slice/Application+Slice.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Slice.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Slice.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Slice.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Slice.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Slice.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Slice.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Slice.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Application+Slice~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/Dependencies/Keychain.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Keychain.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Keychain.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Keychain.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Keychain.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Keychain.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Keychain.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Keychain.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Keychain~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/Dependency/AppDependency.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppDependency.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppDependency.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppDependency.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppDependency.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppDependency.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppDependency.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppDependency.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppDependency~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/Dependency/ObservedDependency.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ObservedDependency.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ObservedDependency.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ObservedDependency.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ObservedDependency.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ObservedDependency.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ObservedDependency.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ObservedDependency.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ObservedDependency~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/Dependency/Slice/DependencyConstant.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencyConstant.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencyConstant.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencyConstant.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencyConstant.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencyConstant.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencyConstant.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencyConstant.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencyConstant~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/Dependency/Slice/DependencySlice.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencySlice.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencySlice.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencySlice.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencySlice.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencySlice.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencySlice.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencySlice.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/DependencySlice~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/AppState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/AppState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/FileState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/FileState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/ModelState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ModelState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ModelState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ModelState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ModelState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ModelState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ModelState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ModelState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/ModelState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/SecureState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SecureState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SecureState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SecureState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SecureState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SecureState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SecureState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SecureState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SecureState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/Slice/Constant.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Constant.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Constant.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Constant.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Constant.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Constant.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Constant.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Constant.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Constant~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/Slice/OptionalConstant.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalConstant.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalConstant.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalConstant.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalConstant.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalConstant.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalConstant.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalConstant.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalConstant~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/Slice/OptionalSlice.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalSlice.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalSlice.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalSlice.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalSlice.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalSlice.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalSlice.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalSlice.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/OptionalSlice~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/Slice/Slice.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Slice.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Slice.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Slice.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Slice.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Slice.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Slice.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Slice.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/Slice~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/StoredState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/StoredState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/StoredState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/StoredState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/StoredState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/StoredState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/StoredState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/StoredState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/StoredState~partial.swiftmodule"
+  },
+  "/Users/tob/Development/AppState/Sources/AppState/PropertyWrappers/State/SyncState.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SyncState.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SyncState.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SyncState.dia",
+    "index-unit-output-path" : "/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SyncState.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SyncState.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SyncState.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SyncState.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/AppState.build/Debug/AppState-t.build/Objects-normal/arm64/SyncState~partial.swiftmodule"
+  }
+}

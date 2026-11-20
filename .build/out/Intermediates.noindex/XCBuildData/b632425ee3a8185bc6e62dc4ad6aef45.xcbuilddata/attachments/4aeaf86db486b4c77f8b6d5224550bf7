@@ -1,0 +1,11 @@
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/Handlers/MultiplexLogHandler.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/Handlers/StreamLogHandler.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/Handlers/SwiftLogNoOpLogHandler.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/Locks.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/LogEvent.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/LogHandler.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/Logger+Attributes.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/Logger+With.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/Logger.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/LoggingSystem.swift
+/Users/tob/Development/_tob/.build/checkouts/swift-log/Sources/Logging/MetadataProvider.swift

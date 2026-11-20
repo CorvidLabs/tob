@@ -1,0 +1,4 @@
+module AugurKit {
+header "AugurKit-Swift.h"
+export *
+}

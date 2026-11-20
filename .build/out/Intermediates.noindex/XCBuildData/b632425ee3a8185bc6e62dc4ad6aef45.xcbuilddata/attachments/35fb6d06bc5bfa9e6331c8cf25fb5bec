@@ -1,0 +1,4 @@
+module Plugin {
+header "Plugin-Swift.h"
+export *
+}

@@ -1,0 +1,49 @@
+{
+  "" : {
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin-primary.dia",
+    "emit-module-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin-primary-emit-module.dia",
+    "pch" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin-primary.swiftdeps"
+  },
+  "/Users/tob/Development/CorvidLabs/plugin-swift6/Sources/Plugin/ImmutablePlugin.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/ImmutablePlugin.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/ImmutablePlugin.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/ImmutablePlugin.dia",
+    "index-unit-output-path" : "/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/ImmutablePlugin.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/ImmutablePlugin.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/ImmutablePlugin.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/ImmutablePlugin.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/ImmutablePlugin~partial.swiftmodule"
+  },
+  "/Users/tob/Development/CorvidLabs/plugin-swift6/Sources/Plugin/Plugin.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin.dia",
+    "index-unit-output-path" : "/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugin~partial.swiftmodule"
+  },
+  "/Users/tob/Development/CorvidLabs/plugin-swift6/Sources/Plugin/Pluginable.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Pluginable.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Pluginable.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Pluginable.dia",
+    "index-unit-output-path" : "/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Pluginable.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Pluginable.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Pluginable.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Pluginable.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Pluginable~partial.swiftmodule"
+  },
+  "/Users/tob/Development/CorvidLabs/plugin-swift6/Sources/Plugin/Plugins.swift" : {
+    "const-values" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugins.swiftconstvalues",
+    "dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugins.d",
+    "diagnostics" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugins.dia",
+    "index-unit-output-path" : "/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugins.o",
+    "llvm-bc" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugins.bc",
+    "object" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugins.o",
+    "swift-dependencies" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugins.swiftdeps",
+    "swiftmodule" : "/Users/tob/Development/_tob/.build/out/Intermediates.noindex/Plugin.build/Debug/Plugin-t.build/Objects-normal/arm64/Plugins~partial.swiftmodule"
+  }
+}

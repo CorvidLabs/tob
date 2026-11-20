@@ -1,0 +1,58 @@
+// swift-tools-version: 6.0
+//
+// LocalTools — a Swift CLI called `tob` for Tob's Mac (M5 Ultra, 512 GB RAM).
+//
+// Dogfoods the Swift packages already on this machine:
+//   - AppState        (../AppState)
+//   - Scribe          (../CorvidLabs/scribe-swift6)
+//   - Plugin          (../CorvidLabs/plugin-swift6)
+//
+// And shells out to the native CorvidLabs binaries already installed:
+//   - chough  (~/.local/bin/chough)
+//   - specsync (/opt/homebrew/bin/specsync)
+//
+// Plus direct read/write of:
+//   - Human Intent (HI) markdown criterion files  (*/hi/)
+//   - Obsidian vault notes                       (~/Life/_notes)
+import PackageDescription
+
+let package = Package(
+    name: "LocalTools",
+    platforms: [
+        .macOS(.v15)
+    ],
+    products: [
+        .library(name: "TobKit", targets: ["TobKit"]),
+        .executable(name: "tob", targets: ["tob"])
+    ],
+    dependencies: [
+        // Local Swift packages — dogfood what's already on this Mac.
+        .package(path: "../AppState"),
+        .package(path: "../CorvidLabs/scribe-swift6"),
+        .package(path: "../CorvidLabs/plugin-swift6"),
+        // Swift CLI parsing.
+        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0")
+    ],
+    targets: [
+        .target(
+            name: "TobKit",
+            dependencies: [
+                .product(name: "AppState", package: "AppState"),
+                .product(name: "Scribe", package: "scribe-swift6"),
+                .product(name: "Plugin", package: "plugin-swift6"),
+                .product(name: "ArgumentParser", package: "swift-argument-parser")
+            ],
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
+        ),
+        .executableTarget(
+            name: "tob",
+            dependencies: ["TobKit"],
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
+        )
+    ],
+    swiftLanguageModes: [.v6]
+)
