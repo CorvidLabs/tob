@@ -6,9 +6,12 @@ on:
   pull_request:
     branches: [ main ]
 
-# Runs on this Mac's self-hosted runner (Swift 6.4.2 preinstalled).
-# Checks out the dogfooded sibling packages as siblings of this repo so
-# the local path dependencies in Package.swift resolve.
+# Runs on this Mac's self-hosted runner (Swift 6.4.2 preinstalled, Xcode 27.2).
+# The dogfooded sibling packages are checked out as siblings so the local
+# path dependencies in Package.swift resolve. swift-argument-parser and any
+# transitive HTTPS dep (e.g. swift-log via Scribe) are fetched over SSH
+# because the runner reaches github.com over SSH but SPM's HTTPS clone of a
+# working copy fails here.
 jobs:
   build:
     runs-on: self-hosted
@@ -43,6 +46,11 @@ jobs:
       # NOTE: swift-actions/setup-swift@v1/v2 do not list Swift 6.4.2 in their
       # supported versions, so that step would fail. The runner already has
       # Swift 6.4.2 (Xcode 27.2) preinstalled.
+
+      - name: Configure git to fetch GitHub over SSH
+        run: |
+          git config --global url."ssh://git@github.com/".insteadOf "https://github.com/"
+          git config --global --get-regexp '^url.*insteadOf'
 
       - name: Build
         working-directory: tob
