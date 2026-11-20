@@ -1,4 +1,0 @@
-module AppState {
-header "AppState-Swift.h"
-export *
-}

@@ -1,4 +1,0 @@
-module Scribe {
-header "Scribe-Swift.h"
-export *
-}
