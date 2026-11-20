@@ -2,3 +2,5 @@
 .Package.resolved
 .DS_Store
 .swiftpm/
+
+.tob/
