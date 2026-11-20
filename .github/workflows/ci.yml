@@ -16,10 +16,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Swift
-        uses: swift-actions/setup-swift@v1
-        with:
-          swift-version: 6.4.2
+      # NOTE: The self-hosted runner (local-tools-mac-arm64) already has
+      # Swift 6.4.2 (Xcode 27.2) preinstalled, so we skip setup-swift.
+      # swift-actions/setup-swift@v1/v2 do not list Swift 6.4.2 in their
+      # supported versions, so that step would fail.
 
       - name: Build
         run: swift build
