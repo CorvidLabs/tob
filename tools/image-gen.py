@@ -14,6 +14,7 @@ Models (auto-downloaded from Hugging Face on first run):
     sdxl-turbo    stabilityai/sdxl-turbo                ~7 GB   ultra-fast (1-4 steps)
     flux-schnell  black-forest-labs/FLUX.1-schnell      ~12 GB  4-step, fast+good
     flux-dev      black-forest-labs/FLUX.1-dev          ~24 GB  top quality (HF token)
+    qwen-image    Qwen/Qwen-Image                       ~20 GB  Qwen image gen (HF token)
 
 Notes:
 - FLUX.1-dev is gated on Hugging Face; you need `huggingface-cli login` and accepted terms.
@@ -41,6 +42,7 @@ MODEL_MAP = {
     "sdxl-turbo": "stabilityai/sdxl-turbo",
     "flux-schnell": "black-forest-labs/FLUX.1-schnell",
     "flux-dev": "black-forest-labs/FLUX.1-dev",
+    "qwen-image": "Qwen/Qwen-Image",
 }
 
 
@@ -115,6 +117,13 @@ def load_pipeline(model_name: str, device: str, dtype: torch.dtype):
             variant="fp16" if dtype == torch.float16 else None,
             use_safetensors=True,
         )
+    elif model_name == "qwen-image":
+        from diffusers import QwenImagePipeline
+        pipe = QwenImagePipeline.from_pretrained(
+            repo_id,
+            torch_dtype=dtype,
+            use_safetensors=True,
+        )
     else:
         # FLUX family — use AutoPipelineForText2Image which handles FLUX.
         pipe = AutoPipelineForText2Image.from_pretrained(
@@ -162,13 +171,15 @@ def main() -> int:
             steps = 25
         elif args.model == "sdxl":
             steps = 30
+        elif args.model == "qwen-image":
+            steps = 30
         else:  # flux-dev
             steps = 30
 
     width = args.width
     height = args.height
     if width is None and height is None:
-        if args.model == "sdxl" or args.model.startswith("flux"):
+        if args.model == "sdxl" or args.model.startswith("flux") or args.model == "qwen-image":
             width, height = 1024, 1024
         else:
             width, height = 512, 512
@@ -188,7 +199,10 @@ def main() -> int:
 
     # FLUX uses guidance_scale differently; only pass for non-FLUX.
     if not args.model.startswith("flux"):
-        kwargs["guidance_scale"] = 7.5 if args.model != "sdxl-turbo" else 0.0
+        if args.model == "qwen-image":
+            kwargs["guidance_scale"] = 4.0
+        else:
+            kwargs["guidance_scale"] = 7.5 if args.model != "sdxl-turbo" else 0.0
 
     image = pipe(**kwargs).images[0]
 
