@@ -131,6 +131,16 @@ swift run tob guide specsync
 swift run tob guide chough
 ```
 
+**`tob hc <args…>`** — Drive Herdr Core (`hc`) terminals natively from TOB.
+Forwards args to `/Users/tob/.local/bin/hc`.
+
+```
+swift run tob hc ls
+swift run tob hc run --bg --name w-issue --cwd . flint-worker "add feature"
+swift run tob hc read w-issue
+swift run tob hc send w-issue "ping"
+```
+
 ## Project layout
 
 ```
