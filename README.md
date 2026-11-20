@@ -93,13 +93,18 @@ swift run tob image generate "a dog" --model sdxl --out ~/Pictures/TOB/image
 ```
 
 **`tob voice <speak|list-voices|download|generate>`** — Voice/speech. `speak` uses macOS
-built-in `say` (works now, no install). `generate` is a Piper shell-out placeholder
-(blocked until Piper + a voice model are installed).
+built-in `say` (works now, no install). `generate` shells out to Piper TTS (install
+`brew install piper-tts`, then point `--model` at a `.onnx` voice). A Piper English voice
+(`en_US-lessac-medium.onnx`, ~63 MB) is pre-staged at `voices/en_US-lessac-medium.onnx`.
+Kokoro-82M weights (`models/voice/kokoro-v1_0.pth` + `af_heart.pt`) are also downloaded
+and ready to wire in as a Kokoro engine.
 
 ```
 swift run tob voice speak "hello world"
 swift run tob voice list-voices
 swift run tob voice download       # opens System Settings → Accessibility → Voices
+swift run tob voice generate "hello" --model voices/en_US-lessac-medium.onnx --out out.wav
+   # requires: brew install piper-tts
 ```
 
 **`tob projects [--root <path>]`** — List known local projects on this Mac that TOB can reach into (AppState, augur, chough, plugin-swift6, scribe-swift6, starling, _tob, Life/_notes). Shows kind (swift-package / rust / obsidian-vault) and tags (SPM, chough, specsync).

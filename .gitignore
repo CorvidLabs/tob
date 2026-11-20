@@ -4,3 +4,10 @@
 .swiftpm/
 
 .tob/
+
+# Downloaded ML model binaries (large; re-download per research/voice-models.md)
+*.onnx
+*.pt
+*.pth
+models/
+voices/
