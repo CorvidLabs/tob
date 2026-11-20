@@ -2,11 +2,13 @@ import Foundation
 import Logging
 import Scribe
 
-/// A logger for the `tob` CLI built on CorvidLabs Scribe.
-///
-/// Logs through swift-log and delivers every entry to a console-printing plugin,
-/// so Tob's CLI has structured, leveled logging without adding a new logging
-/// dependency.
+/**
+ * A logger for the `tob` CLI built on CorvidLabs Scribe.
+ *
+ * Logs through swift-log and delivers every entry to a console-printing plugin,
+ * so Tob's CLI has structured, leveled logging without adding a new logging
+ * dependency.
+ */
 public actor TobLogger {
     private let scribe: Scribe
 

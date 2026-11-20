@@ -1,10 +1,12 @@
 import Foundation
 
-/// Runs a command and captures its combined output and exit status.
-///
-/// Thin wrapper around `Process` so the `tob` CLI can drive native binaries
-/// (`chough`, `specsync`) and read their output without taking a dependency on
-/// them as Swift packages.
+/**
+ * Runs a command and captures its combined output and exit status.
+ *
+ * Thin wrapper around `Process` so the `tob` CLI can drive native binaries
+ * (`chough`, `specsync`) and read their output without taking a dependency on
+ * them as Swift packages.
+ */
 public enum Shell {
     /// The result of running a command.
     public struct Result {
@@ -13,9 +15,11 @@ public enum Shell {
         public let standardError: String
     }
 
-    /// Run `executable` with `arguments`, optionally setting `currentDirectory`.
-    ///
-    /// - Throws: `ShellError` if the process cannot be launched.
+    /**
+     * Run `executable` with `arguments`, optionally setting `currentDirectory`.
+     *
+     * - Throws: `ShellError` if the process cannot be launched.
+     */
     public static func run(
         _ executable: String,
         arguments: [String] = [],
