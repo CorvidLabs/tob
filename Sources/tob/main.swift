@@ -63,7 +63,7 @@ struct Chough: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Project root for chough (default: the CorvidLabs chough project).")
     var root: String?
 
-    @Argument(help: "Arguments forwarded to `chough`.")
+    @Argument(parsing: .remaining, help: "Arguments forwarded to `chough`; use `--` to forward flags (e.g. `tob chough -- next`).")
     var args: [String] = []
 
     mutating func run() throws {
@@ -92,7 +92,7 @@ struct SpecSync: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Project root for specsync (default: the CorvidLabs chough project).")
     var root: String?
 
-    @Argument(help: "Arguments forwarded to `specsync`.")
+    @Argument(parsing: .remaining, help: "Arguments forwarded to `specsync`; use `--` to forward flags (e.g. `tob specsync -- check --force`).")
     var args: [String] = []
 
     mutating func run() throws {
@@ -1212,7 +1212,7 @@ struct Hc: AsyncParsableCommand {
         abstract: "Drive Herdr Core (`hc`) terminals from TOB."
     )
 
-    @Argument(help: "Arguments forwarded to `hc` (e.g. `ls`, `run`, `read`, `send`).")
+    @Argument(parsing: .remaining, help: "Arguments forwarded to `hc` (e.g. `tob hc -- ls`); use `--` to forward flags.")
     var args: [String] = []
 
     mutating func run() throws {
