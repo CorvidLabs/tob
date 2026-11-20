@@ -1,0 +1,145 @@
+# fledge.toml — project task definitions for the `tob` CLI toolkit
+# Docs: https://github.com/CorvidLabs/fledge#task-runner
+# Detected project type: swift
+
+[tasks]
+# --- Build / install -------------------------------------------------------
+build = "swift build"
+
+[tasks.build-release]
+cmd = "swift build -c release"
+description = "Build the `tob` binary in release mode"
+
+[tasks.install]
+cmd = """
+swift build -c release
+mkdir -p ~/.local/bin
+cp .build/release/tob ~/.local/bin/tob
+chmod +x ~/.local/bin/tob
+~/.local/bin/tob --help | head -1
+"""
+description = "Build release and install the `tob` binary to ~/.local/bin (on PATH)"
+
+[tasks.install-release]
+cmd = "swift build -c release && mkdir -p ~/.local/bin && cp .build/release/tob ~/.local/bin/tob && chmod +x ~/.local/bin/tob"
+description = "One-shot build release and install `tob` to ~/.local/bin"
+
+# --- Verification ----------------------------------------------------------
+[tasks.doctor]
+cmd = "~/.local/bin/tob doctor"
+description = "Run `tob doctor` (chough + specsync status)"
+
+[tasks.env]
+cmd = "~/.local/bin/tob env"
+description = "Print this machine's local tooling environment summary"
+
+[tasks.status]
+cmd = "~/.local/bin/tob status"
+description = "Workspace dashboard (chough + specsync across known projects)"
+
+# --- Subcommand passthroughs -----------------------------------------------
+[tasks.chough]
+cmd = "~/.local/bin/tob chough $@"
+description = "Forward args to the native `chough` binary"
+
+[tasks.specsync]
+cmd = "~/.local/bin/tob specsync $@"
+description = "Forward args to the native `specsync` binary"
+
+[tasks.hc]
+cmd = "~/.local/bin/tob hc $@"
+description = "Drive Herdr Core (`hc`) terminals natively from TOB"
+
+[tasks.notes]
+cmd = "~/.local/bin/tob notes $@"
+description = "Read/append notes in the Obsidian vault"
+
+[tasks.hi]
+cmd = "~/.local/bin/tob hi $@"
+description = "Read/write Human Intent (HI) criterion files"
+
+[tasks.log]
+cmd = "~/.local/bin/tob log $@"
+description = "Emit a log line through Scribe"
+
+[tasks.state]
+cmd = "~/.local/bin/tob state"
+description = "Confirm AppState is wired into the toolkit"
+
+[tasks.projects]
+cmd = "~/.local/bin/tob projects"
+description = "List known local projects on this Mac"
+
+[tasks.guide]
+cmd = "~/.local/bin/tob guide $@"
+description = "Practical guidance for the tools TOB wraps"
+
+# --- Context / durable memory ----------------------------------------------
+[tasks.context-show]
+cmd = "~/.local/bin/tob context"
+description = "Show TOB's full durable-memory briefing"
+
+[tasks.context-remember]
+cmd = "~/.local/bin/tob context remember $@"
+description = "Remember a fact to a domain (default: general)"
+
+[tasks.context-recall]
+cmd = "~/.local/bin/tob context recall $@"
+description = "Recall a domain's memory"
+
+[tasks.context-list-domains]
+cmd = "~/.local/bin/tob context list-domains"
+description = "List all memory domains"
+
+[tasks.context-search]
+cmd = "~/.local/bin/tob context search $@"
+description = "Full-text Obsidian vault search"
+
+# --- Image generation ------------------------------------------------------
+[tasks.image-list]
+cmd = "~/.local/bin/tob image list-models"
+description = "List available local image models"
+
+[tasks.image-generate]
+cmd = "~/.local/bin/tob image generate $@"
+description = "Generate an image with a local HF model"
+
+# --- Voice / TTS -----------------------------------------------------------
+[tasks.voice-speak]
+cmd = "~/.local/bin/tob voice speak $@"
+description = "Speak text with macOS built-in `say`"
+
+[tasks.voice-list]
+cmd = "~/.local/bin/tob voice list-voices"
+description = "List available system voices"
+
+[tasks.voice-generate]
+cmd = "~/.local/bin/tob voice generate $@"
+description = "Generate speech with Kokoro-82M to a WAV file"
+
+# --- Model evaluation / benchmarks -----------------------------------------
+[tasks.bench-models]
+cmd = "python3 tools/bench_cli.py $@"
+description = "Benchmark Ollama models (pass model names as args)"
+
+[tasks.bench-models-full]
+cmd = "python3 tools/bench_cli.py glm-4.7-flash qwen3.8-128k qwen3.8:27b flint-128k flint:40b nemotron-super-128k nemotron-3.5-super:120b-a12b-nvfp4 glm4:9b qwen2.5-coder:32b"
+description = "Benchmark all locally-hosted Ollama models"
+
+# --- Lanes (composable workflows) ------------------------------------------
+
+[lanes.verify]
+steps = ["build", "doctor"]
+description = "Build and run doctor to verify the toolkit works"
+
+[lanes.check]
+steps = ["build-release", "doctor"]
+description = "Release build + doctor (pre-push verification)"
+
+[lanes.install-local]
+steps = ["install-release"]
+description = "Build release and install `tob` to ~/.local/bin"
+
+[lanes.bench]
+steps = ["bench-models-full"]
+description = "Benchmark all locally-hosted Ollama models"
