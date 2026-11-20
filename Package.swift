@@ -35,6 +35,9 @@ let package = Package(
         // CI runner cannot clone. Check it out as a sibling and use a local path
         // dep so SPM never fetches it remotely.
         .package(path: "../swift-log"),
+        // Cache is a transitive dep of AppState fetched over HTTPS (same runner
+        // limitation). Check it out as a sibling and use a local path dep.
+        .package(path: "../Cache"),
         // Swift CLI parsing (SSH URL: runner reaches github.com over SSH, but
         // SPM's HTTPS fetch of this dep fails on the runner).
         .package(url: "git@github.com:apple/swift-argument-parser.git", from: "1.3.0")
