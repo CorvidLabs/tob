@@ -29,7 +29,8 @@ public struct TobKit {
           correctness, complex work, primary review: nemotron-super-128k (79 GB, ~66 tok/s) — nemotron-orchestrator, nemotron-reviewer
           deep review: flint-reviewer, only on a diff Flint did not write
           council: nemotron-super-128k, flint-128k, qwen3.8-128k
-          not seated: glm4:9b, glm-4.7-flash, qwen2.5-coder:32b, flint:40b, qwen3.8:27b, nemotron-3.5-super
+          fallback on disk: nemotron-3.5-super (79 GB); do not load it beside nemotron-super-128k
+          removed 2026-11-20: glm4:9b, glm-4.7-flash, qwen2.5-coder:32b (none compiled); flint:40b, qwen3.8:27b (redundant 128k variants)
           load nemotron-super for a complex turn or a review, then let it expire. Do not load both 79 GB models.
         """
     }
