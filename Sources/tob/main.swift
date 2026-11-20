@@ -1071,22 +1071,36 @@ struct DownloadVoices: AsyncParsableCommand {
     }
 }
 
-/// `tob voice generate <text> --voice <name> --out <file>` — synthesize to file.
-/// Shells out to Piper TTS when installed; otherwise shows setup instructions.
+/// `tob voice generate <text> --engine kokoro --out <file>` — synthesize to file.
+/// Shells out to Piper TTS (`--engine piper`, default) or Kokoro (`--engine kokoro`).
+/// Piper needs `brew install piper-tts` (blocked on Python 3.15 onnxruntime wheels);
+/// Kokoro runs from `~/venvs/kokoro` (Python 3.12) with the downloaded Kokoro-82M weights.
 struct GenerateVoice: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "generate",
-        abstract: "Synthesize text to an audio file (Piper TTS shell-out)."
+        abstract: "Synthesize text to an audio file (Piper or Kokoro TTS shell-out)."
     )
 
     @Argument(help: "Text to synthesize (multi-word input is joined automatically).")
     var text: [String]
+
+    @Option(name: .shortAndLong, help: "TTS engine: piper (default) or kokoro.")
+    var engine: String?
 
     @Option(name: .shortAndLong, help: "Piper voice model name (e.g. en_us/lessac) or path to a .onnx model.")
     var voice: String?
 
     @Option(name: .shortAndLong, help: "Direct path to a Piper .onnx voice model (overrides --voice lookup).")
     var model: String?
+
+    @Option(name: .long, help: "Kokoro-82M checkpoint path (default models/voice/kokoro-v1_0.pth).")
+    var kokoroModel: String?
+
+    @Option(name: .long, help: "Kokoro voice tensor path (default models/voice/af_heart.pt).")
+    var kokoroVoice: String?
+
+    @Option(name: .shortAndLong, help: "Kokoro speaking speed (default 1.0).")
+    var speed: String?
 
     @Option(name: .shortAndLong, help: "Output audio file path (e.g. out.wav).")
     var out: String?
@@ -1102,7 +1116,62 @@ struct GenerateVoice: AsyncParsableCommand {
             try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
         }
 
-        // Locate the piper binary (brew install piper-tts).
+        let engineName = engine ?? "piper"
+        switch engineName {
+        case "kokoro":
+            try runKokoro(textValue: textValue, outPath: outPath, kit: kit, fm: fm)
+        case "piper":
+            try runPiper(textValue: textValue, outPath: outPath, kit: kit, fm: fm)
+        default:
+            print("🔊 voice generate — unknown engine '\(engineName)'. Use 'piper' or 'kokoro'.")
+        }
+    }
+
+    /// Kokoro path: shell out to the Python 3.12 venv at ~/venvs/kokoro.
+    private func runKokoro(textValue: String, outPath: URL, kit: TobKit, fm: FileManager) throws {
+        let kokoroPython = kit.homeDirectory.appendingPathComponent("venvs/kokoro/bin/python", isDirectory: false)
+        guard fm.fileExists(atPath: kokoroPython.path) else {
+            print("🔊 voice generate — Kokoro venv not found at \(kokoroPython.path).")
+            print("   Create it: /opt/homebrew/opt/python@3.12/bin/python3.12 -m venv ~/venvs/kokoro")
+            print("   Then: source ~/venvs/kokoro/bin/activate && pip install kokoro soundfile")
+            print("   See research/voice-models.md for setup.")
+            return
+        }
+        let script = kit.tobWorkspace.appendingPathComponent("tools/voice-kokoro.py", isDirectory: false)
+        guard fm.fileExists(atPath: script.path) else {
+            print("🔊 voice generate — Kokoro helper script not found at \(script.path).")
+            return
+        }
+        let defaultModel = kit.tobWorkspace.appendingPathComponent("models/voice/kokoro-v1_0.pth", isDirectory: false)
+        let defaultVoice = kit.tobWorkspace.appendingPathComponent("models/voice/af_heart.pt", isDirectory: false)
+        let modelPath = kokoroModel.map { URL(fileURLWithPath: $0) } ?? defaultModel
+        let voicePath = kokoroVoice.map { URL(fileURLWithPath: $0) } ?? defaultVoice
+        guard fm.fileExists(atPath: modelPath.path) else {
+            print("🔊 voice generate — Kokoro model not found at \(modelPath.path).")
+            print("   Download hexgrad/Kokoro-82M kokoro-v1_0.pth into models/voice/")
+            return
+        }
+        guard fm.fileExists(atPath: voicePath.path) else {
+            print("🔊 voice generate — Kokoro voice not found at \(voicePath.path).")
+            print("   Download hexgrad/Kokoro-82M voices/af_heart.pt into models/voice/")
+            return
+        }
+
+        let speedValue = speed ?? "1.0"
+        let task = Process()
+        task.executableURL = kokoroPython
+        task.arguments = [script.path, textValue, modelPath.path, voicePath.path, outPath.path, speedValue]
+        try task.run()
+        task.waitUntilExit()
+        if task.terminationStatus != 0 {
+            print("kokoro exited with status \(task.terminationStatus)")
+        } else {
+            print("🔊 synthesized (kokoro): \(outPath.path)")
+        }
+    }
+
+    /// Piper path: shell out to the piper CLI when it's installed.
+    private func runPiper(textValue: String, outPath: URL, kit: TobKit, fm: FileManager) throws {
         let piperCandidates = [
             "/opt/homebrew/bin/piper",
             "/usr/local/bin/piper",
@@ -1110,10 +1179,10 @@ struct GenerateVoice: AsyncParsableCommand {
         guard let piper = piperCandidates.first(where: { fm.fileExists(atPath: $0) }) else {
             print("🔊 voice generate — Piper TTS not installed yet.")
             print("   text: \(textValue)")
-            if let voice { print("   voice: \(voice)") }
-            if let out { print("   out: \(outPath.path)") }
+            print("   out: \(outPath.path)")
             print()
-            print("   Install: brew install piper-tts")
+            print("   Install: brew install piper-tts   (blocked on Python 3.15 onnxruntime wheels today)")
+            print("   Alternative: tob voice generate \"hello\" --engine kokoro --out out.wav")
             print("   Download a voice (e.g. from https://github.com/OHF-Voice/piper1-gpl/releases):")
             print("     en_US-lessac-medium.onnx  (~63 MB, high quality, English)")
             print("   Then run again: tob voice generate \"hello\" --voice en_us/lessac --out out.wav")
