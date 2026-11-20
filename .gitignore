@@ -5,6 +5,10 @@
 
 .tob/
 
+# Python
+__pycache__/
+*.pyc
+
 # Downloaded ML model binaries (large; re-download per research/voice-models.md)
 *.onnx
 *.pt

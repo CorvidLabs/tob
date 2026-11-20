@@ -93,18 +93,23 @@ swift run tob image generate "a dog" --model sdxl --out ~/Pictures/TOB/image
 ```
 
 **`tob voice <speak|list-voices|download|generate>`** — Voice/speech. `speak` uses macOS
-built-in `say` (works now, no install). `generate` shells out to Piper TTS (install
-`brew install piper-tts`, then point `--model` at a `.onnx` voice). A Piper English voice
-(`en_US-lessac-medium.onnx`, ~63 MB) is pre-staged at `voices/en_US-lessac-medium.onnx`.
-Kokoro-82M weights (`models/voice/kokoro-v1_0.pth` + `af_heart.pt`) are also downloaded
-and ready to wire in as a Kokoro engine.
+built-in `say` (works now, no install). `generate` shells out to a TTS engine:
+
+- `--engine kokoro` (default engine is `piper`): Kokoro-82M via the Python 3.12 venv at
+  `~/venvs/kokoro`. Weights (`models/voice/kokoro-v1_0.pth` + `af_heart.pt`) are downloaded.
+  Works now: `tob voice generate "hello" --engine kokoro --out out.wav`
+- `--engine piper`: Piper TTS `.onnx` voice. Blocked on this machine until `onnxruntime`
+  ships Python 3.15 wheels (`brew install piper-tts` has no formula; PyPI needs onnxruntime).
+  A Piper English voice (`en_US-lessac-medium.onnx`, ~63 MB) is pre-staged at
+  `voices/en_US-lessac-medium.onnx`.
 
 ```
 swift run tob voice speak "hello world"
 swift run tob voice list-voices
 swift run tob voice download       # opens System Settings → Accessibility → Voices
+swift run tob voice generate "hello" --engine kokoro --out out.wav
 swift run tob voice generate "hello" --model voices/en_US-lessac-medium.onnx --out out.wav
-   # requires: brew install piper-tts
+   # requires: brew install piper-tts (not yet installable on Python 3.15)
 ```
 
 **`tob projects [--root <path>]`** — List known local projects on this Mac that TOB can reach into (AppState, augur, chough, plugin-swift6, scribe-swift6, starling, _tob, Life/_notes). Shows kind (swift-package / rust / obsidian-vault) and tags (SPM, chough, specsync).
