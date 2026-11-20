@@ -31,6 +31,10 @@ let package = Package(
         .package(path: "../AppState"),
         .package(path: "../CorvidLabs/scribe-swift6"),
         .package(path: "../CorvidLabs/plugin-swift6"),
+        // swift-log is a transitive dep of Scribe fetched over HTTPS, which the
+        // CI runner cannot clone. Check it out as a sibling and use a local path
+        // dep so SPM never fetches it remotely.
+        .package(path: "../swift-log"),
         // Swift CLI parsing (SSH URL: runner reaches github.com over SSH, but
         // SPM's HTTPS fetch of this dep fails on the runner).
         .package(url: "git@github.com:apple/swift-argument-parser.git", from: "1.3.0")
@@ -42,6 +46,7 @@ let package = Package(
                 .product(name: "AppState", package: "AppState"),
                 .product(name: "Scribe", package: "scribe-swift6"),
                 .product(name: "Plugin", package: "plugin-swift6"),
+                .product(name: "Logging", package: "swift-log"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ],
             swiftSettings: [
