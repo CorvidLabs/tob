@@ -25,14 +25,21 @@ load `nemotron-3.5-super` beside it.
 the same Qwen3.5 family. They are not extra seats. Pi's default model is
 `qwen3.8-128k`. Herdr templates pin their own models.
 
-## 2. Installed, not seated
+## 2. Removed and kept-fallback
 
-| Model | Size | Why it is not seated | Eval tok/s |
-|---|---|---|---|
-| **nemotron-3.5-super:120b-a12b-nvfp4** | 79 GB | Herdr Rust types and methods were private. A second 79 GB slot. | ~55–65 |
-| **qwen2.5-coder:32b** | 19 GB | Context 32k. Rust did not compile. Herdr launch `ollama/qwen2.5-coder:32b:off` wrote nothing. Do not append `:off`. | ~32 |
-| **glm-4.7-flash** | 19 GB | Swift and Rust did not compile. Thinking often returns an empty answer. 198K window was not tested as a reader. | ~24–32 |
-| **glm4:9b** | 5.5 GB | Fastest decode. Swift used illegal `async func` and mutated a `let`. | ~92 |
+Removed from Ollama on 2026-11-20 (the 2026-11-20 compile check):
+
+| Model | Size | Why removed |
+|---|---|---|
+| **qwen2.5-coder:32b** | 19 GB | Context 32k. Rust did not compile. Herdr launch `ollama/qwen2.5-coder:32b:off` wrote nothing. Do not append `:off`. |
+| **glm-4.7-flash** | 19 GB | Swift and Rust did not compile. Thinking often returns an empty answer. |
+| **glm4:9b** | 5.5 GB | Fastest decode, but Swift used illegal `async func` and mutated a `let`. |
+| **flint:40b** | 22 GB | Same family as `flint-128k` (the seated one). Redundant. |
+| **qwen3.8:27b** | 18 GB | Same family as `qwen3.8-128k` (the seated one). Redundant. |
+
+Kept on disk as a heavy fallback: **nemotron-3.5-super:120b-a12b-nvfp4** (79 GB).
+Its Herdr Rust types and methods were private, and it is a second 79 GB model, so
+do not load it beside `nemotron-super-128k` (4 GPU slots).
 
 Image and voice are not Ollama models. `tob image` uses diffusers. `tob voice`
 uses macOS `say` and Kokoro weights under `models/voice/`.
