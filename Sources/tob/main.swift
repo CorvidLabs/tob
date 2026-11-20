@@ -110,6 +110,36 @@ struct SpecSync: AsyncParsableCommand {
     }
 }
 
+/// Render a `chough status` result for a human reader.
+///
+/// `chough status` writes "Error: no open session…" to stderr and exits 1 when there is no
+/// open session — a benign state that looks like a crash. This distinguishes that case (a
+/// muted hint) from a real failure (a one-line note), and never dumps raw stderr to the
+/// terminal, which races buffered stdout and prints the error at the top of the report.
+func renderChoughStatus(_ result: Shell.Result, indent: String) {
+    let out = result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+    if out.isEmpty {
+        if result.standardError.lowercased().contains("no open session") {
+            print("\(indent)(no open chough session — run `chough session new <key>` to start one)")
+        } else if result.exitCode != 0 {
+            let first = result.standardError.trimmingCharacters(in: .whitespacesAndNewlines)
+                .split(whereSeparator: { $0 == "\n" }).first.map(String.init) ?? "(no message)"
+            print("\(indent)(chough status exited \(result.exitCode): \(first))")
+        } else {
+            print("\(indent)(no open chough session — run `chough session new <key>` to start one)")
+        }
+        return
+    }
+    print(out, terminator: "")
+    if result.exitCode != 0 {
+        let first = result.standardError.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(whereSeparator: { $0 == "\n" }).first.map(String.init) ?? ""
+        if !first.isEmpty {
+            print("\(indent)(chough exited \(result.exitCode): \(first))")
+        }
+    }
+}
+
 // MARK: - doctor
 
 struct Doctor: AsyncParsableCommand {
@@ -135,13 +165,7 @@ struct Doctor: AsyncParsableCommand {
         print("— chough status —")
         do {
             let result = try chough.status()
-            print(result.standardOutput, terminator: "")
-            if !result.standardError.isEmpty {
-                FileHandle.standardError.write(Data(result.standardError.utf8))
-            }
-            if result.exitCode != 0 {
-                print("(chough exited \(result.exitCode))")
-            }
+            renderChoughStatus(result, indent: "")
         } catch {
             print("(chough unavailable: \(error))")
         }
@@ -411,10 +435,7 @@ struct Status: AsyncParsableCommand {
                 let chough = ChoughClient(executable: kit.choughBinary, root: url)
                 do {
                     let result = try chough.status()
-                    print(result.standardOutput, terminator: "")
-                    if result.exitCode != 0 {
-                        print("(chough exited \(result.exitCode))")
-                    }
+                    renderChoughStatus(result, indent: "")
                 } catch {
                     print("(chough unavailable: \(error))")
                 }
@@ -517,18 +538,7 @@ struct Show: AsyncParsableCommand {
             let chough = ChoughClient(executable: kit.choughBinary, root: choughURL)
             do {
                 let result = try chough.status()
-                let output = result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
-                if output.isEmpty {
-                    print("  (no open session)")
-                } else {
-                    print(output, terminator: "")
-                }
-                if !result.standardError.isEmpty {
-                    FileHandle.standardError.write(Data(result.standardError.utf8))
-                }
-                if result.exitCode != 0 {
-                    print("  (chough status exited \(result.exitCode))")
-                }
+                renderChoughStatus(result, indent: "  ")
             } catch {
                 print("  (chough unavailable: \(error))")
             }
@@ -975,6 +985,10 @@ struct GenerateImage: AsyncParsableCommand {
             print("     qwen-image  Qwen/Qwen-Image       ~20 GB  Qwen image gen (HF token)")
             print("     sdxl-turbo  SDXL Turbo/Lightning  ~2.5-7 GB ultra-fast")
             print()
+            print("     Gating: flux-schnell, flux-dev and qwen-image are HF-gated — they need")
+            print("     a Hugging Face login and the terms accepted; none are installed yet.")
+            print("     sd15 / sdxl / sdxl-turbo are un-gated and download directly.")
+            print()
             print("   Your 512 GB RAM makes all of these feasible; disk/download size is the")
             print("   binding constraint, not RAM.")
             print()
@@ -1000,6 +1014,10 @@ struct ListModels: AsyncParsableCommand {
         print("  flux-dev      FLUX.1 [dev]            ~24 GB   top quality (HF token)")
         print("  qwen-image    Qwen/Qwen-Image         ~20 GB  Qwen image gen (HF token)")
         print("  sdxl-turbo    SDXL Turbo/Lightning    ~2.5-7 GB ultra-fast")
+        print()
+        print("  Gating on this machine: flux-schnell, flux-dev and qwen-image are HF-gated —")
+        print("  they need a Hugging Face login and the model terms accepted; none are installed")
+        print("  yet. sd15 / sdxl / sdxl-turbo are un-gated and download directly.")
         print()
         print("  Your 512 GB RAM makes all of these feasible; disk/download size is the")
         print("  binding constraint, not RAM.")
