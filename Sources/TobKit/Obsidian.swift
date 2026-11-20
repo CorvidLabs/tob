@@ -1,10 +1,12 @@
 import Foundation
 
-/// Client for the Obsidian vault at `~/Life/_notes`.
-///
-/// Notes are plain markdown files in the vault. The `tob` CLI can list, read,
-/// and append/create notes so Tob's personal knowledge base stays wired into
-/// the local tooling.
+/**
+ * Client for the Obsidian vault at `~/Life/_notes`.
+ *
+ * Notes are plain markdown files in the vault. The `tob` CLI can list, read,
+ * and append/create notes so Tob's personal knowledge base stays wired into
+ * the local tooling.
+ */
 public struct ObsidianClient {
     /// The vault root directory.
     public let vault: URL
@@ -13,9 +15,11 @@ public struct ObsidianClient {
         self.vault = vault
     }
 
-    /// List all markdown notes in the vault, recursively, sorted by path.
-    ///
-    /// - Returns: File URLs, or an empty array if the vault doesn't exist.
+    /**
+     * List all markdown notes in the vault, recursively, sorted by path.
+     *
+     * - Returns: File URLs, or an empty array if the vault doesn't exist.
+     */
     public func listNotes() -> [URL] {
         guard FileManager.default.fileExists(atPath: vault.path) else { return [] }
         guard let enumerator = FileManager.default.enumerator(
@@ -31,18 +35,22 @@ public struct ObsidianClient {
         return files.sorted { $0.path < $1.path }
     }
 
-    /// Read a note by its path relative to the vault root (e.g. "README.md").
-    ///
-    /// - Returns: File contents, or nil if not found.
+    /**
+     * Read a note by its path relative to the vault root (e.g. "README.md").
+     *
+     * - Returns: File contents, or nil if not found.
+     */
     public func read(relativePath: String) -> String? {
         let url = vault.appendingPathComponent(relativePath)
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
-    /// Search the vault for notes whose contents contain `query` (case-insensitive).
-    ///
-    /// - Returns: Matching notes with a short snippet around the first hit, sorted by path.
+    /**
+     * Search the vault for notes whose contents contain `query` (case-insensitive).
+     *
+     * - Returns: Matching notes with a short snippet around the first hit, sorted by path.
+     */
     public func search(containing query: String) -> [(url: URL, snippet: String)] {
         guard FileManager.default.fileExists(atPath: vault.path) else { return [] }
         guard let enumerator = FileManager.default.enumerator(
@@ -69,9 +77,11 @@ public struct ObsidianClient {
         return results.sorted { $0.url.path < $1.url.path }
     }
 
-    /// Append a timestamped entry to a note, creating it if needed.
-    ///
-    /// - Throws: Cocoa error if the write fails.
+    /**
+     * Append a timestamped entry to a note, creating it if needed.
+     *
+     * - Throws: Cocoa error if the write fails.
+     */
     public func appendEntry(relativePath: String, title: String, body: String) throws {
         let url = vault.appendingPathComponent(relativePath)
         if let parent = url.deletingLastPathComponent() as URL? {
