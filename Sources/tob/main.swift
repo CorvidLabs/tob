@@ -48,6 +48,7 @@ struct Env: AsyncParsableCommand {
         print("vault:     \(kit.lifeNotesVault.path)")
         print("chough:    \(kit.choughBinary)")
         print("specsync:  \(kit.specsyncBinary)")
+        print(kit.orchestraSummary)
     }
 }
 
@@ -773,6 +774,7 @@ struct Guide: AsyncParsableCommand {
             print("  tob guide hi        — how to read/write Human Intent criteria")
             print("  tob guide specsync  — how to run specsync checks")
             print("  tob guide chough    — how to use the chough binary")
+            print("  tob guide models    — which local Ollama model sits in which seat")
             print()
             print("Run `tob guide <topic>` for practical, copy-pasteable examples.")
             return
@@ -782,8 +784,9 @@ struct Guide: AsyncParsableCommand {
         case "hi": runHIGuide()
         case "specsync": runSpecSyncGuide()
         case "chough": runChoughGuide()
+        case "models": runModelsGuide()
         default:
-            print("Unknown topic: \(topic) (use hi | specsync | chough)")
+            print("Unknown topic: \(topic) (use hi | specsync | chough | models)")
         }
     }
 
@@ -863,6 +866,25 @@ struct Guide: AsyncParsableCommand {
         print("Tips:")
         print("  • `Error: no open session` means you need `chough session new <key>` first.")
         print("  • chough is a Rust binary at ~/.local/bin/chough — TOB forwards to it unchanged.")
+        print("  • `chough checkpoint` is a gate. Native status decides it. It is not a save point you can roll back.")
+    }
+
+    private func runModelsGuide() {
+        let kit = TobKit()
+        print("📘 Local model orchestra")
+        print()
+        print(kit.orchestraSummary)
+        print()
+        print("Launch:")
+        print("  tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker \"<task>\"")
+        print("  tob hc run --bg --name r-<issue> --cwd <checkout> nemotron-reviewer \"<diff>\"")
+        print("  tob hc run --bg --name r2-<issue> --cwd <checkout> flint-reviewer \"<diff Flint did not write>\"")
+        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> qwen38-reviewer \"<second check>\"")
+        print()
+        print("Pi's default chat model is qwen3.8-128k. Herdr templates pin their own models.")
+        print("No local model remembers Chough. Put the house rules in the prompt.")
+        print("Do not launch a model id ending in :off. qwen2.5-coder has no thinking switch, and that launch wrote nothing.")
+        print("Details: docs/MODELS.md and research/orchestra-recommendation.md")
     }
 }
 
