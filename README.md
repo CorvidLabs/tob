@@ -13,7 +13,8 @@ macOS 27.2). Built in Swift 6 with strict concurrency.
 | **chough** | `~/.local/bin/chough` (Rust binary) | Shell-out passthrough |
 | **specsync** | `/opt/homebrew/bin/specsync` | Shell-out passthrough |
 | **Human Intent (HI)** | `*/hi/` markdown files | Direct read/write of criterion files |
-| **Obsidian vault** | `~/Life/_notes` | Direct list/read/append of markdown notes |
+| **Obsidian vault** | `~/Life/_notes` | Direct list/read/append/search of markdown notes |
+| **Local image gen** | `tools/image-gen.py` (Python/diffusers) | Shell-out image generation (sd15, sdxl, sdxl-turbo, flux-*) |
 
 ## Build
 
@@ -68,6 +69,39 @@ swift run tob notes read README.md
 swift run tob notes append "scratch/idea.md" "Title" "Body of the note"
 ```
 
+**`tob context <show|remember|recall|list-domains|search> …`** — TOB's durable memory
+and cross-project briefing. Memory is organized into domains (per-topic `.md` files
+under `.tob/context/`), default domain `general`. Also searches the Obsidian vault.
+
+```
+swift run tob context                                   # show full briefing
+swift run tob context remember "Mom says hi"            # remember to general domain
+swift run tob context remember "buy milk" --domain todo # remember to a domain
+swift run tob context recall                            # recall general domain
+swift run tob context recall --domain todo              # recall a domain
+swift run tob context list-domains                      # list all memory domains
+swift run tob context search AppState                   # full-text vault search
+```
+
+**`tob image <generate|list-models>`** — Local image generation via Python/diffusers
+(shell-out to `tools/image-gen.py`). Models: sd15, sdxl, flux-schnell, flux-dev, sdxl-turbo.
+
+```
+swift run tob image list-models
+swift run tob image generate "a cyberpunk cat" --model sd15
+swift run tob image generate "a dog" --model sdxl --out ~/Pictures/TOB/image
+```
+
+**`tob voice <speak|list-voices|download|generate>`** — Voice/speech. `speak` uses macOS
+built-in `say` (works now, no install). `generate` is a Piper shell-out placeholder
+(blocked until Piper + a voice model are installed).
+
+```
+swift run tob voice speak "hello world"
+swift run tob voice list-voices
+swift run tob voice download       # opens System Settings → Accessibility → Voices
+```
+
 **`tob projects [--root <path>]`** — List known local projects on this Mac that TOB can reach into (AppState, augur, chough, plugin-swift6, scribe-swift6, starling, _tob, Life/_notes). Shows kind (swift-package / rust / obsidian-vault) and tags (SPM, chough, specsync).
 
 **`tob status`** — Workspace dashboard: runs `chough status` and/or `specsync check` across known projects that have those records, so you can see the state of each project from one place.
@@ -87,11 +121,24 @@ swift run tob doctor
 swift run tob log --level info "tob CLI is wired up"
 ```
 
+**`tob guide <topic>`** — Practical, copy-pasteable guidance for the tools TOB wraps
+(hi, specsync, chough). Run without a topic to list available topics.
+
+```
+swift run tob guide
+swift run tob guide hi
+swift run tob guide specsync
+swift run tob guide chough
+```
+
 ## Project layout
 
 ```
 Package.swift
 README.md
+.github/workflows/ci.yml       (self-hosted runner, Swift 6.4.2)
+tools/
+  image-gen.py                 (Python/diffusers image generation backend)
 Sources/
   TobKit/
     TobKit.swift        (machine info, paths, binary locations)
@@ -99,8 +146,19 @@ Sources/
     Chough.swift        (chough binary client)
     SpecSync.swift      (specsync binary client)
     HumanIntent.swift   (HI criterion file read/write)
-    Obsidian.swift      (Obsidian vault note list/read/append)
+    Obsidian.swift      (Obsidian vault note list/read/append/search)
     Logging.swift       (Scribe-backed TobLogger)
   tob/
     main.swift          (argument-parser CLI with subcommands)
 ```
+
+## Durable memory
+
+TOB's own memory lives in `.tob/context/` (gitignored, per-machine runtime state),
+organized into per-domain `.md` files (default `general`). This is separate from
+the Obsidian vault at `~/Life/_notes`, which TOB can also read/append/search.
+
+## CI
+
+Uses a self-hosted GitHub Actions runner with Swift 6.4.2. Register the runner in
+`0xLeif/local-tools` repo settings (Actions → Runners) with labels matching `self-hosted`.
