@@ -442,29 +442,62 @@ struct Status: AsyncParsableCommand {
 
 /// TOB's own durable memory and cross-project briefing.
 ///
-/// Reads/writes a small context file in the `_tob` workspace so TOB can
-/// remember what's happening across sessions, and shows a briefing of open
-/// chough sessions, specsync status, and recent vault notes.
+/// Memory is organized into **domains** — topical directories/files under
+/// `_tob/.tob/context/` (e.g. `general`, `personal`, `work`, `voice`, `image`, `todo`).
+/// Each domain is its own `.md` file of dated entries, so you can remember and
+/// recall by topic instead of one flat file. The default domain is `general`.
+///
+/// Reads/writes context files in the `_tob` workspace so TOB can remember what's
+/// happening across sessions, and shows a briefing of open chough sessions,
+/// specsync status, and recent vault notes.
 struct Context: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "context",
-        abstract: "TOB's cross-project briefing and durable memory.",
-        subcommands: [Show.self, Remember.self, Recall.self],
+        abstract: "TOB's cross-project briefing and durable memory (by domain).",
+        subcommands: [Show.self, Remember.self, Recall.self, ListDomains.self],
         defaultSubcommand: Show.self
     )
 
-    /// Where TOB keeps its own durable context (memory across sessions).
-    static func contextFile(kit: TobKit) -> URL {
+    /// The directory holding per-domain context files.
+    static func contextDir(kit: TobKit) -> URL {
+        kit.tobWorkspace.appendingPathComponent(".tob/context", isDirectory: true)
+    }
+
+    /// The context file for a given domain.
+    static func contextFile(kit: TobKit, domain: String) -> URL {
+        contextDir(kit: kit).appendingPathComponent("\(domain).md", isDirectory: false)
+    }
+
+    /// The default (backward-compatible) domain.
+    static let defaultDomain = "general"
+
+    /// Legacy flat context file (pre-domains) for backward compatibility.
+    static func legacyContextFile(kit: TobKit) -> URL {
         kit.tobWorkspace.appendingPathComponent(".tob/context.md", isDirectory: false)
+    }
+
+    /// List all existing domain names (sorted).
+    static func existingDomains(kit: TobKit) -> [String] {
+        let dir = contextDir(kit: kit)
+        guard let urls = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else {
+            return []
+        }
+        return urls
+            .filter { $0.pathExtension == "md" }
+            .map { $0.deletingPathExtension().lastPathComponent }
+            .sorted()
     }
 }
 
-/// `tob context` (default = show) — the cross-project briefing.
+/// `tob context` (default = show) — the cross-project briefing across all domains.
 struct Show: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "show",
-        abstract: "Show TOB's cross-project briefing (open sessions, specsync, recent notes, memory)."
+        abstract: "Show TOB's cross-project briefing (chough, specsync, vault, all memory domains)."
     )
+
+    @Option(name: .shortAndLong, help: "Memory domain to show (default = all).")
+    var domain: String?
 
     mutating func run() throws {
         let kit = TobKit()
@@ -551,13 +584,45 @@ struct Show: AsyncParsableCommand {
         }
         print()
 
-        // --- TOB memory ---
-        print("— TOB memory —")
-        let ctxFile = Context.contextFile(kit: kit)
-        if fm.fileExists(atPath: ctxFile.path) {
-            let contents = try String(contentsOf: ctxFile, encoding: .utf8)
-            print(contents.trimmingCharacters(in: .whitespacesAndNewlines))
+        // --- TOB memory by domain ---
+        print("— memory —")
+        let dir = Context.contextDir(kit: kit)
+        let domains: [String]
+        if let d = domain {
+            domains = [d]
         } else {
+            domains = Context.existingDomains(kit: kit)
+        }
+
+        var anyMemory = false
+        for d in domains {
+            let file = Context.contextFile(kit: kit, domain: d)
+            if fm.fileExists(atPath: file.path) {
+                anyMemory = true
+                let contents = try String(contentsOf: file, encoding: .utf8)
+                let trimmed = contents.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    print("  [\(d)]")
+                    print(trimmed)
+                    print()
+                }
+            }
+        }
+
+        // Backward-compat: legacy flat context.md
+        let legacy = Context.legacyContextFile(kit: kit)
+        if fm.fileExists(atPath: legacy.path) && domain == nil {
+            anyMemory = true
+            let contents = try String(contentsOf: legacy, encoding: .utf8)
+            let trimmed = contents.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                print("  [general — legacy context.md]")
+                print(trimmed)
+                print()
+            }
+        }
+
+        if !anyMemory {
             print("  (no durable context yet — use `tob context remember <text>` to start)")
         }
         print()
@@ -565,23 +630,27 @@ struct Show: AsyncParsableCommand {
     }
 }
 
-/// `tob context remember <text>` — append a dated entry to TOB's durable memory.
+/// `tob context remember <text> [--domain <name>]` — append a dated entry to a memory domain.
 struct Remember: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "remember",
-        abstract: "Append a dated entry to TOB's durable memory."
+        abstract: "Append a dated entry to a TOB memory domain."
     )
 
     @Argument(help: "Text to remember (multi-word input is joined automatically).")
     var text: [String]
 
+    @Option(name: .shortAndLong, help: "Memory domain (default: general).")
+    var domain: String?
+
     mutating func run() throws {
         let kit = TobKit()
-        let ctxFile = Context.contextFile(kit: kit)
         let fm = FileManager.default
-        if let dir = ctxFile.deletingLastPathComponent() as URL? {
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
-        }
+        let domain = domain ?? Context.defaultDomain
+        let ctxFile = Context.contextFile(kit: kit, domain: domain)
+        let dir = Context.contextDir(kit: kit)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
+
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         let stamp = formatter.string(from: Date())
@@ -594,27 +663,56 @@ struct Remember: AsyncParsableCommand {
         } else {
             try entry.write(to: ctxFile, atomically: true, encoding: .utf8)
         }
-        print("remembered: \(stamp) — \(textValue)")
+        print("remembered: \(stamp) — \(textValue)  [domain: \(domain)]")
     }
 }
 
-/// `tob context recall` — show TOB's durable memory.
+/// `tob context recall [--domain <name>]` — show a memory domain's entries.
 struct Recall: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "recall",
-        abstract: "Show TOB's durable memory."
+        abstract: "Show a TOB memory domain's entries."
     )
+
+    @Option(name: .shortAndLong, help: "Memory domain (default: general).")
+    var domain: String?
 
     mutating func run() throws {
         let kit = TobKit()
-        let ctxFile = Context.contextFile(kit: kit)
         let fm = FileManager.default
+        let domain = domain ?? Context.defaultDomain
+        let ctxFile = Context.contextFile(kit: kit, domain: domain)
         guard fm.fileExists(atPath: ctxFile.path) else {
-            print("No durable context yet. Use `tob context remember <text>` to start.")
+            print("No durable context in domain '\(domain)' yet. Use `tob context remember <text> --domain \(domain)` to start.")
             return
         }
         let contents = try String(contentsOf: ctxFile, encoding: .utf8)
         print(contents.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+}
+
+/// `tob context list-domains` — list all memory domains.
+struct ListDomains: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "list-domains",
+        abstract: "List all TOB memory domains."
+    )
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let dir = Context.contextDir(kit: kit)
+        let domains = Context.existingDomains(kit: kit)
+        if domains.isEmpty {
+            print("No memory domains yet. Create one with: tob context remember <text> --domain <name>")
+            return
+        }
+        print("🧠 TOB memory domains (\(dir.path)):")
+        for d in domains {
+            let file = Context.contextFile(kit: kit, domain: d)
+            let exists = FileManager.default.fileExists(atPath: file.path)
+            let marker = exists ? "•" : " "
+            print("  \(marker) \(d)")
+        }
     }
 }
 
