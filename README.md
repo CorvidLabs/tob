@@ -1,0 +1,102 @@
+# LocalTools — the `tob` CLI
+
+Swift package for Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM,
+macOS 27.2). Built in Swift 6 with strict concurrency.
+
+## What it dogfoods
+
+| Tool | Source | How it's used |
+|---|---|---|
+| **AppState** | `../AppState` (tag `3.1.0`) | Linked into `TobKit` (state/property-wrapper library) |
+| **Scribe** | `../CorvidLabs/scribe-swift6` (tag `3.0.0`) | Leveled logging via `TobLogger` |
+| **Plugin** | `../CorvidLabs/plugin-swift6` (tag `3.0.0`) | Linked into `TobKit` |
+| **chough** | `~/.local/bin/chough` (Rust binary) | Shell-out passthrough |
+| **specsync** | `/opt/homebrew/bin/specsync` | Shell-out passthrough |
+| **Human Intent (HI)** | `*/hi/` markdown files | Direct read/write of criterion files |
+| **Obsidian vault** | `~/Private/notes` | Direct list/read/append of markdown notes |
+
+## Build
+
+```
+swift build
+```
+
+## Run
+
+```
+swift run tob <subcommand> [options] [args]
+```
+
+### Subcommands
+
+**`tob env`** — Print this machine's local tooling environment summary.
+
+**`tob chough [--root <path>] <args…>`** — Forward args to the native `chough` binary
+(default root: `~/Development/CorvidLabs/chough`). Output and exit code pass through
+unchanged.
+
+```
+swift run tob chough status
+swift run tob chough next
+swift run tob chough session list
+```
+
+**`tob specsync [--root <path>] <args…>`** — Forward args to the native `specsync`
+binary (default root: the chough project).
+
+```
+swift run tob specsync check
+swift run tob specsync status
+swift run tob specsync coverage
+```
+
+**`tob hi [--directory <path>] <list|read|write> …`** — Read/write Human Intent
+markdown criterion files (default directory: `CorvidLabs/chough/hi`).
+
+```
+swift run tob hi list
+swift run tob hi read gate.md
+swift run tob hi write scratch.md "criterion text here"
+```
+
+**`tob notes <list|read|append> …`** — Read/append notes in the Obsidian vault
+(`~/Private/notes`).
+
+```
+swift run tob notes list
+swift run tob notes read README.md
+swift run tob notes append "scratch/idea.md" "Title" "Body of the note"
+```
+
+**`tob doctor [--root <path>]`** — Run `chough status` and `specsync check` together in one combined report (default root: the chough project).
+
+```
+swift run tob doctor
+```
+
+**`tob state`** — Confirm AppState is wired into the toolkit.
+
+**`tob log [--level <level>] <message>`** — Emit a log line through Scribe
+(`TobKit`'s logger). Levels: info, warning, error, debug.
+
+```
+swift run tob log --level info "tob CLI is wired up"
+```
+
+## Project layout
+
+```
+Package.swift
+README.md
+Sources/
+  TobKit/
+    TobKit.swift        (machine info, paths, binary locations)
+    Shell.swift         (process runner for chough/specsync passthrough)
+    Chough.swift        (chough binary client)
+    SpecSync.swift      (specsync binary client)
+    HumanIntent.swift   (HI criterion file read/write)
+    Obsidian.swift      (Obsidian vault note list/read/append)
+    Logging.swift       (Scribe-backed TobLogger)
+  tob/
+    main.swift          (argument-parser CLI with subcommands)
+```

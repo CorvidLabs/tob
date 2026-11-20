@@ -1,0 +1,58 @@
+import Darwin
+import Foundation
+
+/// TobKit — foundational kit for the `tob` CLI on Tob's Mac.
+///
+/// Dogfoods the Swift packages already on this machine (AppState, Scribe, Plugin)
+/// and drives the native CorvidLabs binaries (chough, specsync) plus direct
+/// read/write of Human Intent (HI) files and Obsidian vault notes.
+public struct TobKit {
+    public let name = "TobKit"
+    public let version = "0.2.0"
+
+    public init() {}
+
+    /// One-line summary of this machine's local tooling environment.
+    public var environmentSummary: String {
+        "macOS \(ProcessInfo.processInfo.operatingSystemVersionString) on \(hostName)"
+    }
+
+    private var hostName: String {
+        var buffer = [CChar](repeating: 0, count: Int(MAXHOSTNAMELEN))
+        gethostname(&buffer, buffer.count)
+        let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    // MARK: - Canonical paths on this Mac
+
+    /// Home directory of the current user.
+    public var homeDirectory: URL {
+        URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+    }
+
+    /// The `_tob` development folder — this Mac's local agent/tools workspace.
+    public var tobWorkspace: URL {
+        homeDirectory.appendingPathComponent("Development/_tob", isDirectory: true)
+    }
+
+    /// CorvidLabs chough project.
+    public var choughProject: URL {
+        homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true)
+    }
+
+    /// Life/_notes — the Obsidian vault / personal knowledge base.
+    public var lifeNotesVault: URL {
+        homeDirectory.appendingPathComponent("Life/_notes", isDirectory: true)
+    }
+
+    /// Path to the installed `chough` binary, if present.
+    public var choughBinary: String {
+        "~/.local/bin/chough"
+    }
+
+    /// Path to the installed `specsync` binary, if present.
+    public var specsyncBinary: String {
+        "/opt/homebrew/bin/specsync"
+    }
+}
