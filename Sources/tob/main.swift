@@ -22,7 +22,8 @@ struct Tob: AsyncParsableCommand {
             HI.self,
             Notes.self,
             State.self,
-            Log.self
+            Log.self,
+            Context.self
         ]
     )
 }
@@ -431,5 +432,181 @@ struct Status: AsyncParsableCommand {
         }
         print()
         print("🏁 workspace status complete")
+    }
+}
+
+// MARK: - context
+
+/// TOB's own durable memory and cross-project briefing.
+///
+/// Reads/writes a small context file in the `_tob` workspace so TOB can
+/// remember what's happening across sessions, and shows a briefing of open
+/// chough sessions, specsync status, and recent vault notes.
+struct Context: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "context",
+        abstract: "TOB's cross-project briefing and durable memory.",
+        subcommands: [Show.self, Remember.self, Recall.self],
+        defaultSubcommand: Show.self
+    )
+
+    /// Where TOB keeps its own durable context (memory across sessions).
+    static func contextFile(kit: TobKit) -> URL {
+        kit.tobWorkspace.appendingPathComponent(".tob/context.md", isDirectory: false)
+    }
+}
+
+/// `tob context` (default = show) — the cross-project briefing.
+struct Show: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "show",
+        abstract: "Show TOB's cross-project briefing (open sessions, specsync, recent notes, memory)."
+    )
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let fm = FileManager.default
+
+        print("🧠 TOB context — \(kit.tobWorkspace.path)")
+        print()
+
+        // --- Chough: open session / health ---
+        print("— chough —")
+        let choughURL = kit.choughProject
+        if fm.fileExists(atPath: choughURL.path) {
+            let chough = ChoughClient(executable: kit.choughBinary, root: choughURL)
+            do {
+                let result = try chough.status()
+                let lines = result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+                if lines.isEmpty {
+                    print("  (no open session)")
+                } else {
+                    print(lines, terminator: "")
+                }
+                if result.exitCode != 0 {
+                    print("  (chough status exited \(result.exitCode))")
+                }
+            } catch {
+                print("  (chough unavailable: \(error))")
+            }
+        } else {
+            print("  (chough project not found)")
+        }
+        print()
+
+        // --- SpecSync across projects ---
+        print("— specsync —")
+        let specProjects: [URL] = [
+            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/AppState", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/augur", isDirectory: true),
+            kit.homeDirectory.appendingPathComponent("Development/_tob", isDirectory: true),
+        ]
+        var anySpec = false
+        for url in specProjects where fm.fileExists(atPath: url.path) {
+            let hasSpec = fm.fileExists(atPath: url.appendingPathComponent(".specsync").path)
+            guard hasSpec else { continue }
+            anySpec = true
+            let spec = SpecSyncClient(executable: kit.specsyncBinary, root: url)
+            do {
+                let result = try spec.check()
+                let ok = result.exitCode == 0
+                let status = ok ? "✓" : "✗"
+                print("  \(status) \(url.lastPathComponent)")
+                let summary = result.standardOutput
+                    .components(separatedBy: .newlines)
+                    .first { $0.contains("coverage") || $0.contains("unchanged") || $0.contains("failed") }
+                    .map { "     \($0)" } ?? ""
+                if !summary.isEmpty { print(summary) }
+            } catch {
+                print("  ✗ \(url.lastPathComponent) (unavailable: \(error))")
+            }
+        }
+        if !anySpec {
+            print("  (no projects with specsync records)")
+        }
+        print()
+
+        // --- Vault: recent notes ---
+        print("— vault (\(kit.lifeNotesVault.lastPathComponent)) —")
+        if fm.fileExists(atPath: kit.lifeNotesVault.path) {
+            let client = ObsidianClient(vault: kit.lifeNotesVault)
+            let notes = client.listNotes()
+            let recent = notes.suffix(5)
+            if recent.isEmpty {
+                print("  (no notes)")
+            } else {
+                for url in recent {
+                    print("  • \(url.path.replacingOccurrences(of: kit.lifeNotesVault.path + "/", with: ""))")
+                }
+            }
+        } else {
+            print("  (vault not found)")
+        }
+        print()
+
+        // --- TOB memory ---
+        print("— TOB memory —")
+        let ctxFile = Context.contextFile(kit: kit)
+        if fm.fileExists(atPath: ctxFile.path) {
+            let contents = try String(contentsOf: ctxFile, encoding: .utf8)
+            print(contents.trimmingCharacters(in: .whitespacesAndNewlines))
+        } else {
+            print("  (no durable context yet — use `tob context remember <text>` to start)")
+        }
+        print()
+        print("🏁 context briefing complete")
+    }
+}
+
+/// `tob context remember <text>` — append a dated entry to TOB's durable memory.
+struct Remember: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "remember",
+        abstract: "Append a dated entry to TOB's durable memory."
+    )
+
+    @Argument(help: "Text to remember.")
+    var text: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let ctxFile = Context.contextFile(kit: kit)
+        let fm = FileManager.default
+        if let dir = ctxFile.deletingLastPathComponent() as URL? {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
+        }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let stamp = formatter.string(from: Date())
+        let entry = "\n### \(stamp)\n\(text)\n"
+        if fm.fileExists(atPath: ctxFile.path) {
+            var existing = try String(contentsOf: ctxFile, encoding: .utf8)
+            if !existing.hasSuffix("\n") { existing += "\n" }
+            try (existing + entry).write(to: ctxFile, atomically: true, encoding: .utf8)
+        } else {
+            try entry.write(to: ctxFile, atomically: true, encoding: .utf8)
+        }
+        print("remembered: \(text)")
+    }
+}
+
+/// `tob context recall` — show TOB's durable memory.
+struct Recall: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "recall",
+        abstract: "Show TOB's durable memory."
+    )
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let ctxFile = Context.contextFile(kit: kit)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: ctxFile.path) else {
+            print("No durable context yet. Use `tob context remember <text>` to start.")
+            return
+        }
+        let contents = try String(contentsOf: ctxFile, encoding: .utf8)
+        print(contents.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 }
