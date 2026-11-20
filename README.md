@@ -10,9 +10,8 @@ macOS 27.2). Built in Swift 6 with strict concurrency.
 | **AppState** | local path `../AppState` (tag `3.1.0` available) | Linked into `TobKit` (state/property-wrapper library) |
 | **Scribe** | local path `../CorvidLabs/scribe-swift6` (tag `3.0.0` available) | Leveled logging via `TobLogger` |
 | **Plugin** | local path `../CorvidLabs/plugin-swift6` (tag `3.0.0` available) | Linked into `TobKit` |
-| **chough** | `~/.local/bin/chough` (Rust binary) | Shell-out passthrough |
-| **specsync** | `/opt/homebrew/bin/specsync` | Shell-out passthrough |
-| **Human Intent (HI)** | `*/hi/` markdown files | Direct read/write of criterion files |
+| **chough** | `~/.local/bin/chough` (Rust binary) | Used indirectly by `status`/`doctor` for the dashboard (no longer a passthrough) |
+| **specsync** | `/opt/homebrew/bin/specsync` | Used indirectly by `status`/`doctor` (no longer a passthrough) |
 | **Obsidian vault** | `~/Private/notes` | Direct list/read/append/search of markdown notes |
 | **Local image gen** | `tools/image-gen.py` (Python/diffusers) | Shell-out image generation (sd15, sdxl, sdxl-turbo, flux-*) |
 
@@ -32,34 +31,10 @@ swift run tob <subcommand> [options] [args]
 
 **`tob env`** — Print this machine's local tooling environment summary.
 
-**`tob chough [--root <path>] <args…>`** — Forward args to the native `chough` binary
-(default root: `~/Development/CorvidLabs/chough`). Output and exit code pass through
-unchanged.
-
-```
-swift run tob chough status
-swift run tob chough next
-swift run tob chough session list
-```
-
-**`tob specsync [--root <path>] <args…>`** — Forward args to the native `specsync`
-binary (default root: the chough project).
-
-```
-swift run tob specsync check
-swift run tob specsync status
-swift run tob specsync coverage
-```
-
-**`tob hi [--directory <path>] <list|read|write> …`** — Read/write Human Intent
-markdown criterion files (default directory: `CorvidLabs/chough/hi`).
-
-```
-swift run tob hi list
-swift run tob hi read gate.md
-swift run tob hi write scratch.md "criterion text here"
-```
-
+~~chough / specsync / hi~~ — **removed (2026-11-20).** TOB no longer forwards to
+these; the agent runs `chough` and `specsync` directly (their own skills/binaries)
+and HI via the `hi` CLI. `status` and `doctor` still shell out to chough+specsync
+to build the workspace dashboard.
 **`tob notes <list|read|append> …`** — Read/append notes in the Obsidian vault
 (`~/Private/notes`).
 
@@ -150,8 +125,8 @@ swift run tob doctor
 swift run tob log --level info "tob CLI is wired up"
 ```
 
-**`tob guide <topic>`** — Practical, copy-pasteable guidance for the tools TOB wraps
-(hi, specsync, chough). Run without a topic to list available topics.
+**`tob guide <topic>`** — Copy-pasteable reference for the CorvidLabs tools
+(chough, specsync, hi) and the model orchestra. Run without a topic to list.
 
 ```
 swift run tob guide
@@ -160,26 +135,18 @@ swift run tob guide specsync
 swift run tob guide chough
 ```
 
-**`tob hc <args…>`** — Drive Herdr Core (`hc`) terminals natively from TOB.
-Forwards args to `~/.local/bin/hc`.
-
-```
-swift run tob hc ls
-swift run tob hc run --bg --name w-issue --cwd . flint-worker "add feature"
-swift run tob hc read w-issue
-swift run tob hc send w-issue "ping"
-```
-
+~~hc~~ — **removed (2026-11-20).** Drive Herdr Core directly: `hc ls`,
+`hc run --bg …`, `hc read …` (`~/.local/bin/hc`).
 
 ## Model Orchestra — locally-hosted Ollama models on this Mac
 
-Nine models are installed. Three are seated. Scores are from `swiftc` and `rustc`
-on the files the models wrote (2026-11-20), not from the models' own ratings.
-`tob env` and `tob guide models` print the same seats. Detail is in
-`research/orchestra-recommendation.md`.
+Four models are installed; three are seated (`nemotron-3.5-super` stays on disk as a
+fallback only). Scores are from `swiftc` and `rustc` on the files the models wrote
+(2026-11-20), not from the models' own ratings. `tob env` and `tob guide models`
+print the same seats. Detail is in `research/orchestra-recommendation.md`.
 
-Ollama has 4 GPU slots. `flint:40b` is the same family as `flint-128k`.
-`qwen3.8:27b` is the same family as `qwen3.8-128k`. Use the `128k` tags.
+Ollama has 4 GPU slots; only the seated three (`qwen3.8-128k`, `flint-128k`,
+`nemotron-super-128k`) are loaded. Do not load both 79 GB nemotron variants at once.
 
 | Role | Model | Size | Why |
 |---|---|---|---|
@@ -196,7 +163,7 @@ Not seated: `glm4:9b` (illegal Swift), `glm-4.7-flash` (neither language compile
 ### How `tob` uses the orchestra
 
 - **Default chat:** Pi's default model is `qwen3.8-128k`.
-- **Coding:** `tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"`.
+- **Coding:** `hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"`.
 - **Review:** `nemotron-reviewer` on the diff, then `flint-reviewer` only when Flint did not write it. `qwen38-reviewer` is a second check.
 - **Complex turn:** `nemotron-orchestrator`. Let that 79 GB model expire when the turn is over.
 - **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
