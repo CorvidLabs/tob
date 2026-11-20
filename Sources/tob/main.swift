@@ -8,26 +8,24 @@ struct Tob: AsyncParsableCommand {
         commandName: "tob",
         abstract: "Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM).",
         discussion: """
-        Dogfoods AppState, Scribe and Plugin (local Swift packages), shells out to
-        the native chough and specsync binaries, and reads/writes Human Intent (HI)
-        files and Obsidian vault notes directly.
+        TOB's value-add layer: durable cross-project memory (context), a workspace
+        dashboard (status/doctor), local image and voice, and an environment
+        snapshot. It no longer forwards to chough, specsync, hi, or hc — use those
+        directly via their own skills and binaries. TobKit links AppState, Scribe
+        and Plugin (local Swift packages).
         """,
         subcommands: [
             Env.self,
             Projects.self,
             Status.self,
-            Chough.self,
-            SpecSync.self,
             Doctor.self,
-            HI.self,
             Notes.self,
             State.self,
             Log.self,
             Context.self,
             Guide.self,
             Image.self,
-            Voice.self,
-            Hc.self
+            Voice.self
         ]
     )
 }
@@ -49,64 +47,6 @@ struct Env: AsyncParsableCommand {
         print("chough:    \(kit.choughBinary)")
         print("specsync:  \(kit.specsyncBinary)")
         print(kit.orchestraSummary)
-    }
-}
-
-// MARK: - chough
-
-struct Chough: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "chough",
-        abstract: "Run the native CorvidLabs `chough` binary (passthrough)."
-    )
-
-    @Option(name: .shortAndLong, help: "Project root for chough (default: the CorvidLabs chough project).")
-    var root: String?
-
-    @Argument(parsing: .remaining, help: "Arguments forwarded to `chough`; use `--` to forward flags (e.g. `tob chough -- next`).")
-    var args: [String] = []
-
-    mutating func run() throws {
-        let kit = TobKit()
-        let rootURL = root.map { URL(fileURLWithPath: $0) } ?? kit.choughProject
-        let client = ChoughClient(executable: kit.choughBinary, root: rootURL)
-        let result = try client.run(args)
-        print(result.standardOutput, terminator: "")
-        if !result.standardError.isEmpty {
-            FileHandle.standardError.write(Data(result.standardError.utf8))
-        }
-        if result.exitCode != 0 {
-            throw ExitCode(result.exitCode)
-        }
-    }
-}
-
-// MARK: - specsync
-
-struct SpecSync: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "specsync",
-        abstract: "Run the native `specsync` binary (passthrough)."
-    )
-
-    @Option(name: .shortAndLong, help: "Project root for specsync (default: the CorvidLabs chough project).")
-    var root: String?
-
-    @Argument(parsing: .remaining, help: "Arguments forwarded to `specsync`; use `--` to forward flags (e.g. `tob specsync -- check --force`).")
-    var args: [String] = []
-
-    mutating func run() throws {
-        let kit = TobKit()
-        let rootURL = root.map { URL(fileURLWithPath: $0) } ?? kit.choughProject
-        let client = SpecSyncClient(executable: kit.specsyncBinary, root: rootURL)
-        let result = try client.run(args)
-        print(result.standardOutput, terminator: "")
-        if !result.standardError.isEmpty {
-            FileHandle.standardError.write(Data(result.standardError.utf8))
-        }
-        if result.exitCode != 0 {
-            throw ExitCode(result.exitCode)
-        }
     }
 }
 
@@ -188,56 +128,6 @@ struct Doctor: AsyncParsableCommand {
 
         print()
         print("═══ doctor complete ═══")
-    }
-}
-
-// MARK: - hi
-
-struct HI: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "hi",
-        abstract: "Read and write Human Intent (HI) markdown criterion files."
-    )
-
-    @Option(name: .shortAndLong, help: "Directory containing HI `.md` files (default: CorvidLabs/chough/hi).")
-    var directory: String?
-
-    @Argument(help: "Subcommand: list | read <name> | write <name> <content>")
-    var command: String
-
-    @Argument(help: "Criterion file name (e.g. gate.md).")
-    var name: String?
-
-    @Argument(help: "Content to write (for `write`).")
-    var content: String?
-
-    mutating func run() throws {
-        let kit = TobKit()
-        let dirURL = directory.map { URL(fileURLWithPath: $0) }
-            ?? kit.choughProject.appendingPathComponent("hi", isDirectory: true)
-        let client = HumanIntentClient(directory: dirURL)
-
-        switch command {
-        case "list":
-            for url in client.listCriteria() {
-                print(url.lastPathComponent)
-            }
-        case "read":
-            guard let name else { throw ValidationError("read requires a criterion name") }
-            guard let contents = client.read(named: name) else {
-                print("HI criterion not found: \(name)")
-                return
-            }
-            print(contents)
-        case "write":
-            guard let name, let content else {
-                throw ValidationError("write requires a criterion name and content")
-            }
-            try client.write(named: name, content: content)
-            print("wrote \(name) to \(dirURL.path)")
-        default:
-            throw ValidationError("unknown HI subcommand: \(command) (use list | read | write)")
-        }
     }
 }
 
@@ -766,12 +656,12 @@ struct Search: AsyncParsableCommand {
 
 // MARK: - guide
 
-/// Practical, copy-pasteable guidance for the tools TOB wraps — so TOB teaches
-/// you how to use HI, specsync, and chough instead of just forwarding to them.
+/// Copy-pasteable reference for the CorvidLabs tools and the model orchestra — so
+/// TOB can point an agent at chough, specsync, and hi without re-explaining them each time.
 struct Guide: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "guide",
-        abstract: "Guidance for the tools TOB wraps (hi, specsync, chough)."
+        abstract: "Copy-pasteable reference for chough, specsync, hi, and the model orchestra."
     )
 
     @Argument(help: "Topic: hi | specsync | chough (omitted = list all topics)")
@@ -1189,48 +1079,3 @@ struct GenerateVoice: AsyncParsableCommand {
     }
 }
 
-// MARK: - hc
-
-/**
- * Drive Herdr Core (`hc`) natively from TOB.
- *
- * `hc` runs programs and coding agents in terminals that stay alive
- * (`/Users/tob/.local/bin/hc`). This subcommand forwards args to `hc` so TOB
- * can list, attach to, read, and manage Herdr terminals without leaving the
- * `tob` CLI.
- *
- * Examples:
- *
- *     tob hc ls
- *     tob hc run --bg --name w-issue --cwd . flint-worker "add tob hc support"
- *     tob hc read w-issue
- *     tob hc send w-issue "ping"
- */
-struct Hc: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "hc",
-        abstract: "Drive Herdr Core (`hc`) terminals from TOB."
-    )
-
-    @Argument(parsing: .remaining, help: "Arguments forwarded to `hc` (e.g. `tob hc -- ls`); use `--` to forward flags.")
-    var args: [String] = []
-
-    mutating func run() throws {
-        let kit = TobKit()
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: kit.hcBinary) else {
-            print("hc binary not found at \(kit.hcBinary)")
-            print("Install Herdr Core, or point TOB at a different hc path.")
-            throw ExitCode(1)
-        }
-        let client = HcClient(executable: kit.hcBinary)
-        let result = try client.run(args)
-        print(result.standardOutput, terminator: "")
-        if !result.standardError.isEmpty {
-            FileHandle.standardError.write(Data(result.standardError.utf8))
-        }
-        if result.exitCode != 0 {
-            throw ExitCode(result.exitCode)
-        }
-    }
-}
