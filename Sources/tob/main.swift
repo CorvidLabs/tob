@@ -441,16 +441,18 @@ struct Status: AsyncParsableCommand {
 
 // MARK: - context
 
-/// TOB's own durable memory and cross-project briefing.
-///
-/// Memory is organized into **domains** — topical directories/files under
-/// `_tob/.tob/context/` (e.g. `general`, `personal`, `work`, `voice`, `image`, `todo`).
-/// Each domain is its own `.md` file of dated entries, so you can remember and
-/// recall by topic instead of one flat file. The default domain is `general`.
-///
-/// Reads/writes context files in the `_tob` workspace so TOB can remember what's
-/// happening across sessions, and shows a briefing of open chough sessions,
-/// specsync status, and recent vault notes.
+/**
+ * TOB's own durable memory and cross-project briefing.
+ *
+ * Memory is organized into **domains** — topical directories/files under
+ * `_tob/.tob/context/` (e.g. `general`, `personal`, `work`, `voice`, `image`, `todo`).
+ * Each domain is its own `.md` file of dated entries, so you can remember and
+ * recall by topic instead of one flat file. The default domain is `general`.
+ *
+ * Reads/writes context files in the `_tob` workspace so TOB can remember what's
+ * happening across sessions, and shows a briefing of open chough sessions,
+ * specsync status, and recent vault notes.
+ */
 struct Context: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "context",
@@ -878,11 +880,13 @@ private func resolveExecutable(_ name: String) -> String? {
     return nil
 }
 
-/// Local image generation on this Mac.
-///
-/// Shells out to a Python/diffusers backend (see research/image-gen.md).
-/// Install Python + diffusers + a model, then drop a script at
-/// `_tob/tools/image-gen.py` and wire this command to it.
+/**
+ * Local image generation on this Mac.
+ *
+ * Shells out to a Python/diffusers backend (see research/image-gen.md).
+ * Install Python + diffusers + a model, then drop a script at
+ * `_tob/tools/image-gen.py` and wire this command to it.
+ */
 struct Image: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "image",
@@ -980,11 +984,13 @@ struct ListModels: AsyncParsableCommand {
 
 // MARK: - voice
 
-/// Local text-to-speech on this Mac.
-///
-/// Baseline: macOS built-in `say` (zero install, works immediately).
-/// Higher-quality paths (Piper / Kokoro / MLX Audio) are documented in
-/// research/voice-models.md and can be wired in as shell-outs later.
+/**
+ * Local text-to-speech on this Mac.
+ *
+ * Baseline: macOS built-in `say` (zero install, works immediately).
+ * Higher-quality paths (Piper / Kokoro / MLX Audio) are documented in
+ * research/voice-models.md and can be wired in as shell-outs later.
+ */
 struct Voice: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "voice",
@@ -1150,19 +1156,21 @@ struct GenerateVoice: AsyncParsableCommand {
 
 // MARK: - hc
 
-/// Drive Herdr Core (`hc`) natively from TOB.
-///
-/// `hc` runs programs and coding agents in terminals that stay alive
-/// (`~/.local/bin/hc`). This subcommand forwards args to `hc` so TOB
-/// can list, attach to, read, and manage Herdr terminals without leaving the
-/// `tob` CLI.
-///
-/// Examples:
-///
-///     tob hc ls
-///     tob hc run --bg --name w-issue --cwd . flint-worker "add tob hc support"
-///     tob hc read w-issue
-///     tob hc send w-issue "ping"
+/**
+ * Drive Herdr Core (`hc`) natively from TOB.
+ *
+ * `hc` runs programs and coding agents in terminals that stay alive
+ * (`~/.local/bin/hc`). This subcommand forwards args to `hc` so TOB
+ * can list, attach to, read, and manage Herdr terminals without leaving the
+ * `tob` CLI.
+ *
+ * Examples:
+ *
+ *     tob hc ls
+ *     tob hc run --bg --name w-issue --cwd . flint-worker "add tob hc support"
+ *     tob hc read w-issue
+ *     tob hc send w-issue "ping"
+ */
 struct Hc: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "hc",
