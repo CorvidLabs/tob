@@ -31,8 +31,9 @@ let package = Package(
         .package(path: "../AppState"),
         .package(path: "../CorvidLabs/scribe-swift6"),
         .package(path: "../CorvidLabs/plugin-swift6"),
-        // Swift CLI parsing.
-        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0")
+        // Swift CLI parsing (SSH URL: runner reaches github.com over SSH, but
+        // SPM's HTTPS fetch of this dep fails on the runner).
+        .package(url: "git@github.com:apple/swift-argument-parser.git", from: "1.3.0")
     ],
     targets: [
         .target(
