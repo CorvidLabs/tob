@@ -1071,27 +1071,17 @@ struct DownloadVoices: AsyncParsableCommand {
     }
 }
 
-/// `tob voice generate <text> --engine kokoro --out <file>` — synthesize to file.
-/// Shells out to Piper TTS (`--engine piper`, default) or Kokoro (`--engine kokoro`).
-/// Piper needs `brew install piper-tts` (blocked on Python 3.15 onnxruntime wheels);
-/// Kokoro runs from `~/venvs/kokoro` (Python 3.12) with the downloaded Kokoro-82M weights.
+/// `tob voice generate <text> --out <file>` — synthesize to file using Kokoro-82M.
+/// Shells out to the Python 3.12 venv at ~/venvs/kokoro (kokoro + soundfile).
+/// Weights: models/voice/kokoro-v1_0.pth + models/voice/af_heart.pt (hexgrad/Kokoro-82M).
 struct GenerateVoice: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "generate",
-        abstract: "Synthesize text to an audio file (Piper or Kokoro TTS shell-out)."
+        abstract: "Synthesize text to an audio file (Kokoro-82M TTS shell-out)."
     )
 
     @Argument(help: "Text to synthesize (multi-word input is joined automatically).")
     var text: [String]
-
-    @Option(name: .shortAndLong, help: "TTS engine: piper (default) or kokoro.")
-    var engine: String?
-
-    @Option(name: .shortAndLong, help: "Piper voice model name (e.g. en_us/lessac) or path to a .onnx model.")
-    var voice: String?
-
-    @Option(name: .shortAndLong, help: "Direct path to a Piper .onnx voice model (overrides --voice lookup).")
-    var model: String?
 
     @Option(name: .long, help: "Kokoro-82M checkpoint path (default models/voice/kokoro-v1_0.pth).")
     var kokoroModel: String?
@@ -1116,19 +1106,7 @@ struct GenerateVoice: AsyncParsableCommand {
             try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
         }
 
-        let engineName = engine ?? "piper"
-        switch engineName {
-        case "kokoro":
-            try runKokoro(textValue: textValue, outPath: outPath, kit: kit, fm: fm)
-        case "piper":
-            try runPiper(textValue: textValue, outPath: outPath, kit: kit, fm: fm)
-        default:
-            print("🔊 voice generate — unknown engine '\(engineName)'. Use 'piper' or 'kokoro'.")
-        }
-    }
-
-    /// Kokoro path: shell out to the Python 3.12 venv at ~/venvs/kokoro.
-    private func runKokoro(textValue: String, outPath: URL, kit: TobKit, fm: FileManager) throws {
+        // Kokoro path: shell out to the Python 3.12 venv at ~/venvs/kokoro.
         let kokoroPython = kit.homeDirectory.appendingPathComponent("venvs/kokoro/bin/python", isDirectory: false)
         guard fm.fileExists(atPath: kokoroPython.path) else {
             print("🔊 voice generate — Kokoro venv not found at \(kokoroPython.path).")
@@ -1167,65 +1145,6 @@ struct GenerateVoice: AsyncParsableCommand {
             print("kokoro exited with status \(task.terminationStatus)")
         } else {
             print("🔊 synthesized (kokoro): \(outPath.path)")
-        }
-    }
-
-    /// Piper path: shell out to the piper CLI when it's installed.
-    private func runPiper(textValue: String, outPath: URL, kit: TobKit, fm: FileManager) throws {
-        let piperCandidates = [
-            "/opt/homebrew/bin/piper",
-            "/usr/local/bin/piper",
-        ]
-        guard let piper = piperCandidates.first(where: { fm.fileExists(atPath: $0) }) else {
-            print("🔊 voice generate — Piper TTS not installed yet.")
-            print("   text: \(textValue)")
-            print("   out: \(outPath.path)")
-            print()
-            print("   Install: brew install piper-tts   (blocked on Python 3.15 onnxruntime wheels today)")
-            print("   Alternative: tob voice generate \"hello\" --engine kokoro --out out.wav")
-            print("   Download a voice (e.g. from https://github.com/OHF-Voice/piper1-gpl/releases):")
-            print("     en_US-lessac-medium.onnx  (~63 MB, high quality, English)")
-            print("   Then run again: tob voice generate \"hello\" --voice en_us/lessac --out out.wav")
-            print("   See research/voice-models.md for full setup.")
-            return
-        }
-
-        // Resolve the voice model path. Prefer --model (direct path), then --voice name lookup.
-        let voiceName = voice ?? "en_us/lessac"
-        let voiceCandidates = [
-            model.map { URL(fileURLWithPath: $0) },
-            kit.tobWorkspace.appendingPathComponent("voices/\(voiceName).onnx", isDirectory: false),
-            kit.homeDirectory.appendingPathComponent(".local/share/piper/voices/\(voiceName).onnx", isDirectory: false),
-            URL(fileURLWithPath: voiceName),
-        ].compactMap { $0 }
-        guard let voiceModel = voiceCandidates.first(where: { fm.fileExists(atPath: $0.path) }) else {
-            print("🔊 voice generate — Piper installed at \(piper) but voice model not found.")
-            print("   voice: \(voiceName)")
-            if let model { print("   model: \(model)") }
-            print("   looked for: \(voiceCandidates.map { $0.path }.joined(separator: "\n   "))")
-            print()
-            print("   Download a voice model, e.g.:")
-            print("     mkdir -p \(kit.tobWorkspace.path)/voices")
-            print("     # place en_US-lessac-medium.onnx + .onnx.json in that dir")
-            print("   Then: tob voice generate \"hello\" --model voices/en_US-lessac-medium.onnx --out out.wav")
-            return
-        }
-
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: piper)
-        // Piper reads text from stdin; pass the model and output file.
-        task.arguments = ["--model", voiceModel.path, "--output_file", outPath.path]
-        let inputPipe = Pipe()
-        task.standardInput = inputPipe
-        try task.run()
-        let handle = inputPipe.fileHandleForWriting
-        handle.write(Data(textValue.utf8))
-        try handle.close()
-        task.waitUntilExit()
-        if task.terminationStatus != 0 {
-            print("piper exited with status \(task.terminationStatus)")
-        } else {
-            print("🔊 synthesized: \(outPath.path)")
         }
     }
 }
