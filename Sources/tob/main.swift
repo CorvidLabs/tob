@@ -24,7 +24,9 @@ struct Tob: AsyncParsableCommand {
             State.self,
             Log.self,
             Context.self,
-            Guide.self
+            Guide.self,
+            Image.self,
+            Voice.self
         ]
     )
 }
@@ -464,7 +466,7 @@ struct Show: AsyncParsableCommand {
         abstract: "Show TOB's cross-project briefing (open sessions, specsync, recent notes, memory)."
     )
 
-    mutating func run() async throws {
+    mutating func run() throws {
         let kit = TobKit()
         let fm = FileManager.default
 
@@ -478,11 +480,14 @@ struct Show: AsyncParsableCommand {
             let chough = ChoughClient(executable: kit.choughBinary, root: choughURL)
             do {
                 let result = try chough.status()
-                let lines = result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
-                if lines.isEmpty {
+                let output = result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+                if output.isEmpty {
                     print("  (no open session)")
                 } else {
-                    print(lines, terminator: "")
+                    print(output, terminator: "")
+                }
+                if !result.standardError.isEmpty {
+                    FileHandle.standardError.write(Data(result.standardError.utf8))
                 }
                 if result.exitCode != 0 {
                     print("  (chough status exited \(result.exitCode))")
@@ -567,8 +572,8 @@ struct Remember: AsyncParsableCommand {
         abstract: "Append a dated entry to TOB's durable memory."
     )
 
-    @Argument(help: "Text to remember.")
-    var text: String
+    @Argument(help: "Text to remember (multi-word input is joined automatically).")
+    var text: [String]
 
     mutating func run() throws {
         let kit = TobKit()
@@ -580,7 +585,8 @@ struct Remember: AsyncParsableCommand {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         let stamp = formatter.string(from: Date())
-        let entry = "\n### \(stamp)\n\(text)\n"
+        let textValue = text.joined(separator: " ")
+        let entry = "### \(stamp)\n\(textValue)\n"
         if fm.fileExists(atPath: ctxFile.path) {
             var existing = try String(contentsOf: ctxFile, encoding: .utf8)
             if !existing.hasSuffix("\n") { existing += "\n" }
@@ -588,7 +594,7 @@ struct Remember: AsyncParsableCommand {
         } else {
             try entry.write(to: ctxFile, atomically: true, encoding: .utf8)
         }
-        print("remembered: \(text)")
+        print("remembered: \(stamp) — \(textValue)")
     }
 }
 
@@ -722,5 +728,256 @@ struct Guide: AsyncParsableCommand {
         print("Tips:")
         print("  • `Error: no open session` means you need `chough session new <key>` first.")
         print("  • chough is a Rust binary at ~/.local/bin/chough — TOB forwards to it unchanged.")
+    }
+}
+
+// MARK: - image
+
+/// Local image generation on this Mac.
+///
+/// Shells out to a Python/diffusers backend (see research/image-gen.md).
+/// Install Python + diffusers + a model, then drop a script at
+/// `_tob/tools/image-gen.py` and wire this command to it.
+struct Image: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "image",
+        abstract: "Local image generation on this Mac.",
+        subcommands: [GenerateImage.self, ListModels.self],
+        defaultSubcommand: GenerateImage.self
+    )
+}
+
+/// `tob image generate <prompt>` — generate an image via Python/diffusers.
+struct GenerateImage: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "generate",
+        abstract: "Generate an image from a prompt (Python/diffusers shell-out)."
+    )
+
+    @Argument(help: "Image prompt (multi-word input is joined automatically).")
+    var prompt: [String]
+
+    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, flux-schnell, flux-dev, sdxl-turbo).")
+    var model: String?
+
+    @Option(name: .shortAndLong, help: "Output directory (default ~/Pictures/TOB/image).")
+    var out: String?
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let fm = FileManager.default
+        let outDir = out.map { URL(fileURLWithPath: $0) }
+            ?? kit.homeDirectory.appendingPathComponent("Pictures/TOB/image", isDirectory: true)
+        try fm.createDirectory(at: outDir, withIntermediateDirectories: true, attributes: nil)
+
+        let promptValue = prompt.joined(separator: " ")
+        let script = kit.tobWorkspace.appendingPathComponent("tools/image-gen.py", isDirectory: false)
+
+        if fm.fileExists(atPath: script.path) {
+            var args: [String] = [promptValue]
+            if let model { args += ["--model", model] }
+            args += ["--out", outDir.path]
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+            task.arguments = [script.path] + args
+            try task.run()
+            task.waitUntilExit()
+            if task.terminationStatus != 0 {
+                print("image-gen.py exited with status \(task.terminationStatus)")
+            }
+        } else {
+            print("🖼️  image generate — Python/diffusers backend not yet set up.")
+            print("   prompt: \(promptValue)")
+            if let model { print("   model: \(model)") }
+            print("   out: \(outDir.path)")
+            print()
+            print("   Set up locally, then drop a script at:")
+            print("     \(script.path)")
+            print()
+            print("   Recommended local models (see research/image-gen.md):")
+            print("     sd15      Stable Diffusion 1.5     ~2 GB   fast baseline")
+            print("     sdxl      SDXL                     ~7 GB   quality default")
+            print("     flux-schnell  FLUX.1 [schnell]    ~10-12 GB 4-step, fast+good")
+            print("     flux-dev    FLUX.1 [dev]          ~24 GB  top quality (HF token)")
+            print("     sdxl-turbo  SDXL Turbo/Lightning  ~2.5-7 GB ultra-fast")
+            print()
+            print("   Your 512 GB RAM makes all of these feasible; disk/download size is the")
+            print("   binding constraint, not RAM.")
+            print()
+            print("   Install: pip install diffusers (in a venv), then download a model.")
+            print("   Example: python3 tools/image-gen.py \"a cyberpunk cat\" --model sdxl --out ~/Pictures/TOB/image")
+        }
+    }
+}
+
+/// `tob image list-models` — list recommended local image models.
+struct ListModels: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "list-models",
+        abstract: "List recommended local image models."
+    )
+
+    mutating func run() {
+        print("🖼️  Recommended local image models (see research/image-gen.md):")
+        print()
+        print("  sd15          Stable Diffusion 1.5     ~2 GB   fast baseline")
+        print("  sdxl          SDXL                     ~7 GB   quality default")
+        print("  flux-schnell  FLUX.1 [schnell]        ~10-12 GB  4-step, fast+good")
+        print("  flux-dev      FLUX.1 [dev]            ~24 GB   top quality (HF token)")
+        print("  sdxl-turbo    SDXL Turbo/Lightning    ~2.5-7 GB ultra-fast")
+        print()
+        print("  Your 512 GB RAM makes all of these feasible; disk/download size is the")
+        print("  binding constraint, not RAM.")
+    }
+}
+
+// MARK: - voice
+
+/// Local text-to-speech on this Mac.
+///
+/// Baseline: macOS built-in `say` (zero install, works immediately).
+/// Higher-quality paths (Piper / Kokoro / MLX Audio) are documented in
+/// research/voice-models.md and can be wired in as shell-outs later.
+struct Voice: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "voice",
+        abstract: "Local text-to-speech on this Mac.",
+        subcommands: [Speak.self, GenerateVoice.self, ListVoices.self],
+        defaultSubcommand: Speak.self
+    )
+}
+
+/// `tob voice speak <text>` — speak aloud using the macOS built-in `say`.
+struct Speak: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "speak",
+        abstract: "Speak text aloud using the macOS built-in voice."
+    )
+
+    @Argument(help: "Text to speak (multi-word input is joined automatically).")
+    var text: [String]
+
+    @Option(name: .shortAndLong, help: "Voice name (e.g. Samantha, Daniel, Alex).")
+    var voice: String?
+
+    mutating func run() throws {
+        let textValue = text.joined(separator: " ")
+        var args: [String] = []
+        if let voice { args += ["-v", voice] }
+        args.append(textValue)
+
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/say")
+        task.arguments = args
+        try task.run()
+        task.waitUntilExit()
+        if task.terminationStatus != 0 {
+            print("say exited with status \(task.terminationStatus)")
+        }
+    }
+}
+
+/// `tob voice list-voices` — list available macOS built-in voices.
+struct ListVoices: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "list-voices",
+        abstract: "List available macOS built-in voices."
+    )
+
+    mutating func run() throws {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/say")
+        task.arguments = ["-v", "?"]
+        let pipe = Pipe()
+        task.standardOutput = pipe
+        try task.run()
+        task.waitUntilExit()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        print(String(decoding: data, as: UTF8.self))
+    }
+}
+
+/// `tob voice generate <text> --voice <name> --out <file>` — synthesize to file.
+/// Shells out to Piper TTS when installed; otherwise shows setup instructions.
+struct GenerateVoice: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "generate",
+        abstract: "Synthesize text to an audio file (Piper TTS shell-out)."
+    )
+
+    @Argument(help: "Text to synthesize (multi-word input is joined automatically).")
+    var text: [String]
+
+    @Option(name: .shortAndLong, help: "Piper voice model name (e.g. en_us/lessac).")
+    var voice: String?
+
+    @Option(name: .shortAndLong, help: "Output audio file path (e.g. out.wav).")
+    var out: String?
+
+    mutating func run() throws {
+        let textValue = text.joined(separator: " ")
+        let kit = TobKit()
+        let fm = FileManager.default
+
+        let outPath = out.map { URL(fileURLWithPath: $0) }
+            ?? kit.homeDirectory.appendingPathComponent("Pictures/TOB/voice/out.wav", isDirectory: false)
+        if let dir = outPath.deletingLastPathComponent() as URL? {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
+        }
+
+        // Locate the piper binary (brew install piper-tts).
+        let piperCandidates = [
+            "/opt/homebrew/bin/piper",
+            "/usr/local/bin/piper",
+        ]
+        guard let piper = piperCandidates.first(where: { fm.fileExists(atPath: $0) }) else {
+            print("🔊 voice generate — Piper TTS not installed yet.")
+            print("   text: \(textValue)")
+            if let voice { print("   voice: \(voice)") }
+            if let out { print("   out: \(outPath.path)") }
+            print()
+            print("   Install: brew install piper-tts")
+            print("   Download a voice (e.g. from https://github.com/OHF-Voice/piper1-gpl/releases):")
+            print("     en_US-lessac-medium.onnx  (~63 MB, high quality, English)")
+            print("   Then run again: tob voice generate \"hello\" --voice en_us/lessac --out out.wav")
+            print("   See research/voice-models.md for full setup.")
+            return
+        }
+
+        let voiceName = voice ?? "en_us/lessac"
+        // Resolve the voice model path. Look in common spots next to TOB.
+        let voiceCandidates = [
+            kit.tobWorkspace.appendingPathComponent("voices/\(voiceName).onnx", isDirectory: false),
+            kit.homeDirectory.appendingPathComponent(".local/share/piper/voices/\(voiceName).onnx", isDirectory: false),
+            URL(fileURLWithPath: voiceName),
+        ]
+        guard let voiceModel = voiceCandidates.first(where: { fm.fileExists(atPath: $0.path) }) else {
+            print("🔊 voice generate — Piper installed at \(piper) but voice model not found.")
+            print("   voice: \(voiceName)")
+            print("   looked for: \(voiceCandidates.map { $0.path }.joined(separator: "\n   "))")
+            print()
+            print("   Download a voice model, e.g.:")
+            print("     mkdir -p \(kit.tobWorkspace.path)/voices")
+            print("     # place en_US-lessac-medium.onnx + .onnx.json in that dir")
+            print("   Then: tob voice generate \"hello\" --voice en_us/lessac --out out.wav")
+            return
+        }
+
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: piper)
+        // Piper reads text from stdin; pass the model and output file.
+        task.arguments = ["--model", voiceModel.path, "--output_file", outPath.path]
+        let inputPipe = Pipe()
+        task.standardInput = inputPipe
+        try task.run()
+        let handle = inputPipe.fileHandleForWriting
+        handle.write(Data(textValue.utf8))
+        try handle.close()
+        task.waitUntilExit()
+        if task.terminationStatus != 0 {
+            print("piper exited with status \(task.terminationStatus)")
+        } else {
+            print("🔊 synthesized: \(outPath.path)")
+        }
     }
 }
