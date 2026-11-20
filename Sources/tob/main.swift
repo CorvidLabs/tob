@@ -1082,8 +1082,11 @@ struct GenerateVoice: AsyncParsableCommand {
     @Argument(help: "Text to synthesize (multi-word input is joined automatically).")
     var text: [String]
 
-    @Option(name: .shortAndLong, help: "Piper voice model name (e.g. en_us/lessac).")
+    @Option(name: .shortAndLong, help: "Piper voice model name (e.g. en_us/lessac) or path to a .onnx model.")
     var voice: String?
+
+    @Option(name: .shortAndLong, help: "Direct path to a Piper .onnx voice model (overrides --voice lookup).")
+    var model: String?
 
     @Option(name: .shortAndLong, help: "Output audio file path (e.g. out.wav).")
     var out: String?
@@ -1118,22 +1121,24 @@ struct GenerateVoice: AsyncParsableCommand {
             return
         }
 
+        // Resolve the voice model path. Prefer --model (direct path), then --voice name lookup.
         let voiceName = voice ?? "en_us/lessac"
-        // Resolve the voice model path. Look in common spots next to TOB.
         let voiceCandidates = [
+            model.map { URL(fileURLWithPath: $0) },
             kit.tobWorkspace.appendingPathComponent("voices/\(voiceName).onnx", isDirectory: false),
             kit.homeDirectory.appendingPathComponent(".local/share/piper/voices/\(voiceName).onnx", isDirectory: false),
             URL(fileURLWithPath: voiceName),
-        ]
+        ].compactMap { $0 }
         guard let voiceModel = voiceCandidates.first(where: { fm.fileExists(atPath: $0.path) }) else {
             print("🔊 voice generate — Piper installed at \(piper) but voice model not found.")
             print("   voice: \(voiceName)")
+            if let model { print("   model: \(model)") }
             print("   looked for: \(voiceCandidates.map { $0.path }.joined(separator: "\n   "))")
             print()
             print("   Download a voice model, e.g.:")
             print("     mkdir -p \(kit.tobWorkspace.path)/voices")
             print("     # place en_US-lessac-medium.onnx + .onnx.json in that dir")
-            print("   Then: tob voice generate \"hello\" --voice en_us/lessac --out out.wav")
+            print("   Then: tob voice generate \"hello\" --model voices/en_US-lessac-medium.onnx --out out.wav")
             return
         }
 
