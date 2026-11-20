@@ -21,6 +21,12 @@ jobs:
       # swift-actions/setup-swift@v1/v2 do not list Swift 6.4.2 in their
       # supported versions, so that step would fail.
 
+      # The runner reaches github.com over SSH (checkout uses it), but some
+      # transitive deps (e.g. swift-log via Scribe) are fetched over HTTPS.
+      # Redirect all github HTTPS to SSH so SPM can clone them.
+      - name: Configure git to fetch GitHub over SSH
+        run: git config --global url."git@github.com:".insteadOf "https://github.com/"
+
       - name: Build
         run: swift build
 
