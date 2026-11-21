@@ -110,11 +110,11 @@ description = "Generate speech with Kokoro-82M to a WAV file"
 # --- Model evaluation / benchmarks -----------------------------------------
 [tasks.bench-models]
 cmd = "python3 tools/bench_cli.py $@"
-description = "Benchmark oMLX models (pass model names as args)"
+description = "Benchmark Ollama models (pass model names as args). Ollama was retired 2026-11-20; porting to oMLX is local-tools#18."
 
 [tasks.bench-models-full]
-cmd = "python3 tools/bench_cli.py omlx/GLM-5.3-Flash-oQ6e-mtp omlx/Qwen3.8-27B-oQ6e-mtp omlx/flint-oQ4e omlx/Inkling-2-Mini-oQ4e-mtp"
-description = "Benchmark all locally-hosted oMLX models"
+cmd = "python3 tools/bench_cli.py glm-4.7-flash qwen3.8-128k qwen3.8:27b flint-128k flint:40b nemotron-super-128k nemotron-3.5-super:120b-a12b-nvfp4 glm4:9b qwen2.5-coder:32b"
+description = "Benchmark all locally-hosted Ollama models (Ollama retired 2026-11-20; porting to oMLX is local-tools#18)."
 
 # --- Lanes (composable workflows) ------------------------------------------
 
@@ -132,4 +132,4 @@ description = "Build release and install `tob` to ~/.local/bin"
 
 [lanes.bench]
 steps = ["bench-models-full"]
-description = "Benchmark all locally-hosted oMLX models"
+description = "Benchmark all locally-hosted Ollama models (Ollama retired 2026-11-20; porting to oMLX is local-tools#18)."

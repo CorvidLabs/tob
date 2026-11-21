@@ -16,10 +16,10 @@ The current oMLX team:
 |---|---|---|---|
 | Orchestrator | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. oMLX serves GLM best one request at a time; do not start a second GLM agent. |
 | Primary worker / deep reviewer | `omlx/flint-oQ4e` | `flint-worker`, `flint-reviewer` | Worker implements one scoped coding task with a test, in its own clone. Deep reviewer only on a diff Flint did not write; does not approve anything. |
-| Primary reviewer / everyday chat / fast second check | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer`, `qwen38-checker` | Primary reviewer: never the only review; an empty final message is a failed review. Checker: before every human gate. |
+| Primary reviewer / everyday chat / checker | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer`, `qwen38-checker` | Primary reviewer; pair with `inkling2-reviewer` from another family. An empty final message is a failed review. Checker: before every human gate. |
 | Second reviewer (other family) | `omlx/Inkling-2-Mini-oQ4e-mtp` | `inkling2-reviewer` | Second, independent review of a diff, from another model family. |
 
-Council: the orchestrator, the primary reviewer, and the second reviewer.
+Council: one model per family: GLM-5.3-Flash, Qwen3.8 27 B, Inkling-2-Mini, and Flint.
 
 Ollama and Nemotron are retired. Do not launch `ollama/` models or `nemotron-*` templates.
 
@@ -41,7 +41,7 @@ Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 
 
 ### `omlx/GLM-5.3-Flash-oQ6e-mtp` — orchestrator
 - **Role:** runs the Chough process, delegates code to the worker and review to the primary reviewer; `qwen38-checker` before every human gate.
-- **Constraint:** must not run `specsync change approve` or `chough checkpoint --close-gate`. Stops for Leif. A short prompt with thinking on can return an empty message. An empty review is a failed review.
+- **Constraint:** must not run `specsync change approve` or `chough checkpoint --close-gate`. Stops for Leif. An empty final message is a failed review. GLM-5.3-Flash runs at 57 tok/s and is best with one request at a time; `qwen38-checker` before every human gate; it must never approve, write product code, or close a gate.
 
 ### `omlx/flint-oQ4e` — worker and deep reviewer
 - **Role:** `hc run --bg --name w-<issue> --cwd <dir> flint-worker "<task>"`. `flint-reviewer` only for a diff Flint did not write.
@@ -49,7 +49,7 @@ Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 
 
 ### `omlx/Qwen3.8-27B-oQ6e-mtp` — primary review, everyday chat, checker
 - **Role:** primary reviewer for complex work and everyday chat; `qwen38-checker` before every human gate.
-- **Constraint:** never the only review; an empty final message is a failed review.
+- **Constraint:** pair with `inkling2-reviewer` from another family; an empty final message is a failed review.
 
 ### `omlx/Inkling-2-Mini-oQ4e-mtp` — second reviewer
 - **Role:** second, independent review from another model family.
@@ -121,9 +121,11 @@ These are open-weight models you can download from HF and run locally (diffusers
 | **Piper** | `rhasspy/piper-voices` | 16M–28M per voice | VITS, one ONNX per voice, many languages, per-sentence streaming |
 | **MeloTTS** | `myshell-ai/MeloTTS-English` | — | VITS2+BERT, English/Spanish/French/Chinese/Japanese |
 
-### How HF models differ from Ollama
-- Ollama models run through Ollama's GGUF runtime (`ollama run`, `ollama pull`).
-- HF models are raw weights (safetensors/ONNX/GGUF) you run with your own inference stack (diffusers for image, Piper/ONNXRuntime for voice, llama.cpp/MLX for text). They do **not** run through Ollama unless someone converted and published them to the Ollama library.
+### How HF models differ from oMLX
+- oMLX serves MLX checkpoints from `~/.omlx/ready`.
+- Ollama is retired; do not launch `ollama/` models.
+- HF models are raw weights (safetensors/ONNX/GGUF) you run with your own inference stack (diffusers for image, Piper/ONNXRuntime for voice, llama.cpp/MLX for text). They do **not** run through oMLX unless someone converted and published them there.
 
 ### To unblock flux images
-Run `huggingface-cli login`, accept the FLUX terms on HF, then re-run `tob image generate --model flux-schnell` (10 more images were blocked.
+Run `huggingface-cli login`, accept the FLUX terms on HF, then re-run `tob image generate --model flux-schnell` (10 more images were blocked).
+

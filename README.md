@@ -150,11 +150,13 @@ The current oMLX team:
 | Seat | Model | Template | Why |
 |---|---|---|---|
 | **Orchestrator** | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. |
-| **Default** (everyday chat / primary review) | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Primary reviewer; never the only review. An empty final message is a failed review. |
+| **Default** (everyday chat / primary review) | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Primary reviewer; pair with `inkling2-reviewer` from another family. An empty final message is a failed review. |
 | **Checker** | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-checker` | Before every human gate. |
 | **Second reviewer** (other family) | `omlx/Inkling-2-Mini-oQ4e-mtp` | `inkling2-reviewer` | Second, independent review of a diff. |
 | **Primary worker** | `omlx/flint-oQ4e` | `flint-worker` | Implements one scoped coding task with a test; `flint-reviewer` deep-reviews a diff Flint did not write. |
 | **Deep reviewer** | `omlx/flint-oQ4e` | `flint-reviewer` | Deep review of a diff Flint did not write; does not approve anything. |
+
+Council: one model per family: GLM-5.3-Flash, Qwen3.8 27 B, Inkling-2-Mini, and Flint.
 
 Ollama and Nemotron are retired; do not launch `ollama/` models or `nemotron-*` templates.
 

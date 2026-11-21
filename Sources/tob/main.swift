@@ -768,8 +768,7 @@ struct Guide: AsyncParsableCommand {
         print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")
         print("Pi's default chat model is omlx/Qwen3.8-27B-oQ6e-mtp. Herdr templates pin their own models.")
         print("No local model remembers Chough. Put the house rules in the prompt.")
-        print("Do not launch a model id ending in :off; retired models such as qwen2.5-coder have no thinking switch, and that launch wrote nothing.")
-        print("Details: docs/MODELS.md and research/orchestra-recommendation.md")
+        print("Details: docs/MODELS.md")
     }
 }
 
