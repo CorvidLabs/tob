@@ -1,4 +1,4 @@
-# LocalTools — the `tob` CLI
+# 🐦 tob — the local agent/CLI toolkit
 
 Swift package for Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM,
 macOS 27.2). Built in Swift 6 with strict concurrency.
