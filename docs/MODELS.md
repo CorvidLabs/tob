@@ -1,5 +1,5 @@
 ---
-title: oMLX Models — LocalTools model inventory & capability map
+title: oMLX Models — tob model inventory & capability map
 date: 2026-11-21
 author_model: omlx/flint-oQ4e
 family: Recursive
@@ -11,7 +11,7 @@ agent_review: {by: omlx/Qwen3.8-27B-oQ6e-mtp (qwen38-reviewer), date: 2026-11-21
 human_review: pending
 ---
 
-# oMLX Models — LocalTools model inventory & capability map
+# oMLX Models — tob model inventory & capability map
 
 This document catalogs the oMLX models on Tob's Mac Studio (M5 Ultra, 512 GB RAM,
 macOS 27.2) and the seats `tob` actually uses. The current team is all on oMLX at

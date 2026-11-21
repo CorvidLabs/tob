@@ -38,7 +38,7 @@ public struct DashboardPaths: Sendable {
             piBase: "7c8f207",
             recallFile: bakeoff.appendingPathComponent("context-tests-2026-11-21/recall.jsonl"),
             scorecardFile: bakeoff.appendingPathComponent("onboarding-2026-11-21/SCORECARD.md"),
-            repo: "0xLeif/local-tools"
+            repo: "0xLeif/tob"
         )
     }
 }
@@ -527,7 +527,7 @@ public enum DashboardRenderer {
         <section class='row r2'>
          <div class=card><h2>Context recall <span>needle at 40% depth · minutes to answer</span></h2>\(rec)<h2 style='margin-top:10px'>Ratings <span>scorecard %, darker = higher</span></h2>\(rat)</div>
          <div class='card list'><h2>Now and next</h2>\(notes)</div>
-         <div class='card list'><h2>GitHub · local-tools</h2>\(gh)</div>
+         <div class='card list'><h2>GitHub · 0xLeif/tob</h2>\(gh)</div>
         </section></body></html>
         """
     }
