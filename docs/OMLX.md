@@ -117,7 +117,7 @@ Since 2026-11-21 there are two keys. Both live only on this Mac. Never print, co
    oMLX generates a new one and signs out every dashboard session. Sub keys survive a restart.
 3. **Sub key:** create it with `POST /admin/api/sub-keys` `{"key", "name"}` using the main key (the dashboard can too), store it in Keychain `omlx-agents`, and delete the old one.
 
-History: on 2026-11-20/21 the old main key reached three local logs. Its two routes were a call to `/admin/api/stats`, and agents printing all of `settings.json`. That led to the 2026-11-21 rotation and the sub key (local-tools #4).
+History: on 2026-11-20/21 the old main key reached three local logs. Its two routes were a call to `/admin/api/stats`, and agents printing all of `settings.json`. That led to the 2026-11-21 rotation and the sub key (#4).
 
 ## The SSD cache
 
@@ -138,7 +138,7 @@ History: on 2026-11-20/21 the old main key reached three local logs. Its two rou
   | GDN sidecars | ~31 GiB |
 
   Earlier the same day, before a restart, it was 350 GiB. Gemma's orphaned blocks were deleted by hand; the trim would have removed them later.
-- **Leif's decision (2026-11-21):** let it grow until the three-model consolidation (local-tools #23), then set a per-model cap (about 50 GB each).
+- **Leif's decision (2026-11-21):** let it grow until the three-model consolidation (#23), then set a per-model cap (about 50 GB each).
 - The hot-cache write-through and the idle timeout are settings in `~/.omlx/settings.json`. Don't change them without Leif's OK.
 
 ## The Reload button warning

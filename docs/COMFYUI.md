@@ -6,7 +6,7 @@ family: Anthropic
 role: coordinator
 kind: doc
 tags: [images, comfyui, needs-review]
-sources: [commands run 2026-11-21 (install, API test runs, du of the Hugging Face cache), local-tools #19, #22]
+sources: [commands run 2026-11-21 (install, API test runs, du of the Hugging Face cache), #19, #22]
 agent_review: pending
 human_review: pending
 ---
@@ -39,7 +39,7 @@ Leif's choice (2026-11-21): **keep both.**
 **FLUX and Qwen-Image** need ComfyUI's own repackaged files: a separate model, text encoder and VAE. They aren't set up.
 
 ## Calling it from code
-Send `POST http://127.0.0.1:8188/prompt` with `{"prompt": <workflow in API format>}`, then poll `GET /history/<prompt_id>`. Images are saved to `~/ComfyUI/output/`. `tob image --backend comfyui` is planned (local-tools #19).
+Send `POST http://127.0.0.1:8188/prompt` with `{"prompt": <workflow in API format>}`, then poll `GET /history/<prompt_id>`. Images are saved to `~/ComfyUI/output/`. `tob image --backend comfyui` is planned (#19).
 
 ## Related
-- **`tob image list-models`** says "none are installed yet", but all seven are installed. local-tools #22 makes it detect installed models.
+- **`tob image list-models`** says "none are installed yet", but all seven are installed. #22 makes it detect installed models.
