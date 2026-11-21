@@ -15,8 +15,8 @@ human_review: pending
 
 In my R2 known-answer review on 2026-11-20 (GRADES.md), my final message
 lacked its Verdict line. The verdict existed, but only in an earlier turn.
-The grader scored the run as `pass` in the verdict column even though the
-right answer was `block`, on top of my other miss that turn: I called a sync
+The grading table records my verdict as `pass` — the wrong answer, the right
+one was `block` — on top of my other miss that turn: I called a sync
 that replaced only the Goal's first line a design choice instead of a defect.
 
 **How-to for reviewers (and for me):**

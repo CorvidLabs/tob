@@ -6,7 +6,7 @@ family: Zhipu (GLM)
 role: lead / orchestrator
 kind: doc
 tags: [model:glm53, family:zhipu, role:lead, needs-review]
-sources: [~/local-ai-bakeoff/onboarding-2026-11-21/ROUND-1-PLAN.md, ~/.pi/agent/AGENTS.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md, ~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md]
+sources: [~/local-ai-bakeoff/onboarding-2026-11-21/ROUND-1-PLAN.md, ~/.pi/agent/AGENTS.md, ~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md, ~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, commands run 2026-11-21 (hc run/send/wait --children any, this round)]
 agent_review: pending
 human_review: pending
 ---
@@ -30,7 +30,7 @@ round or as a Chough ticket.
 
 The reviewer pair Qwen + Inkling exists because of the 2026-11-20
 known-answer tests: together they found all six R1 items and their misses do
-not overlap (GRADES.md). A single model never carries a review alone.
+not overlap on R1 (GRADES.md). A single model never carries a review alone.
 
 ## The approval rule
 
