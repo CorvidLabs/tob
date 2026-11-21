@@ -11,7 +11,7 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent"
 import type { AutocompleteItem } from "@earendil-works/pi-tui"
-import { existsSync, readdirSync, statSync } from "node:fs"
+import { readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 
 const TOB = `${process.env.HOME ?? ""}/.local/bin/tob`
@@ -349,22 +349,6 @@ export async function voiceNames(): Promise<string[]> {
     }
   }
   return names
-}
-
-async function isInstalled(repo: string | undefined): Promise<boolean> {
-  if (!repo) return false
-  const dir = join(process.env.HOME ?? "", ".cache", "huggingface", "hub", `models--${repo.replace(/\//g, "--")}`, "snapshots")
-  if (!existsSync(dir)) return false
-  try {
-    const revs = readdirSync(dir)
-    for (const rev of revs) {
-      const files = readdirSync(join(dir, rev))
-      if (files.some((f) => f.endsWith(".safetensors"))) return true
-    }
-  } catch {
-    // ignore unreadable cache dirs
-  }
-  return false
 }
 
 function latestImage(dir: string): string | undefined {

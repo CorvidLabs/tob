@@ -230,8 +230,9 @@ The data folder (default `~/local-ai-bakeoff/dashboard`) holds three optional fi
 ## Pi commands
 
 Pi extensions that shell out to the `tob` CLI live in `pi-extensions/` and are
-copied into `~/.pi/agent/extensions/` by `fledge run install` (which copies
-`pi-extensions/*.ts` and leaves the other files there alone):
+copied into `~/.pi/agent/extensions/` by `fledge run install` (which copies an
+explicit list — `tob.ts`, `omlx-status.ts`, `context-usage.ts` — and leaves the
+rest, e.g. `tob.test.ts`, there alone):
 
 - `/tob <args…>` — run a `tob` command (`env`, `projects`, `status`, `doctor`,
   `notes`, `state`, `log`, `context`, `guide`, `image`, `voice`, `hc`, `omlx`, …).
