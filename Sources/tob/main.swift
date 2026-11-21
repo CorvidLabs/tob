@@ -26,7 +26,8 @@ struct Tob: AsyncParsableCommand {
             Guide.self,
             Image.self,
             Voice.self,
-            Hc.self
+            Hc.self,
+            Omlx.self
         ]
     )
 }
@@ -676,7 +677,7 @@ struct Guide: AsyncParsableCommand {
             print("  tob guide hi        — how to read/write Human Intent criteria")
             print("  tob guide specsync  — how to run specsync checks")
             print("  tob guide chough    — how to use the chough binary")
-            print("  tob guide models    — which local Ollama model sits in which seat")
+            print("  tob guide models    — which local oMLX model sits in which seat")
             print()
             print("Run `tob guide <topic>` for practical, copy-pasteable examples.")
             return
@@ -760,15 +761,199 @@ struct Guide: AsyncParsableCommand {
         print()
         print("Launch (tob hc forwards to hc; both are the same Herdr Core):")
         print("  tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker \"<task>\"")
-        print("  tob hc run --bg --name r-<issue> --cwd <checkout> nemotron-reviewer \"<diff>\"")
+        print("  tob hc run --bg --name r-<issue> --cwd <checkout> qwen38-reviewer \"<diff>\"")
         print("  tob hc run --bg --name r2-<issue> --cwd <checkout> flint-reviewer \"<diff Flint did not write>\"")
-        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> qwen38-reviewer \"<second check>\"")
+        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> inkling2-reviewer \"<second check from another family>\"")
         print()
         print("Pi's subagent package is off. Start agents with hc or tob hc.")
-        print("Pi's default chat model is qwen3.8-128k. Herdr templates pin their own models.")
+        print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")
+        print("Pi's default chat model is omlx/Qwen3.8-27B-oQ6e-mtp. Herdr templates pin their own models.")
         print("No local model remembers Chough. Put the house rules in the prompt.")
-        print("Do not launch a model id ending in :off. qwen2.5-coder has no thinking switch, and that launch wrote nothing.")
-        print("Details: docs/MODELS.md and research/orchestra-recommendation.md")
+        print("Server status: `tob omlx status` (sections: Server, Memory, Models, Usage, Live, SSD cache; flags: `--url`, `--range`, `--json`).")
+        print("Details: docs/MODELS.md")
+    }
+}
+
+// MARK: - omlx
+
+/**
+ * Local oMLX model server status.
+ *
+ * `tob omlx status` reads the local oMLX server (default `http://127.0.0.1:8000`,
+ * override with `--url`) and prints a human-readable report with the sections
+ * Server, Memory (with a text bar), Models (aligned table, ●/○ for loaded),
+ * Usage (`--range`), Live, and SSD cache. `tob omlx status --json` prints one
+ * combined JSON object (no secrets).
+ */
+struct Omlx: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "omlx",
+        abstract: "Local oMLX model server status (server, memory, models, usage, live, SSD cache).",
+        subcommands: [OmlxStatus.self]
+    )
+}
+
+/// `tob omlx status` — report on the local oMLX server.
+struct OmlxStatus: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "status",
+        abstract: "Show oMLX server status, memory, models, usage, live requests, and SSD cache."
+    )
+
+    @Option(name: .shortAndLong, help: "Base URL of the oMLX server (default: http://127.0.0.1:8000).")
+    var url: String?
+
+    @Option(name: .shortAndLong, help: "Usage range: today | yesterday | 7d | 30d | 90d | month (default: today).")
+    var range: String?
+
+    @Flag(help: "Print one combined JSON object instead of the pretty report.")
+    var json: Bool = false
+
+    mutating func run() async throws {
+        let baseURL = OmlxClient.baseURL(from: url)
+        let apiKey = OmlxClient.resolveAPIKey()
+        let client = OmlxClient(baseURL: baseURL, apiKey: apiKey)
+        let rangeValue = normalizeUsageRange(range)
+
+        let status: OmlxServerStatus
+        let models: OmlxModelsStatus
+        let usage: OmlxUsage
+        do {
+            status = try await client.fetchStatus()
+            models = try await client.fetchModels()
+            usage = try await client.fetchUsage(range: rangeValue)
+        } catch {
+            if let clientError = error as? OmlxClientError {
+                if case .unreachable(let url) = clientError {
+                    print("oMLX is not reachable at \(url) (start it with: omlx start)")
+                    throw ExitCode(1)
+                }
+            }
+            FileHandle.standardError.write(Data("oMLX status failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let cache = await client.cacheInfo()
+        let service = await client.serviceState()
+
+        if json {
+            let report = OmlxStatusReport(server: status, models: models, usage: usage, cache: cache, service: service)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? encoder.encode(report), let printed = String(data: data, encoding: .utf8) {
+                print(printed)
+            } else {
+                FileHandle.standardError.write(Data("failed to encode oMLX status JSON\n".utf8))
+                throw ExitCode(1)
+            }
+            return
+        }
+
+        print("🖥️  tob omlx status — \(baseURL.absoluteString)")
+        print()
+        print("── Server ──")
+        print("  status:            \(status.status ?? "-")")
+        print("  version:           \(status.version ?? "-")")
+        print("  uptime:            \(formatUptime(status.uptimeSeconds))")
+        print("  models:            \(status.modelsLoaded ?? 0) loaded / \(status.modelsDiscovered ?? 0) discovered / \(status.modelsLoading ?? 0) loading")
+        if let defaultModel = status.defaultModel {
+            print("  default model:     \(defaultModel)")
+        }
+        if let kernels = status.customKernels, !kernels.isEmpty {
+            let names = kernels.keys.sorted().joined(separator: ", ")
+            print("  custom kernels:    \(names)")
+        }
+        print()
+
+        print("── Memory ──")
+        let memoryUsed = status.modelMemoryUsed ?? 0
+        let memoryMax = status.modelMemoryMax ?? 0
+        print("  model memory:      \(formatGiB(memoryUsed)) GiB / \(formatGiB(memoryMax)) GiB")
+        let bar = textBar(used: memoryUsed, maximum: memoryMax, width: 30)
+        let memoryPercent = memoryMax > 0 ? (memoryUsed / memoryMax) * 100 : 0
+        print("  [\(bar)]  \(String(format: "%.0f", memoryPercent))%")
+        print()
+
+        print("── Models ──")
+        renderOmlxModels(models.models ?? [])
+        print()
+
+        print("── Usage (\(rangeValue)) ──")
+        renderOmlxUsage(usage)
+        print()
+
+        print("── Live ──")
+        print("  active requests:  \(status.activeRequests ?? 0)")
+        print("  waiting:          \(status.waitingRequests ?? 0)")
+        print()
+
+        print("── SSD cache ──")
+        print("  cache dir:         \(cache.directory ?? "-")")
+        print("  used:              \(formatGiB(cache.usedBytes)) GiB / \(formatGiB(cache.maxBytes)) GiB")
+        print()
+
+        print("🏁 tob omlx status complete")
+    }
+
+    /// Render the per-model table from `/v1/models/status`.
+    private func renderOmlxModels(_ models: [OmlxModelStatus]) {
+        guard !models.isEmpty else {
+            print("  (no models reported)")
+            return
+        }
+        var rows: [[String]] = []
+        for model in models {
+            let sizeBytes = model.actualSize ?? model.estimatedSize ?? 0
+            let marker = model.loaded == true ? "●" : "○"
+            let contextLength = model.modelContextLength.map { String(format: "%.0f", $0) } ?? "-"
+            let efforts = (model.reasoningEfforts ?? model.reasoningLevels ?? []).joined(separator: ",")
+            let pinned = model.pinned == true ? "yes" : "no"
+            rows.append([
+                marker,
+                model.id ?? "-",
+                "\(formatGiB(sizeBytes)) GiB",
+                contextLength,
+                efforts.isEmpty ? "-" : efforts,
+                pinned,
+            ])
+        }
+        let columnCount = rows.first?.count ?? 0
+        var widths = Array(repeating: 0, count: columnCount)
+        for row in rows {
+            for (index, cell) in row.enumerated() where index < columnCount {
+                if cell.count > widths[index] { widths[index] = cell.count }
+            }
+        }
+        for row in rows {
+            var line = "  "
+            for (index, cell) in row.enumerated() where index < widths.count {
+                let width = widths[index]
+                var padded = cell
+                if padded.count < width { padded += String(repeating: " ", count: width - padded.count) }
+                line += padded
+                if index < row.count - 1 { line += "  " }
+            }
+            print(line)
+        }
+    }
+
+    /// Render the usage section for the requested range.
+    private func renderOmlxUsage(_ usage: OmlxUsage) {
+        let totals = usage.totals
+        print("  requests:          \(totals?.requests ?? 0)")
+        print("  prompt tokens:     \(formatTokenCount(totals?.promptTokens))")
+        print("  completion tokens: \(formatTokenCount(totals?.completionTokens))")
+        print("  cached tokens:     \(formatTokenCount(totals?.cachedTokens))")
+        print("  total tokens:      \(formatTokenCount(totals?.totalTokens))")
+        print("  cache efficiency:  \(formatPercent(totals?.cacheEfficiency))")
+        print("  prefill tok/s:      \(formatTps(totals?.prefillTps))")
+        print("  generation tok/s:   \(formatTps(totals?.generationTps))")
+        if let models = usage.models, !models.isEmpty {
+            print("  per model:")
+            for model in models {
+                print("    \(model.modelId ?? "-")  requests: \(model.requests ?? 0)  total tokens: \(formatTokenCount(model.totalTokens))")
+            }
+        }
     }
 }
 
