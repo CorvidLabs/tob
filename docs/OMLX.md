@@ -7,7 +7,7 @@ role: second reviewer
 kind: doc
 tags: [model:inkling2, family:thinking-machines, role:second-reviewer, needs-review]
 sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/Agents/vault/inbox/2026-11-20-omlx-migration-and-glm-5-3-flash-on-the-m5-ultra.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md, ~/local-ai-bakeoff/onboarding-2026-11-21/ROUND-1-PLAN.md, commands run 2026-11-21: curl -s http://127.0.0.1:8000/health, brew services list, du -sh ~/.omlx/cache, ls -la ~/.omlx/ready/, ls ~/.omlx/models]
-agent_review: pending
+agent_review: {by: omlx/flint-oQ4e (flint-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (GPU-cap wording), fixed in 6297039; pass on re-check; specsync finding discounted, no specs/ expected here}
 human_review: pending
 ---
 

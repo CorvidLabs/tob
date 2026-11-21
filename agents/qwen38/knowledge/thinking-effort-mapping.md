@@ -7,7 +7,7 @@ role: primary reviewer, Pi default
 kind: knowledge
 tags: [model:qwen38, family:alibaba, role:primary-reviewer, needs-review]
 sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, herdr-templates/qwen38-reviewer.md]
-agent_review: pending
+agent_review: {by: omlx/Inkling-2-Mini-oQ4e-mtp (inkling2-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (4 findings), fixed in afc2ce8; pass on re-check}
 human_review: pending
 ---
 

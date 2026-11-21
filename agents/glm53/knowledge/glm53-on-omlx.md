@@ -7,7 +7,7 @@ role: lead / orchestrator
 kind: knowledge
 tags: [model:glm53, family:zhipu, role:lead, needs-review]
 sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/Agents/vault/inbox/2026-11-20-omlx-migration-and-glm-5-3-flash-on-the-m5-ultra.md]
-agent_review: pending
+agent_review: {by: omlx/Qwen3.8-27B-oQ6e-mtp (qwen38-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (6 findings), fixed in a089321 + 4e529eb; pass on re-check}
 human_review: pending
 ---
 

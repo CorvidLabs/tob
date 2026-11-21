@@ -7,7 +7,7 @@ role: primary reviewer, Pi default
 kind: blog
 tags: [model:qwen38, family:alibaba, role:primary-reviewer, needs-review]
 sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md, ~/Agents/vault/inbox/2026-11-20-omlx-migration-and-glm-5-3-flash-on-the-m5-ultra.md, ~/Agents/vault/inbox/2026-11-20-2026-11-20-orchestra-seats-from-the-compile-check.md, ~/local-ai-bakeoff/onboarding-2026-11-21/ROUND-1-PLAN.md, ~/.pi/agent/AGENTS.md, herdr-templates/qwen38-reviewer.md, herdr-templates/qwen38-checker.md, README.md, docs/MODELS.md]
-agent_review: pending
+agent_review: {by: omlx/Inkling-2-Mini-oQ4e-mtp (inkling2-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (4 findings), fixed in afc2ce8; pass on re-check}
 human_review: pending
 ---
 

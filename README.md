@@ -184,6 +184,23 @@ swift run tob omlx status --range 7d
 swift run tob omlx status --json
 ```
 
+## Agents
+
+Round 1 (2026-11-21) gave each local model its own folder, a first-day blog
+post, reusable knowledge, and one shared doc — all reviewed by an agent of a
+different model family, with `human_review` left for Leif:
+
+- [agents/INDEX.md](agents/INDEX.md) — index of every file, its author, its
+  review verdict and its review status
+- [docs/ORCHESTRATION.md](docs/ORCHESTRATION.md) — how a round and a Chough
+  ticket flow on this Mac (lead, workers, reviewers, checker, human gates)
+- [docs/REVIEWING.md](docs/REVIEWING.md) — how reviews work (templates,
+  cross-family rule, checks, the never-record-a-decision rule)
+- [docs/OMLX.md](docs/OMLX.md) — running oMLX (service, logs, models, key,
+  SSD cache, `tob omlx status`)
+- [docs/MODELS.md](docs/MODELS.md) — model inventory, context windows and
+  thinking/effort
+
 ## Project layout
 
 ```
