@@ -27,14 +27,15 @@ let package = Package(
     ],
     dependencies: [
         // Leif's packages and their transitive deps, all by SSH URL (Leif, 2026-11-21:
-        // never local path deps). swift-log (via Scribe) and Cache (via AppState) are
-        // listed here so SwiftPM fetches them over SSH too; CI also maps HTTPS to SSH.
-        .package(url: "git@github.com:0xLeif/AppState.git", from: "3.1.0"),
-        .package(url: "git@github.com:0xLeif/Scribe.git", from: "3.0.0"),
-        .package(url: "git@github.com:0xLeif/Plugin.git", from: "3.0.0"),
-        .package(url: "git@github.com:apple/swift-log.git", from: "1.17.2"),
-        .package(url: "git@github.com:0xLeif/Cache.git", from: "2.1.3"),
-        .package(url: "git@github.com:apple/swift-argument-parser.git", from: "1.3.0")
+        // never local path deps), each pinned to an exact tag (Leif: tagged versions only).
+        // swift-log (via Scribe) and Cache (via AppState) are listed here so SwiftPM fetches
+        // them over SSH too, at the same exact tag; CI also maps HTTPS to SSH.
+        .package(url: "git@github.com:0xLeif/AppState.git", exact: "3.1.0"),
+        .package(url: "git@github.com:0xLeif/Scribe.git", exact: "3.1.0"),
+        .package(url: "git@github.com:0xLeif/Plugin.git", exact: "3.0.0"),
+        .package(url: "git@github.com:apple/swift-log.git", exact: "1.17.2"),
+        .package(url: "git@github.com:0xLeif/Cache.git", exact: "2.1.3"),
+        .package(url: "git@github.com:apple/swift-argument-parser.git", exact: "1.8.2")
     ],
     targets: [
         .target(
