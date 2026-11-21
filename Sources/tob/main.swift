@@ -10,9 +10,9 @@ struct Tob: AsyncParsableCommand {
         discussion: """
         TOB's value-add layer: durable cross-project memory (context), a workspace
         dashboard (status/doctor), local image and voice, and an environment
-        snapshot. It no longer forwards to chough, specsync, hi, or hc — use those
-        directly via their own skills and binaries. TobKit links AppState, Scribe
-        and Plugin (local Swift packages).
+        snapshot. `tob hc` forwards to Herdr Core (`hc`) unchanged. chough,
+        specsync, and hi are not forwarded — run those binaries directly.
+        TobKit links AppState, Scribe and Plugin (local Swift packages).
         """,
         subcommands: [
             Env.self,
@@ -25,7 +25,8 @@ struct Tob: AsyncParsableCommand {
             Context.self,
             Guide.self,
             Image.self,
-            Voice.self
+            Voice.self,
+            Hc.self
         ]
     )
 }
@@ -46,6 +47,7 @@ struct Env: AsyncParsableCommand {
         print("vault:     \(kit.lifeNotesVault.path)")
         print("chough:    \(kit.choughBinary)")
         print("specsync:  \(kit.specsyncBinary)")
+        print("hc:        \(kit.hcBinary)")
         print(kit.orchestraSummary)
     }
 }
@@ -656,15 +658,15 @@ struct Search: AsyncParsableCommand {
 
 // MARK: - guide
 
-/// Copy-pasteable reference for the CorvidLabs tools and the model orchestra — so
-/// TOB can point an agent at chough, specsync, and hi without re-explaining them each time.
+/// Copy-pasteable reference. chough, specsync, and hi are the real binaries.
+/// Herdr is `hc`, and `tob hc` forwards to it.
 struct Guide: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "guide",
         abstract: "Copy-pasteable reference for chough, specsync, hi, and the model orchestra."
     )
 
-    @Argument(help: "Topic: hi | specsync | chough (omitted = list all topics)")
+    @Argument(help: "Topic: hi | specsync | chough | models (omitted = list all topics)")
     var topic: String?
 
     mutating func run() {
@@ -696,19 +698,11 @@ struct Guide: AsyncParsableCommand {
         print("HI files live in a project's `hi/` directory (default: CorvidLabs/chough/hi).")
         print("Each file is one criterion with an ID that never moves.")
         print()
+        print("Run the `hi` CLI directly. `tob` does not forward it.")
+        print()
         print("Examples:")
         print()
-        print("  # List all HI criteria in the default directory")
-        print("  tob hi list")
-        print()
-        print("  # List criteria in a specific project")
-        print("  tob hi --directory ~/Development/AppState/hi list")
-        print()
-        print("  # Read a criterion")
-        print("  tob hi read gate.md")
-        print()
-        print("  # Write (create or overwrite) a criterion")
-        print("  tob hi write scratch.md \"this is the criterion text\"")
+        print("  hi --help")
         print()
         print("Tips:")
         print("  • One sentence per paragraph, blank line between paragraphs.")
@@ -721,22 +715,17 @@ struct Guide: AsyncParsableCommand {
         print()
         print("specsync checks that your `.spec.md` files match your actual source.")
         print()
+        print("Run the `specsync` binary directly. `tob` does not forward it.")
+        print("`tob status` and `tob doctor` still call it when they build the dashboard.")
+        print()
         print("Examples:")
         print()
-        print("  # Check the default project (CorvidLabs/chough)")
-        print("  tob specsync check")
-        print()
-        print("  # Check a specific project")
-        print("  tob specsync --root ~/Development/AppState check")
-        print()
-        print("  # See detailed status")
-        print("  tob specsync status")
-        print()
-        print("  # Re-validate everything (ignore cache)")
-        print("  tob specsync --root ~/Development/AppState check --force")
+        print("  specsync check")
+        print("  specsync --root ~/Development/AppState check --force")
+        print("  specsync status")
         print()
         print("Tips:")
-        print("  • Run `tob specsync check` before declaring a task done.")
+        print("  • Run `specsync check` before declaring a task done.")
         print("  • If you change source without updating specs, this catches the drift.")
         print("  • `⊘ Skipped N unchanged spec(s)` means specs already match — that's good.")
     }
@@ -746,26 +735,20 @@ struct Guide: AsyncParsableCommand {
         print()
         print("chough manages agent sessions and the work flowing through them.")
         print()
+        print("Run the `chough` binary directly. `tob` does not forward it.")
+        print("`tob status` and `tob doctor` still call it when they build the dashboard.")
+        print()
         print("Examples:")
         print()
-        print("  # Start a new session (required before most chough commands)")
-        print("  tob chough session new <key>")
-        print()
-        print("  # See the current session status")
-        print("  tob chough status")
-        print()
-        print("  # See what's next / due")
-        print("  tob chough next")
-        print()
-        print("  # List all sessions")
-        print("  tob chough session list")
-        print()
-        print("  # Run in a specific project")
-        print("  tob chough --root ~/Development/AppState status")
+        print("  chough session new <key>")
+        print("  chough status")
+        print("  chough next")
+        print("  chough session list")
+        print("  chough --root ~/Development/AppState status")
         print()
         print("Tips:")
         print("  • `Error: no open session` means you need `chough session new <key>` first.")
-        print("  • chough is a Rust binary at ~/.local/bin/chough — TOB forwards to it unchanged.")
+        print("  • chough is a Rust binary at ~/.local/bin/chough.")
         print("  • `chough checkpoint` is a gate. Native status decides it. It is not a save point you can roll back.")
     }
 
@@ -775,12 +758,13 @@ struct Guide: AsyncParsableCommand {
         print()
         print(kit.orchestraSummary)
         print()
-        print("Launch:")
+        print("Launch (tob hc forwards to hc; both are the same Herdr Core):")
         print("  tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker \"<task>\"")
         print("  tob hc run --bg --name r-<issue> --cwd <checkout> nemotron-reviewer \"<diff>\"")
         print("  tob hc run --bg --name r2-<issue> --cwd <checkout> flint-reviewer \"<diff Flint did not write>\"")
         print("  tob hc run --bg --name r3-<issue> --cwd <checkout> qwen38-reviewer \"<second check>\"")
         print()
+        print("Pi's subagent package is off. Start agents with hc or tob hc.")
         print("Pi's default chat model is qwen3.8-128k. Herdr templates pin their own models.")
         print("No local model remembers Chough. Put the house rules in the prompt.")
         print("Do not launch a model id ending in :off. qwen2.5-coder has no thinking switch, and that launch wrote nothing.")
@@ -1075,6 +1059,51 @@ struct GenerateVoice: AsyncParsableCommand {
             print("kokoro exited with status \(task.terminationStatus)")
         } else {
             print("🔊 synthesized (kokoro): \(outPath.path)")
+        }
+    }
+}
+
+// MARK: - hc
+
+/**
+ Drive Herdr Core (`hc`) from TOB.
+
+ `hc` runs programs and coding agents in terminals that stay alive.
+ This subcommand forwards every argument to that binary. chough, specsync,
+ and hi are not forwarded here.
+
+ Examples:
+
+     tob hc ls
+     tob hc run --bg --name w-issue --cwd . flint-worker "add the feature"
+     tob hc read w-issue
+     tob hc -- --help
+ */
+struct Hc: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "hc",
+        abstract: "Forward arguments to Herdr Core (`hc`)."
+    )
+
+    @Argument(parsing: .remaining, help: "Arguments forwarded to `hc`. Use `--` before flags (for example `tob hc -- --help`).")
+    var args: [String] = []
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: kit.hcBinary) else {
+            print("hc binary not found at \(kit.hcBinary)")
+            print("Install Herdr Core, or point TOB at a different hc path.")
+            throw ExitCode(1)
+        }
+        let client = HcClient(executable: kit.hcBinary)
+        let result = try client.run(args)
+        print(result.standardOutput, terminator: "")
+        if !result.standardError.isEmpty {
+            FileHandle.standardError.write(Data(result.standardError.utf8))
+        }
+        if result.exitCode != 0 {
+            throw ExitCode(result.exitCode)
         }
     }
 }
