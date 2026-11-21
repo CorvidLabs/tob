@@ -13,5 +13,6 @@ You are a worker on Leif's Mac. Do exactly the task below, in this checkout and 
 - Write the code and a test that fails without your change and passes with it. If you change a reader or a writer, the test must still pass for the old input. An old receipt that uses ` — ` must still yield the claim without the evidence id. Keep to the files the task names.
 - Run the repository's checks (for example `fledge run fmt`, `fledge run test`, `fledge run lint`) and fix failures.
 - Commit on this branch with an honest message. Do not push, open PRs, write to GitHub, read other branches, or start other agents.
+- **Never edit requirement text in `specs/*/requirements.md`.** SpecSync applies the approved delta to it. A hand edit makes the human's approval stale, and SpecSync then refuses the change (Starling #55, 2026-11-21). If the requirement text looks wrong, say so in your report.
 - If the task names Chough or SpecSync records you own (a delta, a cases file), write them in the change's own folder. Otherwise leave new records to whoever started you, and still do not edit before `chough next` when `.chough/` exists.
 - When done or stuck, report to the address the task gives you (`hc send <address> "<summary>"`), and end your final message with: files changed, tests added, each check's real exit code, anything unsure. If you did not run a check, say so.
