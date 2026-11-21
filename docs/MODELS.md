@@ -73,7 +73,7 @@ whether the model is already loaded. Measure your own with the benchmark in §6.
 
 ## 4. Tool matrix
 
-Any seated model can shell out to `tob chough`, `tob specsync`, `tob hi`, `tob context`, and `tob notes`. Image and voice are not model seats.
+Any seated model can shell out to `chough`, `specsync`, and `hi` as the real binaries, and to `tob context`, `tob notes`, and `tob hc`. `tob` does not forward chough, specsync, or hi. Image and voice are not model seats.
 
 | Seat | Template |
 |---|---|
@@ -105,10 +105,10 @@ of a tiny model is not comparable.
 
 - `tob env` and `tob guide models` print the seats.
 - `tob context` — per-domain memory under `.tob/context/`.
-- `tob chough` / `tob specsync` — shell out to the native binaries.
-- `tob hi` / `tob notes` — HI criterion and Obsidian note I/O.
+- `chough`, `specsync`, and `hi` — run the real binaries. `tob` does not forward them.
+- `tob notes` — Obsidian note I/O.
 - `tob image` / `tob voice` — Python and `say`, not an Ollama seat.
-- `tob hc` — Herdr Core passthrough.
+- `tob hc` — forwards to Herdr Core. `hc` with the same arguments is the same command.
 
 ## 8. Herdr templates
 

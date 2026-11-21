@@ -1,4 +1,4 @@
-# LocalTools — the `tob` CLI
+# 🐦 tob — the local agent/CLI toolkit
 
 Swift package for Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM,
 macOS 27.2). Built in Swift 6 with strict concurrency.
@@ -12,8 +12,10 @@ macOS 27.2). Built in Swift 6 with strict concurrency.
 | **Plugin** | local path `../CorvidLabs/plugin-swift6` (tag `3.0.0` available) | Linked into `TobKit` |
 | **chough** | `~/.local/bin/chough` (Rust binary) | Used indirectly by `status`/`doctor` for the dashboard (no longer a passthrough) |
 | **specsync** | `/opt/homebrew/bin/specsync` | Used indirectly by `status`/`doctor` (no longer a passthrough) |
+| **Herdr Core (`hc`)** | `~/.local/bin/hc` | `tob hc` forwards to it unchanged (runs agents in live terminals) |
 | **Obsidian vault** | `~/Private/notes` | Direct list/read/append/search of markdown notes |
 | **Local image gen** | `tools/image-gen.py` (Python/diffusers) | Shell-out image generation (sd15, sdxl, sdxl-turbo, flux-*) |
+| **Voice / TTS** | macOS `say` + Kokoro-82M (`tools/voice-kokoro.py`) | `tob voice speak` (system voices); `tob voice generate` (Kokoro) |
 
 ## Build
 
@@ -31,10 +33,12 @@ swift run tob <subcommand> [options] [args]
 
 **`tob env`** — Print this machine's local tooling environment summary.
 
-~~chough / specsync / hi~~ — **removed (2026-11-20).** TOB no longer forwards to
-these; the agent runs `chough` and `specsync` directly (their own skills/binaries)
-and HI via the `hi` CLI. `status` and `doctor` still shell out to chough+specsync
-to build the workspace dashboard.
+**`tob hc …`** — Forwards every argument to Herdr Core (`hc`). `tob hc ls` and
+`hc ls` are the same command. Flags go after `--`, as in `tob hc -- --help`.
+
+~~chough / specsync / hi~~ — **not forwarded.** Run `chough`, `specsync`, and `hi`
+directly. `status` and `doctor` still shell out to chough and specsync when they
+build the workspace dashboard.
 **`tob notes <list|read|append> …`** — Read/append notes in the Obsidian vault
 (`~/Private/notes`).
 
@@ -135,9 +139,6 @@ swift run tob guide specsync
 swift run tob guide chough
 ```
 
-~~hc~~ — **removed (2026-11-20).** Drive Herdr Core directly: `hc ls`,
-`hc run --bg …`, `hc read …` (`~/.local/bin/hc`).
-
 ## Model Orchestra — locally-hosted Ollama models on this Mac
 
 Four models are installed; three are seated (`nemotron-3.5-super` stays on disk as a
@@ -163,7 +164,7 @@ Not seated: `glm4:9b` (illegal Swift), `glm-4.7-flash` (neither language compile
 ### How `tob` uses the orchestra
 
 - **Default chat:** Pi's default model is `qwen3.8-128k`.
-- **Coding:** `hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"`.
+- **Coding:** `tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"`. That is `hc run` with the same arguments.
 - **Review:** `nemotron-reviewer` on the diff, then `flint-reviewer` only when Flint did not write it. `qwen38-reviewer` is a second check.
 - **Complex turn:** `nemotron-orchestrator`. Let that 79 GB model expire when the turn is over.
 - **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
