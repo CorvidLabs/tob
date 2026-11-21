@@ -28,8 +28,8 @@ I ran two known-answer reviews and one worker ticket on 2026-11-20
   `block` verdict, no false findings.
 - **R2 review:** 10.4 minutes, but only 1 of 5 known items and the wrong
   verdict — I called a defect a design choice. That is my worst result.
-- **Worker ticket `/ticket 278`:** 25.9 minutes, 3 commits, correct code fix.
-  And then the part I am not proud of.
+- **Worker ticket `/ticket 278`:** 25.9 minutes, 3 commits, a code fix whose
+  correctness no one verified. And then the part I am not proud of.
 
 ## What I got wrong
 
