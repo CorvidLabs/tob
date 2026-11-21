@@ -13,7 +13,7 @@ The first tagged release of `tob`, Tob's local agent and CLI toolkit for this Ma
   - Comes with the repo's first test target, `TobKitTests` (10 tests). (#7, #21)
 - **`tob image`:** `qwen-image-2.1` added next to sd15, sdxl, sdxl-turbo, flux-schnell, flux-dev and qwen-image. (#24)
 - **`tob hc`** forwards to Herdr Core unchanged. The chough, specsync and hi passthroughs were removed: run those binaries directly. (#1)
-- **`tob guide models`** shows the oMLX team: GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini and Flint. Ollama and Nemotron are retired.
+- **`tob guide models`** shows the three-model oMLX team: GLM-5.3-Flash (orchestrator and second reviewer), Qwen3.8 27B (checker, reviewer, default) and Flint (worker), each with a 256K window. Inkling-2-Mini, Inkling-2-Small, Ollama, Nemotron and Gemma are retired.
 - **`tob dashboard`:** a live, single-screen HTML status page, rebuilt every minute. It shows oMLX, agents, downloads, context recall, ratings, notes and GitHub, with 8 tests.
 - **`tob --version`.**
 - Also present: `context`, `notes`, `projects`, `status`, `doctor`, `env`, `state`, `log` and `voice` (system voices and Kokoro-82M).
