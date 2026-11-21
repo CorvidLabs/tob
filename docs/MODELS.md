@@ -142,21 +142,32 @@ These are open-weight models you can download from HF and run locally (diffusers
 ### To unblock flux images
 Run `huggingface-cli login`, accept the FLUX terms on HF, then re-run `tob image generate --model flux-schnell` (10 more images were blocked).
 
-## Context windows
+## Context windows (measured 2026-11-21, final settings)
 
-The Pi window is 131,072 tokens for every model.
+Every team model has a **256K window (262,144 tokens)** in Pi's `omlx` provider. Pi compacts the conversation when it reaches `window − reserve`. The reserve is set per model in `~/.pi/agent/settings.json` → `compaction.modelOverrides`. Pi's default reserve is 16,384, which leaves a thinking model only about 12K tokens of output on the last turn before compaction, so long answers get cut off.
 
-Why: oMLX refuses GLM-5.3 prompts above about 197K tokens
-(`jundot/omlx#5420`). The Pi window of 131,072 keeps GLM under that line.
+| Model (`omlx/…`) | Native max | `contextWindow` | `maxTokens` | Compaction reserve → compacts above |
+|---|---|---|---|---|
+| `GLM-5.3-Flash-oQ6e-mtp` | 1,048,576 | 262,144 | 65,536 | 49,152 → 212,992 |
+| `Qwen3.8-27B-oQ6e-mtp` | 262,144 | 262,144 | 32,768 | 40,960 → 221,184 |
+| `flint-oQ4e` | 262,144 | 262,144 | 65,536 | 40,960 → 221,184 |
 
-| Model (Pi id `omlx/…`) | Native max context | Pi contextWindow / maxTokens |
-|---|---|---|
-| `GLM-5.3-Flash-oQ6e-mtp` | 1,048,576 | 131,072 / 32,768 |
-| `Qwen3.8-27B-oQ6e-mtp` | 262,144 | 131,072 / 32,768 |
-| `Inkling-2-Mini-oQ4e-mtp` | 1,048,576 | 131,072 / 32,768 |
-| `flint-oQ4e` | 262,144 | 131,072 / 32,768 |
+**Needle recall** (one fact at 40% depth, low reasoning effort, on a shared GPU, so the times are upper bounds):
 
-A cold 130K-token GLM prompt took 68 s to the first token.
+| Model | 128K | 200K | 250K/256K | 300K | 480K |
+|---|---|---|---|---|---|
+| GLM-5.3-Flash | ✓ 1.6 min | ✓ 4.7 min | ✓ 6.2 min | ✓ 7.3 min | served, reply was garbage (10.4 min) |
+| Qwen3.8 27B | ✓ 2.5 min | ✓ 1.3 min | ✓ 10.7 min | — | — |
+| Flint | ✓ 1.4 min | ✓ 2.8 min | ✓ 2.1 min | — | — |
+
+**Why 256K:**
+- **GLM.** Recall held to 300K but failed at 480K, and the first token takes minutes past 256K on a cold prompt. Z.ai ran its own agent evals at 300–400K, so a window of up to ~327K may be worth a clean-GPU test later. The `omlx-512k` and `omlx-1m` Pi providers stay only for deliberate experiments.
+- **Qwen and Flint.** 262,144 is their native maximum. Qwen ran its agent evals at 256K. Flint's maker says "stay within 256K"; its card asks for at least 32K of output, and it was evaluated up to 81,920.
+- **Single-needle recall overstates usable context.** The makers' multi-needle scores at 256–512K are 38–46%.
+
+**The old ~197K refusal** (`jundot/omlx#5420`) did not reproduce on 0.8.2: oMLX served 205K, 300K and 480K. That is most likely because this Mac's `prefill_priority` is `"context"`, not because of a code fix, so it can come back after benchmark runs that leave "Full Speed" pinned.
+
+Raw results: `~/local-ai-bakeoff/context-tests-2026-11-21/recall.jsonl`.
 
 ## Thinking and effort
 

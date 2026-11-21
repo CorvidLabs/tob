@@ -43,7 +43,8 @@ A dated log: newest first, and short. Each lesson says what happened, the rule i
 - **`secret_key` rotation:** stop oMLX, clear `auth.secret_key`, start it again. Sub keys survive.
 - **The SSD cache cap is enforced per model while running, and folder-wide only when a model loads.** So the cache overshoots the cap between loads (350 GiB against 200 GB). Each load then trims the whole folder, other models' warm blocks included (jundot/omlx#5497, title corrected).
 - **Reload unloads everything and aborts running requests.** An agent can sit stalled after it. Resume it with `hc interrupt <name>`, then `hc send <name> "<continue>"`.
-- **0.8.2 no longer refuses long GLM prompts.** It served 205K, 300K and 480K tokens, where 0.8.0 refused from ~197K (jundot/omlx#5420). But at 480K the reply was garbage (`</think></think>…`), and from 300K the first token took 7–10 minutes. A window the model can't use well is worse than a refusal. See "Context windows" in `docs/MODELS.md`.
+- **The ~197K refusal didn't reproduce here.** oMLX 0.8.2 served 205K, 300K and 480K tokens (jundot/omlx#5420), most likely because this Mac's `prefill_priority` is `"context"`, not because of a fix. At 480K the reply was garbage (`</think></think>…`), and from 300K the first token took 7–10 minutes. A window the model can't use well is worse than a refusal.
+- **Set a compaction reserve for thinking models.** Pi's default 16K reserve leaves about 12K tokens of output on the last turn before compaction. Use 40–48K per model (`compaction.modelOverrides`). See "Context windows" in `docs/MODELS.md`.
 
 ### Agents and Herdr
 - **One clone per agent.** Read-only reviewers can run at the same time, each in its own clone.
