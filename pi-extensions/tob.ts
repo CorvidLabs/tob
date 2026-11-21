@@ -250,9 +250,9 @@ export async function completeFromDump(
   }
 
   if (pendingValue && lastIdx >= 0) {
-    // `last` is the value of a pending option: complete it.
+    // `tok` is the value of a pending option: complete it.
     const values = await optionValues(path.join("."), pendingValue)
-    const qv = (last ?? "").toLowerCase()
+    const qv = (tok ?? "").toLowerCase()
     const items: CompletionItem[] = []
     for (const v of values) {
       if (v.toLowerCase().startsWith(qv)) items.push({ value: v, label: v, description: pendingValue.abstract ?? v })
