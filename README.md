@@ -12,13 +12,13 @@ tob --version
 
 ## What it dogfoods
 
-Every Swift dependency is fetched by `git@github.com:` SSH URL, never by a local path. That includes swift-log and Cache, which come in through Scribe and AppState.
+Every Swift dependency is fetched by `git@github.com:` SSH URL at an **exact tag**, never by a local path or a version range: AppState 3.1.0, Scribe 3.1.0, Plugin 3.0.0, swift-log 1.17.2 and Cache 2.1.3 (which come in through Scribe and AppState), and swift-argument-parser 1.8.2.
 
 | Tool | Source | How it's used |
 |---|---|---|
-| **AppState** | `git@github.com:0xLeif/AppState.git` (from 3.1.0) | Linked into `TobKit` (state/property-wrapper library) |
-| **Scribe** | `git@github.com:0xLeif/Scribe.git` (from 3.0.0) | Leveled logging via `TobLogger` |
-| **Plugin** | `git@github.com:0xLeif/Plugin.git` (from 3.0.0) | Linked into `TobKit` |
+| **AppState** | `git@github.com:0xLeif/AppState.git` (exact 3.1.0) | Linked into `TobKit` (state/property-wrapper library) |
+| **Scribe** | `git@github.com:0xLeif/Scribe.git` (exact 3.1.0) | Leveled logging via `TobLogger` |
+| **Plugin** | `git@github.com:0xLeif/Plugin.git` (exact 3.0.0) | Linked into `TobKit` |
 | **chough** | `~/.local/bin/chough` (Rust binary) | Used indirectly by `status`/`doctor` for the dashboard (no longer a passthrough) |
 | **specsync** | `/opt/homebrew/bin/specsync` | Used indirectly by `status`/`doctor` (no longer a passthrough) |
 | **Herdr Core (`hc`)** | `~/.local/bin/hc` | `tob hc` forwards to it unchanged (runs agents in live terminals) |
@@ -215,9 +215,10 @@ swift run tob omlx status --json
 It reads oMLX through the same client as `tob omlx status`, plus `hc`, `git` and `gh`. It never prints a key.
 
 ```
-tob dashboard --open                      # build every 60 s and open the page
-tob dashboard --once                      # build once
-tob dashboard --data-dir <folder> --interval 30
+tob dashboard install                     # keep it running in the background (LaunchAgent, starts at login)
+tob dashboard open                        # open the page
+tob dashboard run --once                  # build once
+tob dashboard uninstall                   # remove the background agent
 ```
 The data folder (default `~/local-ai-bakeoff/dashboard`) holds `downloads.json` (downloads to track) and `notes.json` (the now/next/done lists).
 
