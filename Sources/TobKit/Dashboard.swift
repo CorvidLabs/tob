@@ -110,6 +110,8 @@ public struct DashboardHistoryPoint: Codable, Sendable, Equatable {
 public struct DashboardState: Codable, Sendable {
     public struct ByteSample: Codable, Sendable { public let bytes: Double; public let t: Double }
     public var downloads: [String: ByteSample] = [:]
+    /// The last 15 minutes of samples per download. Optional so older state files still decode.
+    public var downloadWindows: [String: [ByteSample]]?
     public var history: [DashboardHistoryPoint] = []
     public var github: DashboardGitHub?
     public init() {}
@@ -143,6 +145,23 @@ public func dashboardModelKey(for agent: DashboardAgent) -> String? {
     if name.contains("glm") || name.hasPrefix("orch") || name.hasPrefix("lead") { return "glm" }
     if name.contains("qwen") || name.hasPrefix("chk") || name.hasPrefix("check") { return "qwen" }
     return "flint"
+}
+
+/// A download's state from its log, reading only the lines after the last `START`,
+/// so a restarted download isn't reported as failed because of an earlier attempt.
+public func dashboardDownloadStatus(log: String, dir: String, repo: String, running: String) -> String {
+    let lastRun = log.range(of: "START", options: .backwards).map { String(log[$0.lowerBound...]) } ?? String(log.suffix(2000))
+    if lastRun.contains("DONE_\(dir)") { return "done" }
+    if lastRun.contains("FAILED") { return "failed" }
+    return running.contains(repo) ? "downloading" : "stopped"
+}
+
+/// Keep the byte samples from the last 15 minutes, and return the oldest one as the
+/// baseline for the speed. The hf client writes each shard only when it finishes, so
+/// the folder grows in steps and a one-minute sample swings between 0 and a burst.
+public func dashboardRateWindow(_ samples: [DashboardState.ByteSample], now: Double, window: Double = 900) -> (kept: [DashboardState.ByteSample], baseline: DashboardState.ByteSample?) {
+    let kept = samples.filter { now - $0.t <= window && $0.t < now }
+    return (kept, kept.first)
 }
 
 /// Download speed (bytes/s) and time left (s) from two byte samples.
@@ -257,6 +276,7 @@ public enum DashboardCollector {
         let running = run("pgrep", ["-fl", "bin/hf download"])
         let home = FileManager.default.homeDirectoryForCurrentUser
         var samples: [String: DashboardState.ByteSample] = [:]
+        var windows: [String: [DashboardState.ByteSample]] = [:]
         let result: [DashboardDownload] = list.compactMap { item in
             guard let repo = item["repo"] as? String, let dir = item["dir"] as? String else { return nil }
             let total = (item["total_bytes"] as? Double) ?? Double(item["total_bytes"] as? Int ?? 0)
@@ -266,13 +286,17 @@ public enum DashboardCollector {
                 for case let url as URL in e { size += Double((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
             }
             let log = (try? String(contentsOf: home.appendingPathComponent(".omlx/download-\(dir).log"), encoding: .utf8)) ?? ""
-            let tail = String(log.suffix(2000))
-            let st = tail.contains("DONE_\(dir)") ? "done" : (tail.contains("FAILED") ? "failed" : (running.contains(repo) ? "downloading" : "stopped"))
-            let rate = st == "done" ? (nil, nil) : dashboardDownloadRate(size: size, total: total, previous: state.downloads[dir], now: now)
-            samples[dir] = DashboardState.ByteSample(bytes: size, t: now)
+            let st = dashboardDownloadStatus(log: String(log.suffix(4000)), dir: dir, repo: repo, running: running)
+            let window = dashboardRateWindow(state.downloadWindows?[dir] ?? [], now: now)
+            let rate = st == "done" ? (nil, nil) : dashboardDownloadRate(size: size, total: total, previous: window.baseline, now: now)
+            let sample = DashboardState.ByteSample(bytes: size, t: now)
+            samples[dir] = sample
+            // A shrinking folder means a fresh start: drop the old samples.
+            windows[dir] = (window.baseline.map { size < $0.bytes } ?? false) ? [sample] : window.kept + [sample]
             return DashboardDownload(label: (item["label"] as? String) ?? dir, repo: repo, size: size, total: total, speed: rate.0, eta: rate.1, state: st)
         }
         state.downloads = samples
+        state.downloadWindows = windows
         return result
     }
 
