@@ -2,10 +2,10 @@
 //
 // LocalTools — a Swift CLI called `tob` for Tob's Mac (M5 Ultra, 512 GB RAM).
 //
-// Dogfoods the Swift packages already on this machine:
-//   - AppState        (../AppState)
-//   - Scribe          (../CorvidLabs/scribe-swift6)
-//   - Plugin          (../CorvidLabs/plugin-swift6)
+// Dogfoods Leif's Swift packages, fetched over SSH (git@github.com):
+//   - AppState        (git@github.com:0xLeif/AppState.git)
+//   - Scribe          (git@github.com:0xLeif/Scribe.git)
+//   - Plugin          (git@github.com:0xLeif/Plugin.git)
 //
 // And shells out to the native CorvidLabs binaries already installed:
 //   - chough  (~/.local/bin/chough)
@@ -26,20 +26,14 @@ let package = Package(
         .executable(name: "tob", targets: ["tob"])
     ],
     dependencies: [
-        // Local Swift packages — dogfood what's already on this Mac.
-        // CI checks these out as siblings (see .github/workflows/ci.yml).
-        .package(path: "../AppState"),
-        .package(path: "../CorvidLabs/scribe-swift6"),
-        .package(path: "../CorvidLabs/plugin-swift6"),
-        // swift-log is a transitive dep of Scribe fetched over HTTPS, which the
-        // CI runner cannot clone. Check it out as a sibling and use a local path
-        // dep so SPM never fetches it remotely.
-        .package(path: "../swift-log"),
-        // Cache is a transitive dep of AppState fetched over HTTPS (same runner
-        // limitation). Check it out as a sibling and use a local path dep.
-        .package(path: "../Cache"),
-        // Swift CLI parsing (SSH URL: runner reaches github.com over SSH, but
-        // SPM's HTTPS fetch of this dep fails on the runner).
+        // Leif's packages and their transitive deps, all by SSH URL (Leif, 2026-11-21:
+        // never local path deps). swift-log (via Scribe) and Cache (via AppState) are
+        // listed here so SwiftPM fetches them over SSH too; CI also maps HTTPS to SSH.
+        .package(url: "git@github.com:0xLeif/AppState.git", from: "3.1.0"),
+        .package(url: "git@github.com:0xLeif/Scribe.git", from: "3.0.0"),
+        .package(url: "git@github.com:0xLeif/Plugin.git", from: "3.0.0"),
+        .package(url: "git@github.com:apple/swift-log.git", from: "1.17.2"),
+        .package(url: "git@github.com:0xLeif/Cache.git", from: "2.1.3"),
         .package(url: "git@github.com:apple/swift-argument-parser.git", from: "1.3.0")
     ],
     targets: [
@@ -47,8 +41,8 @@ let package = Package(
             name: "TobKit",
             dependencies: [
                 .product(name: "AppState", package: "AppState"),
-                .product(name: "Scribe", package: "scribe-swift6"),
-                .product(name: "Plugin", package: "plugin-swift6"),
+                .product(name: "Scribe", package: "Scribe"),
+                .product(name: "Plugin", package: "Plugin"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ],
