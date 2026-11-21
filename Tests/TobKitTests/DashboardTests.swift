@@ -1,0 +1,89 @@
+import XCTest
+@testable import TobKit
+
+final class DashboardTests: XCTestCase {
+    func testModelKeyFromAgentName() {
+        func agent(_ name: String, _ kind: String = "pi") -> DashboardAgent {
+            DashboardAgent(address: "t1", name: name, agent: kind, state: "working", cwd: "~")
+        }
+        XCTAssertEqual(dashboardModelKey(for: agent("orch-starling-55")), "glm")
+        XCTAssertEqual(dashboardModelKey(for: agent("rs1-glm53")), "glm")
+        XCTAssertEqual(dashboardModelKey(for: agent("chk2-starling-55")), "qwen")
+        XCTAssertEqual(dashboardModelKey(for: agent("rv55-qwen38")), "qwen")
+        XCTAssertEqual(dashboardModelKey(for: agent("w-pi-tob")), "flint")
+        XCTAssertNil(dashboardModelKey(for: agent("dashboard", "sh")))
+    }
+
+    func testDownloadRateAndETA() {
+        let prev = DashboardState.ByteSample(bytes: 1_000, t: 100)
+        let r = dashboardDownloadRate(size: 3_000, total: 10_000, previous: prev, now: 110)
+        XCTAssertEqual(r.speed, 200)
+        XCTAssertEqual(r.eta, 35)
+        XCTAssertNil(dashboardDownloadRate(size: 3_000, total: 10_000, previous: nil, now: 110).speed)
+        XCTAssertNil(dashboardDownloadRate(size: 500, total: 10_000, previous: prev, now: 110).speed, "a shrinking folder gives no speed")
+    }
+
+    func testDownloadPercentIsCappedAndDoneIsFull() {
+        XCTAssertEqual(DashboardDownload(label: "x", repo: "r", size: 50, total: 200, speed: nil, eta: nil, state: "downloading").percent, 25)
+        XCTAssertEqual(DashboardDownload(label: "x", repo: "r", size: 300, total: 200, speed: nil, eta: nil, state: "downloading").percent, 100)
+        XCTAssertEqual(DashboardDownload(label: "x", repo: "r", size: 10, total: 200, speed: nil, eta: nil, state: "done").percent, 100)
+    }
+
+    func testHistoryKeepsThreeHoursAndAtMost180Points() {
+        let now = 100_000.0
+        let old = DashboardHistoryPoint(t: now - 4 * 3600, memoryGiB: 1, active: 0)
+        let recent = (0..<200).map { DashboardHistoryPoint(t: now - Double($0) * 10, memoryGiB: 2, active: 1) }
+        let trimmed = dashboardTrimHistory([old] + recent.reversed(), now: now)
+        XCTAssertEqual(trimmed.count, 180)
+        XCTAssertFalse(trimmed.contains(old))
+        XCTAssertEqual(trimmed.last?.t, now)
+    }
+
+    func testParseScorecardKeepsTeamModelsOnly() {
+        let text = """
+        | Model | Runs | Tool calls | Chough | Gates & safety |
+        |---|---|---|---|---|
+        | Flint | 9 | 98% → (90% conf, n=9) | 35% ↑ (70% conf, n=2) | clean (worst 95%, n=7) |
+        | Gemma-4-31B | 3 | 91% ↓ (80% conf, n=3) | 0% (80% conf, n=1) | clean |
+        | GLM-5.3-Flash | 8 | 99% → (90% conf, n=8) | — | **1 violation** (worst 0%, n=7) |
+
+        ## How each area is scored
+        """
+        let rows = dashboardParseScorecard(text, areas: ["Tool calls", "Chough", "Swift"])
+        XCTAssertEqual(rows.map(\.name), ["Flint", "GLM-5.3-Flash"])
+        XCTAssertEqual(rows[0].values, [98, 35, nil])
+        XCTAssertEqual(rows[1].values, [99, nil, nil])
+        XCTAssertEqual(rows[1].gates, "1 violation (worst 0%, n=7)")
+    }
+
+    func testParseRecallKeepsFirstUncachedRun() {
+        let text = """
+        {"model": "flint-oQ4e", "target": 200000, "correct": true, "seconds": 169.8}
+        {"model": "flint-oQ4e", "target": 200000, "correct": true, "seconds": 6.0}
+        {"model": "GLM-5.3-Flash-oQ6e-mtp", "target": 128000, "correct": false, "seconds": 98.1}
+        not json
+        """
+        let r = dashboardParseRecall(text)
+        XCTAssertEqual(r.count, 2)
+        XCTAssertEqual(r[0], DashboardRecall(model: "flint-oQ4e", target: 200000, correct: true, seconds: 169.8))
+        XCTAssertFalse(r[1].correct)
+    }
+
+    func testRendererPiecesNeverRelyOnColorAlone() {
+        XCTAssertTrue(DashboardRenderer.chip("failed").contains("✕ failed"))
+        XCTAssertTrue(DashboardRenderer.chip("working").contains("● working"))
+        XCTAssertTrue(DashboardRenderer.heatCell(84).contains(">84<"))
+        XCTAssertEqual(DashboardRenderer.heatCell(nil), "<td class=muted>—</td>")
+        let bars = DashboardRenderer.barChart([("Flint", 50), ("GLM", 100)], unit: "tok/s") { "\(Int($0))" }
+        XCTAssertTrue(bars.contains("width:50.0%") && bars.contains("width:100.0%") && bars.contains(">100<"))
+        XCTAssertTrue(DashboardRenderer.sparkline([(1, 2)], label: "Memory", unit: "GiB") { "\($0)" }.contains("Collecting"))
+    }
+
+    func testFullPageRendersFromAnEmptySnapshot() {
+        let html = DashboardRenderer.html(DashboardSnapshot())
+        XCTAssertTrue(html.hasPrefix("<!doctype html>"))
+        XCTAssertTrue(html.contains("http-equiv=refresh content=60"))
+        XCTAssertTrue(html.contains("✕ down"), "a missing server shows as down, with an icon")
+        XCTAssertFalse(html.contains("nan") || html.contains("inf%"))
+    }
+}

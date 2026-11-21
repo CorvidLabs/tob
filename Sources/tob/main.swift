@@ -28,7 +28,8 @@ struct Tob: AsyncParsableCommand {
             Image.self,
             Voice.self,
             Hc.self,
-            Omlx.self
+            Omlx.self,
+            Dashboard.self
         ]
     )
 }
@@ -1296,3 +1297,54 @@ struct Hc: AsyncParsableCommand {
     }
 }
 
+
+
+// MARK: - dashboard
+
+/// `tob dashboard`: a live, one-screen HTML status page, rebuilt every minute.
+struct Dashboard: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        abstract: "Write a live, one-screen HTML status page (oMLX, agents, downloads, tests) and rebuild it every minute.",
+        discussion: """
+        Reads oMLX (the same client as `tob omlx status`), Herdr Core (`hc ls`), git, gh, and the
+        files in the data folder: downloads.json (downloads to track) and notes.json (now / next /
+        done). Writes index.html and state.json there. Never prints a key.
+        """
+    )
+
+    @Option(name: .long, help: "Folder holding downloads.json and notes.json; index.html and state.json are written here.")
+    var dataDir: String = "~/local-ai-bakeoff/dashboard"
+
+    @Option(name: .long, help: "Seconds between rebuilds (minimum 10).")
+    var interval: Int = 60
+
+    @Option(name: .long, help: "oMLX base URL (default http://127.0.0.1:8000).")
+    var url: String?
+
+    @Flag(name: .long, help: "Build the page once and exit.")
+    var once = false
+
+    @Flag(name: .long, help: "Open the page in the default browser after the first build.")
+    var open = false
+
+    mutating func run() async throws {
+        let dir = URL(fileURLWithPath: (dataDir as NSString).expandingTildeInPath)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let paths = DashboardPaths.defaults(dataDirectory: dir)
+        let client = OmlxClient(baseURL: OmlxClient.baseURL(from: url), apiKey: OmlxClient.resolveAPIKey())
+        var state = (try? JSONDecoder().decode(DashboardState.self, from: Data(contentsOf: paths.stateFile))) ?? DashboardState()
+        var first = true
+        while true {
+            let snapshot = await DashboardCollector.collect(paths: paths, client: client, state: &state)
+            try Data(DashboardRenderer.html(snapshot).utf8).write(to: paths.output, options: .atomic)
+            try? JSONEncoder().encode(state).write(to: paths.stateFile, options: .atomic)
+            if first {
+                print("Wrote \(paths.output.path)")
+                if open { _ = try? Shell.run("/usr/bin/open", arguments: [paths.output.path]) }
+                first = false
+            }
+            if once { return }
+            try await Task.sleep(nanoseconds: UInt64(max(interval, 10)) * 1_000_000_000)
+        }
+    }
+}
