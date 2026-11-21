@@ -19,7 +19,7 @@ The current oMLX team:
 | Primary reviewer / everyday chat / checker | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer`, `qwen38-checker` | Primary reviewer; pair with `inkling2-reviewer` from another family. An empty final message is a failed review. Checker: before every human gate. |
 | Second reviewer (other family) | `omlx/Inkling-2-Mini-oQ4e-mtp` | `inkling2-reviewer` | Second, independent review of a diff, from another model family. |
 
-Council: one model per family: GLM-5.3-Flash, Qwen3.8 27 B, Inkling-2-Mini, and Flint.
+Council: one model per family: GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini, and Flint.
 
 Ollama and Nemotron are retired. Do not launch `ollama/` models or `nemotron-*` templates.
 

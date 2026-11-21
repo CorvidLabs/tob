@@ -30,7 +30,7 @@ public struct TobKit {
           checker: omlx/Qwen3.8-27B-oQ6e-mtp — template qwen38-checker
           second reviewer (other family): omlx/Inkling-2-Mini-oQ4e-mtp — template inkling2-reviewer
           worker: omlx/flint-oQ4e — template flint-worker; flint-reviewer deep-reviews a diff Flint did not write
-          council: one model per family: GLM-5.3-Flash, Qwen3.8 27 B, Inkling-2-Mini, and Flint
+          council: one model per family: GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini, and Flint
           retired 2026-11-20: Ollama and Nemotron; do not launch `ollama/` models or `nemotron-*` templates; no Herdr template runs Claude
         """
     }

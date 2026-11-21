@@ -156,7 +156,7 @@ The current oMLX team:
 | **Primary worker** | `omlx/flint-oQ4e` | `flint-worker` | Implements one scoped coding task with a test; `flint-reviewer` deep-reviews a diff Flint did not write. |
 | **Deep reviewer** | `omlx/flint-oQ4e` | `flint-reviewer` | Deep review of a diff Flint did not write; does not approve anything. |
 
-Council: one model per family: GLM-5.3-Flash, Qwen3.8 27 B, Inkling-2-Mini, and Flint.
+Council: one model per family: GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini, and Flint.
 
 Ollama and Nemotron are retired; do not launch `ollama/` models or `nemotron-*` templates.
 
