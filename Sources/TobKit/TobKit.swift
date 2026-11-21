@@ -36,6 +36,87 @@ public struct TobKit {
         """
     }
 
+    // MARK: - Image models
+
+    /// One recommended local image-generation model: the CLI token, its label,
+    /// its size, what it is for, and the Hugging Face repo behind it.
+    public struct ImageModel: Codable, @unchecked Sendable {
+        public let name: String
+        public let label: String
+        public let size: String
+        public let notes: String
+        public let repo: String?
+        public let gated: Bool
+
+        public init(name: String, label: String, size: String, notes: String, repo: String? = nil, gated: Bool = false) {
+            self.name = name
+            self.label = label
+            self.size = size
+            self.notes = notes
+            self.repo = repo
+            self.gated = gated
+        }
+    }
+
+    /// The one image-model table: name, label, size, notes, Hugging Face repo, gated.
+    /// The repos come from `tools/image-gen.py` (`MODEL_MAP`).
+    public static let imageModels: [ImageModel] = [
+        ImageModel(name: "sd15", label: "Stable Diffusion 1.5", size: "~2 GB", notes: "fast baseline", repo: "runwayml/stable-diffusion-v1-5", gated: false),
+        ImageModel(name: "sdxl", label: "SDXL", size: "~7 GB", notes: "quality default", repo: "stabilityai/stable-diffusion-xl-base-1.0", gated: false),
+        ImageModel(name: "sdxl-turbo", label: "SDXL Turbo/Lightning", size: "~2.5-7 GB", notes: "ultra-fast (1-4 steps)", repo: "stabilityai/sdxl-turbo", gated: false),
+        ImageModel(name: "flux-schnell", label: "FLUX.1 [schnell]", size: "~10-12 GB", notes: "4-step, fast+good", repo: "black-forest-labs/FLUX.1-schnell", gated: false),
+        ImageModel(name: "flux-dev", label: "FLUX.1 [dev]", size: "~24 GB", notes: "top quality (HF token)", repo: "black-forest-labs/FLUX.1-dev", gated: true),
+        ImageModel(name: "qwen-image", label: "Qwen/Qwen-Image", size: "~20 GB", notes: "Qwen image gen (HF token)", repo: "Qwen/Qwen-Image", gated: true),
+        ImageModel(name: "qwen-image-2.1", label: "Qwen/Qwen-Image-2.1", size: "~31 GB", notes: "Qwen 7B t2i+edit (HF token)", repo: "Qwen/Qwen-Image-2.1", gated: true),
+    ]
+
+    /// Whether an image model is installed in the Hugging Face cache:
+    /// `~/.cache/huggingface/hub/models--<org>--<name>/snapshots/*/` holds a
+    /// `model_index.json` or a `*.safetensors`.
+    /// - Parameter cacheRoot: injectable cache root (tests pass a temp directory).
+    public static func imageModelInstalled(_ model: ImageModel, cacheRoot: URL? = nil) -> Bool {
+        let root = cacheRoot ?? URL(fileURLWithPath: NSHomeDirectory() + "/.cache/huggingface/hub", isDirectory: true)
+        guard let repo = model.repo, !repo.isEmpty else { return false }
+        let snapshots = root
+            .appendingPathComponent("models--" + repo.replacingOccurrences(of: "/", with: "--"), isDirectory: true)
+            .appendingPathComponent("snapshots", isDirectory: true)
+        guard FileManager.default.fileExists(atPath: snapshots.path) else { return false }
+        guard let entries = try? FileManager.default.contentsOfDirectory(at: snapshots, includingPropertiesForKeys: nil) else { return false }
+        for entry in entries {
+            let full = snapshots.appendingPathComponent(entry.lastPathComponent)
+            var isDir = ObjCBool(false)
+            FileManager.default.fileExists(atPath: full.path, isDirectory: &isDir)
+            let files: [URL]
+            if isDir.boolValue {
+                files = (try? FileManager.default.contentsOfDirectory(at: full, includingPropertiesForKeys: nil)) ?? []
+            } else {
+                files = [full]
+            }
+            for f in files where f.lastPathComponent == "model_index.json" || f.lastPathComponent.hasSuffix(".safetensors") {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Pick the Python interpreter for the image-gen backend: the local image
+    /// venv when it exists, else python3 from PATH, else the system python.
+    public enum ImageBackend {
+        public static func resolvePython(exists: @escaping (String) -> Bool = { path in
+            FileManager.default.fileExists(atPath: path)
+        }) -> String {
+            let venvPython = NSHomeDirectory() + "/venvs/image/bin/python"
+            if exists(venvPython) { return venvPython }
+            if let pathEnv = ProcessInfo.processInfo.environment["PATH"] {
+                for dir in pathEnv.components(separatedBy: ":") where !dir.isEmpty {
+                    let candidate = URL(fileURLWithPath: dir).appendingPathComponent("python3").path
+                    if exists(candidate) { return candidate }
+                }
+            }
+            return "/usr/bin/python3"
+        }
+    }
+
     private var hostName: String {
         var buffer = [CChar](repeating: 0, count: Int(MAXHOSTNAMELEN))
         gethostname(&buffer, buffer.count)

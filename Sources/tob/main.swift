@@ -999,7 +999,7 @@ struct GenerateImage: AsyncParsableCommand {
     @Argument(help: "Image prompt (multi-word input is joined automatically).")
     var prompt: [String]
 
-    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, flux-schnell, flux-dev, sdxl-turbo, qwen-image, qwen-image-2.1).")
+    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, sdxl-turbo, flux-schnell, flux-dev, qwen-image, qwen-image-2.1; see `tob image list-models`).")
     var model: String?
 
     @Option(name: .shortAndLong, help: "Output directory (default ~/Pictures/TOB/image).")
@@ -1019,16 +1019,17 @@ struct GenerateImage: AsyncParsableCommand {
             var args: [String] = [promptValue]
             if let model { args += ["--model", model] }
             args += ["--out", outDir.path]
-            // Resolve python3 from PATH so an activated venv is honored.
-            let pythonPath = resolveExecutable("python3") ?? "/usr/bin/python3"
+            // Resolve python3 from the local image venv when present, else from PATH.
+            let pythonPath = TobKit.ImageBackend.resolvePython()
             let task = Process()
             task.executableURL = URL(fileURLWithPath: pythonPath)
             task.arguments = [script.path] + args
             try task.run()
             task.waitUntilExit()
             if task.terminationStatus != 0 {
-                print("image-gen.py exited with status \(task.terminationStatus)")
+                print("image-gen.py exited with status \(task.terminationStatus) using \(pythonPath)")
             }
+            throw ExitCode(task.terminationStatus)
         } else {
             print("🖼️  image generate — Python/diffusers backend not yet set up.")
             print("   prompt: \(promptValue)")
@@ -1067,20 +1068,37 @@ struct ListModels: AsyncParsableCommand {
         abstract: "List recommended local image models."
     )
 
+    @Flag(name: .long, help: "Print one JSON object instead of the text table.")
+    var json: Bool = false
+
     mutating func run() {
+        if json {
+            var models: [Any] = []
+            for m in TobKit.imageModels {
+                var repo: Any = NSNull()
+                if let repoValue = m.repo { repo = repoValue }
+                models.append([
+                    "name": m.name,
+                    "label": m.label,
+                    "size": m.size,
+                    "notes": m.notes,
+                    "repo": repo,
+                    "gated": m.gated,
+                    "installed": TobKit.imageModelInstalled(m),
+                ])
+            }
+            let payload: [String: Any] = ["models": models]
+            if let data = try? JSONSerialization.data(withJSONObject: payload), let printed = String(data: data, encoding: .utf8) {
+                print(printed)
+            }
+            return
+        }
         print("🖼️  Recommended local image models (see research/image-gen.md):")
         print()
-        print("  sd15          Stable Diffusion 1.5     ~2 GB   fast baseline")
-        print("  sdxl          SDXL                     ~7 GB   quality default")
-        print("  flux-schnell  FLUX.1 [schnell]        ~10-12 GB  4-step, fast+good")
-        print("  flux-dev      FLUX.1 [dev]            ~24 GB   top quality (HF token)")
-        print("  qwen-image    Qwen/Qwen-Image         ~20 GB  Qwen image gen (HF token)")
-        print("  qwen-image-2.1 Qwen/Qwen-Image-2.1    ~31 GB  Qwen 7B t2i+edit/RGBA (HF token)")
-        print("  sdxl-turbo    SDXL Turbo/Lightning    ~2.5-7 GB ultra-fast")
-        print()
-        print("  Gating on this machine: flux-schnell, flux-dev, qwen-image and qwen-image-2.1 are HF-gated —")
-        print("  they need a Hugging Face login and the model terms accepted; none are installed")
-        print("  yet. sd15 / sdxl / sdxl-turbo are un-gated and download directly.")
+        for m in TobKit.imageModels {
+            print("  \(m.name)          \(m.label)    \(m.size)   \(m.notes)")
+            print("                 repo: \(m.repo ?? "-") · gated: \(m.gated ? "yes" : "no") · installed: \(TobKit.imageModelInstalled(m) ? "yes" : "no")")
+        }
         print()
         print("  Your 512 GB RAM makes all of these feasible; disk/download size is the")
         print("  binding constraint, not RAM.")
