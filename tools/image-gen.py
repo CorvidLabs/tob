@@ -15,6 +15,7 @@ Models (auto-downloaded from Hugging Face on first run):
     flux-schnell  black-forest-labs/FLUX.1-schnell      ~12 GB  4-step, fast+good
     flux-dev      black-forest-labs/FLUX.1-dev          ~24 GB  top quality (HF token)
     qwen-image    Qwen/Qwen-Image                       ~20 GB  Qwen image gen (HF token)
+    qwen-image-2.1  Qwen/Qwen-Image-2.1                ~31 GB  Qwen 7B t2i+edit, RGBA (HF token)
 
 Notes:
 - FLUX.1-dev is gated on Hugging Face; you need `huggingface-cli login` and accepted terms.
@@ -43,6 +44,7 @@ MODEL_MAP = {
     "flux-schnell": "black-forest-labs/FLUX.1-schnell",
     "flux-dev": "black-forest-labs/FLUX.1-dev",
     "qwen-image": "Qwen/Qwen-Image",
+    "qwen-image-2.1": "Qwen/Qwen-Image-2.1",
 }
 
 
@@ -132,6 +134,22 @@ def load_pipeline(model_name: str, device: str, dtype: torch.dtype):
         except Exception:
             pass
         return pipe
+    elif model_name == "qwen-image-2.1":
+        from diffusers import QwenImage21Pipeline
+        # 7B visual DiT + Qwen3VL text encoder (~31 GB total). The model card
+        # recommends bfloat16; on MPS float16 corrupts like the 1.0 model, so
+        # pin bf16 here. Fall back to CPU offload if a full MPS load fails.
+        qwen21_dtype = torch.bfloat16 if device == "mps" else dtype
+        pipe = QwenImage21Pipeline.from_pretrained(
+            repo_id,
+            torch_dtype=qwen21_dtype,
+            use_safetensors=True,
+        )
+        try:
+            pipe.enable_model_cpu_offload()
+        except Exception:
+            pipe.to(device)
+        return pipe
     else:
         # FLUX family — use AutoPipelineForText2Image which handles FLUX.
         pipe = AutoPipelineForText2Image.from_pretrained(
@@ -181,13 +199,15 @@ def main() -> int:
             steps = 30
         elif args.model == "qwen-image":
             steps = 30
+        elif args.model == "qwen-image-2.1":
+            steps = 40
         else:  # flux-dev
             steps = 30
 
     width = args.width
     height = args.height
     if width is None and height is None:
-        if args.model == "sdxl" or args.model.startswith("flux") or args.model == "qwen-image":
+        if args.model in ("sdxl", "qwen-image", "qwen-image-2.1") or args.model.startswith("flux"):
             width, height = 1024, 1024
         else:
             width, height = 512, 512
@@ -205,8 +225,9 @@ def main() -> int:
     if generator is not None:
         kwargs["generator"] = generator
 
-    # FLUX uses guidance_scale differently; only pass for non-FLUX.
-    if not args.model.startswith("flux"):
+    # FLUX and Qwen-Image-2.1 are flow-matching models that don't take a
+    # classic guidance_scale; only pass it for the older architectures.
+    if not args.model.startswith("flux") and args.model != "qwen-image-2.1":
         if args.model == "qwen-image":
             kwargs["guidance_scale"] = 4.0
         else:

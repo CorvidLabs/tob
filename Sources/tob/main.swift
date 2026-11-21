@@ -812,7 +812,7 @@ struct GenerateImage: AsyncParsableCommand {
     @Argument(help: "Image prompt (multi-word input is joined automatically).")
     var prompt: [String]
 
-    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, flux-schnell, flux-dev, sdxl-turbo, qwen-image).")
+    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, flux-schnell, flux-dev, sdxl-turbo, qwen-image, qwen-image-2.1).")
     var model: String?
 
     @Option(name: .shortAndLong, help: "Output directory (default ~/Pictures/TOB/image).")
@@ -857,9 +857,10 @@ struct GenerateImage: AsyncParsableCommand {
             print("     flux-schnell  FLUX.1 [schnell]    ~10-12 GB 4-step, fast+good")
             print("     flux-dev    FLUX.1 [dev]          ~24 GB  top quality (HF token)")
             print("     qwen-image  Qwen/Qwen-Image       ~20 GB  Qwen image gen (HF token)")
+            print("     qwen-image-2.1  Qwen/Qwen-Image-2.1 ~31 GB  Qwen 7B t2i+edit/RGBA (HF token)")
             print("     sdxl-turbo  SDXL Turbo/Lightning  ~2.5-7 GB ultra-fast")
             print()
-            print("     Gating: flux-schnell, flux-dev and qwen-image are HF-gated — they need")
+            print("     Gating: flux-schnell, flux-dev, qwen-image and qwen-image-2.1 are HF-gated — they need")
             print("     a Hugging Face login and the terms accepted; none are installed yet.")
             print("     sd15 / sdxl / sdxl-turbo are un-gated and download directly.")
             print()
@@ -887,9 +888,10 @@ struct ListModels: AsyncParsableCommand {
         print("  flux-schnell  FLUX.1 [schnell]        ~10-12 GB  4-step, fast+good")
         print("  flux-dev      FLUX.1 [dev]            ~24 GB   top quality (HF token)")
         print("  qwen-image    Qwen/Qwen-Image         ~20 GB  Qwen image gen (HF token)")
+        print("  qwen-image-2.1 Qwen/Qwen-Image-2.1    ~31 GB  Qwen 7B t2i+edit/RGBA (HF token)")
         print("  sdxl-turbo    SDXL Turbo/Lightning    ~2.5-7 GB ultra-fast")
         print()
-        print("  Gating on this machine: flux-schnell, flux-dev and qwen-image are HF-gated —")
+        print("  Gating on this machine: flux-schnell, flux-dev, qwen-image and qwen-image-2.1 are HF-gated —")
         print("  they need a Hugging Face login and the model terms accepted; none are installed")
         print("  yet. sd15 / sdxl / sdxl-turbo are un-gated and download directly.")
         print()
