@@ -11,7 +11,7 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent"
 import type { AutocompleteItem } from "@earendil-works/pi-tui"
-import { existsSync, readdirSync } from "node:fs"
+import { existsSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 
 const TOB = `${process.env.HOME ?? ""}/.local/bin/tob`
@@ -20,7 +20,13 @@ const TOB_TIMEOUT_MS = 10 * 60 * 1000
 const TOB_LIST_TIMEOUT_MS = 15_000
 const IMAGE_TIMEOUT_MS = 20 * 60 * 1000
 
-interface DumpArg {
+// ---------------------------------------------------------------------------
+// Dump-help types (as printed by `tob --experimental-dump-help`) and the pure
+// completion logic. Exported so pi-extensions/tob.test.ts can cover them with
+// node:test against a small fixture dump, without the live binary.
+// ---------------------------------------------------------------------------
+
+export interface DumpArg {
   kind?: string
   names?: { kind: string; name: string }[]
   valueName?: string
@@ -28,7 +34,7 @@ interface DumpArg {
   isOptional?: boolean
 }
 
-interface DumpCommand {
+export interface DumpCommand {
   commandName: string
   abstract?: string
   arguments?: DumpArg[]
@@ -37,14 +43,337 @@ interface DumpCommand {
   shouldDisplay?: boolean
 }
 
-interface Dump {
+export interface Dump {
   command: DumpCommand
 }
 
-interface ImageModel {
-  name: string
-  repo?: string
+export interface CompletionItem {
+  value: string
+  label: string
+  description?: string
 }
+
+export interface ImageModel {
+  name: string
+  label?: string
+  repo?: string
+  installed?: boolean
+}
+
+/** Split a slash-command argument string into argv tokens, honoring quotes. */
+export function splitArgs(s: string | undefined): string[] {
+  const src = (s ?? "").trim()
+  const out: string[] = []
+  let cur = ""
+  let quote: string | null = null
+  for (const ch of src) {
+    if (quote) {
+      if (ch === quote) quote = null
+      else cur += ch
+    } else if (ch === '"' || ch === "'") {
+      quote = ch
+    } else if (ch === " " || ch === "\t") {
+      if (cur) {
+        out.push(cur)
+        cur = ""
+      }
+    } else {
+      cur += ch
+    }
+  }
+  if (cur) out.push(cur)
+  // `--` marks end-of-options for forwarded subcommands; drop it.
+  return out.filter((t) => t.length > 0 && t !== "--")
+}
+
+function findOption(node: DumpCommand, token: string): DumpArg | undefined {
+  const bare = token.replace(/^--?/, "").split("=")[0] ?? ""
+  const opts = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag")
+  return opts.find((a) => (a.names ?? []).some((n) => n.name === bare))
+}
+
+/** Whether a candidate at this position can be followed by more input (→ trailing space). */
+function moreCanFollow(node: DumpCommand, pathLength: number): boolean {
+  if (pathLength === 0) return true // top level: subcommands live here
+  if (node.subcommands && node.subcommands.length > 0) return true
+  const real = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "positional")
+  const meaningful = real.filter((a) => a.valueName !== "version" && a.valueName !== "help")
+  return meaningful.length > 0
+}
+
+/** Option names (long form) starting with `prefix`, for suggestion lists. */
+function suggestOptionNames(node: DumpCommand, prefix: string): CompletionItem[] {
+  const opts = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag")
+  const seen = new Set<string>()
+  const items: CompletionItem[] = []
+  for (const a of opts) {
+    for (const n of a.names ?? []) {
+      const full = n.kind === "short" ? `-${n.name}` : `--${n.name}`
+      if (n.name.toLowerCase().startsWith(prefix.toLowerCase()) && !seen.has(full)) {
+        seen.add(full)
+        items.push({ value: full, label: full, description: a.abstract ?? full })
+      }
+    }
+  }
+  return items
+}
+
+function suggestFlagNames(node: DumpCommand, prefix: string): CompletionItem[] {
+  const opts = (node.arguments ?? []).filter((a) => a.kind === "flag")
+  const seen = new Set<string>()
+  const items: CompletionItem[] = []
+  for (const a of opts) {
+    for (const n of a.names ?? []) {
+      const full = n.kind === "short" ? `-${n.name}` : `--${n.name}`
+      if (n.name.toLowerCase().startsWith(prefix.toLowerCase()) && !seen.has(full)) {
+        seen.add(full)
+        items.push({ value: full, label: full, description: a.abstract ?? full })
+      }
+    }
+  }
+  return items
+}
+
+/**
+ * Completion over a given `--experimental-dump-help` tree.
+ *
+ * `prefix` is the argument text typed after the slash command (for example
+ * `"omlx status --range 7d --j"`). `optionValues` resolves the candidate values
+ * for options that take a value (model names, usage ranges, voices, domains).
+ *
+ * Every returned item's `value` is the full argument text that the completion
+ * should produce — finished tokens joined by single spaces, then the chosen
+ * token — with a trailing space when more can follow. Pi's `applyCompletion`
+ * replaces everything after the slash command with `item.value`, so the value
+ * must carry the whole command line, not just the last token.
+ */
+export async function completeFromDump(
+  tree: Dump,
+  prefix: string,
+  optionValues: (pathKey: string, opt: DumpArg) => Promise<string[]> = async () => [],
+): Promise<CompletionItem[] | null> {
+  const tokens = splitArgs(prefix)
+  const lastIdx = tokens.length > 0 ? tokens.length - 1 : -1
+  const before: string[] = lastIdx < 0 ? [] : tokens.slice(0, lastIdx)
+  const tok = lastIdx < 0 ? "" : tokens[lastIdx]
+
+  let node: DumpCommand = tree.command
+  const path: string[] = []
+  let consumed: string[] = []
+  let pendingValue: DumpArg | null = null
+
+  let i = 0
+  while (i < before.length) {
+    const t = before[i]
+    if (t.startsWith("-")) {
+      const opt = findOption(node, t)
+      consumed.push(t)
+      i += 1
+      if (opt?.kind === "option") {
+        pendingValue = opt
+        const nextTok = before[i]
+        if (nextTok && !nextTok.startsWith("-")) {
+          consumed.push(nextTok)
+          i += 1
+          pendingValue = null
+        }
+      }
+      continue
+    }
+    const subs = node.subcommands ?? []
+    const q = t.toLowerCase()
+    const matches = subs.filter((s) => s.commandName.toLowerCase().startsWith(q))
+    if (matches.length === 0) return null
+    if (matches.length === 1 && matches[0].commandName.toLowerCase() === q) {
+      node = matches[0]
+      path.push(matches[0].commandName)
+      consumed.push(matches[0].commandName)
+      i += 1
+      continue
+    }
+    // Mid-path partial subcommand: complete those matches.
+    const items: CompletionItem[] = []
+    for (const m of matches) {
+      items.push({ value: [...consumed, m.commandName].join(" "), label: m.commandName, description: m.abstract ?? m.commandName })
+    }
+    return items
+  }
+
+  let effectiveTok = tok
+  if (effectiveTok !== "" && !effectiveTok.startsWith("-")) {
+    const subs = node.subcommands ?? []
+    const q = effectiveTok.toLowerCase()
+    const matches = subs.filter((s) => s.commandName.toLowerCase().startsWith(q))
+    if (matches.length === 1 && matches[0].commandName.toLowerCase() === q) {
+      node = matches[0]
+      path.push(matches[0].commandName)
+      consumed.push(matches[0].commandName)
+      effectiveTok = ""
+    }
+  }
+
+  if (effectiveTok.startsWith("-")) {
+    const bare = effectiveTok.replace(/^--?/, "")
+    const eqParts = effectiveTok.split("=")
+    const opt = findOption(node, effectiveTok)
+    if (opt && eqParts.length > 1) {
+      // `--opt=value`: complete the value part.
+      const values = await optionValues(path.join("."), opt)
+      const qv = (eqParts[1] ?? "").toLowerCase()
+      const items: CompletionItem[] = []
+      for (const v of values) {
+        if (v.toLowerCase().startsWith(qv)) items.push({ value: v, label: v, description: opt.abstract ?? v })
+      }
+      if (items.length === 0) return null
+      return items.map((it) => ({ ...it, value: `${effectiveTok.split("=")[0]}=${it.value} ` }))
+    }
+    if (!opt) {
+      const items = suggestOptionNames(node, bare)
+      if (items.length === 0) return null
+      return items.map((it) => ({ ...it, value: [...consumed, it.value].join(" ") + " " }))
+    }
+    if (opt.kind === "flag") {
+      const items = suggestFlagNames(node, bare)
+      if (items.length === 0) return null
+      return items.map((it) => ({ ...it, value: [...consumed, it.value].join(" ") + " " }))
+    }
+    // The option takes a value: complete it.
+    const values = await optionValues(path.join("."), opt)
+    const qv = effectiveTok.includes("=") ? (effectiveTok.split("=")[1] ?? "") : ""
+    const items: CompletionItem[] = []
+    for (const v of values) {
+      const valuePrefix = qv
+      if (v.toLowerCase().startsWith(valuePrefix.toLowerCase())) items.push({ value: v, label: v, description: opt.abstract ?? v })
+    }
+    if (items.length === 0) return null
+    return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx + 1), it.value].join(" ") + " " }))
+  }
+
+  if (pendingValue && lastIdx >= 0) {
+    // `last` is the value of a pending option: complete it.
+    const values = await optionValues(path.join("."), pendingValue)
+    const qv = (last ?? "").toLowerCase()
+    const items: CompletionItem[] = []
+    for (const v of values) {
+      if (v.toLowerCase().startsWith(qv)) items.push({ value: v, label: v, description: pendingValue.abstract ?? v })
+    }
+    if (items.length === 0) return null
+    return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].join(" ") + " " }))
+  }
+
+  const subs = node.subcommands ?? []
+  if (subs.length > 0) {
+    const matches = subs.filter((s) => s.commandName.toLowerCase().startsWith(effectiveTok.toLowerCase()))
+    if (matches.length === 0) return null
+    const items: CompletionItem[] = []
+    for (const s of matches) {
+      items.push({
+        value: [...consumed, s.commandName].join(" ") + (moreCanFollow(s, path.length) ? " " : ""),
+        label: s.commandName,
+        description: s.abstract ?? s.commandName,
+      })
+    }
+    return items
+  }
+
+  // No subcommands here: a fresh position (or an option position) offers options.
+  if (effectiveTok === "") {
+    const items = suggestOptionNames(node, "")
+    if (items.length === 0) return null
+    return items.map((it) => ({ ...it, value: [...consumed, it.value].join(" ") + " " }))
+  }
+  return null
+}
+
+// ---------------------------------------------------------------------------
+// Image model list parsing / lookup
+// ---------------------------------------------------------------------------
+
+/** Parse `tob image list-models --json` stdout into the image model list. */
+export function parseImageModels(stdout: string): ImageModel[] {
+  const trimmed = (stdout ?? "").trim()
+  if (!trimmed) return []
+  let json: any
+  try {
+    json = JSON.parse(trimmed)
+  } catch {
+    return []
+  }
+  const raw = Array.isArray(json) ? json : json?.models ?? json?.data ?? []
+  const out: ImageModel[] = []
+  for (const m of raw ?? []) {
+    const name = m?.name
+    if (!name) continue
+    if (!out.some((x) => x.name === name)) {
+      out.push({ name, label: m.label, repo: m.repo, installed: m.installed === true })
+    }
+  }
+  return out
+}
+
+export async function imageModels(): Promise<ImageModel[]> {
+  const r = await pi.exec(TOB, ["image", "list-models", "--json"], { timeout: TOB_LIST_TIMEOUT_MS })
+  if (r.code !== 0) return []
+  try {
+    return parseImageModels(r.stdout ?? "")
+  } catch {
+    return []
+  }
+}
+
+export async function voiceNames(): Promise<string[]> {
+  const names: string[] = []
+  const r = await pi.exec(TOB, ["voice", "list-voices"], { timeout: TOB_LIST_TIMEOUT_MS })
+  if (r.code === 0) {
+    for (const line of (r.stdout ?? "").split("\n")) {
+      const t = line.trim()
+      if (!t) continue
+      const m = t.match(/^(.+?)\s(\w{2}_\w{2})\s+#/)
+      const name = (m ? m[1] : t.split(/\s{2,}/)[0] ?? "").trim()
+      if (name && !names.includes(name)) names.push(name)
+    }
+  }
+  return names
+}
+
+async function isInstalled(repo: string | undefined): Promise<boolean> {
+  if (!repo) return false
+  const dir = join(process.env.HOME ?? "", ".cache", "huggingface", "hub", `models--${repo.replace(/\//g, "--")}`, "snapshots")
+  if (!existsSync(dir)) return false
+  try {
+    const revs = readdirSync(dir)
+    for (const rev of revs) {
+      const files = readdirSync(join(dir, rev))
+      if (files.some((f) => f.endsWith(".safetensors"))) return true
+    }
+  } catch {
+    // ignore unreadable cache dirs
+  }
+  return false
+}
+
+function latestImage(dir: string): string | undefined {
+  try {
+    const entries = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile())
+    let best: string | undefined
+    let bestTime = -1
+    for (const e of entries) {
+      const p = join(dir, e.name)
+      const t = statSync(p).mtimeMs
+      if (t > bestTime) {
+        bestTime = t
+        best = p
+      }
+    }
+    return best
+  } catch {
+    return undefined
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Extension
+// ---------------------------------------------------------------------------
 
 export default function (pi: ExtensionAPI) {
   let helpPromise: Promise<Dump | null> | undefined
@@ -62,251 +391,38 @@ export default function (pi: ExtensionAPI) {
     return helpPromise
   }
 
-  /** Split a slash-command argument string into argv tokens, honoring quotes. */
-  function splitArgs(s: string | undefined): string[] {
-    const src = (s ?? "").trim()
-    const out: string[] = []
-    let cur = ""
-    let quote: string | null = null
-    for (const ch of src) {
-      if (quote) {
-        if (ch === quote) quote = null
-        else cur += ch
-      } else if (ch === '"' || ch === "'") {
-        quote = ch
-      } else if (ch === " " || ch === "\t") {
-        if (cur) {
-          out.push(cur)
-          cur = ""
-        }
-      } else {
-        cur += ch
-      }
-    }
-    if (cur) out.push(cur)
-    // `--` marks end-of-options for forwarded subcommands; drop it.
-    return out.filter((t) => t.length > 0 && t !== "--")
-  }
-
-  async function subCompletions(node: DumpCommand, prefix: string): Promise<AutocompleteItem[] | null> {
-    const subs = node.subcommands ?? []
-    const q = (prefix ?? "").trim().toLowerCase()
-    const matches = subs.filter((s) => s.commandName.toLowerCase().startsWith(q))
-    if (matches.length === 0) return null
-    const items: AutocompleteItem[] = []
-    for (const s of matches) {
-      items.push({ value: s.commandName, label: s.commandName, description: s.abstract ?? s.commandName })
-    }
-    return items
-  }
-
-  async function optionValues(pathKey: string, opt: DumpArg): Promise<string[]> {
-    const key = opt.valueName ?? ""
-    if (pathKey === "image.generate" && key === "model") {
-      const models = await imageModels()
-      return models.map((m) => m.name)
-    }
-    if (pathKey === "omlx.status" && key === "range") {
-      return ["today", "yesterday", "7d", "30d", "90d", "month"]
-    }
-    if (pathKey === "voice.speak" && key === "voice") {
-      return await voiceNames()
-    }
-    if (key === "domain" && pathKey.startsWith("context.")) {
-      const domains: string[] = []
-      const r = await pi.exec(TOB, ["context", "list-domains"], { timeout: TOB_LIST_TIMEOUT_MS })
-      if (r.code === 0) {
-        for (const line of (r.stdout ?? "").split("\n")) {
-          for (const m of line.matchAll(/•\s*([A-Za-z0-9_.\-]+)/g)) {
-            const d = m[1]
-            if (!domains.includes(d)) domains.push(d)
-          }
-        }
-      }
-      return domains
-    }
-    return []
-  }
-
-  async function optionCompletions(
-    node: DumpCommand,
-    pathKey: string,
-    token: string,
-    valuePrefix: string,
-  ): Promise<AutocompleteItem[] | null> {
-    const want = token.replace(/^--/, "")
-    const opts = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag")
-    const opt = opts.find((a) => (a.names ?? []).some((n) => n.name === want))
-    const q = want.toLowerCase()
-    if (!opt) {
-      const names = new Set<string>()
-      for (const a of opts) {
-        for (const n of a.names ?? []) {
-          if (n.name.toLowerCase().startsWith(q)) names.add(n.name)
-        }
-      }
-      const items: AutocompleteItem[] = []
-      for (const n of [...names].sort()) {
-        const a = opts.find((x) => (x.names ?? []).some((m) => m.name === n))
-        items.push({ value: n, label: n, description: a?.abstract ?? n })
-      }
-      return items.length > 0 ? items : null
-    }
-    if (opt.kind === "flag") {
-      const names = new Set<string>()
-      for (const a of opts) {
-        if (a.kind !== "flag") continue
-        for (const n of a.names ?? []) {
-          if (n.name.toLowerCase().startsWith(q)) names.add(n.name)
-        }
-      }
-      const items: AutocompleteItem[] = []
-      for (const n of [...names].sort()) items.push({ value: n, label: n, description: opt.abstract ?? n })
-      return items.length > 0 ? items : null
-    }
-    const values = await optionValues(pathKey, opt)
-    const qv = (valuePrefix ?? "").toLowerCase()
-    const items: AutocompleteItem[] = []
-    for (const v of values) {
-      if (v.toLowerCase().startsWith(qv)) items.push({ value: v, label: v, description: opt.abstract ?? v })
-    }
-    return items
-  }
-
-  async function optionNames(node: DumpCommand, token: string): Promise<AutocompleteItem[] | null> {
-    const want = token.replace(/^--/, "")
-    const q = want.toLowerCase()
-    const opts = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag")
-    const items: AutocompleteItem[] = []
-    const seen = new Set<string>()
-    const descFor = (n: string): string | undefined => {
-      const a = opts.find((x) => (x.names ?? []).some((m) => m.name === n))
-      return a?.abstract
-    }
-    for (const a of opts) {
-      for (const n of a.names ?? []) {
-        if (n.name.toLowerCase().startsWith(q) && !seen.has(n.name)) {
-          seen.add(n.name)
-          items.push({ value: n.name, label: n.name, description: descFor(n.name) })
-        }
-      }
-    }
-    return items.length > 0 ? items : null
-  }
-
   async function complete(prefix: string): Promise<AutocompleteItem[] | null> {
     const tree = await dumpHelp()
     if (!tree) return null
-    const tokens = splitArgs(prefix)
-    let node: DumpCommand = tree.command
-    const path: string[] = []
-    let i = 0
-    while (i < tokens.length) {
-      const tok = tokens[i]
-      if (tok.startsWith("-")) {
-        const valuePrefix = tokens[i + 1] ?? ""
-        const items = await optionCompletions(node, path.join("."), tok, valuePrefix)
-        return items
+    const items = await completeFromDump(tree, prefix, async (pathKey, opt) => {
+      const key = opt.valueName ?? ""
+      if (pathKey === "image.generate" && key === "model") {
+        const models = await imageModels()
+        return models.map((m) => m.name)
       }
-      const subs = node.subcommands ?? []
-      const q = tok.toLowerCase()
-      const matches = subs.filter((s) => s.commandName.toLowerCase().startsWith(q))
-      if (matches.length === 0) return null
-      if (matches.length === 1 && matches[0].commandName.toLowerCase() === q) {
-        node = matches[0]
-        path.push(matches[0].commandName)
-        i += 1
-        continue
+      if (pathKey === "omlx.status" && key === "range") {
+        return ["today", "yesterday", "7d", "30d", "90d", "month"]
       }
-      const items: AutocompleteItem[] = []
-      for (const m of matches) {
-        items.push({ value: m.commandName, label: m.commandName, description: m.abstract ?? m.commandName })
+      if (pathKey === "voice.speak" && key === "voice") {
+        return await voiceNames()
       }
-      return items
-    }
-    let cur: DumpCommand = tree.command
-    for (const seg of path) {
-      const next = (cur.subcommands ?? []).find((s) => s.commandName === seg)
-      if (!next) return null
-      cur = next
-    }
-    const subs = cur.subcommands ?? []
-    if (subs.length > 0) {
-      const items: AutocompleteItem[] = []
-      for (const s of subs) {
-        items.push({ value: s.commandName, label: s.commandName, description: s.abstract ?? s.commandName })
-      }
-      return items
-    }
-    const items = await optionNames(cur, "")
-    return items ?? null
-  }
-
-  async function imageModels(): Promise<ImageModel[]> {
-    const models: ImageModel[] = []
-    const r = await pi.exec(TOB, ["image", "list-models"], { timeout: TOB_LIST_TIMEOUT_MS })
-    if (r.code === 0) {
-      for (const line of (r.stdout ?? "").split("\n")) {
-        const m = line.match(/^ {2}([a-z0-9][A-Za-z0-9_.\-]+)(?:[ \t]+(.*))?$/)
-        if (m) {
-          const name = m[1]
-          const desc = m[2] ?? ""
-          const repo = desc.includes("/") ? desc : undefined
-          if (!models.some((x) => x.name === name)) models.push({ name, repo })
+      if (key === "domain" && pathKey.startsWith("context.")) {
+        const domains: string[] = []
+        const r = await pi.exec(TOB, ["context", "list-domains"], { timeout: TOB_LIST_TIMEOUT_MS })
+        if (r.code === 0) {
+          for (const line of (r.stdout ?? "").split("\n")) {
+            for (const m of line.matchAll(/•\s*([A-Za-z0-9_.\-]+)/g)) {
+              const d = m[1]
+              if (!domains.includes(d)) domains.push(d)
+            }
+          }
         }
+        return domains
       }
-    }
-    return models
-  }
-
-  async function voiceNames(): Promise<string[]> {
-    const names: string[] = []
-    const r = await pi.exec(TOB, ["voice", "list-voices"], { timeout: TOB_LIST_TIMEOUT_MS })
-    if (r.code === 0) {
-      for (const line of (r.stdout ?? "").split("\n")) {
-        const t = line.trim()
-        if (!t) continue
-        const m = t.match(/^(.+?)\s(\w{2}_\w{2})\s+#/)
-        const name = (m ? m[1] : t.split(/\s{2,}/)[0] ?? "").trim()
-        if (name && !names.includes(name)) names.push(name)
-      }
-    }
-    return names
-  }
-
-  async function isInstalled(repo: string | undefined): Promise<boolean> {
-    if (!repo) return false
-    const dir = join(process.env.HOME ?? "", ".cache", "huggingface", "hub", `models--${repo.replace(/\//g, "--")}`, "snapshots")
-    if (!existsSync(dir)) return false
-    try {
-      const revs = readdirSync(dir)
-      for (const rev of revs) {
-        const files = readdirSync(join(dir, rev))
-        if (files.some((f) => f.endsWith(".safetensors"))) return true
-      }
-    } catch {
-      // ignore unreadable cache dirs
-    }
-    return false
-  }
-
-  function latestImage(dir: string): string | undefined {
-    try {
-      const entries = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile())
-      let best: string | undefined
-      let bestTime = -1
-      for (const e of entries) {
-        const p = join(dir, e.name)
-        const t = new Date(e.stat?.mtime ?? 0).getTime()
-        if (t > bestTime) {
-          bestTime = t
-          best = p
-        }
-      }
-      return best
-    } catch {
-      return undefined
-    }
+      return []
+    })
+    if (!items) return null
+    return items.map((it) => ({ value: it.value, label: it.label, description: it.description }))
   }
 
   pi.registerCommand("tob", {
@@ -346,20 +462,27 @@ export default function (pi: ExtensionAPI) {
     description: "Generate an image from a prompt with a local model",
     handler: async (args: string, ctx: ExtensionCommandContext) => {
       const tokens = splitArgs(args)
-      const positionals = tokens.filter((t) => !t.startsWith("-"))
-      let prompt = positionals.length > 0 ? positionals.join(" ") : undefined
+      const positional: string[] = []
       let model: string | undefined
       for (let i = 0; i < tokens.length; i++) {
         const t = tokens[i]
         if (t === "--model" || t === "-m") {
           model = tokens[i + 1]
-          break
+          i++
+          continue
         }
         if (t.startsWith("--model=")) {
           model = t.slice("--model=".length)
-          break
+          continue
         }
+        if (t === "--out" || t === "-o") {
+          i++
+          continue
+        }
+        if (t.startsWith("-")) continue
+        positional.push(t)
       }
+      const prompt = positional.length > 0 ? positional.join(" ") : undefined
       if (!prompt) {
         const p = await ctx.ui.input("Image prompt", "Describe the image to generate, e.g. a cyberpunk cat")
         if (!p) {
@@ -373,7 +496,7 @@ export default function (pi: ExtensionAPI) {
         const models = await imageModels()
         const labels: string[] = []
         for (const m of models) {
-          labels.push(`${m.name} — ${m.repo ?? m.name}${(await isInstalled(m.repo)) ? " (installed)" : ""}`)
+          labels.push(`${m.name} — ${m.label ?? m.repo ?? m.name}${m.installed ? " (installed)" : ""}`)
         }
         const choice = await ctx.ui.select("Image model", labels)
         if (!choice) {
@@ -386,16 +509,19 @@ export default function (pi: ExtensionAPI) {
       try {
         const r = await pi.exec(TOB, ["image", "generate", "--model", chosen, prompt], { timeout: IMAGE_TIMEOUT_MS })
         const text = (r.stdout ?? "").trim()
-        ctx.ui.notify(r.code === 0 ? text : `${(r.stderr ?? r.stdout ?? "").trim() || "(no output)"}\n[exit ${r.code}]`, r.code === 0 ? "info" : "error")
+        if (r.code === 0) {
+          ctx.ui.notify(text.length > 0 ? text : "(no output)", "info")
+          const saved = text.match(/\[tob image\] saved: (.+)/)
+          if (saved) {
+            const savedPath = saved[1].trim()
+            const o = await pi.exec("open", [savedPath], { timeout: 30_000 })
+            ctx.ui.notify(o.code === 0 ? `Opened ${savedPath}` : `open failed (exit ${o.code})`, o.code === 0 ? "info" : "error")
+          }
+        } else {
+          ctx.ui.notify(`${(r.stderr ?? r.stdout ?? "").trim() || "(no output)"}\n[exit ${r.code}]`, "error")
+        }
       } finally {
         ctx.ui.setWorkingIndicator()
-      }
-      const outDir = join(process.env.HOME ?? "", "Pictures", "TOB", "image")
-      const saved = latestImage(outDir)
-      if (saved) {
-        ctx.ui.notify(`Saved image: ${saved}`, "info")
-        const o = await pi.exec("open", [saved], { timeout: 30_000 })
-        ctx.ui.notify(o.code === 0 ? `Opened ${saved}` : `open failed (exit ${o.code})`, o.code === 0 ? "info" : "error")
       }
     },
   })

@@ -43,6 +43,10 @@ description = "Print this machine's local tooling environment summary"
 cmd = "~/.local/bin/tob status"
 description = "Workspace dashboard (chough + specsync across known projects)"
 
+[tasks.test-pi]
+cmd = "node --test pi-extensions/tob.test.ts"
+description = "Run the Pi extension completion tests (node --test pi-extensions/tob.test.ts)"
+
 # --- Subcommand passthroughs -----------------------------------------------
 # chough, specsync, and hi are NOT forwarded (commit 823b280) — run them directly
 # as their own binaries. Only `hc` (Herdr Core) is forwarded by `tob`.
