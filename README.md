@@ -157,26 +157,26 @@ The current team is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`)
 Ollama and Nemotron are retired; no Herdr template runs Claude. `tob env` and
 `tob guide models` print the same seats. Detail is in `docs/MODELS.md`.
 
-The current oMLX team:
+The current oMLX team: three models from three families, chosen by Leif on 2026-11-21 after the tests in #20, #23 and #26:
 
 | Seat | Model | Template | Why |
 |---|---|---|---|
 | **Orchestrator** | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. |
-| **Default** (everyday chat / primary review) | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Primary reviewer; pair with `inkling2-reviewer` from another family. An empty final message is a failed review. |
+| **Second reviewer** (other family) | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-reviewer` | An independent second review of a diff. 8/8 on the planted-bug review set. Start it only while no other GLM work runs. |
+| **Default** (everyday chat / primary review) | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Primary reviewer; pair with `glm53-reviewer`. An empty final message is a failed review. |
 | **Checker** | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-checker` | Before every human gate. |
-| **Second reviewer** (other family) | `omlx/Inkling-2-Mini-oQ4e-mtp` | `inkling2-reviewer` | Second, independent review of a diff. |
-| **Primary worker** | `omlx/flint-oQ4e` | `flint-worker` | Implements one scoped coding task with a test; `flint-reviewer` deep-reviews a diff Flint did not write. |
+| **Worker** | `omlx/flint-oQ4e` | `flint-worker` | Implements one scoped coding task with a test. It never edits requirement text that SpecSync manages. |
 | **Deep reviewer** | `omlx/flint-oQ4e` | `flint-reviewer` | Deep review of a diff Flint did not write; does not approve anything. |
 
-Council: one model per family: GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini, and Flint.
+Council: one model per family: GLM-5.3-Flash (Zhipu), Qwen3.8 27B (Alibaba), and Flint (Recursive). Each has a 256K window; see [docs/MODELS.md](docs/MODELS.md).
 
-Ollama and Nemotron are retired; do not launch `ollama/` models or `nemotron-*` templates.
+Retired: Inkling-2-Mini and Inkling-2-Small (2026-11-21); Ollama, Nemotron and Gemma (2026-11-20). Do not launch `ollama/` models or retired templates.
 
 ### How `tob` uses the orchestra
 
 - **Default chat:** Pi's default chat model is `omlx/Qwen3.8-27B-oQ6e-mtp`.
 - **Coding:** `tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"`. That is `hc run` with the same arguments.
-- **Review:** `qwen38-reviewer` on the diff, then `flint-reviewer` only when Flint did not write it; `inkling2-reviewer` is a second check; `qwen38-checker` before every human gate.
+- **Review:** `qwen38-reviewer` on the diff, then `glm53-reviewer` as the second family (`flint-reviewer` only when Flint did not write it); `qwen38-checker` before every human gate.
 - **Complex turn:** `glm53-orchestrator`. oMLX serves GLM best one request at a time; do not start a second GLM agent.
 - **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
 - **Durable memory:** per-domain `.md` files under `.tob/context/`; full-text Obsidian vault search via `tob context search`.
