@@ -8,6 +8,7 @@ kind: doc
 tags: [model:inkling2, family:thinking-machines, role:second-reviewer, needs-review]
 sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/Agents/vault/inbox/2026-11-20-omlx-migration-and-glm-5-3-flash-on-the-m5-ultra.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md, ~/local-ai-bakeoff/onboarding-2026-11-21/ROUND-1-PLAN.md, commands run 2026-11-21: curl -s http://127.0.0.1:8000/health, brew services list, du -sh ~/.omlx/cache, ls -la ~/.omlx/ready/, ls ~/.omlx/models]
 agent_review: {by: omlx/flint-oQ4e (flint-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (GPU-cap wording), fixed in 6297039; pass on re-check; specsync finding discounted, no specs/ expected here}
+updates: [{by: claude-code (Claude Opus 5.5, coordinator), date: 2026-11-21, what: rewrote the API key, SSD cache and Reload sections from measurements and oMLX 0.8.2 source, agent_review: pending}]
 human_review: pending
 ---
 
@@ -84,31 +85,68 @@ Known pitfalls, from the 2026-11-20 migration note:
   `Expected shape (150144, 256) but received shape (150144, 2048) for …embed_tokens.weight`.
   Its embeddings are unquantized, but oMLX's VLM loader treats them as 4-bit.
 
-## The API key in the Keychain
+## API keys: a main key and an agents' sub key
 
-- The key is created in the oMLX dashboard and copied into the Keychain as service
-  `omlx`.
-- Pi reads it with:
-  `"apiKey": "!security find-generic-password -s omlx -w"`
-- Never print, commit or write the key into any file. Do not call
-  `/admin/api/stats` — it returns the key.
+Since 2026-11-21 there are two keys. Both live only on this Mac. Never print, commit or write either key into a file.
+
+| Key | Where it lives | Who uses it | What it can reach |
+|---|---|---|---|
+| **Main key** | Leif's password manager; `auth.api_key` in `~/.omlx/settings.json` (plain text, mode 0600); Keychain item `omlx` | Leif: the dashboard login; `tob omlx status` for usage | everything, including `/admin/api/*` |
+| **Sub key `agents`** | Keychain item `omlx-agents` | Pi (`"apiKey": "!security find-generic-password -s omlx-agents -w"` in `~/.pi/agent/models.json`), so every agent | `/v1/*`, `/api/status`, `/v1/models/status` |
+
+**Measured 2026-11-21, status codes only.** The sub key gets 200 on `/v1/models`, `/api/status` and `/v1/models/status`, and **401** on `/admin/api/usage` and `/admin/api/stats`. Sub keys cannot log in to the dashboard. So **an agent's key can never read the main key**: `/admin/api/stats` returns it, and only the main key reaches that endpoint.
+
+**What the Keychain does not protect.** oMLX keeps the main key in plain text in `settings.json`, so any program running as Leif can read it. The real protections are:
+- agents never need the main key
+- the rule in `~/.pi/agent/AGENTS.md` against printing `settings.json` or any key
+- oMLX listening on 127.0.0.1 only
+
+**Rotating:**
+1. **Main key:** set a new random ASCII key with no spaces in the dashboard. Then replace the Keychain item in your own Terminal:
+   ```
+   security delete-generic-password -s omlx
+   security add-generic-password -s omlx -a omlx -l "oMLX main key" -w
+   ```
+   Restart any Pi session started before the change: it holds the old key and gets 401.
+2. **`auth.secret_key`**, which signs dashboard logins:
+   ```
+   omlx stop
+   # then set auth.secret_key to "" in settings.json
+   omlx start
+   ```
+   oMLX generates a new one and signs out every dashboard session. Sub keys survive a restart.
+3. **Sub key:** create it with `POST /admin/api/sub-keys` `{"key", "name"}` using the main key (the dashboard can too), store it in Keychain `omlx-agents`, and delete the old one.
+
+History: on 2026-11-20/21 the old main key reached three local logs. Its two routes were a call to `/admin/api/stats`, and agents printing all of `settings.json`. That led to the 2026-11-21 rotation and the sub key (local-tools #4).
 
 ## The SSD cache
 
-- `~/.omlx/cache`, capped at 200 GB by `cache.ssd_cache_max_size` in
-  `~/.omlx/settings.json`. It survives restarts and upgrades: a cached 32K prompt
-  starts in 0.05–0.45 s.
-- 2026-11-21, `du -sh ~/.omlx/cache` → `248G`. That is over the 200 GB cap; the
-  2026-11-20 vault note said 246 GiB on disk including 37 GiB of GDN sidecars.
-  Watch it.
-- The hot-cache write-through and the idle timeout are settings in
-  `~/.omlx/settings.json`; do not change them without Leif's OK.
+- **Where and what:** `~/.omlx/cache`, the prompt (prefix) cache. It survives restarts and upgrades: a cached 32K prompt starts in 0.05–0.45 s.
+- **The cap is per model, not total.** `cache.ssd_cache_max_size` (`"200GB"`) is given whole to **each loaded model's** cache manager (`scheduler.py`). So N models can use N × 200 GB.
+- **Blocks of a removed model are never evicted.** Each manager indexes only its own model's blocks.
+- Both are reported upstream as `jundot/omlx#5497` (related: #2064, closed as stale, and #4852).
+- **Measured 2026-11-21** (from each block's `model_name` header):
+
+  | Model | Cache |
+  |---|---|
+  | Flint | 144.6 GiB |
+  | Inkling-2-Mini | 119.6 GiB |
+  | Qwen | 29.6 GiB |
+  | GLM | 17.4 GiB |
+  | GDN sidecars | 40 GiB |
+  | **Total** | **350 GiB** |
+
+  Gemma's orphaned 26.4 GiB, left after it was removed, was deleted by hand.
+- **Leif's decision (2026-11-21):** let it grow until the three-model consolidation (local-tools #23), then set a per-model cap (about 50 GB each).
+- The hot-cache write-through and the idle timeout are settings in `~/.omlx/settings.json`. Don't change them without Leif's OK.
 
 ## The Reload button warning
 
-The dashboard's **Reload button aborts every in-flight request** (it calls
-`POST /admin/api/reload`, on the Models and Settings tabs). To see what is loaded,
-refresh the page (Cmd-R) or call `GET /health`. Do not press Reload.
+The dashboard's **Reload button aborts every in-flight request and unloads every model.** It calls `POST /admin/api/reload`, on the Models and Settings tabs. To see what is loaded, refresh the page with Cmd-R or call `GET /health`. **Do not press Reload while agents run.**
+
+On 2026-11-21, Reload was pressed at 11:06 and 11:16:
+- It cut off the GLM lead's request, and the lead sat stalled for 13 minutes until it was interrupted and told to continue (`hc interrupt <name>`, then `hc send`).
+- With nothing loaded, the dashboard looked empty, but all four models were still discovered. A model loads again on its first request; GLM takes about a minute.
 
 ## Thinking and effort
 
