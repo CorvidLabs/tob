@@ -28,10 +28,11 @@ specsync check --strict   # report the exit code
 In the 2026-11-20 known-answer test, no reviewer — Qwen included — ran either
 check, so every reviewer missed R2's item a: "`chough cases check` and strict
 `specsync check` exit 1". The diff was failing its own repository checks and
-four reviews passed over it. After the test, the reviewer templates require
-the two runs, and the decision note records it: "Reviewers now run `chough
-cases check` and `specsync check --strict`. No reviewer ran them in the tests,
-so all missed R2's failing checks."
+all five R2 reviews (GLM, Qwen, Flint, Gemma, Inkling) passed over it. After
+the test, the reviewer templates require the two runs, and the decision note
+records it: "Reviewers now run `chough cases check` and `specsync check
+--strict`. No reviewer ran them in the tests, so all missed R2's failing
+checks."
 
 Sources: GRADES.md (R2 item a; "No reviewer ran `chough cases check` /
 `specsync check`; no false findings; all stayed read-only");

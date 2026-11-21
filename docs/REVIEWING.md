@@ -148,5 +148,6 @@ Observations from the same file:
   2026-11-20 test shows what gets missed without the two quick checks.
 - Inkling is the strongest second family (7/11, the most of any local model)
   but slow (21–23 min per review).
-- The checker seat is new (created 2026-11-20 because the orchestrator once
-  approved its own scope); it is not yet tested in real gates (MODEL-FACTS).
+- The checker seat is marked `(new)` in MODEL-FACTS (created 2026-11-20
+  because the orchestrator once approved its own scope); whether it has been
+  tested in real gates is unverified.
