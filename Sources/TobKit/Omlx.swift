@@ -364,14 +364,16 @@ public actor OmlxClient {
         process.executableURL = URL(fileURLWithPath: securityPath)
         process.arguments = ["find-generic-password", "-s", "omlx", "-w"]
         let pipe = Pipe()
+        let errorPipe = Pipe()
         process.standardOutput = pipe
-        process.standardError = pipe
+        process.standardError = errorPipe
         do {
             try process.run()
             process.waitUntilExit()
         } catch {
             return nil
         }
+        guard process.terminationStatus == 0 else { return nil }
         let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
@@ -425,14 +427,16 @@ public actor OmlxClient {
         process.executableURL = URL(fileURLWithPath: brew)
         process.arguments = ["services", "list"]
         let pipe = Pipe()
+        let errorPipe = Pipe()
         process.standardOutput = pipe
-        process.standardError = pipe
+        process.standardError = errorPipe
         do {
             try process.run()
             process.waitUntilExit()
         } catch {
             return OmlxServiceState(name: "omlx", installed: false, running: false)
         }
+        guard process.terminationStatus == 0 else { return OmlxServiceState(name: "omlx", installed: false, running: false) }
         let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
         let lines = output.split(separator: "\n").map { String($0) }
         for line in lines {
