@@ -21,6 +21,8 @@ install -m 755 .build/release/tob ~/.local/bin/tob
 ~/.local/bin/tob --version
 # Restart the dashboard LaunchAgent, if installed, so it runs the new binary.
 if launchctl print gui/$(id -u)/dev.0xleif.tob.dashboard >/dev/null 2>&1; then launchctl kickstart -k gui/$(id -u)/dev.0xleif.tob.dashboard; fi
+mkdir -p ~/.pi/agent/extensions
+cp pi-extensions/*.ts ~/.pi/agent/extensions/
 """
 description = "Build release and install the `tob` binary to ~/.local/bin (on PATH)"
 
