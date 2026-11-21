@@ -27,12 +27,11 @@ The current oMLX team:
 
 | Seat | Model | Template | Role |
 |---|---|---|---|
-| Orchestrator | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. oMLX serves GLM best one request at a time; do not start a second GLM agent. |
+| Orchestrator and second reviewer | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator`, `glm53-reviewer` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. `glm53-reviewer` is the second, other-family review, run only while no other GLM work runs: oMLX serves GLM best one request at a time. |
 | Primary worker / deep reviewer | `omlx/flint-oQ4e` | `flint-worker`, `flint-reviewer` | Worker implements one scoped coding task with a test, in its own clone. Deep reviewer only on a diff Flint did not write; does not approve anything. |
-| Primary reviewer / everyday chat / checker | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer`, `qwen38-checker` | Primary reviewer; pair with `inkling2-reviewer` from another family. An empty final message is a failed review. Checker: before every human gate. |
-| Second reviewer (other family) | `omlx/Inkling-2-Mini-oQ4e-mtp` | `inkling2-reviewer` | Second, independent review of a diff, from another model family. |
+| Primary reviewer / everyday chat / checker | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer`, `qwen38-checker` | Primary reviewer; pair with `glm53-reviewer` from another family. An empty final message is a failed review. Checker: before every human gate. |
 
-Council: one model per family: GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini, and Flint.
+Council: one model per family: GLM-5.3-Flash, Qwen3.8 27B and Flint. Inkling-2-Mini and Inkling-2-Small are retired (2026-11-21).
 
 Ollama and Nemotron are retired. Do not launch `ollama/` models or `nemotron-*` templates.
 
@@ -62,10 +61,11 @@ Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 
 
 ### `omlx/Qwen3.8-27B-oQ6e-mtp` — primary review, everyday chat, checker
 - **Role:** primary reviewer for complex work and everyday chat; `qwen38-checker` before every human gate.
-- **Constraint:** pair with `inkling2-reviewer` from another family; an empty final message is a failed review.
+- **Constraint:** pair with `glm53-reviewer` from another family; an empty final message is a failed review.
 
-### `omlx/Inkling-2-Mini-oQ4e-mtp` — second reviewer
-- **Role:** second, independent review from another model family.
+### `omlx/GLM-5.3-Flash-oQ6e-mtp` as `glm53-reviewer` — second reviewer
+- **Role:** second, independent review from another model family (Inkling-2-Mini held this seat until 2026-11-21).
+- **Constraint:** run it only while no other GLM work runs; oMLX serves GLM best one request at a time.
 
 ## 4. Tool matrix
 
@@ -78,7 +78,7 @@ Any seated model can shell out to `chough`, `specsync`, and `hi` as the real bin
 | Orchestrator | `glm53-orchestrator` |
 | Primary review | `qwen38-reviewer` |
 | Checker | `qwen38-checker` |
-| Second review | `inkling2-reviewer` |
+| Second review | `glm53-reviewer` |
 
 ## 5. How to add / pull a model
 
@@ -105,7 +105,7 @@ Token speeds are measured in the oMLX-vs-Ollama bakeoff at
 
 Live templates are `~/.config/herdr-core/templates/`. The repo copies are
 `herdr-templates/`. Seated templates: `flint-worker`, `flint-reviewer`,
-`glm53-orchestrator`, `qwen38-reviewer`, `qwen38-checker`, `inkling2-reviewer`.
+`glm53-orchestrator`, `glm53-reviewer`, `qwen38-reviewer`, `qwen38-checker`.
 
 ```sh
 tob hc run --bg --name w-issue --cwd . flint-worker "add the feature"
