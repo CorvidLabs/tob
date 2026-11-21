@@ -201,6 +201,26 @@ swift run tob omlx status --range 7d
 swift run tob omlx status --json
 ```
 
+### `tob dashboard`: a live status page
+
+`tob dashboard` writes a single-screen HTML page and rebuilds it every minute. The page shows:
+- headline numbers
+- a live diagram of the team and the oMLX server
+- today's tokens and speed by model
+- model memory and requests over time
+- model downloads and the current agent task
+- context-recall and scorecard heatmaps
+- now/next notes, and GitHub PRs and CI
+
+It reads oMLX through the same client as `tob omlx status`, plus `hc`, `git` and `gh`. It never prints a key.
+
+```
+tob dashboard --open                      # build every 60 s and open the page
+tob dashboard --once                      # build once
+tob dashboard --data-dir <folder> --interval 30
+```
+The data folder (default `~/local-ai-bakeoff/dashboard`) holds `downloads.json` (downloads to track) and `notes.json` (the now/next/done lists).
+
 ## Agents
 
 Round 1 (2026-11-21) gave each local model its own folder, a first-day blog
