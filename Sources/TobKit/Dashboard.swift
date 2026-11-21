@@ -435,6 +435,37 @@ public enum DashboardRenderer {
         return o + "</svg>"
     }
 
+    /// Overall health for the tab: "good", "warn" or "crit".
+    public static func health(_ s: DashboardSnapshot) -> String {
+        if s.server == nil { return "crit" }
+        if s.downloads.contains(where: { $0.state == "failed" || $0.state == "stopped" }) { return "warn" }
+        if let last = s.pi.lastActivity, s.agents.contains(where: { $0.name == "w-pi-tob" && $0.state == "working" }),
+           s.generatedAt.timeIntervalSince(last) > 900 { return "warn" }
+        return "good"
+    }
+
+    /// The tab icon: a small blue chart with a status dot, as an inline SVG data URI.
+    public static func favicon(health: String) -> String {
+        let dot = ["good": "#0ca30c", "warn": "#fab219", "crit": "#d03b3b"][health] ?? "#898781"
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='2' y='6' width='56' height='56' rx='14' fill='#2a78d6'/>"
+            + "<rect x='13' y='36' width='8' height='16' rx='2' fill='#fff'/><rect x='27' y='26' width='8' height='26' rx='2' fill='#fff'/>"
+            + "<rect x='41' y='18' width='8' height='34' rx='2' fill='#fff' opacity='.85'/><circle cx='52' cy='12' r='11' fill='\(dot)' stroke='#fff' stroke-width='4'/></svg>"
+        let encoded = svg.replacingOccurrences(of: "%", with: "%25").replacingOccurrences(of: "#", with: "%23")
+            .replacingOccurrences(of: "<", with: "%3C").replacingOccurrences(of: ">", with: "%3E").replacingOccurrences(of: "\"", with: "%22")
+        return "data:image/svg+xml,\(encoded)"
+    }
+
+    /// The tab title: a status mark and how many agents are working.
+    public static func tabTitle(_ s: DashboardSnapshot, health: String) -> String {
+        let mark = ["good": "✓", "warn": "!", "crit": "✕"][health] ?? "·"
+        let working = s.agents.filter { $0.state == "working" && $0.agent == "pi" }.count
+        let downloading = s.downloads.filter { $0.state == "downloading" }.count
+        var parts = ["\(working) working"]
+        if downloading > 0 { parts.append("\(downloading) ↓") }
+        if s.server == nil { parts = ["oMLX down"] }
+        return "\(mark) \(parts.joined(separator: " · ")) · Local AI"
+    }
+
     public static func html(_ s: DashboardSnapshot) -> String {
         let now = s.generatedAt
         let short = ["GLM-5.3-Flash-oQ6e-mtp": "GLM", "Qwen3.8-27B-oQ6e-mtp": "Qwen", "flint-oQ4e": "Flint"]
@@ -516,7 +547,7 @@ public enum DashboardRenderer {
         let stamp = DateFormatter(); stamp.dateFormat = "HH:mm:ss"
         return """
         <!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
-        <meta http-equiv=refresh content=60><title>Local AI status</title><style>\(css)</style></head><body>
+        <meta http-equiv=refresh content=60><title>\(esc(tabTitle(s, health: health(s))))</title><link rel=icon type='image/svg+xml' href=\"\(favicon(health: health(s)))\"><style>\(css)</style></head><body>
         <header><h1>Local AI · Leif's Mac Studio</h1><span class=muted>updated \(stamp.string(from: now)) · refreshes every minute · hover anything for detail · <code>tob dashboard</code></span></header>
         <section class=kpis>\(kpiHTML)</section>
         <section class='row r1'>
