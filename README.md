@@ -12,11 +12,13 @@ tob --version
 
 ## What it dogfoods
 
+Every Swift dependency is fetched by `git@github.com:` SSH URL, never by a local path. That includes swift-log and Cache, which come in through Scribe and AppState.
+
 | Tool | Source | How it's used |
 |---|---|---|
-| **AppState** | local path `../AppState` (tag `3.1.0` available) | Linked into `TobKit` (state/property-wrapper library) |
-| **Scribe** | local path `../CorvidLabs/scribe-swift6` (tag `3.0.0` available) | Leveled logging via `TobLogger` |
-| **Plugin** | local path `../CorvidLabs/plugin-swift6` (tag `3.0.0` available) | Linked into `TobKit` |
+| **AppState** | `git@github.com:0xLeif/AppState.git` (from 3.1.0) | Linked into `TobKit` (state/property-wrapper library) |
+| **Scribe** | `git@github.com:0xLeif/Scribe.git` (from 3.0.0) | Leveled logging via `TobLogger` |
+| **Plugin** | `git@github.com:0xLeif/Plugin.git` (from 3.0.0) | Linked into `TobKit` |
 | **chough** | `~/.local/bin/chough` (Rust binary) | Used indirectly by `status`/`doctor` for the dashboard (no longer a passthrough) |
 | **specsync** | `/opt/homebrew/bin/specsync` | Used indirectly by `status`/`doctor` (no longer a passthrough) |
 | **Herdr Core (`hc`)** | `~/.local/bin/hc` | `tob hc` forwards to it unchanged (runs agents in live terminals) |
