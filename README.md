@@ -227,6 +227,23 @@ The data folder (default `~/local-ai-bakeoff/dashboard`) holds three optional fi
   `{"title": "Pi commands", "issue": "#25", "clone": "~/Development/tob-pi-flint", "base": "main", "agent": "w-pi-tob3", "files": "pi-extensions"}`.
   The page lists the clone's commits after `base`, its uncommitted files, and the agent's latest Pi step.
 
+## Pi commands
+
+Pi extensions that shell out to the `tob` CLI live in `pi-extensions/` and are
+copied into `~/.pi/agent/extensions/` by `fledge run install` (which copies
+`pi-extensions/*.ts` and leaves the other files there alone):
+
+- `/tob <args…>` — run a `tob` command (`env`, `projects`, `status`, `doctor`,
+  `notes`, `state`, `log`, `context`, `guide`, `image`, `voice`, `hc`, `omlx`, …).
+  With no arguments it shows a picker of the top-level commands. Completions are
+  generated from `tob --experimental-dump-help`, so new `tob` commands appear
+  without code changes.
+- `/image [prompt]` — generate an image from a prompt with a local model (picks
+  one via `tob image list-models` when no `--model` is given).
+- `/voice [text]` — speak text aloud, picking a voice from `tob voice list-voices`.
+- `/omlx` — the pre-existing oMLX dashboard (copied from
+  `~/.pi/agent/extensions/omlx-status.ts` into `pi-extensions/`).
+
 ## Agents
 
 Round 1 (2026-11-21) gave each local model its own folder, a first-day blog
