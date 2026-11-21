@@ -23,6 +23,33 @@ final class DashboardTests: XCTestCase {
         XCTAssertNil(dashboardDownloadRate(size: 500, total: 10_000, previous: prev, now: 110).speed, "a shrinking folder gives no speed")
     }
 
+    func testDownloadStatusReadsOnlyTheLastRun() {
+        let restarted = """
+        START 12:34:48
+        Terminated: 15  hf download Jundot/X
+        FAILED 13:43:02
+        START 13:43:10
+        """
+        XCTAssertEqual(dashboardDownloadStatus(log: restarted, dir: "X", repo: "Jundot/X", running: "8891 hf download Jundot/X"), "downloading")
+        XCTAssertEqual(dashboardDownloadStatus(log: restarted, dir: "X", repo: "Jundot/X", running: ""), "stopped")
+        XCTAssertEqual(dashboardDownloadStatus(log: restarted + "\nFAILED 14:00:00", dir: "X", repo: "Jundot/X", running: ""), "failed")
+        XCTAssertEqual(dashboardDownloadStatus(log: restarted + "\nDONE_X 15:00:00", dir: "X", repo: "Jundot/X", running: ""), "done")
+        XCTAssertEqual(dashboardDownloadStatus(log: "no markers", dir: "X", repo: "Jundot/X", running: "Jundot/X"), "downloading")
+    }
+
+    func testRateWindowKeepsFifteenMinutesAndUsesTheOldestAsBaseline() {
+        let now = 10_000.0
+        let samples = [1_000.0, 800, 400, 60].map { DashboardState.ByteSample(bytes: now - $0, t: now - $0) }
+        let w = dashboardRateWindow(samples, now: now)
+        XCTAssertEqual(w.kept.map(\.t), [now - 800, now - 400, now - 60])
+        XCTAssertEqual(w.baseline?.t, now - 800)
+        // Bursty growth averages out: 4.8 GB landing over 800 s is 6 MB/s, not 0 or 80 MB/s.
+        let burst = [DashboardState.ByteSample(bytes: 0, t: now - 800), DashboardState.ByteSample(bytes: 0, t: now - 60)]
+        let rate = dashboardDownloadRate(size: 4.8e9, total: 9.6e9, previous: dashboardRateWindow(burst, now: now).baseline, now: now)
+        XCTAssertEqual(rate.speed, 6e6)
+        XCTAssertEqual(rate.eta, 800)
+    }
+
     func testDownloadPercentIsCappedAndDoneIsFull() {
         XCTAssertEqual(DashboardDownload(label: "x", repo: "r", size: 50, total: 200, speed: nil, eta: nil, state: "downloading").percent, 25)
         XCTAssertEqual(DashboardDownload(label: "x", repo: "r", size: 300, total: 200, speed: nil, eta: nil, state: "downloading").percent, 100)
