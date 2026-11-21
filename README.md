@@ -3,6 +3,13 @@
 Swift package for Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM,
 macOS 27.2). Built in Swift 6 with strict concurrency.
 
+**Version 0.1.0.** See [CHANGELOG.md](CHANGELOG.md). To install `tob` to `~/.local/bin`, run:
+
+```
+fledge run install
+tob --version
+```
+
 ## What it dogfoods
 
 | Tool | Source | How it's used |
@@ -14,7 +21,8 @@ macOS 27.2). Built in Swift 6 with strict concurrency.
 | **specsync** | `/opt/homebrew/bin/specsync` | Used indirectly by `status`/`doctor` (no longer a passthrough) |
 | **Herdr Core (`hc`)** | `~/.local/bin/hc` | `tob hc` forwards to it unchanged (runs agents in live terminals) |
 | **Obsidian vault** | `~/Private/notes` | Direct list/read/append/search of markdown notes |
-| **Local image gen** | `tools/image-gen.py` (Python/diffusers) | Shell-out image generation (sd15, sdxl, sdxl-turbo, flux-*) |
+| **Local image gen** | `tools/image-gen.py` (Python/diffusers) | Shell-out image generation (sd15, sdxl, sdxl-turbo, flux-*, qwen-image, qwen-image-2.1) |
+| **ComfyUI** (optional) | `~/ComfyUI`, localhost `:8188` | A node-workflow UI that reuses the SD and SDXL downloads; see [docs/COMFYUI.md](docs/COMFYUI.md) |
 | **Voice / TTS** | macOS `say` + Kokoro-82M (`tools/voice-kokoro.py`) | `tob voice speak` (system voices); `tob voice generate` (Kokoro) |
 
 ## Build
@@ -64,7 +72,9 @@ swift run tob context search AppState                   # full-text vault search
 
 **`tob image <generate|list-models>`** — Local image generation via Python/diffusers
 (shell-out to `tools/image-gen.py`). Models: sd15, sdxl, sdxl-turbo, flux-schnell,
-flux-dev, qwen-image.
+flux-dev, qwen-image, qwen-image-2.1.
+- All seven are downloaded on this Mac, in the Hugging Face cache (about 178 GB, diffusers format). `list-models` still says otherwise; that's being fixed in #22.
+- ComfyUI can use the same SD and SDXL files ([docs/COMFYUI.md](docs/COMFYUI.md)).
 
 ```
 swift run tob image list-models
@@ -168,6 +178,11 @@ Ollama and Nemotron are retired; do not launch `ollama/` models or `nemotron-*` 
 - **Complex turn:** `glm53-orchestrator`. oMLX serves GLM best one request at a time; do not start a second GLM agent.
 - **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
 - **Durable memory:** per-domain `.md` files under `.tob/context/`; full-text Obsidian vault search via `tob context search`.
+- **Keys:**
+  - Agents and Pi use the oMLX **sub key** in Keychain `omlx-agents`, which can't reach the admin API.
+  - The main key in Keychain `omlx` is for Leif, the dashboard, and `tob omlx status` usage.
+  - See "API keys" in [docs/OMLX.md](docs/OMLX.md).
+- **Context windows:** measured per model in [docs/MODELS.md](docs/MODELS.md). The team goes down to three models after today's tests (#23).
 
 ### `tob omlx status` — local oMLX server report
 
@@ -196,30 +211,45 @@ different model family, with `human_review` left for Leif:
   ticket flow on this Mac (lead, workers, reviewers, checker, human gates)
 - [docs/REVIEWING.md](docs/REVIEWING.md) — how reviews work (templates,
   cross-family rule, checks, the never-record-a-decision rule)
-- [docs/OMLX.md](docs/OMLX.md) — running oMLX (service, logs, models, key,
-  SSD cache, `tob omlx status`)
-- [docs/MODELS.md](docs/MODELS.md) — model inventory, context windows and
-  thinking/effort
+- [docs/OMLX.md](docs/OMLX.md) — running oMLX (service, logs, models, the main
+  key and the agents' sub key, the per-model SSD cache, the Reload warning,
+  `tob omlx status`)
+- [docs/MODELS.md](docs/MODELS.md) — model inventory, measured context windows
+  and thinking/effort
+- [docs/LESSONS.md](docs/LESSONS.md) — dated lessons from running local agents
+  with Chough, SpecSync, oMLX, Herdr and Pi
+- [docs/COMFYUI.md](docs/COMFYUI.md) — ComfyUI next to `tob image`
 
 ## Project layout
 
 ```
 Package.swift
-README.md
+README.md, CHANGELOG.md
+fledge.toml                    (build, install, doctor, bench tasks)
 .github/workflows/ci.yml       (self-hosted runner, Swift 6.4.2)
-tools/
-  image-gen.py                 (Python/diffusers image generation backend)
 Sources/
   TobKit/
     TobKit.swift        (machine info, paths, binary locations)
-    Shell.swift         (process runner for chough/specsync passthrough)
-    Chough.swift        (chough binary client)
-    SpecSync.swift      (specsync binary client)
+    Shell.swift         (process runner)
+    Chough.swift        (chough binary client, for status/doctor)
+    SpecSync.swift      (specsync binary client, for status/doctor)
     HumanIntent.swift   (HI criterion file read/write)
     Obsidian.swift      (Obsidian vault note list/read/append/search)
     Logging.swift       (Scribe-backed TobLogger)
+    Hc.swift            (Herdr Core forwarding)
+    Omlx.swift          (oMLX status client: server, memory, models, usage, SSD cache)
   tob/
     main.swift          (argument-parser CLI with subcommands)
+Tests/
+  TobKitTests/          (XCTest: oMLX status parsing and formatting)
+tools/
+  image-gen.py          (Python/diffusers image generation backend)
+  voice-kokoro.py       (Kokoro-82M speech)
+  bench_*.py            (model benchmarks; still Ollama-only, #18)
+herdr-templates/        (copies of the Herdr Core agent templates)
+agents/                 (each local model's profile, blog and knowledge; see agents/INDEX.md)
+docs/                   (OMLX, MODELS, ORCHESTRATION, REVIEWING, LESSONS, COMFYUI; images/)
+research/               (notes on image, voice and other tools)
 ```
 
 ## Durable memory

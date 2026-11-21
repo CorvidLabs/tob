@@ -1,0 +1,34 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+The first tagged release of `tob`, Tob's local agent and CLI toolkit for this Mac.
+
+### Commands
+- **`tob omlx status`:** a report on the local oMLX server.
+  - Shows the server, memory, models, usage (`--range today|yesterday|7d|30d|90d|month`), live requests and the SSD cache. `--json` gives one combined object without secrets.
+  - Reads the key from `OMLX_API_KEY` or the Keychain, never prints it, and never calls `/admin/api/stats`.
+  - Comes with the repo's first test target, `TobKitTests` (10 tests). (#7, #21)
+- **`tob image`:** `qwen-image-2.1` added next to sd15, sdxl, sdxl-turbo, flux-schnell, flux-dev and qwen-image. (#24)
+- **`tob hc`** forwards to Herdr Core unchanged. The chough, specsync and hi passthroughs were removed: run those binaries directly. (#1)
+- **`tob guide models`** shows the oMLX team: GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini and Flint. Ollama and Nemotron are retired.
+- **`tob --version`.**
+- Also present: `context`, `notes`, `projects`, `status`, `doctor`, `env`, `state`, `log` and `voice` (system voices and Kokoro-82M).
+
+### Agents and docs
+- **`agents/`:** each local model's profile, first-day blog post and knowledge. Each file was reviewed by an agent of another model family; human review is pending. Start at `agents/INDEX.md`. (#8)
+- **`docs/`:**
+  - `OMLX.md`, `MODELS.md`, `ORCHESTRATION.md` and `REVIEWING.md` (#9–#12)
+  - `LESSONS.md`: dated lessons from running local agents with Chough, SpecSync, oMLX, Herdr and Pi
+  - `COMFYUI.md`: ComfyUI next to `tob image`
+- **`docs/OMLX.md`** now documents:
+  - the main key and the agents' sub key, both rotated 2026-11-21 (#4)
+  - the per-model SSD cache cap (jundot/omlx#5497)
+  - the Reload button
+- **`herdr-templates/`** are synced with the live templates. `flint-worker` now forbids hand-editing requirement text that SpecSync manages.
+
+### Known issues
+- `tob image list-models` says no model is installed, though all seven are. (#22)
+- The bench tools in `tools/bench_*.py` still call Ollama. (#18)
