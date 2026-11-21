@@ -283,4 +283,4 @@ the Obsidian vault at `~/Private/notes`, which TOB can also read/append/search.
 ## CI
 
 Uses a self-hosted GitHub Actions runner with Swift 6.4.2. Register the runner in
-`0xLeif/local-tools` repo settings (Actions → Runners) with labels matching `self-hosted`.
+`0xLeif/tob` repo settings (Actions → Runners) with labels matching `self-hosted`.

@@ -1,6 +1,6 @@
 // swift-tools-version: 6.0
 //
-// LocalTools — a Swift CLI called `tob` for Tob's Mac (M5 Ultra, 512 GB RAM).
+// tob — Tob's Swift CLI for this Mac (M5 Ultra, 512 GB RAM). GitHub: 0xLeif/tob.
 //
 // Dogfoods Leif's Swift packages, fetched over SSH (git@github.com):
 //   - AppState        (git@github.com:0xLeif/AppState.git)
@@ -17,7 +17,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "LocalTools",
+    name: "Tob",
     platforms: [
         .macOS(.v15)
     ],
