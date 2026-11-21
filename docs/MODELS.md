@@ -1,3 +1,16 @@
+---
+title: oMLX Models — LocalTools model inventory & capability map
+date: 2026-11-21
+author_model: omlx/flint-oQ4e
+family: Recursive
+role: worker / deep reviewer
+kind: doc
+tags: [model:flint, family:recursive, role:worker / deep reviewer, needs-review]
+sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md, ~/Agents/vault/inbox/2026-11-20-*.md, .build/debug/tob omlx status]
+agent_review: pending
+human_review: pending
+---
+
 # oMLX Models — LocalTools model inventory & capability map
 
 This document catalogs the oMLX models on Tob's Mac Studio (M5 Ultra, 512 GB RAM,
@@ -129,3 +142,41 @@ These are open-weight models you can download from HF and run locally (diffusers
 ### To unblock flux images
 Run `huggingface-cli login`, accept the FLUX terms on HF, then re-run `tob image generate --model flux-schnell` (10 more images were blocked).
 
+## Context windows
+
+The Pi window is 131,072 tokens for every model.
+
+Why: oMLX refuses GLM-5.3 prompts above about 197K tokens
+(`jundot/omlx#5420`). The Pi window of 131,072 keeps GLM under that line.
+
+| Model (Pi id `omlx/…`) | Native max context | Pi contextWindow / maxTokens |
+|---|---|---|
+| `GLM-5.3-Flash-oQ6e-mtp` | 1,048,576 | 131,072 / 32,768 |
+| `Qwen3.8-27B-oQ6e-mtp` | 262,144 | 131,072 / 32,768 |
+| `Inkling-2-Mini-oQ4e-mtp` | 1,048,576 | 131,072 / 32,768 |
+| `flint-oQ4e` | 262,144 | 131,072 / 32,768 |
+
+A cold 130K-token GLM prompt took 68 s to the first token.
+
+## Thinking and effort
+
+Pi sends its thinking level as `reasoning_effort`.
+
+Each model's chat template reads it differently.
+
+- Pi's default level is `medium`. `defaultThinkingLevel` is unset in `~/.pi/agent/settings.json`.
+- The Herdr templates use `:high`.
+
+| Model | Values its template accepts | Thinking off? | Pi `medium` (default) means | Pi `:high` (templates) means |
+|---|---|---|---|---|
+| GLM-5.3-Flash | `low`, `high`; anything else becomes `max` | no (`off` and `none` also become `max`) | `max`: the most thinking, the slowest | `high` |
+| Qwen3.8 27B | off (`none`), `low`, `medium`, `xhigh` (the default) | yes | `medium` | `high` is not one of its values; oMLX accepts it without error, so it probably falls back to `xhigh` (unverified) |
+| Inkling-2-Mini | a number 0.0 to 0.99 (default 0.9), or `low`, `medium`, `high`, `xhigh` | no | `medium` | `high`: the longest thinking in a test (516 chars against 110 for `low`) |
+| Flint | none: its template ignores effort | no, it always thinks | no effect | no effect |
+
+Recommended, not applied: add a `thinkingLevelMap` per model in `~/.pi/agent/models.json` so the levels mean the same thing everywhere:
+
+- GLM: `medium` → `high`
+- Qwen: `high` → `xhigh` and `off` → `none`
+
+This is recommended, not applied. It has not been applied.
