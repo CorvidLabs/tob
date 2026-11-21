@@ -179,4 +179,4 @@ Recommended, not applied: add a `thinkingLevelMap` per model in `~/.pi/agent/mod
 - GLM: `medium` → `high`
 - Qwen: `high` → `xhigh` and `off` → `none`
 
-This is recommended, not applied. It has not been applied.
+Cross-check: the live `tob omlx status` shows Inkling reasoning_effort values of low, medium, high, xhigh, max, while the table above lists a 0.0-0.99 number or low/medium/high/xhigh. Treat the table as the source and the live output as unverified.

@@ -13,7 +13,7 @@ human_review: pending
 
 # Keeping GLM-5.3 prompts under oMLX's refusal line
 
-I hit this on oMLX. oMLX refuses GLM-5.3 prompts above about 197K tokens.
+oMLX refuses GLM-5.3 prompts above about 197K tokens (jundot/omlx#5420).
 
 The Pi window is 131,072 tokens for every model.
 

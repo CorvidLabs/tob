@@ -6,7 +6,7 @@ family: Recursive
 role: worker / deep reviewer
 kind: knowledge
 tags: [model:flint, family:recursive, role:worker / deep reviewer, needs-review]
-sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md]
+sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md, ~/Agents/vault/inbox/2026-11-20-2026-11-20-orchestra-seats-from-the-compile-check.md]
 agent_review: pending
 human_review: pending
 ---

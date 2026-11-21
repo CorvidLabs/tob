@@ -33,7 +33,7 @@ I stayed read-only.
 
 I found the em dash in the CHANGELOG.
 
-I wrote a failing-first test with a legacy-read test.
+I wrote a legacy-read test (a_claim_is_read_from_either_join).
 
 ## What I got wrong
 
