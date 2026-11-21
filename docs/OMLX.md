@@ -122,21 +122,22 @@ History: on 2026-11-20/21 the old main key reached three local logs. Its two rou
 ## The SSD cache
 
 - **Where and what:** `~/.omlx/cache`, the prompt (prefix) cache. It survives restarts and upgrades: a cached 32K prompt starts in 0.05–0.45 s.
-- **The cap is per model, not total.** `cache.ssd_cache_max_size` (`"200GB"`) is given whole to **each loaded model's** cache manager (`scheduler.py`). So N models can use N × 200 GB.
-- **Blocks of a removed model are never evicted.** Each manager indexes only its own model's blocks.
-- Both are reported upstream as `jundot/omlx#5497` (related: #2064, closed as stale, and #4852).
-- **Measured 2026-11-21** (from each block's `model_name` header):
+- **How the cap really works** (oMLX 0.8.2, read from the logs and `paged_ssd_cache.py`):
+  - **While models run,** each loaded model's cache manager counts only its own blocks against `cache.ssd_cache_max_size` (`"200GB"`). So the folder grows past the cap: it reached ~350 GiB with four models.
+  - **When a model loads,** its manager scans the whole folder. If the total is over the cap, it evicts down to it, **other models' blocks included**. For example: `scan complete: total_size=354.27 GB … skipped_incompatible=3688 blocks`, then `startup cleanup: evicted=1488, freed=154.30 GB, remaining=199.97 GB`.
+  - That trim also removes blocks of removed models, but it throws away other loaded models' warm cache. One pass cut Flint from 145 to 61 GiB and Inkling-2-Mini from 120 to 45 GiB.
+  - Reported upstream as `jundot/omlx#5497` (the title was corrected after this was found).
+- **Measured 2026-11-21, after GLM's long-context tests:** 241 GiB in all.
 
   | Model | Cache |
   |---|---|
-  | Flint | 144.6 GiB |
-  | Inkling-2-Mini | 119.6 GiB |
-  | Qwen | 29.6 GiB |
-  | GLM | 17.4 GiB |
-  | GDN sidecars | 40 GiB |
-  | **Total** | **350 GiB** |
+  | GLM | 108.5 GiB |
+  | Flint | 61.4 GiB |
+  | Inkling-2-Mini | 44.6 GiB |
+  | Qwen | 8.3 GiB |
+  | GDN sidecars | ~31 GiB |
 
-  Gemma's orphaned 26.4 GiB, left after it was removed, was deleted by hand.
+  Earlier the same day, before a restart, it was 350 GiB. Gemma's orphaned blocks were deleted by hand; the trim would have removed them later.
 - **Leif's decision (2026-11-21):** let it grow until the three-model consolidation (local-tools #23), then set a per-model cap (about 50 GB each).
 - The hot-cache write-through and the idle timeout are settings in `~/.omlx/settings.json`. Don't change them without Leif's OK.
 
@@ -144,8 +145,8 @@ History: on 2026-11-20/21 the old main key reached three local logs. Its two rou
 
 The dashboard's **Reload button aborts every in-flight request and unloads every model.** It calls `POST /admin/api/reload`, on the Models and Settings tabs. To see what is loaded, refresh the page with Cmd-R or call `GET /health`. **Do not press Reload while agents run.**
 
-On 2026-11-21, Reload was pressed at 11:06 and 11:16:
-- It cut off the GLM lead's request, and the lead sat stalled for 13 minutes until it was interrupted and told to continue (`hc interrupt <name>`, then `hc send`).
+On 2026-11-21 at 11:06, the log shows Reload: every model was unloaded with "immediate abort", then rediscovered. A rediscovery at 11:16 unloaded nothing.
+- The 11:06 Reload cut off the GLM lead's request, and the lead sat stalled until it was interrupted and told to continue (`hc interrupt <name>`, then `hc send`).
 - With nothing loaded, the dashboard looked empty, but all four models were still discovered. A model loads again on its first request; GLM takes about a minute.
 
 ## Thinking and effort

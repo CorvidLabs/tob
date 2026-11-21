@@ -41,7 +41,7 @@ A dated log: newest first, and short. Each lesson says what happened, the rule i
 - **Give agents a sub key, not the main key.** A sub key can't reach `/admin/api/*`, so it can never read the main key. See `docs/OMLX.md`.
 - **A Pi session keeps the key it started with.** After a key change, restart any older Pi session; otherwise it gets 401.
 - **`secret_key` rotation:** stop oMLX, clear `auth.secret_key`, start it again. Sub keys survive.
-- **The SSD cache cap is per loaded model,** and blocks of a removed model are never evicted (jundot/omlx#5497).
+- **The SSD cache cap is enforced per model while running, and folder-wide only when a model loads.** So the cache overshoots the cap between loads (350 GiB against 200 GB). Each load then trims the whole folder, other models' warm blocks included (jundot/omlx#5497, title corrected).
 - **Reload unloads everything and aborts running requests.** An agent can sit stalled after it. Resume it with `hc interrupt <name>`, then `hc send <name> "<continue>"`.
 - **0.8.2 no longer refuses long GLM prompts.** It served 205K, 300K and 480K tokens, where 0.8.0 refused from ~197K (jundot/omlx#5420). But at 480K the reply was garbage (`</think></think>…`), and from 300K the first token took 7–10 minutes. A window the model can't use well is worse than a refusal. See "Context windows" in `docs/MODELS.md`.
 
