@@ -82,34 +82,49 @@ export function splitArgs(s: string | undefined): string[] {
     }
   }
   if (cur) out.push(cur)
-  // `--` marks end-of-options for forwarded subcommands; drop it.
-  return out.filter((t) => t.length > 0 && t !== "--")
+  // `--` marks end-of-options for forwarded subcommands; forward it through.
+  return out.filter((t) => t.length > 0)
 }
 
 function findOption(node: DumpCommand, token: string): DumpArg | undefined {
+  const longOnly = token.startsWith("--")
   const bare = token.replace(/^--?/, "").split("=")[0] ?? ""
+  const lower = bare.toLowerCase()
   const opts = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag")
-  return opts.find((a) => (a.names ?? []).some((n) => n.name === bare))
+  for (const a of opts) {
+    for (const n of a.names ?? []) {
+      const isLong = n.kind === "long"
+      // `--x` matches long names only; `-x` matches short names only.
+      if (isLong === longOnly && n.name.toLowerCase() === lower) {
+        return a
+      }
+    }
+  }
+  return undefined
 }
 
 /** Whether a candidate at this position can be followed by more input (→ trailing space). */
 function moreCanFollow(node: DumpCommand, pathLength: number): boolean {
   if (pathLength === 0) return true // top level: subcommands live here
   if (node.subcommands && node.subcommands.length > 0) return true
-  const real = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "positional")
+  const real = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag" || a.kind === "positional")
   const meaningful = real.filter((a) => a.valueName !== "version" && a.valueName !== "help")
   return meaningful.length > 0
 }
 
-/** Option names (long form) starting with `prefix`, for suggestion lists. */
-function suggestOptionNames(node: DumpCommand, prefix: string): CompletionItem[] {
+/** Option names starting with the typed token, for suggestion lists. `--x` matches long
+ *  names only; `-x` matches short names only. An exact name completes directly via findOption. */
+function suggestOptionNames(node: DumpCommand, token: string): CompletionItem[] {
+  const longOnly = token === "" || token.startsWith("--")
+  const prefix = token.replace(/^--?/, "").split("=")[0] ?? ""
   const opts = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag")
   const seen = new Set<string>()
   const items: CompletionItem[] = []
   for (const a of opts) {
     for (const n of a.names ?? []) {
       const full = n.kind === "short" ? `-${n.name}` : `--${n.name}`
-      if (n.name.toLowerCase().startsWith(prefix.toLowerCase()) && !seen.has(full)) {
+      const isLong = n.kind === "long"
+      if (isLong === longOnly && n.name.toLowerCase().startsWith(prefix.toLowerCase()) && !seen.has(full)) {
         seen.add(full)
         items.push({ value: full, label: full, description: a.abstract ?? full })
       }
@@ -118,14 +133,17 @@ function suggestOptionNames(node: DumpCommand, prefix: string): CompletionItem[]
   return items
 }
 
-function suggestFlagNames(node: DumpCommand, prefix: string): CompletionItem[] {
+function suggestFlagNames(node: DumpCommand, token: string): CompletionItem[] {
+  const longOnly = token === "" || token.startsWith("--")
+  const prefix = token.replace(/^--?/, "").split("=")[0] ?? ""
   const opts = (node.arguments ?? []).filter((a) => a.kind === "flag")
   const seen = new Set<string>()
   const items: CompletionItem[] = []
   for (const a of opts) {
     for (const n of a.names ?? []) {
       const full = n.kind === "short" ? `-${n.name}` : `--${n.name}`
-      if (n.name.toLowerCase().startsWith(prefix.toLowerCase()) && !seen.has(full)) {
+      const isLong = n.kind === "long"
+      if (isLong === longOnly && n.name.toLowerCase().startsWith(prefix.toLowerCase()) && !seen.has(full)) {
         seen.add(full)
         items.push({ value: full, label: full, description: a.abstract ?? full })
       }
@@ -184,19 +202,16 @@ export async function completeFromDump(
     const q = t.toLowerCase()
     const matches = subs.filter((s) => s.commandName.toLowerCase().startsWith(q))
     if (matches.length === 0) return null
-    if (matches.length === 1 && matches[0].commandName.toLowerCase() === q) {
+    if (matches.length === 1) {
+      // A partial subcommand that uniquely matches is that subcommand: keep walking.
       node = matches[0]
       path.push(matches[0].commandName)
       consumed.push(matches[0].commandName)
       i += 1
       continue
     }
-    // Mid-path partial subcommand: complete those matches.
-    const items: CompletionItem[] = []
-    for (const m of matches) {
-      items.push({ value: [...consumed, m.commandName].join(" "), label: m.commandName, description: m.abstract ?? m.commandName })
-    }
-    return items
+    // Ambiguous partial subcommand: no single completion to offer.
+    return null
   }
 
   let effectiveTok = tok
@@ -225,17 +240,17 @@ export async function completeFromDump(
         if (v.toLowerCase().startsWith(qv)) items.push({ value: v, label: v, description: opt.abstract ?? v })
       }
       if (items.length === 0) return null
-      return items.map((it) => ({ ...it, value: `${effectiveTok.split("=")[0]}=${it.value} ` }))
+      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), `${effectiveTok.split("=")[0]}=${it.value}`].join(" ") + " " }))
     }
     if (!opt) {
-      const items = suggestOptionNames(node, bare)
+      const items = suggestOptionNames(node, effectiveTok)
       if (items.length === 0) return null
-      return items.map((it) => ({ ...it, value: [...consumed, it.value].join(" ") + " " }))
+      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].join(" ") + " " }))
     }
     if (opt.kind === "flag") {
-      const items = suggestFlagNames(node, bare)
+      const items = suggestFlagNames(node, effectiveTok)
       if (items.length === 0) return null
-      return items.map((it) => ({ ...it, value: [...consumed, it.value].join(" ") + " " }))
+      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].join(" ") + " " }))
     }
     // The option takes a value: complete it.
     const values = await optionValues(path.join("."), opt)
@@ -379,15 +394,21 @@ export default function (pi: ExtensionAPI) {
   let helpPromise: Promise<Dump | null> | undefined
 
   async function dumpHelp(): Promise<Dump | null> {
-    helpPromise ??= (async () => {
-      try {
-        const r = await pi.exec(TOB, ["--experimental-dump-help"], { timeout: HELP_TIMEOUT_MS })
-        if (r.code !== 0) return null
-        return JSON.parse(r.stdout) as Dump
-      } catch {
-        return null
-      }
-    })()
+    if (!helpPromise) {
+      helpPromise = (async () => {
+        try {
+          const r = await pi.exec(TOB, ["--experimental-dump-help"], { timeout: HELP_TIMEOUT_MS })
+          if (r.code !== 0) return null
+          return JSON.parse(r.stdout) as Dump
+        } catch {
+          return null
+        }
+      })()
+      // Only cache a successful parse; a failed or null dump is retried next time.
+      helpPromise.catch(() => {
+        helpPromise = undefined
+      })
+    }
     return helpPromise
   }
 
