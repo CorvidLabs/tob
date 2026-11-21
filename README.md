@@ -169,6 +169,21 @@ Ollama and Nemotron are retired; do not launch `ollama/` models or `nemotron-*` 
 - **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
 - **Durable memory:** per-domain `.md` files under `.tob/context/`; full-text Obsidian vault search via `tob context search`.
 
+### `tob omlx status` — local oMLX server report
+
+`tob omlx status` reads the local oMLX server at `http://127.0.0.1:8000` (override
+with `--url`) and prints a combined report: Server (version/uptime/models/kernels),
+Memory (model memory used/max with a text bar), Models (aligned per-model table with
+loaded markers), Usage (`--range`, default `today`; totals + per-model), Live
+(active/waiting requests), and SSD cache (`~/.omlx/cache` vs `cache.ssd_cache_max_size`).
+`--json` prints one combined JSON object (no secrets).
+
+```
+swift run tob omlx status
+swift run tob omlx status --range 7d
+swift run tob omlx status --json
+```
+
 ## Project layout
 
 ```
