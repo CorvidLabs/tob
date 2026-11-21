@@ -676,7 +676,7 @@ struct Guide: AsyncParsableCommand {
             print("  tob guide hi        — how to read/write Human Intent criteria")
             print("  tob guide specsync  — how to run specsync checks")
             print("  tob guide chough    — how to use the chough binary")
-            print("  tob guide models    — which local Ollama model sits in which seat")
+            print("  tob guide models    — which local oMLX model sits in which seat")
             print()
             print("Run `tob guide <topic>` for practical, copy-pasteable examples.")
             return
@@ -760,14 +760,15 @@ struct Guide: AsyncParsableCommand {
         print()
         print("Launch (tob hc forwards to hc; both are the same Herdr Core):")
         print("  tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker \"<task>\"")
-        print("  tob hc run --bg --name r-<issue> --cwd <checkout> nemotron-reviewer \"<diff>\"")
+        print("  tob hc run --bg --name r-<issue> --cwd <checkout> qwen38-reviewer \"<diff>\"")
         print("  tob hc run --bg --name r2-<issue> --cwd <checkout> flint-reviewer \"<diff Flint did not write>\"")
-        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> qwen38-reviewer \"<second check>\"")
+        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> inkling2-reviewer \"<second check from another family>\"")
         print()
         print("Pi's subagent package is off. Start agents with hc or tob hc.")
-        print("Pi's default chat model is qwen3.8-128k. Herdr templates pin their own models.")
+        print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")
+        print("Pi's default chat model is omlx/Qwen3.8-27B-oQ6e-mtp. Herdr templates pin their own models.")
         print("No local model remembers Chough. Put the house rules in the prompt.")
-        print("Do not launch a model id ending in :off. qwen2.5-coder has no thinking switch, and that launch wrote nothing.")
+        print("Do not launch a model id ending in :off; retired models such as qwen2.5-coder have no thinking switch, and that launch wrote nothing.")
         print("Details: docs/MODELS.md and research/orchestra-recommendation.md")
     }
 }

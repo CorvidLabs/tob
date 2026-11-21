@@ -19,19 +19,19 @@ public struct TobKit {
         "macOS \(ProcessInfo.processInfo.operatingSystemVersionString) on \(hostName)"
     }
 
-    /// Seated local Ollama models after the 2026-11-20 compile check.
-    /// `flint:40b` and `qwen3.8:27b` are the same families as the `128k` tags.
+    /// Seated local oMLX models — the current model team.
+    /// All on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).
+    /// Ollama and Nemotron are retired; no Herdr template runs Claude.
     public var orchestraSummary: String {
         """
-        orchestra (Ollama, 4 GPU slots):
-          chat / fast second check: qwen3.8-128k (18 GB, ~72 tok/s) — template qwen38-reviewer, never the only review
-          worker: flint-128k (22 GB, ~76 tok/s with thinking off) — template flint-worker
-          correctness, complex work, primary review: nemotron-super-128k (79 GB, ~66 tok/s) — nemotron-orchestrator, nemotron-reviewer
-          deep review: flint-reviewer, only on a diff Flint did not write
-          council: nemotron-super-128k, flint-128k, qwen3.8-128k
-          fallback on disk: nemotron-3.5-super (79 GB); do not load it beside nemotron-super-128k
-          removed 2026-11-20: glm4:9b, glm-4.7-flash, qwen2.5-coder:32b (none compiled); flint:40b, qwen3.8:27b (redundant 128k variants)
-          load nemotron-super for a complex turn or a review, then let it expire. Do not load both 79 GB models.
+        orchestra (oMLX at http://127.0.0.1:8000/v1; Ollama and Nemotron retired):
+          orchestrator: omlx/GLM-5.3-Flash-oQ6e-mtp — template glm53-orchestrator; qwen38-checker before every human gate
+          primary reviewer / everyday chat: omlx/Qwen3.8-27B-oQ6e-mtp — template qwen38-reviewer, never the only review
+          checker: omlx/Qwen3.8-27B-oQ6e-mtp — template qwen38-checker
+          second reviewer (other family): omlx/Inkling-2-Mini-oQ4e-mtp — template inkling2-reviewer
+          worker: omlx/flint-oQ4e — template flint-worker; flint-reviewer deep-reviews a diff Flint did not write
+          council: orchestrator, primary reviewer, second reviewer
+          retired 2026-11-20: Ollama and Nemotron; do not launch `ollama/` models or `nemotron-*` templates; no Herdr template runs Claude
         """
     }
 

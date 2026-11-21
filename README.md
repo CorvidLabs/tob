@@ -139,34 +139,31 @@ swift run tob guide specsync
 swift run tob guide chough
 ```
 
-## Model Orchestra — locally-hosted Ollama models on this Mac
+## Model Orchestra — locally-hosted oMLX models on this Mac
 
-Four models are installed; three are seated (`nemotron-3.5-super` stays on disk as a
-fallback only). Scores are from `swiftc` and `rustc` on the files the models wrote
-(2026-11-20), not from the models' own ratings. `tob env` and `tob guide models`
-print the same seats. Detail is in `research/orchestra-recommendation.md`.
+The current team is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).
+Ollama and Nemotron are retired; no Herdr template runs Claude. `tob env` and
+`tob guide models` print the same seats. Detail is in `docs/MODELS.md`.
 
-Ollama has 4 GPU slots; only the seated three (`qwen3.8-128k`, `flint-128k`,
-`nemotron-super-128k`) are loaded. Do not load both 79 GB nemotron variants at once.
+The current oMLX team:
 
-| Role | Model | Size | Why |
+| Seat | Model | Template | Why |
 |---|---|---|---|
-| **Default** (everyday chat) | `qwen3.8-128k` | 18 GB | Fastest model whose one-shot Swift and Rust compiled (~72 tok/s). Refused to invent Chough. |
-| **Primary worker** | `flint-128k` | 22 GB | Pi session followed the Swift and Rust spec and both compiled. ~76 tok/s with thinking off. Template `flint-worker`. |
-| **Correctness / complex work** | `nemotron-super-128k` | 79 GB | The other Pi session that followed the spec and compiled (~66 tok/s once loaded). One seat, two jobs. |
-| **Primary reviewer** | `nemotron-super-128k` | 79 GB | Template `nemotron-reviewer`. An empty final message is a failed review. |
-| **Deep reviewer** | `flint-128k` | 22 GB | Template `flint-reviewer`. Does not review a diff Flint wrote. |
-| **Fast second check** | `qwen3.8-128k` | 18 GB | Template `qwen38-reviewer`. Never the only review. |
-| **Council** | nemotron-super, flint, qwen3.8 | 79/22/18 GB | Put the house rules in the prompt. |
+| **Orchestrator** | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. |
+| **Default** (everyday chat / primary review) | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Primary reviewer; never the only review. An empty final message is a failed review. |
+| **Checker** | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-checker` | Before every human gate. |
+| **Second reviewer** (other family) | `omlx/Inkling-2-Mini-oQ4e-mtp` | `inkling2-reviewer` | Second, independent review of a diff. |
+| **Primary worker** | `omlx/flint-oQ4e` | `flint-worker` | Implements one scoped coding task with a test; `flint-reviewer` deep-reviews a diff Flint did not write. |
+| **Deep reviewer** | `omlx/flint-oQ4e` | `flint-reviewer` | Deep review of a diff Flint did not write; does not approve anything. |
 
-Not seated: `glm4:9b` (illegal Swift), `glm-4.7-flash` (neither language compiled), `qwen2.5-coder:32b` (Rust failed, and a Herdr launch with `:off` wrote nothing), `nemotron-3.5-super` (private Rust API; do not load it beside super).
+Ollama and Nemotron are retired; do not launch `ollama/` models or `nemotron-*` templates.
 
 ### How `tob` uses the orchestra
 
-- **Default chat:** Pi's default model is `qwen3.8-128k`.
+- **Default chat:** Pi's default chat model is `omlx/Qwen3.8-27B-oQ6e-mtp`.
 - **Coding:** `tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"`. That is `hc run` with the same arguments.
-- **Review:** `nemotron-reviewer` on the diff, then `flint-reviewer` only when Flint did not write it. `qwen38-reviewer` is a second check.
-- **Complex turn:** `nemotron-orchestrator`. Let that 79 GB model expire when the turn is over.
+- **Review:** `qwen38-reviewer` on the diff, then `flint-reviewer` only when Flint did not write it; `inkling2-reviewer` is a second check; `qwen38-checker` before every human gate.
+- **Complex turn:** `glm53-orchestrator`. oMLX serves GLM best one request at a time; do not start a second GLM agent.
 - **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
 - **Durable memory:** per-domain `.md` files under `.tob/context/`; full-text Obsidian vault search via `tob context search`.
 
