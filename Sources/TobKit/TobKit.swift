@@ -58,6 +58,59 @@ public struct TobKit {
         }
     }
 
+    /// One row of the `tob image list-models --json` payload.
+    public struct ImageModelReport: Codable, @unchecked Sendable {
+        public let name: String
+        public let label: String
+        public let size: String
+        public let notes: String
+        public let repo: String?
+        public let gated: Bool
+        public let installed: Bool
+
+        public init(name: String, label: String, size: String, notes: String, repo: String? = nil, gated: Bool = false, installed: Bool = false) {
+            self.name = name
+            self.label = label
+            self.size = size
+            self.notes = notes
+            self.repo = repo
+            self.gated = gated
+            self.installed = installed
+        }
+
+        public init(model: ImageModel, installed: Bool) {
+            self.name = model.name
+            self.label = model.label
+            self.size = model.size
+            self.notes = model.notes
+            self.repo = model.repo
+            self.gated = model.gated
+            self.installed = installed
+        }
+    }
+
+    /// The `--json` payload: `{ "models": [ … ] }`.
+    public struct ImageModelsReport: Codable, @unchecked Sendable {
+        public let models: [ImageModelReport]
+
+        public init(models: [ImageModelReport]) {
+            self.models = models
+        }
+    }
+
+    /// Encode an image-model report as stable JSON: sorted keys, compact.
+    public static func encodeImageModelsReport(_ report: ImageModelsReport) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(report)
+    }
+
+    /// The stable JSON encoding of the recommended image-model table.
+    public static func imageModelsJSON() throws -> Data {
+        let report = ImageModelsReport(models: imageModels.map { ImageModelReport(model: $0, installed: imageModelInstalled($0)) })
+        return try encodeImageModelsReport(report)
+    }
+
     /// The one image-model table: name, label, size, notes, Hugging Face repo, gated.
     /// The repos come from `tools/image-gen.py` (`MODEL_MAP`).
     public static let imageModels: [ImageModel] = [
@@ -104,8 +157,8 @@ public struct TobKit {
     public enum ImageBackend {
         public static func resolvePython(exists: @escaping (String) -> Bool = { path in
             FileManager.default.fileExists(atPath: path)
-        }) -> String {
-            let venvPython = NSHomeDirectory() + "/venvs/image/bin/python"
+        }, homeDirectory: String = NSHomeDirectory()) -> String {
+            let venvPython = homeDirectory + "/venvs/image/bin/python"
             if exists(venvPython) { return venvPython }
             if let pathEnv = ProcessInfo.processInfo.environment["PATH"] {
                 for dir in pathEnv.components(separatedBy: ":") where !dir.isEmpty {
