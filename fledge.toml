@@ -38,14 +38,8 @@ cmd = "~/.local/bin/tob status"
 description = "Workspace dashboard (chough + specsync across known projects)"
 
 # --- Subcommand passthroughs -----------------------------------------------
-[tasks.chough]
-cmd = "~/.local/bin/tob chough $@"
-description = "Forward args to the native `chough` binary"
-
-[tasks.specsync]
-cmd = "~/.local/bin/tob specsync $@"
-description = "Forward args to the native `specsync` binary"
-
+# chough, specsync, and hi are NOT forwarded (commit 823b280) — run them directly
+# as their own binaries. Only `hc` (Herdr Core) is forwarded by `tob`.
 [tasks.hc]
 cmd = "~/.local/bin/tob hc $@"
 description = "Drive Herdr Core (`hc`) terminals natively from TOB"
@@ -53,10 +47,6 @@ description = "Drive Herdr Core (`hc`) terminals natively from TOB"
 [tasks.notes]
 cmd = "~/.local/bin/tob notes $@"
 description = "Read/append notes in the Obsidian vault"
-
-[tasks.hi]
-cmd = "~/.local/bin/tob hi $@"
-description = "Read/write Human Intent (HI) criterion files"
 
 [tasks.log]
 cmd = "~/.local/bin/tob log $@"
