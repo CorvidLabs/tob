@@ -54,7 +54,7 @@ there. Downloads live in `~/.omlx/models/`. Adding a model means downloading to
 du -sh ~/.omlx/cache
 ```
 
-2026-11-21: `248G /Users/tob/.omlx/cache` against the 200 GB cap in
+2026-11-21: `248G ~/.omlx/cache` against the 200 GB cap in
 `~/.omlx/settings.json` (`cache.ssd_cache_max_size`). The 2026-11-20 vault note said
 246 GiB including 37 GiB of GDN sidecars; the cap is 200 GB, so watch it. The cache
 survives restarts and upgrades: a cached 32K prompt starts in 0.05–0.45 s.
