@@ -220,7 +220,12 @@ tob dashboard open                        # open the page
 tob dashboard run --once                  # build once
 tob dashboard uninstall                   # remove the background agent
 ```
-The data folder (default `~/local-ai-bakeoff/dashboard`) holds `downloads.json` (downloads to track) and `notes.json` (the now/next/done lists).
+The data folder (default `~/local-ai-bakeoff/dashboard`) holds three optional files:
+- `downloads.json`: the model downloads to track.
+- `notes.json`: the now/next/done lists.
+- `task.json`: one agent task to follow, for example
+  `{"title": "Pi commands", "issue": "#25", "clone": "~/Development/tob-pi-flint", "base": "main", "agent": "w-pi-tob3", "files": "pi-extensions"}`.
+  The page lists the clone's commits after `base`, its uncommitted files, and the agent's latest Pi step.
 
 ## Agents
 
