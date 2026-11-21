@@ -49,7 +49,33 @@ final class ImageModelsTests: XCTestCase {
 
 final class ImageBackendTests: XCTestCase {
     func testResolvePythonPrefersTheImageVenv() {
-        XCTAssertEqual(TobKit.ImageBackend.resolvePython(exists: { $0 == "/Users/tob/venvs/image/bin/python" }), "/Users/tob/venvs/image/bin/python")
-        XCTAssertEqual(TobKit.ImageBackend.resolvePython(exists: { $0 == "/nowhere/python3" }), "/usr/bin/python3")
+        XCTAssertEqual(TobKit.ImageBackend.resolvePython(exists: { $0 == "/Users/tob/venvs/image/bin/python" }, homeDirectory: "/Users/tob"), "/Users/tob/venvs/image/bin/python")
+        XCTAssertEqual(TobKit.ImageBackend.resolvePython(exists: { $0 == "/nowhere/python3" }, homeDirectory: "/Users/tob"), "/usr/bin/python3")
+    }
+}
+
+final class ImageModelsJSONTests: XCTestCase {
+    func testImageModelsJSONEncodesASortedModelsEnvelope() throws {
+        let data = try TobKit.imageModelsJSON()
+        let printed = String(data: data, encoding: .utf8) ?? ""
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let models = json?["models"] as? [[String: Any]]
+        XCTAssertEqual(models?.count, TobKit.imageModels.count)
+        XCTAssertEqual(models?.first?["name"] as? String, "sd15")
+        XCTAssertEqual(models?.first?["repo"] as? String, "runwayml/stable-diffusion-v1-5")
+        XCTAssertEqual(models?.first?["gated"] as? Bool, TobKit.imageModels[0].gated)
+        XCTAssertEqual(models?.first?["installed"] as? Bool, TobKit.imageModelInstalled(TobKit.imageModels[0]))
+
+        // Stable encoding: sorted keys, compact `{"models":[...]}` envelope.
+        let again = try TobKit.imageModelsJSON()
+        XCTAssertEqual(again, data)
+
+        // A model without a repo encodes `repo` as null.
+        let report = TobKit.ImageModelsReport(models: [TobKit.ImageModelReport(name: "sd15", label: "Stable Diffusion 1.5", size: "~2 GB", notes: "fast baseline", repo: nil, gated: false, installed: true)])
+        let noRepoData = try TobKit.encodeImageModelsReport(report)
+        let noRepoJson = try JSONSerialization.jsonObject(with: noRepoData) as? [String: Any]
+        let noRepoModels = noRepoJson?["models"] as? [[String: Any]]
+        XCTAssertNil(noRepoModels?.first?["repo"])
+        XCTAssertTrue(printed.hasSuffix("}"))
     }
 }
