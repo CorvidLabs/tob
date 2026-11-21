@@ -1068,35 +1068,31 @@ struct ListModels: AsyncParsableCommand {
         abstract: "List recommended local image models."
     )
 
+    /// Pad `value` out to `width` with trailing spaces so the table columns align.
+    private static func padded(_ value: String, to width: Int) -> String {
+        value + String(repeating: " ", count: max(0, width - value.count))
+    }
+
     @Flag(name: .long, help: "Print one JSON object instead of the text table.")
     var json: Bool = false
 
     mutating func run() {
         if json {
-            var models: [Any] = []
-            for m in TobKit.imageModels {
-                var repo: Any = NSNull()
-                if let repoValue = m.repo { repo = repoValue }
-                models.append([
-                    "name": m.name,
-                    "label": m.label,
-                    "size": m.size,
-                    "notes": m.notes,
-                    "repo": repo,
-                    "gated": m.gated,
-                    "installed": TobKit.imageModelInstalled(m),
-                ])
-            }
-            let payload: [String: Any] = ["models": models]
-            if let data = try? JSONSerialization.data(withJSONObject: payload), let printed = String(data: data, encoding: .utf8) {
+            let report = TobKit.ImageModelsReport(models: TobKit.imageModels.map { m in
+                TobKit.ImageModelReport(model: m, installed: TobKit.imageModelInstalled(m))
+            })
+            if let data = try? TobKit.encodeImageModelsReport(report), let printed = String(data: data, encoding: .utf8) {
                 print(printed)
             }
             return
         }
         print("🖼️  Recommended local image models (see research/image-gen.md):")
         print()
+        let nameWidth = TobKit.imageModels.map { $0.name.count }.max() ?? 0
+        let labelWidth = TobKit.imageModels.map { $0.label.count }.max() ?? 0
+        let sizeWidth = TobKit.imageModels.map { $0.size.count }.max() ?? 0
         for m in TobKit.imageModels {
-            print("  \(m.name)          \(m.label)    \(m.size)   \(m.notes)")
+            print("  \(Self.padded(m.name, to: nameWidth))          \(Self.padded(m.label, to: labelWidth))    \(Self.padded(m.size, to: sizeWidth))   \(m.notes)")
             print("                 repo: \(m.repo ?? "-") · gated: \(m.gated ? "yes" : "no") · installed: \(TobKit.imageModelInstalled(m) ? "yes" : "no")")
         }
         print()
