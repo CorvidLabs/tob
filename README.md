@@ -235,14 +235,31 @@ copied into `~/.pi/agent/extensions/` by `fledge run install` (which copies
 
 - `/tob <args…>` — run a `tob` command (`env`, `projects`, `status`, `doctor`,
   `notes`, `state`, `log`, `context`, `guide`, `image`, `voice`, `hc`, `omlx`, …).
-  With no arguments it shows a picker of the top-level commands. Completions are
-  generated from `tob --experimental-dump-help`, so new `tob` commands appear
-  without code changes.
+  With no arguments it shows a picker of the top-level commands. Completions come
+  from `tob --experimental-dump-help`; the completion value is the full argument
+  text being typed (finished tokens joined by single spaces, then the chosen
+  token, plus a trailing space when more can follow), so `/tob omlx st` completes
+  to `omlx status ` and `/tob image generate --model ` offers the model list.
 - `/image [prompt]` — generate an image from a prompt with a local model (picks
-  one via `tob image list-models` when no `--model` is given).
+  one via `tob image list-models --json` when no `--model` is given; model tokens
+  never reach the prompt).
 - `/voice [text]` — speak text aloud, picking a voice from `tob voice list-voices`.
-- `/omlx` — the pre-existing oMLX dashboard (copied from
+- `/omlx` — the live oMLX dashboard in a Pi overlay (copied from
   `~/.pi/agent/extensions/omlx-status.ts` into `pi-extensions/`).
+- context usage — `/context` and `/usage` show how much of the active model's
+  context window this session uses (copied from
+  `~/.pi/agent/extensions/context-usage.ts` into `pi-extensions/`).
+
+`moshi-hooks.ts` is not copied into `pi-extensions/`; it belongs to moshi-hook.
+
+### Pi extension checks
+
+- `fledge run test-pi` — run the Pi extension tests (`node --test pi-extensions/tob.test.ts`).
+
+### Pi dashboard
+
+- `/tob dashboard open` opens the status page (the same page `tob dashboard open`
+  builds and opens).
 
 ## Agents
 
