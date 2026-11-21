@@ -50,6 +50,26 @@ final class DashboardTests: XCTestCase {
         XCTAssertEqual(rate.eta, 800)
     }
 
+    func testTaskConfigLoadsAndExpandsHome() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tob-task-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("task.json")
+        try Data(##"{"title":"Pi commands","issue":"#25","clone":"~/Dev/clone","base":"main","agent":"w-pi"}"##.utf8).write(to: url)
+        let task = try XCTUnwrap(DashboardTask.load(from: url, home: "/home/someone"))
+        XCTAssertEqual(task.clone, "/home/someone/Dev/clone")
+        XCTAssertEqual(task.agent, "w-pi")
+        XCTAssertNil(task.files)
+        XCTAssertNil(DashboardTask.load(from: dir.appendingPathComponent("missing.json"), home: "/h"))
+        XCTAssertEqual(dashboardPiSessionFolder(forCwd: "/home/someone/Dev/clone"), "--home-someone-Dev-clone--")
+    }
+
+    func testPageWithoutATaskSaysHowToAddOne() {
+        let html = DashboardRenderer.html(DashboardSnapshot())
+        XCTAssertTrue(html.contains("Add <code>task.json</code>"))
+        XCTAssertFalse(html.contains("#25") || html.contains("w-pi-tob"), "nothing from one day's task is hard-coded")
+    }
+
     func testDownloadPercentIsCappedAndDoneIsFull() {
         XCTAssertEqual(DashboardDownload(label: "x", repo: "r", size: 50, total: 200, speed: nil, eta: nil, state: "downloading").percent, 25)
         XCTAssertEqual(DashboardDownload(label: "x", repo: "r", size: 300, total: 200, speed: nil, eta: nil, state: "downloading").percent, 100)

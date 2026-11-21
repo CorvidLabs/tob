@@ -20,8 +20,8 @@ public let dashboardTeam: [DashboardTeamMember] = [
 /// Where the dashboard reads its inputs and writes the page.
 public struct DashboardPaths: Sendable {
     public var dataDirectory: URL
-    public var piClone: URL
-    public var piBase: String
+    /// The agent task to follow, from `task.json` in the data folder; nil hides the task card.
+    public var task: DashboardTask?
     public var recallFile: URL
     public var scorecardFile: URL
     public var repo: String
@@ -32,10 +32,10 @@ public struct DashboardPaths: Sendable {
     public static func defaults(dataDirectory: URL? = nil) -> DashboardPaths {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let bakeoff = home.appendingPathComponent("local-ai-bakeoff")
+        let data = dataDirectory ?? bakeoff.appendingPathComponent("dashboard")
         return DashboardPaths(
-            dataDirectory: dataDirectory ?? bakeoff.appendingPathComponent("dashboard"),
-            piClone: home.appendingPathComponent("Development/tob-pi-flint"),
-            piBase: "7c8f207",
+            dataDirectory: data,
+            task: DashboardTask.load(from: data.appendingPathComponent("task.json"), home: home.path),
             recallFile: bakeoff.appendingPathComponent("context-tests-2026-11-21/recall.jsonl"),
             scorecardFile: bakeoff.appendingPathComponent("onboarding-2026-11-21/SCORECARD.md"),
             repo: "0xLeif/tob"
@@ -63,7 +63,39 @@ public struct DashboardDownload: Sendable, Equatable {
     public var percent: Double { state == "done" ? 100 : min(100, 100 * size / max(total, 1)) }
 }
 
+/// One agent task the dashboard follows, read from `task.json` in the data folder:
+/// `{"title": "Pi commands", "issue": "#25", "clone": "~/Development/tob-pi-flint",
+///   "base": "main", "agent": "w-pi-tob3", "files": "pi-extensions"}`.
+public struct DashboardTask: Codable, Sendable, Equatable {
+    public var title: String
+    public var issue: String?
+    /// The agent's clone; `~` is expanded.
+    public var clone: String
+    /// The commit or branch the work started from; commits after it are listed.
+    public var base: String
+    /// The hc terminal name of the agent doing the work.
+    public var agent: String?
+    /// A folder in the clone whose files are listed.
+    public var files: String?
+
+    public static func load(from url: URL, home: String) -> DashboardTask? {
+        guard let data = try? Data(contentsOf: url), var task = try? JSONDecoder().decode(DashboardTask.self, from: data) else { return nil }
+        if task.clone.hasPrefix("~") { task.clone = home + task.clone.dropFirst() }
+        return task
+    }
+}
+
+/// Pi's session folder name for a working directory: `/a/b-c` → `--a-b-c--`.
+public func dashboardPiSessionFolder(forCwd cwd: String) -> String {
+    let trimmed = cwd.hasPrefix("/") ? String(cwd.dropFirst()) : cwd
+    return "--" + trimmed.replacingOccurrences(of: "/", with: "-") + "--"
+}
+
 public struct DashboardPiTask: Sendable {
+    public var title = ""
+    public var issue: String?
+    public var agent: String?
+    public var configured = false
     public var commits: [String] = []
     public var changedFiles = 0
     public var files: [String] = []
@@ -302,11 +334,18 @@ public enum DashboardCollector {
 
     static func piTask(paths: DashboardPaths) -> DashboardPiTask {
         var p = DashboardPiTask()
-        let clone = paths.piClone.path
-        p.commits = run("git", ["-C", clone, "log", "--oneline", "\(paths.piBase)..HEAD"]).split(separator: "\n").map(String.init)
+        guard let task = paths.task else { return p }
+        p.title = task.title
+        p.issue = task.issue
+        p.agent = task.agent
+        p.configured = true
+        let clone = task.clone
+        p.commits = run("git", ["-C", clone, "log", "--oneline", "\(task.base)..HEAD"]).split(separator: "\n").map(String.init)
         p.changedFiles = run("git", ["-C", clone, "status", "--porcelain"]).split(separator: "\n").count
-        p.files = ((try? FileManager.default.contentsOfDirectory(atPath: paths.piClone.appendingPathComponent("pi-extensions").path)) ?? []).sorted()
-        let sessions = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".pi/agent/sessions/--Users-tob-Development-tob-pi-flint--")
+        if let folder = task.files {
+            p.files = ((try? FileManager.default.contentsOfDirectory(atPath: URL(fileURLWithPath: clone).appendingPathComponent(folder).path)) ?? []).sorted()
+        }
+        let sessions = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".pi/agent/sessions/" + dashboardPiSessionFolder(forCwd: clone))
         let files = ((try? FileManager.default.contentsOfDirectory(at: sessions, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
             .filter { $0.pathExtension == "jsonl" }
         guard let latest = files.max(by: { mdate($0) < mdate($1) }), let text = try? String(contentsOf: latest, encoding: .utf8) else { return p }
@@ -463,7 +502,7 @@ public enum DashboardRenderer {
     public static func health(_ s: DashboardSnapshot) -> String {
         if s.server == nil { return "crit" }
         if s.downloads.contains(where: { $0.state == "failed" || $0.state == "stopped" }) { return "warn" }
-        if let last = s.pi.lastActivity, s.agents.contains(where: { $0.name == "w-pi-tob" && $0.state == "working" }),
+        if let last = s.pi.lastActivity, let agent = s.pi.agent, s.agents.contains(where: { $0.name == agent && $0.state == "working" }),
            s.generatedAt.timeIntervalSince(last) > 900 { return "warn" }
         return "good"
     }
@@ -500,7 +539,8 @@ public enum DashboardRenderer {
         let dlTotal = max(s.downloads.reduce(0) { $0 + $1.total }, 1)
         let dlDone = s.downloads.reduce(0) { $0 + ($1.state == "done" ? $1.total : $1.size) }
         let working = s.agents.filter { $0.state == "working" && $0.agent == "pi" }.count
-        let piState = s.agents.first { $0.name == "w-pi-tob" }?.state ?? "not running"
+        let piState = s.pi.agent.flatMap { agent in s.agents.first { $0.name == agent }?.state } ?? "not running"
+        let taskLabel = s.pi.configured ? s.pi.title + (s.pi.issue.map { " (\($0))" } ?? "") : "Task"
         let kpis: [(String, String, String)] = [
             ("oMLX", chip(srv != nil ? "up" : "down"), "up \(f((srv?.uptimeSeconds ?? 0) / 3600, 1)) h"),
             ("Model memory", "\(f(gib(srv?.modelMemoryUsed)))<small class=muted> / \(f(gib(srv?.modelMemoryMax))) GiB</small>", "\(srv?.loadedModels?.count ?? 0) models loaded"),
@@ -508,7 +548,7 @@ public enum DashboardRenderer {
             ("Agents working", "\(working)", "\(s.agents.count) terminals open"),
             ("Output tokens today", "\(f(tokensToday / 1e6, 2))M", "\(requestsToday) requests"),
             ("Downloads", "\(f(100 * dlDone / dlTotal))%", "\(f(gib(dlDone))) of \(f(gib(dlTotal))) GiB"),
-            ("Pi /tob (#25)", chip(piState), "\(s.pi.commits.count) commits · \(s.pi.files.count) files"),
+            (taskLabel, s.pi.configured ? chip(piState) : "<small class=muted>none</small>", s.pi.configured ? "\(s.pi.commits.count) commits · \(s.pi.changedFiles) uncommitted" : "add task.json"),
             ("Disk free", "\(f(gib(s.diskFreeBytes) / 1024, 2))<small class=muted> TiB</small>", "SSD cache \(f(s.cache?.usedGiB ?? 0)) GiB"),
         ]
         let kpiHTML = kpis.map { "<div class=kpi><div class=k>\($0.0)</div><div class=v>\($0.1)</div><div class=s>\(esc($0.2))</div></div>" }.joined()
@@ -529,10 +569,11 @@ public enum DashboardRenderer {
                 + "<div class=bar title='\(f(d.percent, 1))%'><div style='width:\(f(d.percent, 1))%'></div></div><div class=cap>\(f(d.percent))% · \(meta)</div></div>"
         }
         if dl.isEmpty { dl = "<p class=muted>No downloads tracked.</p>" }
-        var pi = "<div class=dlhead><span>Flint · \(s.pi.steps) steps · last \(ago(s.pi.lastActivity, now: now))</span>\(chip(piState))</div>"
-            + "<div class=cap>\(s.pi.commits.count) commits · \(s.pi.changedFiles) uncommitted · files: \(esc(s.pi.files.isEmpty ? "none yet" : s.pi.files.joined(separator: ", ")))</div>"
+        var pi = "<div class=dlhead><span>\(esc(s.pi.agent ?? "agent")) · \(s.pi.steps) steps · last \(ago(s.pi.lastActivity, now: now))</span>\(chip(piState))</div>"
+            + "<div class=cap>\(s.pi.commits.count) commits · \(s.pi.changedFiles) uncommitted\(s.pi.files.isEmpty ? "" : " · files: " + esc(s.pi.files.joined(separator: ", ")))</div>"
         if !s.pi.commits.isEmpty { pi += "<ul>" + s.pi.commits.prefix(3).map { "<li><code>\(esc($0))</code></li>" }.joined() + "</ul>" }
         if !s.pi.recentStep.isEmpty { pi += "<div class='cap clip'>now: <code>\(esc(s.pi.recentStep))</code></div>" }
+        if !s.pi.configured { pi = "<p class=muted>No task tracked. Add <code>task.json</code> to the data folder.</p>" }
 
         let sizes = Array(Set(s.recall.filter { r in dashboardTeam.contains { $0.modelID == r.model } }.map(\.target)).union([480_000])).sorted()
         var rec = "<table><tr><th></th>" + sizes.map { "<th>\($0 / 1000)K</th>" }.joined() + "</tr>"
@@ -572,12 +613,12 @@ public enum DashboardRenderer {
         return """
         <!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
         <meta http-equiv=refresh content=60><title>\(esc(tabTitle(s, health: health(s))))</title><link rel=icon type='image/svg+xml' href=\"\(favicon(health: health(s)))\"><style>\(css)</style></head><body>
-        <header><h1>Local AI · Leif's Mac Studio</h1><span class=muted>updated \(stamp.string(from: now)) · refreshes every minute · hover anything for detail · <code>tob dashboard</code></span></header>
+        <header><h1>Local AI · \(esc(Host.current().localizedName ?? "this Mac"))</h1><span class=muted>updated \(stamp.string(from: now)) · refreshes every minute · hover anything for detail · <code>tob dashboard</code></span></header>
         <section class=kpis>\(kpiHTML)</section>
         <section class='row r1'>
          <div class=card><h2>Team and server <span>live</span></h2>\(nodeDiagram(s))</div>
          <div class=card><h2>oMLX today <span>by model</span></h2>\(charts)<div style='margin-top:auto'>\(trends)</div></div>
-         <div class=card><h2>Model downloads <span>#26</span></h2>\(dl)<h2 style='margin-top:6px'>Pi /tob commands <span>#25</span></h2>\(pi)</div>
+         <div class=card><h2>Model downloads</h2>\(dl)<h2 style='margin-top:6px'>\(esc(s.pi.configured ? s.pi.title : "Agent task")) <span>\(esc(s.pi.issue ?? ""))</span></h2>\(pi)</div>
         </section>
         <section class='row r2'>
          <div class=card><h2>Context recall <span>needle at 40% depth · minutes to answer</span></h2>\(rec)<h2 style='margin-top:10px'>Ratings <span>scorecard %, darker = higher</span></h2>\(rat)</div>
