@@ -28,9 +28,10 @@ cache, the Reload button warning, the thinking-and-effort table, and
 - 2026-11-21, `brew services list` shows `omlx   started   tob  ~/Library/LaunchAgents/sh.brew.omlx.plist`.
 - It serves the model folders linked in `~/.omlx/ready/`; the downloads live in
   `~/.omlx/models/`.
-- All four seated models together use about 307 GiB of the 467 GiB oMLX ceiling
-  (Apple's default GPU cap on this Mac is 480 GiB; the oMLX log at 2026-11-13 with
-  `iogpu.wired_limit_mb` unset shows 481280 MiB = 470 GiB, which is *lower*).
+- All four seated models together use about 307 GiB of the 467 GiB oMLX ceiling.
+  That ceiling sits below Apple's default GPU cap on this Mac (480 GiB). The oMLX
+  log at 2026-11-13 (with `iogpu.wired_limit_mb` unset) shows 481280 MiB = 470 GiB —
+  a value that would lower the default cap further.
 
 Health check, no key needed:
 
