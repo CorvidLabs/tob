@@ -387,6 +387,103 @@ function latestImage(dir: string): string | undefined {
 }
 
 // ---------------------------------------------------------------------------
+// /image and /voice argument parsing (pure, so the node tests can cover them)
+// ---------------------------------------------------------------------------
+
+export interface ParsedImageArgs {
+  prompt?: string
+  model?: string
+  out?: string
+  error?: string
+}
+
+/**
+ * Parse `/image` tokens into `{ prompt, model, out, error }`.
+ *
+ * `--model`/`-m`/`--model=` set the model, `--out`/`-o`/`--out=` set the output
+ * directory, any other `-…` token is an error, and `--` ends option parsing.
+ */
+export function parseImageArgs(tokens: string[]): ParsedImageArgs {
+  let prompt: string | undefined
+  let model: string | undefined
+  let out: string | undefined
+  const promptParts: string[] = []
+  let sawEndOfOptions = false
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]
+    if (!sawEndOfOptions && t === "--") {
+      sawEndOfOptions = true
+      continue
+    }
+    if (!sawEndOfOptions && t.startsWith("-")) {
+      if (t === "--model" || t === "-m") {
+        model = tokens[i + 1]
+        i += 1
+        continue
+      }
+      if (t === "--out" || t === "-o") {
+        out = tokens[i + 1]
+        i += 1
+        continue
+      }
+      if (t.startsWith("--model=")) {
+        model = t.slice("--model=".length)
+        continue
+      }
+      if (t.startsWith("--out=")) {
+        out = t.slice("--out=".length)
+        continue
+      }
+      return { prompt, model, out, error: `unknown option ${t}; /image takes --model and --out` }
+    }
+    promptParts.push(t)
+  }
+  if (promptParts.length > 0) prompt = promptParts.join(" ")
+  return { prompt, model, out, error: undefined }
+}
+
+export interface ParsedVoiceArgs {
+  text?: string
+  voice?: string
+  error?: string
+}
+
+/**
+ * Parse `/voice` tokens into `{ text, voice, error }`.
+ *
+ * `--voice`/`-v`/`--voice=` set the voice; any other `-…` token is an error;
+ * `--` ends option parsing. Positional tokens become the text to speak.
+ */
+export function parseVoiceArgs(tokens: string[]): ParsedVoiceArgs {
+  let text: string | undefined
+  let voice: string | undefined
+  const textParts: string[] = []
+  let sawEndOfOptions = false
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]
+    if (!sawEndOfOptions && t === "--") {
+      sawEndOfOptions = true
+      continue
+    }
+    if (!sawEndOfOptions && t.startsWith("-")) {
+      if (t === "--voice" || t === "-v") {
+        voice = tokens[i + 1]
+        i += 1
+        continue
+      }
+      if (t.startsWith("--voice=")) {
+        voice = t.slice("--voice=".length)
+        continue
+      }
+      return { text, voice, error: `unknown option ${t}; /voice takes --voice` }
+    }
+    textParts.push(t)
+  }
+  if (textParts.length > 0) text = textParts.join(" ")
+  return { text, voice, error: undefined }
+}
+
+// ---------------------------------------------------------------------------
 // Extension
 // ---------------------------------------------------------------------------
 
@@ -483,27 +580,12 @@ export default function (pi: ExtensionAPI) {
     description: "Generate an image from a prompt with a local model",
     handler: async (args: string, ctx: ExtensionCommandContext) => {
       const tokens = splitArgs(args)
-      const positional: string[] = []
-      let model: string | undefined
-      for (let i = 0; i < tokens.length; i++) {
-        const t = tokens[i]
-        if (t === "--model" || t === "-m") {
-          model = tokens[i + 1]
-          i++
-          continue
-        }
-        if (t.startsWith("--model=")) {
-          model = t.slice("--model=".length)
-          continue
-        }
-        if (t === "--out" || t === "-o") {
-          i++
-          continue
-        }
-        if (t.startsWith("-")) continue
-        positional.push(t)
+      const parsed = parseImageArgs(tokens)
+      if (parsed.error) {
+        ctx.ui.notify(parsed.error, "error")
+        return
       }
-      const prompt = positional.length > 0 ? positional.join(" ") : undefined
+      let prompt = parsed.prompt
       if (!prompt) {
         const p = await ctx.ui.input("Image prompt", "Describe the image to generate, e.g. a cyberpunk cat")
         if (!p) {
@@ -512,7 +594,7 @@ export default function (pi: ExtensionAPI) {
         }
         prompt = p
       }
-      let chosen = model
+      let chosen = parsed.model
       if (!chosen) {
         const models = await imageModels()
         const labels: string[] = []
@@ -528,7 +610,10 @@ export default function (pi: ExtensionAPI) {
       }
       ctx.ui.setWorkingIndicator({ frames: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"], intervalMs: 120 })
       try {
-        const r = await pi.exec(TOB, ["image", "generate", "--model", chosen, prompt], { timeout: IMAGE_TIMEOUT_MS })
+        const execArgs: string[] = ["image", "generate", "--model", chosen]
+        if (parsed.out) execArgs.push("--out", parsed.out)
+        execArgs.push(prompt)
+        const r = await pi.exec(TOB, execArgs, { timeout: IMAGE_TIMEOUT_MS })
         const text = (r.stdout ?? "").trim()
         if (r.code === 0) {
           ctx.ui.notify(text.length > 0 ? text : "(no output)", "info")
@@ -551,7 +636,12 @@ export default function (pi: ExtensionAPI) {
     description: "Speak text aloud with a local voice",
     handler: async (args: string, ctx: ExtensionCommandContext) => {
       const tokens = splitArgs(args)
-      let text = tokens.join(" ")
+      const parsed = parseVoiceArgs(tokens)
+      if (parsed.error) {
+        ctx.ui.notify(parsed.error, "error")
+        return
+      }
+      let text = parsed.text
       if (!text) {
         const t = await ctx.ui.input("Text to speak", "Text for the voice to say")
         if (!t) {
@@ -565,7 +655,7 @@ export default function (pi: ExtensionAPI) {
         ctx.ui.notify("No voices found", "error")
         return
       }
-      const choice = await ctx.ui.select("Voice", voices)
+      const choice = parsed.voice ?? (await ctx.ui.select("Voice", voices))
       if (!choice) {
         ctx.ui.notify("Cancelled", "info")
         return
