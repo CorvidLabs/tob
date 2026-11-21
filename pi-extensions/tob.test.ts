@@ -191,6 +191,31 @@ test("completing `image generate --model=sd` completes the value part", async ()
   assert.equal(items[0].value, "image generate --model=sd15 ")
 })
 
+test("completing `image generate a cat --model sd` completes the model value after positionals", async () => {
+  const items = await completeFromDump(tree, "image generate a cat --model sd", async (pathKey: string, opt: DumpArg) => {
+    if (pathKey === "image.generate" && opt.valueName === "model") {
+      return ["sd15", "sdxl"]
+    }
+    return []
+  })
+  assert.ok(items)
+  assert.equal(items.length, 2)
+  assert.equal(items[0].value, "image generate a cat --model sd15 ")
+  assert.equal(items[1].value, "image generate a cat --model sdxl ")
+})
+
+test("completing `image generate \"a cat\" --o` completes the out value after a positional", async () => {
+  const items = await completeFromDump(tree, 'image generate "a cat" --o', async (pathKey: string, opt: DumpArg) => {
+    if (pathKey === "image.generate" && opt.valueName === "out") {
+      return ["/tmp/out1"]
+    }
+    return []
+  })
+  assert.ok(items)
+  assert.equal(items.length, 1)
+  assert.equal(items[0].value, "image generate a cat --out ")
+})
+
 test("completing `image generate --m` suggests the long option, not the short value", async () => {
   const items = await completeFromDump(tree, "image generate --m")
   assert.ok(items)
@@ -242,6 +267,12 @@ test("parseImageArgs handles --model, --out, --, and unknown options", () => {
   assert.equal(unknown.error, "unknown option --steps; /image takes --model and --out")
 })
 
+test("parseImageArgs errors when an option has no value", () => {
+  assert.equal(parseImageArgs(["-m"]).error, "-m needs a value")
+  assert.equal(parseImageArgs(["a", "--out"]).error, "--out needs a value")
+  assert.equal(parseImageArgs(["hello", "--model"]).error, "--model needs a value")
+})
+
 test("parseVoiceArgs handles --voice, --, and unknown options", () => {
   const ok = parseVoiceArgs(["hi", "--voice", "Amelia"])
   assert.equal(ok.error, undefined)
@@ -259,6 +290,10 @@ test("parseVoiceArgs handles --voice, --, and unknown options", () => {
 
   const unknown = parseVoiceArgs(["hi", "--rate", "1"])
   assert.equal(unknown.error, "unknown option --rate; /voice takes --voice")
+})
+
+test("parseVoiceArgs errors when an option has no value", () => {
+  assert.equal(parseVoiceArgs(["--voice"]).error, "--voice needs a value")
 })
 
 test("CompletionItem carries the full replacement value", () => {

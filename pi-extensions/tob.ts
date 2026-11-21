@@ -201,6 +201,11 @@ export async function completeFromDump(
     const subs = node.subcommands ?? []
     const q = t.toLowerCase()
     const matches = subs.filter((s) => s.commandName.toLowerCase().startsWith(q))
+    if (subs.length === 0) {
+      // Leaf command: a bare token here is a positional argument (e.g. an image prompt).
+      i += 1
+      continue
+    }
     if (matches.length === 0) return null
     if (matches.length === 1) {
       // A partial subcommand that uniquely matches is that subcommand: keep walking.
@@ -401,12 +406,16 @@ export function parseImageArgs(tokens: string[]): ParsedImageArgs {
     }
     if (!sawEndOfOptions && t.startsWith("-")) {
       if (t === "--model" || t === "-m") {
-        model = tokens[i + 1]
+        const value = tokens[i + 1]
+        if (value === undefined) return { prompt, model, out, error: `${t} needs a value` }
+        model = value
         i += 1
         continue
       }
       if (t === "--out" || t === "-o") {
-        out = tokens[i + 1]
+        const value = tokens[i + 1]
+        if (value === undefined) return { prompt, model, out, error: `${t} needs a value` }
+        out = value
         i += 1
         continue
       }
@@ -451,7 +460,9 @@ export function parseVoiceArgs(tokens: string[]): ParsedVoiceArgs {
     }
     if (!sawEndOfOptions && t.startsWith("-")) {
       if (t === "--voice" || t === "-v") {
-        voice = tokens[i + 1]
+        const value = tokens[i + 1]
+        if (value === undefined) return { text, voice, error: `${t} needs a value` }
+        voice = value
         i += 1
         continue
       }
