@@ -24,7 +24,7 @@ expected = [
 [case.bind]
 adapter = "command"
 argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testTextToImageWorkflowBuildsForEverySupportedModel"]
-expect_output = ["Executed 31 tests, with 0 failures"]
+expect_output = ["Executed 37 tests, with 0 failures"]
 
 [[case]]
 id = "TC-image-comfyui-status-json-stable"
@@ -47,7 +47,7 @@ expected = [
 [case.bind]
 adapter = "command"
 argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUIStatusReportEncodesStableSortedCompactJSON"]
-expect_output = ["Executed 31 tests, with 0 failures"]
+expect_output = ["Executed 37 tests, with 0 failures"]
 
 [[case]]
 id = "TC-image-comfyui-wait-loop"
@@ -70,7 +70,7 @@ expected = [
 [case.bind]
 adapter = "command"
 argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testWaitForPromptReportsSuccessAfterRetriesAndTimesOut"]
-expect_output = ["Executed 31 tests, with 0 failures"]
+expect_output = ["Executed 37 tests, with 0 failures"]
 
 [[case]]
 id = "TC-image-comfyui-down-paths"
@@ -93,7 +93,7 @@ expected = [
 [case.bind]
 adapter = "command"
 argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUIStatusReportDownCarriesNulls"]
-expect_output = ["Executed 31 tests, with 0 failures"]
+expect_output = ["Executed 37 tests, with 0 failures"]
 
 [[case]]
 id = "TC-image-comfyui-filename"
@@ -116,7 +116,7 @@ expected = [
 [case.bind]
 adapter = "command"
 argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUIOutputFilenameUsesUTCTimestampAndSlug"]
-expect_output = ["Executed 31 tests, with 0 failures"]
+expect_output = ["Executed 37 tests, with 0 failures"]
 [[case]]
 id = "TC-image-comfyui-graph-matches-captured-object-info"
 title = "The text-to-image graph of each supported model is valid against the captured live /object_info schema: required inputs present, links to real typed output slots, the four pinned links"
