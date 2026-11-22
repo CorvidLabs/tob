@@ -4,60 +4,56 @@ spec: core.spec.md
 
 # Core — testing
 
-## Automated Testing
+## Automated tests
 
-There is **no dedicated XCTest suite for the core commands today** — `Tests/TobKitTests/`
-contains only `DashboardTests.swift`, `OmlxTests.swift`, and `ImageModelsTests.swift`
-(other modules' contracts bind them). Core is covered indirectly by:
+The real automated tests that exist today for the core module (branch `chore/adopt-chough`):
 
-| Test File | Type | What It Covers |
-|-----------|------|----------------|
-| `.github/workflows/ci.yml` (step "Build"/"Test") | CI | `swift build` + `swift test` compile every core file under Swift 6 language mode with StrictConcurrency. |
-| `.github/workflows/ci.yml` (step "Run `tob env`") | CI smoke | `swift run tob env` exits 0 — exercises `TobKit` paths, `environmentSummary`, `orchestraSummary` (REQ-core-2, REQ-core-10). |
-| `.github/workflows/ci.yml` (step "Run doctor (local project only)") | CI smoke | `swift run tob doctor \|\| true` — exercises the `chough`/`specsync` shell-out clients and the status renderer (REQ-core-5, REQ-core-6, REQ-core-14); the `\|\| true` means the child-failure path is expected and tolerated. |
+- No dedicated XCTest suite exists for the core module today. `Tests/TobKitTests/` contains only `DashboardTests.swift`, `ImageModelsTests.swift`, and `OmlxTests.swift`; none of them covers the core command handlers in `Sources/tob/main.swift` (REQ-core-1 … REQ-core-13) or the shell-out clients (`Shell`, `ChoughClient`, `SpecSyncClient`, `HcClient`) and `HumanIntentClient` (REQ-core-14, REQ-core-15). No automated test gives evidence to the core command contracts today.
 
-Gap (honest): the command handlers in `Sources/tob/main.swift` (REQ-core-1…REQ-core-13)
-have no unit tests. `Shell.run`'s stream/exit-code separation and `HumanIntentClient`
-round-trip (REQ-core-14, REQ-core-15) are untested. TOB-9 (test real paths) is not yet met
-for core.
+The automated checks that do exist today run in CI (`.github/workflows/ci.yml`):
 
-## Manual Testing
+- the "Build" step runs `swift build`, compiling the core sources and TobKit under the Swift 6 language mode with StrictConcurrency (REQ-core-1);
+- the "Test" step runs `swift test`, which compiles and runs the `TobKitTests` target (compile-level evidence for the module's contracts);
+- the "Run `tob env`" step runs `swift run tob env`, a smoke of the `env` handler and the TobKit summaries (REQ-core-2, REQ-core-10);
+- the "Run doctor (local project only)" step runs `swift run tob doctor || true`, a smoke of the doctor handler, the chough/specsync clients and the status renderer (REQ-core-5, REQ-core-6, REQ-core-14).
 
-- [ ] `tob --help` and `tob <cmd> --help` for each of `env`, `projects`, `status`, `doctor`, `notes`, `state`, `log`, `context`, `guide`, `hc`, `voice`: readable abstract, all options listed (TOB-1).
-- [ ] `tob env`: paths match the machine (`~/Development/_tob`, `~/Life/_notes`, binary paths), orchestra block shows the three models and the retired list (REQ-core-2, REQ-core-10).
-- [ ] `tob projects` on this Mac lists `_tob`, the CorvidLabs projects with chough/specsync tags, and `_notes` as `obsidian-vault` (REQ-core-3).
-- [ ] `tob status`: per-project sections appear for projects with `.chough`/`.specsync`; a project with neither prints `(no chough or specsync records)` (REQ-core-4).
-- [ ] `tob doctor -r ~/Development/_tob` (a non-chough root): both sections degrade gracefully and the report still ends `═══ doctor complete ═══` (REQ-core-5).
-- [ ] `tob doctor` inside a chough project with **no open session**: prints the muted hint `(no open chough session — run `chough session new <key>` to start one)` and no raw stderr dump (REQ-core-6).
-- [ ] Memory round-trip: `tob context remember "checklist done" --domain work` → `tob context recall --domain work` shows a dated `###` entry; `tob context list-domains` shows `• work`; the briefing (`tob context`) shows it under `[work]` (REQ-core-7).
-- [ ] `tob context search <word-you-know-is-in-a-vault-note>`: returns the note with a snippet; a nonsense query prints the no-match line (REQ-core-7).
-- [ ] `tob notes list` → `tob notes read <one-of-them>` → `tob notes append <scratch note> "Title" "Body"`; re-read shows the `### Title` entry with an ISO-8601 timestamp (REQ-core-8).
-- [ ] `tob guide` (topic list) and each topic page; `tob guide bogus` prints the unknown-topic line (REQ-core-9).
-- [ ] `tob hc ls` and `tob hc read <name>` behave exactly like bare `hc ls` / `hc read <name>`; a failing `hc` call (e.g. `tob hc read stopped-terminal`) exits non-zero (REQ-core-11).
-- [ ] `tob voice list-voices` prints the system voice table; `tob voice speak "test" --voice Samantha` speaks; `tob voice generate "test" --out /tmp/tob-voice-test.wav` either synthesizes or prints the venv setup hint (exit 0) (REQ-core-12).
-- [ ] `tob log -l warning "x"` prints `[WARNING] x`; `tob log -l bogus "x"` exits non-zero; `tob state` prints the AppState lines (REQ-core-13).
+Automated coverage of the module's REQ ids (`REQ-core-1` … `REQ-core-15`):
 
-## Edge Cases & Boundary Conditions
+- REQ-core-1 — **not covered** by an automated test (subcommand set, version, and forwarding contract have no automated test).
+- REQ-core-2 — covered only by the CI smoke `swift run tob env`; no unit test.
+- REQ-core-3 — **not covered**.
+- REQ-core-4 — **not covered**.
+- REQ-core-5 — covered only by the CI doctor smoke; no unit test.
+- REQ-core-6 — covered only by the CI doctor smoke; no unit test.
+- REQ-core-7 — **not covered**.
+- REQ-core-8 — **not covered**.
+- REQ-core-9 — **not covered**.
+- REQ-core-10 — covered only by the CI env smoke; no unit test.
+- REQ-core-11 — **not covered**.
+- REQ-core-12 — **not covered**.
+- REQ-core-13 — **not covered**.
+- REQ-core-14 — covered only by the CI doctor smoke; no unit test for `Shell.run` stream/exit-code separation.
+- REQ-core-15 — **not covered**.
 
-| Scenario | Expected Behavior |
-|----------|-------------------|
-| `chough` binary missing | `status`/`doctor`/`context` print `(chough unavailable: …)` and continue; report still completes. |
-| `specsync` binary missing | `(specsync unavailable: …)` / `✗ <project> (unavailable: …)`; command continues. |
-| `chough status` exits 1, empty stdout, stderr `Error: no open session` | Muted hint line only — never the raw stderr dump (renderer, REQ-core-6). |
-| `tob notes append` to a path in a directory that doesn't exist | Parent directories are created; the note is created with the entry as its whole content. |
-| `tob notes` with no subcommand | ArgumentParser error (non-zero) — `command` argument is required. |
-| `tob context recall` for an empty domain | Hint line naming `tob context remember … --domain <d>`, exit 0. |
-| Legacy flat `<workspace>/.tob/context.md` present | Briefing shows it under `[general — legacy context.md]` in addition to domain files. |
-| `hc` binary missing | `tob hc` prints the not-found line + install hint, exits 1. |
-| `say` binary exits non-zero (e.g. missing voice) | `tob voice speak` prints `say exited with status N` but exits 0 (current behaviour). |
-| Kokoro venv/script/weights missing | `tob voice generate` prints the setup hint, exits 0. |
-| Unknown `tob log` level | Non-zero exit with the `unknown level:` message. |
+## Manual QA
 
-## Open Questions
+Short concrete flows, tied to the REQ ids:
 
-- `tob status` and `tob doctor` exit 0 even when `specsync check` or `chough status`
-  reports a non-zero exit (the report is annotated instead). This conflicts with TOB-6
-  ("every failure exits non-zero"). Current behaviour is documented above; whether they
-  should propagate the worst child exit code is a decision for Leif.
-- `tob projects -r <root>` only changes the printed header — the scanned project list is
-  the fixed known-roots list. Whether `-r` should actually scan the given root is undecided.
+- [ ] `swift run tob --version` → `0.1.0`; `swift run tob --help` → abstract plus one line per subcommand, each with its own `--help`; the top level states that `tob hc` forwards to Herdr Core and that `chough`, `specsync`, and `hi` are not forwarded (REQ-core-1).
+- [ ] `swift run tob env` → `🍎 TobKit v0.2.0`, canonical paths, orchestra block (REQ-core-2, REQ-core-10).
+- [ ] `swift run tob projects` → `📁 Workspace projects (root: …)` plus `• <name>  (<kind>)  [tags]` lines (REQ-core-3).
+- [ ] `swift run tob status` → `📋 Workspace status` … `🏁 workspace status complete`; no-open-session hint muted (REQ-core-4, REQ-core-6).
+- [ ] `swift run tob doctor` → `═══ Tob doctor — <root name> ═══` … `═══ doctor complete ═══` (REQ-core-5).
+- [ ] `swift run tob context remember … --domain work` → recall, list-domains, briefing (REQ-core-7).
+- [ ] `swift run tob notes list` / `read` / `append` (REQ-core-8).
+- [ ] `swift run tob guide` and the unknown-topic line (REQ-core-9).
+- [ ] `swift run tob hc ls`; failing `swift run tob hc read stopped-terminal` exits non-zero (REQ-core-11).
+- [ ] `swift run tob voice list-voices`, `speak`, `generate` setup hint (REQ-core-12).
+- [ ] `swift run tob log -l warning "x"`; `swift run tob state` (REQ-core-13).
+
+## Gaps
+
+REQ ids with no automated or manual QA coverage yet:
+
+- REQ-core-14 — no automated unit test for `Shell.run` stream/exit-code separation and no manual QA flow executed for the client cwd behaviour.
+- REQ-core-15 — no automated test and no manual QA flow for the Human Intent client.
