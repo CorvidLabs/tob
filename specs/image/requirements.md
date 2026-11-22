@@ -2,18 +2,147 @@
 spec: image.spec.md
 ---
 
-## User Stories
+# Image — requirements
 
-- As a maintainer, I want this module's contract captured clearly so changes can be reviewed against stable behavior.
+Local image generation. The backend is `tools/image-gen.py` (Python/diffusers — the
+permitted ecosystem exception, TOB-7); the commands are `tob image generate` and
+`tob image list-models` (command structs in `Sources/tob/main.swift`, the model table and
+cache checks in `Sources/TobKit/TobKit.swift`). **`tob image 3d` does not exist yet and is
+deliberately not documented here** — it arrives later.
 
-## Acceptance Criteria
+## Requirements
 
-- Define acceptance criteria from the module's source behavior and user-facing responsibilities.
+### REQ-img-1 — `tob image list-models`
+
+`tob image list-models` SHALL list the seven recommended local image-generation models in
+the fixed table order `sd15`, `sdxl`, `sdxl-turbo`, `flux-schnell`, `flux-dev`,
+`qwen-image`, `qwen-image-2.1`. For each it SHALL show: the CLI name, label, size, notes,
+the Hugging Face repo, the `gated` flag, and the `installed` flag (whether the model is
+already in the Hugging Face cache). The table is headed by a pointer to
+`research/image-gen.md` and closed by the note that the 512 GB of RAM makes all models
+feasible and disk/download size is the binding constraint.
+
+Acceptance criteria:
+- Text form: two lines per model (name/label/size/notes, then `repo: … · gated: yes|no ·
+  installed: yes|no`), columns aligned.
+- The table contents (names, repos) match `MODEL_MAP` in `tools/image-gen.py` exactly —
+  pinned by `testImageModelTableCoversTheBackendRepos` in
+  `Tests/TobKitTests/ImageModelsTests.swift`. Satisfies TOB-1, TOB-9.
+
+### REQ-img-2 — `tob image list-models --json`
+
+With `--json`, the command SHALL print one compact JSON object `{"models":[…]}` with
+sorted keys, one entry per model carrying `name`, `label`, `size`, `notes`, `repo`
+(`null` when absent), `gated`, and a live-computed `installed`. The encoding SHALL be
+stable: the same machine state produces byte-identical output. Satisfies TOB-2.
+
+Acceptance criteria:
+- Parses as JSON; `models` has 7 entries in table order; first entry is `sd15` with repo
+  `runwayml/stable-diffusion-v1-5`.
+- Encoding the table twice yields identical bytes; a model without a repo encodes
+  `repo: null`. Pinned by `testImageModelsJSONEncodesASortedModelsEnvelope` in
+  `Tests/TobKitTests/ImageModelsTests.swift`.
+
+### REQ-img-3 — Installed detection
+
+`installed` SHALL mean: the Hugging Face cache
+(`~/.cache/huggingface/hub/models--<org>--<name>/snapshots/`) contains, in some snapshot
+directory (or as a loose file), a `model_index.json` or any `*.safetensors`. A model
+without a repo can never be "installed". The cache root SHALL be injectable for tests.
+
+Acceptance criteria:
+- Pinned by `testImageModelInstalledReadsTheHuggingFaceCache` (temp-dir cache root with a
+  snapshot holding `model_index.json` → installed; empty root → not installed) in
+  `Tests/TobKitTests/ImageModelsTests.swift`. Satisfies TOB-9.
+
+### REQ-img-4 — `tob image generate`
+
+`tob image generate <prompt>… [-m/--model <name>] [-o/--out <dir>]` SHALL generate an
+image with a fully local diffusion model:
+
+- The output directory defaults to `~/Pictures/TOB/image` and is created if missing.
+- The backend script is `<tob workspace>/tools/image-gen.py` (on this machine
+  `~/Development/_tob/tools/image-gen.py`). When present, `tob` runs it with the joined
+  prompt, optional `--model`, and `--out <dir>`, using the Python interpreter resolved by
+  `TobKit.ImageBackend.resolvePython`: the local image venv
+  (`~/venvs/image/bin/python`) when it exists, else `python3` from `PATH`, else
+  `/usr/bin/python3`.
+- When the backend exits non-zero, `tob` SHALL print
+  `image-gen.py exited with status N using <python>` and exit with that same status
+  (loud failure, TOB-6).
+- When the script is missing, `tob` SHALL print a setup guide — the model list with sizes
+  and gating, the exact script location to drop in, the `pip install diffusers` install
+  hint, and an example run — and exit 0 (a readable "not wired yet" state).
+
+Acceptance criteria:
+- `tob image generate "a cyberpunk cat" --model sdxl` runs the script with args
+  `["<prompt>", "--model", "sdxl", "--out", "<out dir>"]` and returns the script's exit
+  code.
+- Python resolution prefers the venv (pinned by `testResolvePythonPrefersTheImageVenv` in
+  `Tests/TobKitTests/ImageModelsTests.swift`); the missing-script path prints the guide
+  and exits 0. Satisfies TOB-2, TOB-6, TOB-7.
+
+### REQ-img-5 — The diffusers backend (`tools/image-gen.py`)
+
+The backend SHALL accept `prompt`, `--model` (default `sdxl`; choices limited to the
+`MODEL_MAP` keys), `--out` (default `~/Pictures/TOB/image`), `--steps`, `--width`,
+`--height`, and `--seed` (reproducibility), and SHALL run inference locally:
+
+- Device/dtype: MPS with float16 when available, else CPU with float32. Qwen-Image is
+  pinned to float32 on MPS (float16 corrupts); Qwen-Image-2.1 is pinned to bfloat16 on
+  MPS with a CPU-offload fallback if the full MPS load fails.
+- Model-specific defaults when flags are omitted — steps: sdxl-turbo 4, flux-schnell 4,
+  sd15 25, sdxl 30, qwen-image 30, qwen-image-2.1 40, flux-dev 30; size: 1024×1024 for
+  sdxl/qwen-image/qwen-image-2.1/flux-*, else 512×512; a single given dimension is
+  mirrored.
+- Guidance: flow-matching models (FLUX family, qwen-image-2.1) get no `guidance_scale`;
+  qwen-image gets 4.0; sdxl-turbo gets 0.0; all others 7.5.
+- Output: a PNG saved to `<out>/<YYYYmmdd-HHMMSS>-<slug>-<model>.png`, where `<slug>` is the
+  prompt with non-alphanumeric characters replaced by `-`, truncated to 40 chars and
+  stripped of edge dashes. Progress lines `[tob image] device=… dtype=… model=…`,
+  `[tob image] prompt: …`, `[tob image] out dir: …`, and finally `[tob image] saved: <path>`.
+
+Acceptance criteria:
+- A generation run ends exit 0 and the `saved:` line names the exact written file.
+- Unknown `--model` values are rejected by argparse (choices from `MODEL_MAP`).
+- With `--seed`, reruns are deterministic.
+
+### REQ-img-6 — Model map and gating
+
+`MODEL_MAP` SHALL map the seven CLI tokens to Hugging Face repos: `sd15` →
+`runwayml/stable-diffusion-v1-5`, `sdxl` → `stabilityai/stable-diffusion-xl-base-1.0`,
+`sdxl-turbo` → `stabilityai/sdxl-turbo`, `flux-schnell` →
+`black-forest-labs/FLUX.1-schnell`, `flux-dev` → `black-forest-labs/FLUX.1-dev`,
+`qwen-image` → `Qwen/Qwen-Image`, `qwen-image-2.1` → `Qwen/Qwen-Image-2.1`. The gated
+models (`flux-dev`, `qwen-image`, `qwen-image-2.1`) SHALL be documented as requiring a
+Hugging Face login with accepted terms; the un-gated models download directly. Models are
+auto-downloaded from Hugging Face on first run.
+
+Acceptance criteria:
+- The Swift table and the Python map agree on all seven name→repo pairs (pinned by
+  `testImageModelTableCoversTheBackendRepos`).
+- `list-models` and the `generate` setup guide mark exactly `flux-dev`, `qwen-image`,
+  `qwen-image-2.1` as gated/HF-token.
 
 ## Constraints
 
-- Capture performance, compatibility, security, and compliance constraints that apply to this module.
+- **Local inference (TOB-5).** Generation runs entirely on this Mac (MPS). The one
+  external contact is Hugging Face for model weights on first run — documented, and the
+  only download in the module; no prompts or data leave the machine.
+- **Loud failures (TOB-6).** Backend non-zero exits propagate to `tob`'s exit code with
+  the status line; missing-script is the only exit-0 guidance path.
+- **One backend, one venv.** The interpreter is resolved from the image venv or `PATH`
+  (REQ-img-4); the script is the single entry point — no second generation path.
+- **Disk, not RAM, is the constraint.** The table reports sizes so users choose by
+  download footprint.
 
 ## Out of Scope
 
-- List behaviors or responsibilities intentionally handled by other modules.
+- `tob image 3d` (ComfyUI picture-to-3D, `--restyle`): announced for later; not
+  implemented, not documented here.
+- The `/image` Pi command with its model picker — pi module
+  (`pi-extensions/tob.ts`), which consumes `tob image list-models --json` and
+  `tob image generate`.
+- Model installation itself (`pip install`, HF logins): the setup guide points at it but
+  does not perform it.
+- Voice and everything else in the toolkit — other modules.
