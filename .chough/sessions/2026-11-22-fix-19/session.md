@@ -5,7 +5,7 @@ aliases: [fix-19]
 objective: ComfyUI backend for tob image (issue 19)
 intent_scope: ""
 modules: []
-stage: accept
+stage: done
 stage_status: active
 iteration: 1
 callers: []
@@ -34,13 +34,9 @@ observations:
   - 2026-11-22-swift-test-on-the-materialized-tree-111-tests-0-failures-31
 bugs: []
 blockers: []
-waiting_on_human:
-  - gate: Implementation review of comfyui-backend-for-image-generate-plus-an-image-status-command
-    holds: accept
-    drives: review
-    opened: 2026-11-22T20:55:54Z
+waiting_on_human: []
 run_consents: []
-next: Continue accept
+next: Continue done
 ---
 # ComfyUI backend for tob image (issue 19)
 
@@ -57,6 +53,7 @@ ComfyUI backend for tob image (issue 19)
 ## Decisions and why
 
 - Leif decided "Approve the scope of comfyui-backend-for-image-generate-plus-an-image-status-command": "Yes" (Leif's reply in the glm-comfy terminal (hc t143), 2026-11-22T18:29:44Z); recorded by glm-comfy (hc t143); a relayed claim, not authenticated; ran specsync change approve comfyui-backend-for-image-generate-plus-an-image-status-command as 0xLeif
+- Leif decided "Implementation review of comfyui-backend-for-image-generate-plus-an-image-status-command": "comfyui yes at login and yes i approve" (glm-comfy terminal (hc t143): ship words 2026-11-22T20:56:55Z, rescope yes 2026-11-22T21:06:51Z); recorded by glm-comfy (hc t143); a relayed claim, not authenticated; ran specsync change review comfyui-backend-for-image-generate-plus-an-image-status-command as 0xLeif with verdict pass
 
 ## What was verified
 
@@ -144,4 +141,35 @@ ComfyUI backend for tob image (issue 19)
   - revision: fb5a3d064c5cfbd4e2f1030cd87a1daef1b51f22
   - holds: accept
   - drives: review
+  - by: unknown agent (hc t143)
+- 2026-11-22T21:09:34Z · direct-native-write · accept → accept · comfyui-backend-for-image-generate-plus-an-image-status-command's lifecycle records changed outside Chough: state.json changed, approvals.json changed, verification.json changed, verification-attempts.json changed; state stays verifying ^t-ac0474
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - revision: 2866865ccc268044b2128e566ba2003e35e42f25
+  - direct_write:
+    - change: comfyui-backend-for-image-generate-plus-an-image-status-command
+    - files:
+      - state.json: changed
+      - approvals.json: changed
+      - verification.json: changed
+      - verification-attempts.json: changed
+    - before_state: verifying
+    - after_state: verifying
+  - by: unknown agent (hc t143)
+- 2026-11-22T21:09:34Z · gate-closed · accept → accept · Implementation review of comfyui-backend-for-image-generate-plus-an-image-status-command ^t-971585
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - revision: 2866865ccc268044b2128e566ba2003e35e42f25
+  - relayed_by:
+    - decided_by: Leif
+    - words: comfyui yes at login and yes i approve
+    - where: glm-comfy terminal (hc t143): ship words 2026-11-22T20:56:55Z, rescope yes 2026-11-22T21:06:51Z
+    - recorded_by: glm-comfy (hc t143)
+    - summary_digest: 4cea66d64c73a9fca358b7fbe7de85aa307aa9db93b9cfaa469198b95d24cfd8
+    - list: adf272886eb8
+    - native: specsync change review comfyui-backend-for-image-generate-plus-an-image-status-command
+    - actor: 0xLeif
+  - by: unknown agent (hc t143)
+- 2026-11-22T21:09:35Z · advance · accept → done · native:archived ^t-6cca7e
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - gate: native:archived
+  - revision: 2866865ccc268044b2128e566ba2003e35e42f25
   - by: unknown agent (hc t143)
