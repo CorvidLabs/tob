@@ -1,0 +1,275 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795378837,
+      "commit": "9f9b1f71f564840626055aa1ff3df6cde3275fe9",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-image-7, REQ-image-8; add a row for each to the `## Requirement evidence` table in .specsync/changes/comfyui-backend-for-image-generate-plus-an-image-status-command/testing.md"
+    },
+    {
+      "timestamp": 1795378864,
+      "commit": "9cee9dd2b04c2b491b983d377552efb0f0d1a33e",
+      "contract_digest": "5d42d04854464095b86c5f2d36dd8eb0b0d28988e17477ad50b9f160505a3bb7",
+      "execution_digest": "6855e8c2a5ba579aa85aeebf5bb65b80347e4ad412a1c9e29bf901a92c879906",
+      "workspace_digest": "3eb0e22cba72a64f6199a49f7641ac2745742591ae7ee47cccc6b5de0f84810b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-image-7",
+        "REQ-image-8"
+      ]
+    },
+    {
+      "timestamp": 1795378866,
+      "commit": "ba71c02d48519080aa081e6888896e9b7fcb95ef",
+      "contract_digest": "5d42d04854464095b86c5f2d36dd8eb0b0d28988e17477ad50b9f160505a3bb7",
+      "execution_digest": "6855e8c2a5ba579aa85aeebf5bb65b80347e4ad412a1c9e29bf901a92c879906",
+      "workspace_digest": "a835966203920c084b3ab4b0efb347a341861b21d607e8be2b6f15fb028b05ac",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-image-7",
+        "REQ-image-8"
+      ]
+    },
+    {
+      "timestamp": 1795379337,
+      "commit": "065dcb51eab97425219a9b0a5dee3b65a0b8509c",
+      "contract_digest": "5d42d04854464095b86c5f2d36dd8eb0b0d28988e17477ad50b9f160505a3bb7",
+      "execution_digest": "6855e8c2a5ba579aa85aeebf5bb65b80347e4ad412a1c9e29bf901a92c879906",
+      "workspace_digest": "93aed15b2c9531e5d367f7853c559778b04e68bf745670141885c043db852900",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-image-7",
+        "REQ-image-8"
+      ]
+    },
+    {
+      "timestamp": 1795381758,
+      "commit": "84f76d4f3b3b54fd9121c8ccec99b6c2b17d11b7",
+      "contract_digest": "194bbd16f8d8e3a42af96199a345a43686a0e8efce9eeb326e922281001d6f8b",
+      "execution_digest": "0e7f5a042230494bb5ab27d31ea553cb0fe352f93d573b3bffc77dcd68c61eba",
+      "workspace_digest": "2732c6c0adfa852e07d10f54d4c3a07810772c482bbc6394c0f9b605a100725e",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec image",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-image-7",
+        "REQ-image-8"
+      ]
+    },
+    {
+      "timestamp": 1795381759,
+      "commit": "c074159bb0b0bdecdc6aad7a27ccad3b15939bfb",
+      "contract_digest": "194bbd16f8d8e3a42af96199a345a43686a0e8efce9eeb326e922281001d6f8b",
+      "execution_digest": "0e7f5a042230494bb5ab27d31ea553cb0fe352f93d573b3bffc77dcd68c61eba",
+      "workspace_digest": "2732c6c0adfa852e07d10f54d4c3a07810772c482bbc6394c0f9b605a100725e",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec image",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-image-7",
+        "REQ-image-8"
+      ]
+    },
+    {
+      "timestamp": 1795381759,
+      "commit": "b2f5b8f4ac42bde50b9e9cbf25ab4d3cfec25a3e",
+      "contract_digest": "194bbd16f8d8e3a42af96199a345a43686a0e8efce9eeb326e922281001d6f8b",
+      "execution_digest": "0e7f5a042230494bb5ab27d31ea553cb0fe352f93d573b3bffc77dcd68c61eba",
+      "workspace_digest": "2732c6c0adfa852e07d10f54d4c3a07810772c482bbc6394c0f9b605a100725e",
+      "acceptance_input_digest": "523a17f1ba05765cb071961f099171e56436bdbd2a607516122610802a380126",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": ".chough/cases/image.comfy-backend.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "536d202c2ab30d1773549c7abf5e9b4f4237a11e62de3261c4f0a4f2824a12ba",
+            "entry_digest": "56c0c69ad9998e8f057bbbb3cf63b880eb8d7a8224b4db88cb0b5ab7594296f8",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "README.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f5d8a30f4add6f69bb8ba0fbd2905e8e4c9ca6837871caef5b02dbec12c0bc75",
+            "entry_digest": "d5cbf17abccc0b3657027e7803fd53bc63b2990dd4fc8f1f5513c0fe868148dd",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/ComfyUI.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "391a9ad759f5deb377bc1896da68c68ab225b49f6196b19212aaf60d181c0256",
+            "entry_digest": "2935887400514678aa78a384781a12f5d1a2edd59951c1c6d20382c6f4bf481d",
+            "owners": [
+              "image"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/TobKit.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "9271bde8383b37cc29d17d04c34a1b5c692204723b249a7f60a50cda68dbae5f",
+            "entry_digest": "c12d186cd7bc2312443f20bd329205f8cc5d786b40e9f58aeaca0a2d84b7cd38",
+            "owners": [
+              "image"
+            ]
+          },
+          {
+            "path": "Sources/tob/Tob.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "d5714afc339477b479acb487b93a2481810ee6195a13167b17049a657f36f434",
+            "entry_digest": "7669d4424dbd2c83d207e170565d6a69b28352ce8fc1594b4e99e4eeb2c8c211",
+            "owners": [
+              "image"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/ComfyUITests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0375469436b4610560785f9f8c69b957bdf38ffa99594baba01f0657c4f66fbf",
+            "entry_digest": "517c4a1e972663fe1dee6bc1fe958dffacaa99369d8e812eeb4ecbf185df2eb9",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "changelog.d/2026-11-22-image-comfy-backend.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "9f9d003c9543289d14b7571919368519a5749d1332be348bc7a6c4b6df7a79db",
+            "entry_digest": "a2cf1da60966f0eac72e9720888b24996e43a7634e51d75ceb7bb2920f10bd01",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/COMFYUI.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e6a9ba5edb0b0c4e3a55a5af226fef28f788ec958e7191a06184cb671a9217b4",
+            "entry_digest": "8b25092dfccf3aab2564336e14c6c1bfd854e7026ffec7125f2be6c5a8fe312e",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/image/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "4e0a716f16d90f670d1cd517872ae3db1f2dbd4e293060fc444f3ec0ced4e49f",
+            "entry_digest": "cd0b6a25034cdef0ae2e4c37a5305621a108835e7ef515f69fd575aed5a80d20",
+            "owners": [
+              "image"
+            ]
+          },
+          {
+            "path": "specs/image/history/comfyui-backend-for-image-generate-plus-an-image-status-command.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "90d4a66b8d1a57117da575ad6a48ba49d8d32c0025f465fa7a8145d88239f297",
+            "entry_digest": "e764e5700ac690d6b549ceefea26eb0be62f22b391e4eee02a8830901425ef01",
+            "owners": [
+              "image"
+            ]
+          },
+          {
+            "path": "specs/image/image.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5800ab34e5df706fe16610012d102ebf72ca091d4dc848c8f6cc49e37fb28991",
+            "entry_digest": "4b443c42fb8b3bcc0e5f95f94d524690f519e4ac0025a1598b0540a9f1a14b09",
+            "owners": [
+              "image"
+            ]
+          },
+          {
+            "path": "specs/image/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "21335b20c868da37c169383afc4dbf77504805f8d9ef0592679851775af9deb3",
+            "entry_digest": "4ac5cc99b31c76a192ed5313bd41ccbe74b0bf554d9c9a38a736ab35c254af22",
+            "owners": [
+              "image"
+            ]
+          },
+          {
+            "path": "specs/image/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ff0aa04f9d8996076685b33ac94ad561235e90f43b7c8dd61478600866270d1a",
+            "entry_digest": "9895da22ab974b789a643ea2693dad45557c816831cd73fabc01f5606b43bf6c",
+            "owners": [
+              "image"
+            ]
+          },
+          {
+            "path": "specs/image/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5755137303df081fe69a8dfb2eac30601f93a109952821bd4e5d029ad8a8a0cb",
+            "entry_digest": "1f8c3fc968c36a6433e1308c1bfd2e2e9483fa99fcc90bb7602f83ccbe4b9df7",
+            "owners": [
+              "image"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec image",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-image-7",
+        "REQ-image-8"
+      ]
+    }
+  ]
+}
