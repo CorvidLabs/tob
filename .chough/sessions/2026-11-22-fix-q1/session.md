@@ -5,7 +5,7 @@ aliases: [fix-q1]
 objective: "Fix q-1: tob image generate --backend comfyui saves a PNG"
 intent_scope: ""
 modules: []
-stage: build
+stage: test
 stage_status: active
 iteration: 1
 callers: []
@@ -20,7 +20,16 @@ files:
   - Tests/TobKitTests/ComfyUIFixtures.swift
   - Tests/TobKitTests/ComfyUITests.swift
   - Sources/<redacted:host-name>/<redacted:host-name>.swift
-observations: []
+observations:
+  - 2026-11-22-tc-image-comfyui-workflow-wiring
+  - 2026-11-22-tc-image-comfyui-status-json-stable
+  - 2026-11-22-tc-image-comfyui-wait-loop
+  - 2026-11-22-tc-image-comfyui-down-paths
+  - 2026-11-22-tc-image-comfyui-filename
+  - 2026-11-22-tc-image-comfyui-graph-matches-captured-object-info
+  - 2026-11-22-tc-image-comfyui-http400-node-errors
+  - 2026-11-22-tc-image-comfyui-wait-error-kinds
+  - 2026-11-22-tc-image-comfyui-status-live-shape
 bugs: []
 blockers: []
 waiting_on_human: []
@@ -38,6 +47,16 @@ Fix q-1: tob image generate --backend comfyui saves a PNG
 ## Decisions and why
 
 ## What was verified
+
+- [Ran swift test --filter ComfyUITests --filter testTextToImageWorkflowLoadsSD15WithTheCheckpoint for TC-image-comfyui-workflow-wiring: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-workflow-wiring.md)
+- [Ran swift test --filter ComfyUITests --filter testComfyUIStatusReportEncodesStableSortedCompactJSON for TC-image-comfyui-status-json-stable: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-status-json-stable.md)
+- [Ran swift test --filter ComfyUITests --filter testWaitForPromptPollsUntilTheJobSucceeds for TC-image-comfyui-wait-loop: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-wait-loop.md)
+- [Ran swift test --filter ComfyUITests --filter testComfyUIStatusReportDownCarriesNulls for TC-image-comfyui-down-paths: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-down-paths.md)
+- [Ran swift test --filter ComfyUITests --filter testComfyImageFilenameIsTimestampSlugAndComfyuiSuffix for TC-image-comfyui-filename: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-filename.md)
+- [Ran swift test --filter ComfyUITests --filter testTextToImageGraphMatchesCapturedObjectInfoFixtures for TC-image-comfyui-graph-matches-captured-object-info: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-graph-matches-captured-object-info.md)
+- [Ran swift test --filter ComfyUITests --filter testQueuePromptDecodesNodeErrorsFromHTTP400 for TC-image-comfyui-http400-node-errors: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-http400-node-errors.md)
+- [Ran swift test --filter ComfyUITests --filter testWaitForPromptDistinguishesTimeoutUnreachableAndHTTPErrors for TC-image-comfyui-wait-error-kinds: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-wait-error-kinds.md)
+- [Ran swift test --filter ComfyUITests --filter testComfyUISystemStatsDecodesComfyuiVersionKey --filter testImageStatusServerUsageErrorAndProbeTimeout for TC-image-comfyui-status-live-shape: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-status-live-shape.md)
 
 ## Open threads
 
@@ -69,4 +88,22 @@ Fix q-1: tob image generate --backend comfyui saves a PNG
   - native_change: fix-q1
   - gate: native:approved
   - revision: 01b1a4a00bae14f65609d58439a871ca390bfb01
+  - by: unknown agent (hc t14g)
+- 2026-11-22T23:32:10Z · direct-native-write · build → build · fix-q1's lifecycle records changed outside Chough: state.json changed, approvals.json changed, verification.json added, verification-attempts.json added; state approved → verifying ^t-d31791
+  - native_change: fix-q1
+  - revision: 7b49796a078b108ee5b7c0bb1d01e1313e3a4e22
+  - direct_write:
+    - change: fix-q1
+    - files:
+      - state.json: changed
+      - approvals.json: changed
+      - verification.json: added
+      - verification-attempts.json: added
+    - before_state: approved
+    - after_state: verifying
+  - by: unknown agent (hc t14g)
+- 2026-11-22T23:32:10Z · advance · build → test · native:verifying ^t-aa4bc1
+  - native_change: fix-q1
+  - gate: native:verifying
+  - revision: 7b49796a078b108ee5b7c0bb1d01e1313e3a4e22
   - by: unknown agent (hc t14g)
