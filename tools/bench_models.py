@@ -22,7 +22,7 @@ Write a Rust crate with a struct `TodoStore` that:
 Return ONLY the Rust code, no markdown fences.
 """),
     "chough": ("Chough/TOB", """
-You are working in Tob's `tob` CLI toolkit (Swift package `LocalTools` at ~/Development/_tob).
+You are working in Tob's `tob` CLI toolkit (Swift package `Tob` at ~/Development/_tob).
 The `tob context` command manages per-domain Markdown memory files under _tob/.tob/context/.
 Write the Swift code for a new `tob context remember <text> --domain <name>` subcommand using swift-argument-parser,
 plus the TobKit helper that appends a timestamped entry to _tob/.tob/context/<domain>.md.

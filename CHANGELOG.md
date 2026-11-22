@@ -1,0 +1,44 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+The first tagged release of `tob`, Tob's local agent and CLI toolkit for this Mac.
+
+### Commands
+- **`tob omlx status`:** a report on the local oMLX server.
+  - Shows the server, memory, models, usage (`--range today|yesterday|7d|30d|90d|month`), live requests and the SSD cache. `--json` gives one combined object without secrets.
+  - Reads the key from `OMLX_API_KEY` or the Keychain, never prints it, and never calls `/admin/api/stats`.
+  - Comes with the repo's first test target, `TobKitTests` (10 tests). (#7, #21)
+- **`tob image`:** `qwen-image-2.1` added next to sd15, sdxl, sdxl-turbo, flux-schnell, flux-dev and qwen-image. (#24)
+- **`tob hc`** forwards to Herdr Core unchanged. The chough, specsync and hi passthroughs were removed: run those binaries directly. (#1)
+- **Models, 2026-11-21:** GLM-5.3-Flash moves to 4-bit (oQ4e), which is 20% faster and 72 GB smaller with the same review score. Qwen3.8 27B stays 6-bit with DFlash speculative decoding. Measurements are in `docs/MODELS.md`. (#26, #23)
+- **`tob guide models`** shows the three-model oMLX team: GLM-5.3-Flash (orchestrator and second reviewer), Qwen3.8 27B (checker, reviewer, default) and Flint (worker), each with a 256K window. Inkling-2-Mini, Inkling-2-Small, Ollama, Nemotron and Gemma are retired.
+- **`tob dashboard`:** a live, single-screen HTML status page, rebuilt every minute. It shows oMLX, agents, downloads, context recall, ratings, notes, GitHub and one agent task named in `task.json`.
+  - `tob dashboard install` keeps it running as a LaunchAgent; `open` and `uninstall` too. The tab shows a status icon and a live title.
+  - A restarted download shows its current state, not an earlier failure, and its speed is averaged over 15 minutes. 12 tests.
+- **`tob --version`.**
+- **Pi commands:** `/tob` (Tab completion from `tob`'s help dump), `/image` and `/voice`, backed by the `tob` CLI. (#25)
+- **`tob image list-models --json`** with installed detection. (#22)
+- Also present: `context`, `notes`, `projects`, `status`, `doctor`, `env`, `state`, `log` and `voice` (system voices and Kokoro-82M).
+
+### Agents and docs
+- **`agents/`:** each local model's profile, first-day blog post and knowledge. Each file was reviewed by an agent of another model family; human review is pending. Start at `agents/INDEX.md`. (#8)
+- **`docs/`:**
+  - `OMLX.md`, `MODELS.md`, `ORCHESTRATION.md` and `REVIEWING.md` (#9–#12)
+  - `LESSONS.md`: dated lessons from running local agents with Chough, SpecSync, oMLX, Herdr and Pi
+  - `COMFYUI.md`: ComfyUI next to `tob image`
+- **`docs/OMLX.md`** now documents:
+  - the main key and the agents' sub key, both rotated 2026-11-21 (#4)
+  - the per-model SSD cache cap (jundot/omlx#5497)
+  - the Reload button
+- **`herdr-templates/`** are synced with the live templates. `flint-worker` now forbids hand-editing requirement text that SpecSync manages.
+
+### Install
+- **`fledge run install`** now replaces `~/.local/bin/tob` instead of copying over it. Copying over a binary macOS had already run left a stale code signature, so the new binary was killed on launch (exit 137). The task now fails if the installed binary can't run, and it restarts the dashboard agent.
+- **`fledge run install`** copies the three Pi extensions (`tob`, `omlx-status`, `context-usage`) into `~/.pi/agent/extensions/`, and **`fledge run test-pi`** runs their tests.
+
+### Known issues
+- `tob image list-models` says no model is installed, though all seven are. (#22)
+- The bench tools in `tools/bench_*.py` still call Ollama. (#18)
