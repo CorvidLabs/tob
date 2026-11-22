@@ -930,7 +930,9 @@ public enum ComfyUIWorkflow {
             // SD 1.5: the checkpoint carries the VAE and the CLIP together.
             loaderInputs = ["ckpt_name": "v1-5-pruned-emaonly.safetensors"]
         } else {
-            loaderInputs = ["model_name": config.modelName]
+            // DiffusersLoader takes the model folder as `model_path`; the diffusers repo folder
+            // under `~/ComfyUI/models/diffusers/` is what it expects.
+            loaderInputs = ["model_path": config.modelName]
         }
         let nodes: [String: ComfyUIWorkflowNode] = [
             "1": ComfyUIWorkflowNode(classType: loaderClassType, inputs: loaderInputs),
@@ -939,7 +941,7 @@ public enum ComfyUIWorkflow {
                 "text": prompt,
                 "clip": ["1", 1],
             ]),
-            "3": ComfyUIWorkflowNode(classType: "EmptyLatentImage", inputs: ["width": config.latentWidth, "height": config.latentHeight]),
+            "3": ComfyUIWorkflowNode(classType: "EmptyLatentImage", inputs: ["width": config.latentWidth, "height": config.latentHeight, "batch_size": 1]),
             "4": ComfyUIWorkflowNode(classType: "KSampler", inputs: [
                 "model": ["1", 0],
                 "seed": seedValue,
@@ -1539,15 +1541,18 @@ public struct ComfyUISystemStats: Decodable, @unchecked Sendable {
     }
 
     public enum SystemCodingKeys: String, CodingKey {
-        case version = "ComfyUI Version"
+        case version = "comfyui_version"
+        case legacyVersion = "ComfyUI Version"
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        // The version lives in the nested `system` object under ComfyUI's own key
-        // `"ComfyUI Version"`; `devices` is the list of per-device entries.
+        // The version lives in the nested `system` object under ComfyUI's live key
+        // `"comfyui_version"`; fall back to the legacy `"ComfyUI Version"` key. `devices` is
+        // the list of per-device entries.
         if let systemContainer = try? container.nestedContainer(keyedBy: ComfyUISystemStats.SystemCodingKeys.self, forKey: .system) {
-            version = try systemContainer.decodeIfPresent(String.self, forKey: .version)
+            version = (try? systemContainer.decodeIfPresent(String.self, forKey: .version))
+                ?? (try? systemContainer.decodeIfPresent(String.self, forKey: .legacyVersion))
         } else {
             version = nil
         }
@@ -1640,15 +1645,23 @@ public actor ComfyUIClient {
 
     /// The ComfyUI base URL: `http://127.0.0.1:8188` unless overridden.
     public static func baseURL(from string: String?) -> URL {
-        let fallback = URL(string: defaultBaseURL)!
-        var withScheme = (string ?? defaultBaseURL).trimmingCharacters(in: .whitespacesAndNewlines)
+        baseURLOrNil(from: string) ?? URL(string: defaultBaseURL)!
+    }
+
+    /// The ComfyUI base URL for one `--server` input, or nil when the input yields no valid URL
+    /// after the `http(s)://` prefix handling: an unparseable server is a usage error, never a
+    /// silent fallback to the default base URL. An absent input resolves to the default.
+    public static func baseURLOrNil(from string: String?) -> URL? {
+        guard let trimmedInput = string else { return URL(string: defaultBaseURL) }
+        let trimmed = trimmedInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        var withScheme = trimmed
         let lowered = withScheme.lowercased()
         if !lowered.hasPrefix("http://") && !lowered.hasPrefix("https://") {
             withScheme = "http://" + withScheme
         }
         var urlString = withScheme
         while urlString.hasSuffix("/") { urlString.removeLast() }
-        return URL(string: urlString) ?? fallback
+        return URL(string: urlString)
     }
 
     /// The one-line message for a local ComfyUI server that is not running (TOB-6).
@@ -1744,7 +1757,11 @@ public actor ComfyUIClient {
 
     /// `GET /system_stats` — health probe for the local ComfyUI server.
     public func systemStats() async throws -> Data {
-        let (data, response) = try await perform(path: "/system_stats", method: "GET")
+        var request = URLRequest(url: ComfyUIClient.endpointURL(base: baseURL, path: "/system_stats"))
+        request.httpMethod = "GET"
+        // Fail fast on an unreachable host instead of waiting the default timeout.
+        request.timeoutInterval = 5
+        let (data, response) = try await perform(path: "/system_stats", method: "GET", request: request)
         try Self.validate(response: response, data: data, base: baseURL)
         return data
     }
@@ -1781,6 +1798,11 @@ public actor ComfyUIClient {
         var payload: [String: Any] = ["prompt": promptNode, "client_id": clientId]
         request.httpBody = try JSONSerialization.data(withJSONObject: payload, options: [])
         let (data, response) = try await perform(path: "/prompt", method: "POST", request: request)
+        // An HTTP 400 reply carries the workflow's `node_errors`; decode them instead of failing
+        // with a bare httpError before the reply body can be read.
+        if let http = response as? HTTPURLResponse, http.statusCode == 400 {
+            return try Self.decode(ComfyUIImageQueueResult.self, data: data)
+        }
         try Self.validate(response: response, data: data, base: baseURL)
         return try Self.decode(ComfyUIImageQueueResult.self, data: data)
     }
@@ -1813,8 +1835,11 @@ public actor ComfyUIClient {
                 consecutiveFailures = 0
             } catch {
                 consecutiveFailures += 1
+                // Re-throw the real failure so the wait can tell a timeout, an unreachable server
+                // and an HTTP error apart instead of collapsing every poll failure into a timeout.
+                let failure: ComfyUIClientError = (error as? ComfyUIClientError) ?? ComfyUIClientError.timedOut(promptId)
                 if consecutiveFailures >= 5 || Date() >= deadline {
-                    throw ComfyUIClientError.timedOut(promptId)
+                    throw failure
                 }
                 try await Task.sleep(nanoseconds: 2_000_000_000)
                 continue
