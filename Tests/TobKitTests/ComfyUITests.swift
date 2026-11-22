@@ -357,11 +357,12 @@ final class ComfyUITests: XCTestCase {
                     let slot = (link[1] as? NSNumber)?.intValue ?? -1
                     let target = nodes.first { $0.key == targetId }?.value
                     XCTAssertNotNil(target, "node \(id) links \(key) at [\(targetId), \(slot)] but no such node exists")
-                    guard let targetNode = target else { return }
-                    let inputType = ((rawValue as? [Any])?.first as? String) ?? ""
-                    let outputs = comfyOutputTypes(forClassType: targetNode.classType)
-                    XCTAssertTrue(slot >= 0 && slot < outputs.count, "node \(id) links \(key) at slot \(slot) but node \(targetId) (\(targetNode.classType)) has \(outputs.count) outputs")
-                    XCTAssertEqual(outputs[slot], inputType, "node \(id) links \(key) at slot \(slot) to the wrong output type")
+                    if let targetNode = target {
+                        let inputType = ((rawValue as? [Any])?.first as? String) ?? ""
+                        let outputs = comfyOutputTypes(forClassType: targetNode.classType)
+                        XCTAssertTrue(slot >= 0 && slot < outputs.count, "node \(id) links \(key) at slot \(slot) but node \(targetId) (\(targetNode.classType)) has \(outputs.count) outputs")
+                        XCTAssertEqual(outputs[slot], inputType, "node \(id) links \(key) at slot \(slot) to the wrong output type")
+                    }
                 } else if let choices = comfyChoices(from: rawValue) {
                     let current = node.comfyString(key) ?? ""
                     XCTAssertTrue(choices.contains(current), "node \(id) (\(node.classType)) input \(key) has invalid choice \(current); expected one of \(choices)")
@@ -478,6 +479,8 @@ final class ComfyUITests: XCTestCase {
 
         // An unparseable `--server` yields no valid URL: a usage error, never a silent fallback.
         XCTAssertNil(ComfyUIClient.baseURLOrNil(from: "not a url"))
+        XCTAssertNil(ComfyUIClient.baseURLOrNil(from: ""))
+        XCTAssertNil(ComfyUIClient.baseURLOrNil(from: "   "))
         XCTAssertEqual(ComfyUIClient.baseURLOrNil(from: nil)?.absoluteString, ComfyUIClient.baseURLString(base: URL(string: "http://127.0.0.1:8188")!))
     }
 
@@ -497,6 +500,29 @@ final class ComfyUITests: XCTestCase {
         XCTAssertEqual(error.errors?.first?.message, "images is required")
         XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.httpMethod ?? "", "POST")
         XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.url?.path, "/prompt")
+    }
+
+    func testQueuePromptReportsHTTPErrorWhenThe400BodyIsNotAQueueResult() async throws {
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 400, httpVersion: nil, headerFields: nil)!
+            let data = Data("<html>proxy</html>".utf8)
+            return (response, data)
+        })
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sd15", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
+        do {
+            _ = try await client.queuePrompt(workflow: nodes, clientId: "tob")
+            XCTFail("the queue should surface the HTTP error for a non-JSON 400 body")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+            if case .httpError(let code, let body) = clientError {
+                XCTAssertEqual(code, 400)
+                XCTAssertTrue(body.contains("proxy"))
+            } else {
+                return XCTFail("expected an httpError, got \(clientError)")
+            }
+        }
     }
 
     func testHistorySuccessFindsTheSavedImage() async throws {
@@ -712,7 +738,10 @@ final class ComfyUITests: XCTestCase {
     }
 
     private func comfyAssertPinnedLink(_ inputs: [String: Any], _ key: String, nodeId: String, slot: Int) {
-        let link = comfyLink(inputs, key)!
+        guard let link = comfyLink(inputs, key) else {
+            XCTFail("\(key) must be a link to node \(nodeId)")
+            return
+        }
         XCTAssertEqual((link[0] as? String) ?? "", nodeId, "\(key) must point at node \(nodeId)")
         XCTAssertEqual((link[1] as? NSNumber)?.intValue ?? -1, slot, "\(key) must point at slot \(slot)")
     }
