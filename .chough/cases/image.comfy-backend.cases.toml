@@ -23,7 +23,7 @@ expected = [
 
 [case.bind]
 adapter = "command"
-argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testTextToImageWorkflowBuildsForEverySupportedModel"]
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testTextToImageWorkflowLoadsSD15WithTheCheckpoint"]
 expect_output = ["Executed 38 tests, with 0 failures"]
 
 [[case]]
@@ -69,7 +69,7 @@ expected = [
 
 [case.bind]
 adapter = "command"
-argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testWaitForPromptReportsSuccessAfterRetriesAndTimesOut"]
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testWaitForPromptPollsUntilTheJobSucceeds"]
 expect_output = ["Executed 38 tests, with 0 failures"]
 
 [[case]]
@@ -115,7 +115,7 @@ expected = [
 
 [case.bind]
 adapter = "command"
-argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUIOutputFilenameUsesUTCTimestampAndSlug"]
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyImageFilenameIsTimestampSlugAndComfyuiSuffix"]
 expect_output = ["Executed 38 tests, with 0 failures"]
 [[case]]
 id = "TC-image-comfyui-graph-matches-captured-object-info"
