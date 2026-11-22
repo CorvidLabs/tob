@@ -5,7 +5,7 @@ spec: omlx.spec.md
 # Omlx — requirements
 
 `Sources/TobKit/Omlx.swift` — the client for the local oMLX model server. The only command
-today is `tob omlx status` (command struct in `Sources/tob/main.swift`, all logic in
+today is `tob omlx status` (command struct in `Sources/tob/Tob.swift`, all logic in
 `OmlxClient` + the formatting helpers). The dashboard and the `/omlx` Pi overlay reuse
 `OmlxClient` under their own contracts.
 

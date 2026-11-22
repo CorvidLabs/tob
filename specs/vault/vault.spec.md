@@ -3,7 +3,7 @@ module: vault
 version: 1
 status: draft
 files:
-  - Sources/TobKit/Obsidian.swift
+  - Sources/TobKit/Vault.swift
 
 db_tables: []
 depends_on: []
