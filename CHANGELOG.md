@@ -2,6 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-11-22
+
+### Commands
+- **`tob image generate --backend comfyui`:** draw with the local ComfyUI server at `127.0.0.1:8188`. Models: `sd15`, `sdxl`, `sdxl-turbo`. The default backend stays Diffusers.
+- **`tob image status`:** report whether that ComfyUI server is up, as text or `--json`. If it is down, the command exits 1.
+
 ## [0.2.0] - 2026-11-22
 
 ### Commands
