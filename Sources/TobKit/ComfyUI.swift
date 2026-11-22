@@ -1654,6 +1654,9 @@ public actor ComfyUIClient {
     public static func baseURLOrNil(from string: String?) -> URL? {
         guard let trimmedInput = string else { return URL(string: defaultBaseURL) }
         let trimmed = trimmedInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        // An input that is empty after trimming yields no URL, so it is a usage error rather than a
+        // silent fallback to the default.
+        guard !trimmed.isEmpty else { return nil }
         var withScheme = trimmed
         let lowered = withScheme.lowercased()
         if !lowered.hasPrefix("http://") && !lowered.hasPrefix("https://") {
@@ -1799,9 +1802,13 @@ public actor ComfyUIClient {
         request.httpBody = try JSONSerialization.data(withJSONObject: payload, options: [])
         let (data, response) = try await perform(path: "/prompt", method: "POST", request: request)
         // An HTTP 400 reply carries the workflow's `node_errors`; decode them instead of failing
-        // with a bare httpError before the reply body can be read.
+        // with a bare httpError before the reply body can be read. A body that is not a
+        // ComfyUIImageQueueResult falls through to the normal validation, which reports the HTTP
+        // error itself.
         if let http = response as? HTTPURLResponse, http.statusCode == 400 {
-            return try Self.decode(ComfyUIImageQueueResult.self, data: data)
+            if let result = try? Self.decode(ComfyUIImageQueueResult.self, data: data) {
+                return result
+            }
         }
         try Self.validate(response: response, data: data, base: baseURL)
         return try Self.decode(ComfyUIImageQueueResult.self, data: data)
