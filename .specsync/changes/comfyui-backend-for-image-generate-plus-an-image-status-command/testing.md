@@ -20,3 +20,10 @@ the down paths. Planned cases, recorded in
   `--backend diffusers` still resolves `tools/image-gen.py` unchanged.
 
 Verification commands: `swift test` (TobKitTests), then `specsync check --spec image`.
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-image-7 | `swift test` (TobKitTests) on the implementation commits: the builder cases pin each model's loader, model name, latent size, steps/CFG, positive + empty-negative wiring, seed, and SaveImage prefix; the client cases pin /system_stats, /prompt with node_errors, the waitForPrompt loop (success, repeated-failure tolerance, deadline) and /view download; the unreachable-port case pins the down path with the "isn't running" line. Real-path check with the server down: `tob image status` and `tob image generate --backend comfyui` exit 1 with that line. |
+| REQ-image-8 | `swift test` (TobKitTests): `testComfyUIStatusReportEncodesStableSortedCompactJSON` (byte-stable, sorted keys) and `testComfyUIStatusReportDownCarriesNulls` (`up:false`, nulls); real-path check with the server down: `tob image status` exits 1 with the "isn't running" line, `--json` prints the stable object and exits 1. |
