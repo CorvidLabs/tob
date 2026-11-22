@@ -16,8 +16,9 @@ artifact: tasks
 - [x] Add `.chough/` paths to `verification_ignored_paths` in `.specsync/sdd.json`
       (and reword the four leak findings in context.md and plan.md; `chough doctor`
       now reports 0 findings)
-- [ ] Record `--native-change adopt-chough-0-6-3` on the session checkpoint when the
+- [x] Record `--native-change adopt-chough-0-6-3` on the session checkpoint when the
       scope gate opens
-- [ ] Scope approval by the human, then commit the change records
+- [x] Scope approval by the human (relayed by the lead, recorded natively), then
+      commit the change records
 
 <!-- Completed 2026-11-22 before approval. -->

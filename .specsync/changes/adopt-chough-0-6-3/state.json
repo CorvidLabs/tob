@@ -7,10 +7,11 @@
   "title": "Adopt chough 0.6.3",
   "description": "adopt chough 0.6.3",
   "kind": "operations",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "32a16d93da6158e42178909779296fe96a91f20d",
   "created_at": 1795318104,
-  "updated_at": 1795318894,
+  "updated_at": 1795318927,
   "affected_specs": [],
   "affected_paths": [
     ".specsync/sdd.json",
