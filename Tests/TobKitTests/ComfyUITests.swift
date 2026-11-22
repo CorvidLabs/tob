@@ -239,6 +239,7 @@ final class ComfyUITests: XCTestCase {
         XCTAssertEqual(latent.classType, "EmptyLatentImage")
         XCTAssertEqual(latent.comfyInt("width"), 512)
         XCTAssertEqual(latent.comfyInt("height"), 512)
+        XCTAssertEqual(latent.comfyInt("batch_size"), 1)
         let sampler = try XCTUnwrap(nodes["4"])
         XCTAssertEqual(sampler.classType, "KSampler")
         XCTAssertEqual(sampler.comfyInt("seed"), 1337)
@@ -267,7 +268,7 @@ final class ComfyUITests: XCTestCase {
         let nodes = try ComfyUIWorkflow.textToImage(model: "sdxl", prompt: "a cat", negative: "", seed: 42, filenamePrefix: "tob/image")
         let loader = try XCTUnwrap(nodes["1"])
         XCTAssertEqual(loader.classType, "DiffusersLoader")
-        XCTAssertEqual((loader.inputs["model_name"] as? String), "sdxl-base-1.0")
+        XCTAssertEqual(loader.inputs["model_path"] as? String, "sdxl-base-1.0")
         let sampler = try XCTUnwrap(nodes["4"])
         XCTAssertEqual(sampler.comfyInt("seed"), 42)
         XCTAssertEqual(sampler.comfyInt("steps"), 25)
@@ -294,7 +295,7 @@ final class ComfyUITests: XCTestCase {
         let nodes = try ComfyUIWorkflow.textToImage(model: "sdxl-turbo", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
         let loader = try XCTUnwrap(nodes["1"])
         XCTAssertEqual(loader.classType, "DiffusersLoader")
-        XCTAssertEqual((loader.inputs["model_name"] as? String), "sdxl-turbo")
+        XCTAssertEqual(loader.inputs["model_path"] as? String, "sdxl-turbo")
         let sampler = try XCTUnwrap(nodes["4"])
         XCTAssertEqual(sampler.comfyInt("seed"), 7)
         XCTAssertEqual(sampler.comfyInt("steps"), 4)
@@ -320,6 +321,67 @@ final class ComfyUITests: XCTestCase {
     func testTextToImageWorkflowRejectsUnsupportedModels() {
         XCTAssertThrowsError(try ComfyUIWorkflow.textToImage(model: "flux-schnell", prompt: "a cat"))
         XCTAssertThrowsError(try ComfyUIWorkflow.textToImage(model: "qwen-image", prompt: "a cat"))
+    }
+
+    // MARK: - Graph matches the captured /object_info fixtures
+
+    func testTextToImageGraphMatchesCapturedObjectInfoFixturesSD15() throws {
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sd15", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
+        try assertComfyUIImageGraphMatchesCapturedObjectInfo(nodes: nodes)
+    }
+
+    func testTextToImageGraphMatchesCapturedObjectInfoFixturesSDXL() throws {
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sdxl", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
+        try assertComfyUIImageGraphMatchesCapturedObjectInfo(nodes: nodes)
+    }
+
+    func testTextToImageGraphMatchesCapturedObjectInfoFixturesSDXLTurbo() throws {
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sdxl-turbo", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
+        try assertComfyUIImageGraphMatchesCapturedObjectInfo(nodes: nodes)
+    }
+
+    /// One built workflow must satisfy the captured live `/object_info` of every wired node: every
+    /// required input present (fixed choices valid), every link pointing at an existing typed output
+    /// slot, and the exact links the backend pins.
+    private func assertComfyUIImageGraphMatchesCapturedObjectInfo(nodes: [String: ComfyUIWorkflowNode]) throws {
+        for id in nodes.keys.sorted() {
+            let node = try XCTUnwrap(nodes[id])
+            let fixture = try XCTUnwrap(ComfyUIFixtures.objectInfo(forClassType: node.classType), "no captured object_info for class \(node.classType)")
+            let required = comfyRequiredInputs(forClassType: node.classType)
+            for key in required.keys {
+                let rawValue = required[key] ?? [:]
+                XCTAssertTrue(node.inputs[key] != nil, "node \(id) (\(node.classType)) is missing the required input \(key)")
+                guard let value = node.inputs[key] else { continue }
+                if let link = comfyLink(node.inputs, key) {
+                    let targetId = (link[0] as? String) ?? ""
+                    let slot = (link[1] as? NSNumber)?.intValue ?? -1
+                    let target = nodes.first { $0.key == targetId }?.value
+                    XCTAssertNotNil(target, "node \(id) links \(key) at [\(targetId), \(slot)] but no such node exists")
+                    guard let targetNode = target else { return }
+                    let inputType = ((rawValue as? [Any])?.first as? String) ?? ""
+                    let outputs = comfyOutputTypes(forClassType: targetNode.classType)
+                    XCTAssertTrue(slot >= 0 && slot < outputs.count, "node \(id) links \(key) at slot \(slot) but node \(targetId) (\(targetNode.classType)) has \(outputs.count) outputs")
+                    XCTAssertEqual(outputs[slot], inputType, "node \(id) links \(key) at slot \(slot) to the wrong output type")
+                } else if let choices = comfyChoices(from: rawValue) {
+                    let current = node.comfyString(key) ?? ""
+                    XCTAssertTrue(choices.contains(current), "node \(id) (\(node.classType)) input \(key) has invalid choice \(current); expected one of \(choices)")
+                }
+            }
+        }
+
+        // The exact links the backend pins, per the captured object_info types.
+        let sampler = try XCTUnwrap(nodes["4"])
+        comfyAssertPinnedLink(sampler.inputs, "model", nodeId: "1", slot: 0)
+        comfyAssertPinnedLink(sampler.inputs, "latent_image", nodeId: "3", slot: 0)
+        comfyAssertPinnedLink(sampler.inputs, "positive", nodeId: "2", slot: 0)
+        comfyAssertPinnedLink(sampler.inputs, "negative", nodeId: "7", slot: 0)
+        let vaeDecode = try XCTUnwrap(nodes["5"])
+        comfyAssertPinnedLink(vaeDecode.inputs, "samples", nodeId: "4", slot: 0)
+        comfyAssertPinnedLink(vaeDecode.inputs, "vae", nodeId: "1", slot: 2)
+        let save = try XCTUnwrap(nodes["6"])
+        comfyAssertPinnedLink(save.inputs, "images", nodeId: "5", slot: 0)
+        comfyAssertPinnedLink(try XCTUnwrap(nodes["2"]).inputs, "clip", nodeId: "1", slot: 1)
+        comfyAssertPinnedLink(try XCTUnwrap(nodes["7"]).inputs, "clip", nodeId: "1", slot: 1)
     }
 
     // MARK: - Status report
@@ -384,28 +446,52 @@ final class ComfyUITests: XCTestCase {
         let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { _ in
             (
                 HTTPURLResponse(url: URL(string: "http://127.0.0.1:8188/system_stats")!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
-                Data("{\"system\":{\"ComfyUI Version\":\"0.46.0\"},\"devices\":[{\"name\":\"MPS: Apple M5 Ultra\",\"type\":\"mps\",\"vram\":34359738368}]}".utf8)
+                Data("{\"system\":{\"comfyui_version\":\"0.46.0\"},\"devices\":[{\"name\":\"mps\",\"type\":\"mps\",\"vram\":34359738368}]}".utf8)
             )
         })
         let stats = try await client.fetchSystemStats()
         XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.httpMethod ?? "GET", "GET")
         XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.url?.absoluteString, "http://127.0.0.1:8188/system_stats")
         XCTAssertEqual(stats.version, "0.46.0")
-        XCTAssertEqual(stats.devices?.first?.name, "MPS: Apple M5 Ultra")
+        XCTAssertEqual(stats.devices?.first?.name, "mps")
         XCTAssertEqual(stats.devices?.first?.vramBytes, 34359738368)
     }
 
-    func testPromptQueueSendsTobClientIdAndReportsNodeErrors() async throws {
+    func testComfyUISystemStatsDecodesComfyuiVersionKey() throws {
+        // The captured live /system_stats reply: the version lives under `system.comfyui_version`.
+        let stats = try ComfyUIFixtures.decodeSystemStats()
+        XCTAssertEqual(stats.version, "0.46.0")
+        XCTAssertEqual(stats.devices?.first?.name, "mps")
+    }
+
+    func testImageStatusServerUsageErrorAndProbeTimeout() async throws {
+        // The /system_stats health probe carries a 5 s timeout so an unreachable host fails fast.
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { _ in
+            (
+                HTTPURLResponse(url: URL(string: "http://127.0.0.1:8188/system_stats")!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("{\"system\":{\"comfyui_version\":\"0.46.0\"}}".utf8)
+            )
+        })
+        let stats = try await client.fetchSystemStats()
+        XCTAssertEqual(stats.version, "0.46.0")
+        XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.timeoutInterval, 5)
+
+        // An unparseable `--server` yields no valid URL: a usage error, never a silent fallback.
+        XCTAssertNil(ComfyUIClient.baseURLOrNil(from: "not a url"))
+        XCTAssertEqual(ComfyUIClient.baseURLOrNil(from: nil)?.absoluteString, ComfyUIClient.baseURLString(base: URL(string: "http://127.0.0.1:8188")!))
+    }
+
+    func testQueuePromptDecodesNodeErrorsFromHTTP400() async throws {
         let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
-            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            let response = HTTPURLResponse(url: request.url!, statusCode: 400, httpVersion: nil, headerFields: nil)!
             let data = Data("""
-                {"prompt_id": "abc-123", "number": 1, "node_errors": {"5": {"class_type": "SaveImage", "errors": [{"type": "MissingField", "message": "images is required"}]}}}
+                {"node_errors": {"5": {"class_type": "SaveImage", "errors": [{"type": "MissingField", "message": "images is required"}]}}}
                 """.utf8)
             return (response, data)
         })
         let nodes = try ComfyUIWorkflow.textToImage(model: "sd15", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
         let queue = try await client.queuePrompt(workflow: nodes, clientId: "tob")
-        XCTAssertEqual(queue.promptId, "abc-123")
+        XCTAssertNil(queue.promptId)
         let error = try XCTUnwrap(queue.nodeErrors?["5"])
         XCTAssertEqual(error.classType, "SaveImage")
         XCTAssertEqual(error.errors?.first?.message, "images is required")
@@ -522,8 +608,13 @@ final class ComfyUITests: XCTestCase {
             _ = try await client.waitForPrompt(promptId: "abc-123", timeoutSeconds: 60)
             XCTFail("the wait should give up after repeated failed history polls")
         } catch {
-            guard let clientError = error as? ComfyUIClient.ComfyUIClientError, case .timedOut = clientError else {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError else {
                 return XCTFail("unexpected error \(error)")
+            }
+            if case .httpError(let code, _) = clientError {
+                XCTAssertEqual(code, 500)
+            } else {
+                return XCTFail("expected an httpError after repeated history failures, got \(clientError)")
             }
         }
     }
@@ -545,10 +636,85 @@ final class ComfyUITests: XCTestCase {
         }
     }
 
+    func testWaitForPromptDistinguishesTimeoutUnreachableAndHTTPErrors() async throws {
+        // Timeout past the budget: the wait gives up and reports a timeout.
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { _ in
+            (
+                HTTPURLResponse(url: URL(string: "http://127.0.0.1:8188/history/abc-123")!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("{}".utf8)
+            )
+        })
+        do {
+            _ = try await client.waitForPrompt(promptId: "abc-123", timeoutSeconds: 1)
+            XCTFail("the wait should time out within a one second budget")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError, case .timedOut = clientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+        }
+
+        // Unreachable: the poll failure is reported as unreachable, not as a timeout.
+        let downClient = ComfyUIClient(baseURL: URL(string: "http://127.0.0.1:1")!)
+        do {
+            _ = try await downClient.waitForPrompt(promptId: "abc-123", timeoutSeconds: 5)
+            XCTFail("the wait should give up on an unreachable server")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError, case .unreachable(let url) = clientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+            XCTAssertEqual(url, "http://127.0.0.1:1")
+        }
+
+        // HTTP error: the poll failure is reported as the HTTP error, not as a timeout.
+        let httpClient = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { _ in
+            (
+                HTTPURLResponse(url: URL(string: "http://127.0.0.1:8188/history/abc-123")!, statusCode: 500, httpVersion: nil, headerFields: nil)!,
+                Data("{}".utf8)
+            )
+        })
+        do {
+            _ = try await httpClient.waitForPrompt(promptId: "abc-123", timeoutSeconds: 60)
+            XCTFail("the wait should give up after repeated history failures")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+            if case .httpError(let code, let body) = clientError {
+                XCTAssertEqual(code, 500)
+            } else {
+                return XCTFail("expected an httpError, got \(clientError)")
+            }
+        }
+    }
+
     // MARK: - Helpers
 
     private func comfyLink(_ inputs: [String: Any], _ key: String) -> [Any]? {
         inputs[key] as? [Any]
+    }
+
+    private func comfyRequiredInputs(forClassType classType: String) -> [String: Any] {
+        let fixture = ComfyUIFixtures.objectInfo(forClassType: classType) ?? [:]
+        return ((fixture["input"] as? [String: Any])?["required"] as? [String: Any]) ?? [:]
+    }
+
+    private func comfyOutputTypes(forClassType classType: String) -> [String] {
+        let fixture = ComfyUIFixtures.objectInfo(forClassType: classType) ?? [:]
+        return (fixture["output"] as? [String]) ?? []
+    }
+
+    private func comfyChoices(from rawValue: Any) -> [String]? {
+        guard let array = rawValue as? [Any] else { return nil }
+        let container = (array.first as? [Any]) ?? array
+        let strings = container.compactMap { $0 as? String }
+        if strings.count == container.count, !strings.isEmpty { return strings }
+        return nil
+    }
+
+    private func comfyAssertPinnedLink(_ inputs: [String: Any], _ key: String, nodeId: String, slot: Int) {
+        let link = comfyLink(inputs, key)!
+        XCTAssertEqual((link[0] as? String) ?? "", nodeId, "\(key) must point at node \(nodeId)")
+        XCTAssertEqual((link[1] as? NSNumber)?.intValue ?? -1, slot, "\(key) must point at slot \(slot)")
     }
 
     private func soleNode(ofClassType classType: String, in nodes: [String: ComfyUIWorkflowNode]) throws -> ComfyUIWorkflowNode {
