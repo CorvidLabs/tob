@@ -1,0 +1,45 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "grok-t11k",
+      "timestamp": 1795359477,
+      "digest": "a36bb7f720fc36727f81ba0eab83d3661094b00951309db5700000ca9759af65",
+      "note": "Approved under the 2026-11-22 Grok chat words: I want the quest and side quest to work and I want to keep using Chough until a session does a manager fork. Covered scope: tob quest new, side, sub, list, handoff, loop, log, done, sub-done, plus the cases file and docs/QUEST.md. Limits: loop does not start an agent; not a push. Recorded by Grok (hc t11k).",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest",
+        "title": "Quest",
+        "description": "quest",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          ".chough/cases/quest.cases.toml",
+          "CHANGELOG.md",
+          "Sources/TobKit/Quest.swift",
+          "Sources/tob/main.swift",
+          "Tests/TobKitTests/QuestTests.swift",
+          "docs/QUEST.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob quest new, side, sub, list, handoff, loop, log, done, and sub-done behave as tested. A side quest does not change another quest. loop prints the goal and does not start an agent."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "02dfce6bf7f9aef8b6833f27ffad3a22342b7d161b9f71890bec935df726b37c"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
+  "reopenings": []
+}

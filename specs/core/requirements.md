@@ -7,21 +7,21 @@ spec: core.spec.md
 The `tob` CLI and its TobKit foundation: command parsing, canonical paths on this Mac,
 logging, and the shell-out clients that drive the local `chough`, `specsync`, and `hc`
 binaries plus the Obsidian vault and HI files. The command handlers for `env`, `projects`,
-`status`, `doctor`, `notes`, `state`, `log`, `context`, `guide`, `hc`, and `voice` live in
-`Sources/tob/main.swift`; the shared kit lives in `Sources/TobKit/`. `image`, `omlx`, and
+`status`, `doctor`, `vault`, `state`, `log`, `context`, `guide`, `hc`, and `voice` live in
+`Sources/tob/Tob.swift`; the shared kit lives in `Sources/TobKit/`. `image`, `omlx`, and
 `dashboard` are separate modules with their own contracts.
 
 ## Requirements
 
 ### REQ-core-1 — The tob command
 
-`tob` SHALL be a Swift 6 executable named `tob`, version `0.1.0`, whose subcommands are
-exactly: `env`, `projects`, `status`, `doctor`, `notes`, `state`, `log`, `context`,
-`guide`, `image`, `voice`, `hc`, `omlx`, `dashboard`. Satisfies TOB-1 (readable help) and
+`tob` SHALL be a Swift 6 executable named `tob`, version `0.2.0`, whose subcommands are
+exactly: `env`, `projects`, `status`, `doctor`, `vault`, `state`, `log`, `context`,
+`quest`, `guide`, `image`, `voice`, `hc`, `omlx`, `dashboard`. Satisfies TOB-1 (readable help) and
 TOB-7 (Swift first).
 
 Acceptance criteria:
-- `tob --version` prints `0.1.0` (set in `CommandConfiguration`, `Sources/tob/main.swift`).
+- `tob --version` prints `0.2.0` (set in `CommandConfiguration`, `Sources/tob/Tob.swift`).
 - `tob --help` prints the abstract and one line per subcommand, each with its own `--help`.
 - The top-level discussion states that `tob hc` forwards to Herdr Core and that
   `chough`, `specsync`, and `hi` are not forwarded.
@@ -282,7 +282,7 @@ Acceptance criteria:
   child section fails (annotated in the report) — see `testing.md` open questions.
 - **Non-interactive.** No prompt of any kind; agents run these from a shell and get stable
   stdout (TOB-2).
-- **Shared files.** `Sources/tob/main.swift` also holds the `image`, `omlx`, and
+- **Shared files.** `Sources/tob/Tob.swift` also holds the `image`, `omlx`, and
   `dashboard` command structs; this contract describes the core commands' behaviour, and
   the other modules' contracts describe theirs.
 
