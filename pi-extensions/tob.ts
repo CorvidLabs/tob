@@ -9,7 +9,7 @@
 // Completions for /tob are generated from `tob --experimental-dump-help` at load
 // time, so new tob commands show up without code changes.
 
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent"
+import type { ExecOptions, ExecResult, ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent"
 import type { AutocompleteItem } from "@earendil-works/pi-tui"
 import { readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
@@ -19,6 +19,12 @@ const HELP_TIMEOUT_MS = 30_000
 const TOB_TIMEOUT_MS = 10 * 60 * 1000
 const TOB_LIST_TIMEOUT_MS = 15_000
 const IMAGE_TIMEOUT_MS = 20 * 60 * 1000
+
+/**
+ * Shell-exec function injected by the pi host (and faked in the extension tests).
+ * Taking it as a parameter keeps the pure parsers and list listeners host-free.
+ */
+export type ExecFn = (command: string, args: string[], options?: ExecOptions) => Promise<ExecResult>
 
 // ---------------------------------------------------------------------------
 // Dump-help types (as printed by `tob --experimental-dump-help`) and the pure
@@ -331,8 +337,21 @@ export function parseImageModels(stdout: string): ImageModel[] {
   return out
 }
 
-export async function imageModels(): Promise<ImageModel[]> {
-  const r = await pi.exec(TOB, ["image", "list-models", "--json"], { timeout: TOB_LIST_TIMEOUT_MS })
+/** Parse `tob voice list-voices` stdout into the voice name list (pure). */
+export function parseVoiceNames(stdout: string): string[] {
+  const names: string[] = []
+  for (const line of (stdout ?? "").split("\n")) {
+    const t = line.trim()
+    if (!t) continue
+    const m = t.match(/^(.+?)\s(\w{2}_\w{2})\s+#/)
+    const name = (m ? m[1] : t.split(/\s{2,}/)[0] ?? "").trim()
+    if (name && !names.includes(name)) names.push(name)
+  }
+  return names
+}
+
+export async function imageModels(exec: ExecFn): Promise<ImageModel[]> {
+  const r = await exec(TOB, ["image", "list-models", "--json"], { timeout: TOB_LIST_TIMEOUT_MS })
   if (r.code !== 0) return []
   try {
     return parseImageModels(r.stdout ?? "")
@@ -341,17 +360,11 @@ export async function imageModels(): Promise<ImageModel[]> {
   }
 }
 
-export async function voiceNames(): Promise<string[]> {
+export async function voiceNames(exec: ExecFn): Promise<string[]> {
   const names: string[] = []
-  const r = await pi.exec(TOB, ["voice", "list-voices"], { timeout: TOB_LIST_TIMEOUT_MS })
+  const r = await exec(TOB, ["voice", "list-voices"], { timeout: TOB_LIST_TIMEOUT_MS })
   if (r.code === 0) {
-    for (const line of (r.stdout ?? "").split("\n")) {
-      const t = line.trim()
-      if (!t) continue
-      const m = t.match(/^(.+?)\s(\w{2}_\w{2})\s+#/)
-      const name = (m ? m[1] : t.split(/\s{2,}/)[0] ?? "").trim()
-      if (name && !names.includes(name)) names.push(name)
-    }
+    names.push(...parseVoiceNames(r.stdout ?? ""))
   }
   return names
 }
@@ -510,14 +523,14 @@ export default function (pi: ExtensionAPI) {
     const items = await completeFromDump(tree, prefix, async (pathKey, opt) => {
       const key = opt.valueName ?? ""
       if (pathKey === "image.generate" && key === "model") {
-        const models = await imageModels()
+        const models = await imageModels(pi.exec)
         return models.map((m) => m.name)
       }
       if (pathKey === "omlx.status" && key === "range") {
         return ["today", "yesterday", "7d", "30d", "90d", "month"]
       }
       if (pathKey === "voice.speak" && key === "voice") {
-        return await voiceNames()
+        return await voiceNames(pi.exec)
       }
       if (key === "domain" && pathKey.startsWith("context.")) {
         const domains: string[] = []
@@ -591,7 +604,7 @@ export default function (pi: ExtensionAPI) {
       }
       let chosen = parsed.model
       if (!chosen) {
-        const models = await imageModels()
+        const models = await imageModels(pi.exec)
         const labels: string[] = []
         for (const m of models) {
           labels.push(`${m.name} — ${m.label ?? m.repo ?? m.name}${m.installed ? " (installed)" : ""}`)
