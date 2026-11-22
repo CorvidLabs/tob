@@ -10,19 +10,19 @@
   "state": "draft",
   "base_commit": "08e75355a137788aee6186121df6a729d4df11ec",
   "created_at": 1795369555,
-  "updated_at": 1795369708,
+  "updated_at": 1795369857,
   "affected_specs": [
     "image"
   ],
   "affected_paths": [
-    "[\"Sources/\"",
-    "\"Sources/TobKit/ComfyUI.swift\"",
-    "\"Tests/TobKitTests/ComfyUITests.swift\"",
-    "\"docs/COMFYUI.md\"",
-    "\"README.md\"",
-    "\"changelog.d/2026-11-22-image-comfy-backend.md\"",
-    "\".chough/cases/image.comfy-backend.cases.toml\"",
-    "\"specs/image/\"]"
+    "Sources/",
+    "Sources/TobKit/ComfyUI.swift",
+    "Tests/TobKitTests/ComfyUITests.swift",
+    "docs/COMFYUI.md",
+    "README.md",
+    "changelog.d/2026-11-22-image-comfy-backend.md",
+    ".chough/cases/image.comfy-backend.cases.toml",
+    "specs/image/"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
