@@ -2,18 +2,301 @@
 spec: core.spec.md
 ---
 
-## User Stories
+# Core — requirements
 
-- As a maintainer, I want this module's contract captured clearly so changes can be reviewed against stable behavior.
+The `tob` CLI and its TobKit foundation: command parsing, canonical paths on this Mac,
+logging, and the shell-out clients that drive the local `chough`, `specsync`, and `hc`
+binaries plus the Obsidian vault and HI files. The command handlers for `env`, `projects`,
+`status`, `doctor`, `notes`, `state`, `log`, `context`, `guide`, `hc`, and `voice` live in
+`Sources/tob/main.swift`; the shared kit lives in `Sources/TobKit/`. `image`, `omlx`, and
+`dashboard` are separate modules with their own contracts.
 
-## Acceptance Criteria
+## Requirements
 
-- Define acceptance criteria from the module's source behavior and user-facing responsibilities.
+### REQ-core-1 — The tob command
+
+`tob` SHALL be a Swift 6 executable named `tob`, version `0.1.0`, whose subcommands are
+exactly: `env`, `projects`, `status`, `doctor`, `notes`, `state`, `log`, `context`,
+`guide`, `image`, `voice`, `hc`, `omlx`, `dashboard`. Satisfies TOB-1 (readable help) and
+TOB-7 (Swift first).
+
+Acceptance criteria:
+- `tob --version` prints `0.1.0` (set in `CommandConfiguration`, `Sources/tob/main.swift`).
+- `tob --help` prints the abstract and one line per subcommand, each with its own `--help`.
+- The top-level discussion states that `tob hc` forwards to Herdr Core and that
+  `chough`, `specsync`, and `hi` are not forwarded.
+
+### REQ-core-2 — `tob env`
+
+`tob env` SHALL print the machine's local tooling environment: the `TobKit` name and
+version (`TobKit 0.2.0`), the one-line environment summary (macOS version + hostname),
+the workspace path (`~/Development/_tob`), the vault path (`~/Life/_notes`), the paths of
+the `chough`, `specsync`, and `hc` binaries, and the model-orchestra summary.
+
+Acceptance criteria:
+- Output starts with `🍎 TobKit v0.2.0` followed by the environment summary.
+- It prints the fixed canonical paths from `TobKit` (see REQ-core-10) and the orchestra
+  block describing the three-model team (GLM-5.3-Flash, Qwen3.8 27B, Flint) on
+  oMLX at `http://127.0.0.1:8000/v1`, including the retired-models note.
+- It makes no network calls. Satisfies TOB-1, TOB-5.
+
+### REQ-core-3 — `tob projects`
+
+`tob projects` SHALL list the known local projects found on this Mac. It checks a fixed
+list of known roots (`~/Development/AppState`, `~/Development/augur`,
+`~/Development/CorvidLabs/chough`, `~/Development/CorvidLabs/plugin-swift6`,
+`~/Development/CorvidLabs/scribe-swift6`, `~/Development/CorvidLabs/starling`,
+`~/Development/_tob`, `~/Life/_notes`); the `-r/--root` option changes the printed header
+root but the checked list stays the fixed one. Each found project is printed with its name,
+kind (`obsidian-vault` for `_notes`, `rust` if `Cargo.toml` exists, `swift-package` if
+`Package.swift` exists, else `other`), its path, and tags for `SPM`, `chough` (`.chough/`),
+and `specsync` (`.specsync/`) when present.
+
+Acceptance criteria:
+- Header line `📁 Workspace projects (root: <root>)`.
+- Each project prints `• <name>  (<kind>)  [tags]` then the path on the next line.
+- If nothing is found it prints `(none found)` and still exits 0. Satisfies TOB-1.
+
+### REQ-core-4 — `tob status`
+
+`tob status` SHALL print a workspace dashboard over a fixed list of project roots
+(`~/Development/CorvidLabs/chough`, `~/Development/AppState`, `~/Development/augur`,
+`~/Development/_tob`). For each root that exists it prints `chough status` (with cwd set to
+the root) when the root has a `.chough` directory, and `specsync check` when it has a
+`.specsync` directory; a root with neither prints `(no chough or specsync records)`.
+Unreachable binaries print `(chough unavailable: …)` / `(specsync unavailable: …)` and the
+report continues.
+
+Acceptance criteria:
+- Report is headed `📋 Workspace status` and ends `🏁 workspace status complete`.
+- chough output goes through the shared status renderer (REQ-core-6) so a missing session
+  is a muted hint, not a crash-looking error.
+- The command exits 0 even when a section reports a non-zero child exit (the section is
+  annotated, e.g. `(specsync exited 1)`); this is the current behaviour and conflicts with
+  TOB-6 (see open questions in `testing.md`).
+
+### REQ-core-5 — `tob doctor`
+
+`tob doctor` SHALL run `chough status` and `specsync check` for one project root and print
+a combined report. The root defaults to the CorvidLabs chough project
+(`~/Development/CorvidLabs/chough`); `-r/--root` overrides it. Missing or failing
+binaries are annotated (`(chough unavailable: …)`, `(specsync unavailable: …)`,
+`(specsync exited N)`) and the report still completes with `═══ doctor complete ═══`.
+
+Acceptance criteria:
+- Header `═══ Tob doctor — <root name> ═══`, then `— chough status —` and
+  `— specsync check —` sections.
+- `specsync check` stdout is printed verbatim; its stderr goes to the terminal's stderr.
+- Like `tob status`, the command itself exits 0 when a child reports failure (current
+  behaviour; TOB-6 tension noted in `testing.md`). Satisfies TOB-1.
+
+### REQ-core-6 — chough status rendering
+
+The shared renderer for `chough status` results SHALL distinguish the benign
+"no open session" case from real failures. When `chough status` exits with empty stdout,
+a stderr containing `no open session` (case-insensitive) or any zero-exit empty stdout
+prints the muted hint `(no open chough session — run `chough session new <key>` to start
+one)`; any other non-zero exit prints a one-line note with the first stderr line
+(`(chough status exited N: …)` or `(chough exited N: …)` next to printed output). Raw
+stderr SHALL never be dumped into the report (it would race buffered stdout).
+
+Acceptance criteria:
+- No open session: one muted hint line, no stack-looking stderr.
+- Real failure: one line only, with the exit code and the first stderr line.
+- Used by `tob status`, `tob doctor`, and the `tob context` briefing.
+
+### REQ-core-7 — `tob context` (durable memory and briefing)
+
+`tob context` SHALL maintain TOB's durable cross-project memory as per-domain markdown
+files under `<workspace>/.tob/context/<domain>.md` (default domain `general`), and a
+cross-project briefing:
+
+- `tob context` (or `tob context show`) prints, in order: the chough status of the chough
+  project (via the REQ-core-6 renderer), `specsync check` per spec project (the four roots
+  from REQ-core-4, each marked `✓`/`✗` with one summary line), the five most recent vault
+  notes (via the vault module), and the memory contents of every existing domain
+  (or one domain with `-d/--domain <name>`), plus the legacy flat
+  `<workspace>/.tob/context.md` file when present and no domain is selected.
+- `tob context remember <text>… [-d <domain>]` appends an entry
+  `### <yyyy-MM-dd HH:mm:ss>\n<joined text>\n` to the domain file, creating the
+  `.tob/context/` directory and file as needed, and prints `remembered: <stamp> — <text>  [domain: <d>]`.
+- `tob context recall [-d <domain>]` prints the domain file's contents, or a hint naming
+  `tob context remember` when the domain has no file yet.
+- `tob context list-domains` lists existing domain names (sorted) with a `•` marker, or a
+  creation hint when none exist.
+- `tob context search <query>` runs a case-insensitive full-text search over the Obsidian
+  vault (real search backend, not a stub — satisfies TOB-9) and prints each matching note
+  with a snippet around the first hit.
+
+Acceptance criteria:
+- The briefing is headed `🧠 TOB context — <workspace>` and ends
+  `🏁 context briefing complete`.
+- `remember` followed by `recall` on the same domain round-trips the text with a dated
+  `###` heading; the legacy flat file is still shown in the briefing when present.
+- `search` prints `Vault not found at <path>` when the vault is missing and
+  `No vault notes matched '<query>'.` when there are no hits. Satisfies TOB-1, TOB-5, TOB-9.
+
+### REQ-core-8 — `tob notes` (vault read/append)
+
+`tob notes` SHALL read and append notes in the Obsidian vault at `~/Life/_notes` through
+the vault module's `ObsidianClient`:
+
+- `tob notes list` prints every markdown note path relative to the vault root (sorted).
+- `tob notes read <path>` prints the note, or `note not found: <path>` (exit 0) when missing.
+- `tob notes append <path> <title> <body>` appends a timestamped entry
+  (`\n---\n### <title>\n_<ISO-8601>_\n\n<body>\n`) to the note, creating the note and its
+  parent directories if needed, and prints `appended to <path>`.
+- Any other first argument throws a validation error: `unknown notes subcommand: <c> (use list | read | append)`.
+
+Acceptance criteria:
+- `read` on a missing note exits 0 with the `note not found:` line (a readable miss, not a crash).
+- `append` twice produces two `### <title>` entries in order with ISO-8601 timestamps.
+- Unknown subcommands and missing required arguments exit non-zero with a plain message
+  (satisfies TOB-2, TOB-6).
+
+### REQ-core-9 — `tob guide`
+
+`tob guide` SHALL print a copy-pasteable reference. With no topic it lists the four topics
+(`hi`, `specsync`, `chough`, `models`). Each topic page states that the corresponding
+binary is run directly — `tob` does not forward `chough`, `specsync`, or `hi` — while
+`tob status` and `tob doctor` still call them when building dashboards. `tob guide models`
+prints the orchestra summary plus `tob hc run …` launch examples for the templates
+(`flint-worker`, `qwen38-reviewer`, `flint-reviewer`, `inkling2-reviewer`), the note that
+Pi's subagent package is off, and a pointer to `tob omlx status` and `docs/MODELS.md`.
+
+Acceptance criteria:
+- `tob guide models` output includes the three seated models and
+  `http://127.0.0.1:8000/v1`.
+- An unknown topic prints `Unknown topic: <t> (use hi | specsync | chough | models)`.
+- No guide text claims that `tob` forwards chough, specsync, or hi. Satisfies TOB-1.
+
+### REQ-core-10 — Canonical paths and environment facts
+
+`TobKit` SHALL expose the canonical paths and facts for this Mac as stable, documented
+values: `homeDirectory`, `tobWorkspace` (`~/Development/_tob`), `choughProject`
+(`~/Development/CorvidLabs/chough`), `lifeNotesVault` (`~/Life/_notes`), `choughBinary`
+(`/Users/tob/.local/bin/chough`), `specsyncBinary` (`/opt/homebrew/bin/specsync`),
+`hcBinary` (`/Users/tob/.local/bin/hc`), `environmentSummary` (macOS version + hostname),
+and `orchestraSummary` (the three-model team as of 2026-11-21, with seats, the 256K
+context note, and the retired list: Inkling-2-Mini/Small, Ollama, Nemotron, Gemma, no
+Claude template). All core commands SHALL take their paths from `TobKit`, not from
+hard-coded strings in the handlers.
+
+Acceptance criteria:
+- `tob env` and every path-bearing command agrees with these values.
+- Changing a machine path means changing `TobKit` once, not each handler.
+
+### REQ-core-11 — `tob hc` (Herdr Core passthrough)
+
+`tob hc` SHALL forward every remaining argument to the `hc` binary (default
+`/Users/tob/.local/bin/hc`) unchanged — flags included, using `--` where needed
+(`tob hc -- --help`). It SHALL print `hc`'s stdout, forward `hc`'s stderr to stderr, and
+exit with `hc`'s exit code. When the `hc` binary is missing it SHALL print
+`hc binary not found at <path>` with an install hint and exit 1.
+
+Acceptance criteria:
+- `tob hc ls` and bare `hc ls` produce identical stdout and the same exit code.
+- A failing `hc` invocation (e.g. reading a stopped terminal) makes `tob hc` exit non-zero.
+- Satisfies TOB-2 (stable, non-interactive, non-zero on failure) and TOB-6.
+
+### REQ-core-12 — `tob voice` (local TTS)
+
+`tob voice` SHALL provide local text-to-speech with the macOS built-in `say` as the
+baseline and a Kokoro-82M shell-out for file synthesis:
+
+- `tob voice speak <text>… [-v <voice>]` runs `/usr/bin/say` (with `-v <voice>` when
+  given). A non-zero `say` exit prints `say exited with status N` but the command exits 0
+  (current behaviour).
+- `tob voice list-voices` runs `say -v ?` and prints the full system voice list.
+- `tob voice download` prints a hint and opens System Settings → Accessibility
+  (`x-apple.systempreferences:com.apple.preference.accessibility`).
+- `tob voice generate <text>… [--kokoro-model <p>] [--kokoro-voice <p>] [-s <speed>]
+  [--out <file>]` synthesizes to a WAV file. Defaults: model
+  `<workspace>/models/voice/kokoro-v1_0.pth`, voice
+  `<workspace>/models/voice/af_heart.pt`, speed `1.0`, out
+  `~/Pictures/TOB/voice/out.wav`. It shells out to the Python 3.12 venv at
+  `~/venvs/kokoro` running `<workspace>/tools/voice-kokoro.py`. A missing venv, script,
+  model, or voice tensor prints a setup hint and exits 0 (not yet wired is a readable
+  state); a non-zero Kokoro exit prints `kokoro exited with status N`; success prints
+  `🔊 synthesized (kokoro): <out>`.
+
+Acceptance criteria:
+- `speak` and `list-voices` work with zero installation (only `/usr/bin/say`).
+- `generate` without the venv never fails loudly; it prints the two-line setup recipe.
+- All synthesis is local; no network calls. Satisfies TOB-5, TOB-7 (shell-out to the
+  Python venv is the permitted ecosystem exception).
+
+### REQ-core-13 — `tob state` and `tob log`
+
+`tob state` SHALL print the two fixed lines confirming that the AppState dependency is
+linked into TobKit. `tob log <message>… [-l <level>]` SHALL emit the message through
+`TobLogger` (Scribe + swift-log, console plugin) at the requested level —
+`info` (default), `warning`, `error`, or `debug` — and flush the logger before exiting.
+
+Acceptance criteria:
+- `tob log "hello"` prints a console line in the form `[INFO] hello`.
+- `tob log -l bogus "x"` exits non-zero with `unknown level: bogus (use info | warning | error | debug)`.
+- `tob state` output mentions AppState by name. Satisfies TOB-1, TOB-6.
+
+### REQ-core-14 — Shell-out clients (`Shell`, `ChoughClient`, `SpecSyncClient`, `HcClient`)
+
+`Shell.run` SHALL launch an executable with optional working directory and environment,
+capture stdout and stderr separately, and return the exit code with both captured strings;
+it throws when the process cannot be launched. `ChoughClient` SHALL run `chough <args>`
+with cwd set to the project root and expose `status()` and `next()`; `SpecSyncClient` SHALL
+run `specsync <args>` with cwd set to the root and expose `check()` and `status()`;
+`HcClient` SHALL run `hc <args>` without changing the working directory. These are thin
+forwarders: none of them parses, rewrites, or annotates child output (annotation happens in
+the command layer, REQ-core-6).
+
+Acceptance criteria:
+- A child's exit code and stream separation are preserved exactly (verified by the
+  behaviour of `tob hc`, REQ-core-11).
+- `chough`/`specsync` invocations happen in the target project's directory, so their
+  relative paths and `.chough`/`.specsync` discovery resolve there.
+
+### REQ-core-15 — Human Intent access (`HumanIntentClient`)
+
+`HumanIntentClient` SHALL read and write HI criterion files as plain markdown in a
+project's `hi/` directory: `listCriteria()` lists the `.md` files sorted by name (empty
+array when the directory is missing), `read(named:)` returns the file contents or `nil`
+when missing, and `write(named:content:)` creates the directory if needed and writes
+atomically. Note: no `tob` subcommand uses this client today — it is TobKit's public
+library API (the `hi` binary is the real HI tool and is not forwarded by `tob`).
+
+Acceptance criteria:
+- The API is file-based: no `hi` binary is invoked by TobKit.
+- Round-trip: `write` then `read` returns the same content; `read` of a missing name is
+  `nil`, not a throw.
 
 ## Constraints
 
-- Capture performance, compatibility, security, and compliance constraints that apply to this module.
+- **Local only (TOB-5).** Every core command works on the local filesystem and local
+  binaries (`chough`, `specsync`, `hc`, `say`, `/usr/bin/open`). No network I/O in this
+  module.
+- **Never print a secret (TOB-4).** Core commands read no API keys and print none; the
+  oMLX key handling lives in the omlx module.
+- **Loud failures (TOB-2, TOB-6).** Invalid arguments and unknown subcommands throw
+  `ValidationError` (non-zero exit with a plain message). Passthrough commands (`tob hc`)
+  propagate the child's exit code. Known gap: `tob status` and `tob doctor` exit 0 when a
+  child section fails (annotated in the report) — see `testing.md` open questions.
+- **Non-interactive.** No prompt of any kind; agents run these from a shell and get stable
+  stdout (TOB-2).
+- **Shared files.** `Sources/tob/main.swift` also holds the `image`, `omlx`, and
+  `dashboard` command structs; this contract describes the core commands' behaviour, and
+  the other modules' contracts describe theirs.
 
 ## Out of Scope
 
-- List behaviors or responsibilities intentionally handled by other modules.
+- `tob omlx status` — omlx module (`Sources/TobKit/Omlx.swift`).
+- `tob dashboard` — dashboard module (`Sources/TobKit/Dashboard.swift`).
+- `tob image generate` / `tob image list-models` — image module (`tools/image-gen.py` and
+  the handlers in `main.swift`).
+- Pi slash commands — pi module (`pi-extensions/`).
+- Vault access layer rules — vault module (`Sources/TobKit/Obsidian.swift`); core
+  commands consume it.
+- Dependency pinning — package module (`Package.swift`, `Package.resolved`).
+- The `chough`, `specsync`, and `hi` binaries themselves: separate tools, run directly,
+  never forwarded by `tob`.
+- A `tob vault` subcommand: does not exist yet; vault access today is via `tob notes` and
+  `tob context` only.
