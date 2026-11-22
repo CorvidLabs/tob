@@ -14,6 +14,7 @@ struct Tob: AsyncParsableCommand {
         specsync, and hi are not forwarded — run those binaries directly.
         TobKit links AppState, Scribe and Plugin (local Swift packages).
         """,
+        version: "0.1.0",
         subcommands: [
             Env.self,
             Projects.self,
@@ -27,7 +28,8 @@ struct Tob: AsyncParsableCommand {
             Image.self,
             Voice.self,
             Hc.self,
-            Omlx.self
+            Omlx.self,
+            Dashboard.self
         ]
     )
 }
@@ -997,7 +999,7 @@ struct GenerateImage: AsyncParsableCommand {
     @Argument(help: "Image prompt (multi-word input is joined automatically).")
     var prompt: [String]
 
-    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, flux-schnell, flux-dev, sdxl-turbo, qwen-image, qwen-image-2.1).")
+    @Option(name: .shortAndLong, help: "Model name (sd15, sdxl, sdxl-turbo, flux-schnell, flux-dev, qwen-image, qwen-image-2.1; see `tob image list-models`).")
     var model: String?
 
     @Option(name: .shortAndLong, help: "Output directory (default ~/Pictures/TOB/image).")
@@ -1017,16 +1019,17 @@ struct GenerateImage: AsyncParsableCommand {
             var args: [String] = [promptValue]
             if let model { args += ["--model", model] }
             args += ["--out", outDir.path]
-            // Resolve python3 from PATH so an activated venv is honored.
-            let pythonPath = resolveExecutable("python3") ?? "/usr/bin/python3"
+            // Resolve python3 from the local image venv when present, else from PATH.
+            let pythonPath = TobKit.ImageBackend.resolvePython()
             let task = Process()
             task.executableURL = URL(fileURLWithPath: pythonPath)
             task.arguments = [script.path] + args
             try task.run()
             task.waitUntilExit()
             if task.terminationStatus != 0 {
-                print("image-gen.py exited with status \(task.terminationStatus)")
+                print("image-gen.py exited with status \(task.terminationStatus) using \(pythonPath)")
             }
+            throw ExitCode(task.terminationStatus)
         } else {
             print("🖼️  image generate — Python/diffusers backend not yet set up.")
             print("   prompt: \(promptValue)")
@@ -1065,20 +1068,33 @@ struct ListModels: AsyncParsableCommand {
         abstract: "List recommended local image models."
     )
 
+    /// Pad `value` out to `width` with trailing spaces so the table columns align.
+    private static func padded(_ value: String, to width: Int) -> String {
+        value + String(repeating: " ", count: max(0, width - value.count))
+    }
+
+    @Flag(name: .long, help: "Print one JSON object instead of the text table.")
+    var json: Bool = false
+
     mutating func run() {
+        if json {
+            let report = TobKit.ImageModelsReport(models: TobKit.imageModels.map { m in
+                TobKit.ImageModelReport(model: m, installed: TobKit.imageModelInstalled(m))
+            })
+            if let data = try? TobKit.encodeImageModelsReport(report), let printed = String(data: data, encoding: .utf8) {
+                print(printed)
+            }
+            return
+        }
         print("🖼️  Recommended local image models (see research/image-gen.md):")
         print()
-        print("  sd15          Stable Diffusion 1.5     ~2 GB   fast baseline")
-        print("  sdxl          SDXL                     ~7 GB   quality default")
-        print("  flux-schnell  FLUX.1 [schnell]        ~10-12 GB  4-step, fast+good")
-        print("  flux-dev      FLUX.1 [dev]            ~24 GB   top quality (HF token)")
-        print("  qwen-image    Qwen/Qwen-Image         ~20 GB  Qwen image gen (HF token)")
-        print("  qwen-image-2.1 Qwen/Qwen-Image-2.1    ~31 GB  Qwen 7B t2i+edit/RGBA (HF token)")
-        print("  sdxl-turbo    SDXL Turbo/Lightning    ~2.5-7 GB ultra-fast")
-        print()
-        print("  Gating on this machine: flux-schnell, flux-dev, qwen-image and qwen-image-2.1 are HF-gated —")
-        print("  they need a Hugging Face login and the model terms accepted; none are installed")
-        print("  yet. sd15 / sdxl / sdxl-turbo are un-gated and download directly.")
+        let nameWidth = TobKit.imageModels.map { $0.name.count }.max() ?? 0
+        let labelWidth = TobKit.imageModels.map { $0.label.count }.max() ?? 0
+        let sizeWidth = TobKit.imageModels.map { $0.size.count }.max() ?? 0
+        for m in TobKit.imageModels {
+            print("  \(Self.padded(m.name, to: nameWidth))          \(Self.padded(m.label, to: labelWidth))    \(Self.padded(m.size, to: sizeWidth))   \(m.notes)")
+            print("                 repo: \(m.repo ?? "-") · gated: \(m.gated ? "yes" : "no") · installed: \(TobKit.imageModelInstalled(m) ? "yes" : "no")")
+        }
         print()
         print("  Your 512 GB RAM makes all of these feasible; disk/download size is the")
         print("  binding constraint, not RAM.")
@@ -1295,3 +1311,139 @@ struct Hc: AsyncParsableCommand {
     }
 }
 
+
+
+// MARK: - dashboard
+
+/// `tob dashboard`: a live, one-screen HTML status page, rebuilt every minute.
+struct Dashboard: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        abstract: "A live, one-screen HTML status page (oMLX, agents, downloads, tests), rebuilt every minute.",
+        discussion: """
+        `tob dashboard` (or `tob dashboard run`) keeps the page fresh in the foreground.
+        `tob dashboard install` keeps it running in the background as a LaunchAgent that starts at login.
+        `tob dashboard open` opens the page. Reads oMLX, `hc ls`, git and gh; never prints a key.
+        """,
+        subcommands: [DashboardRun.self, DashboardOpen.self, DashboardInstall.self, DashboardUninstall.self],
+        defaultSubcommand: DashboardRun.self
+    )
+}
+
+enum DashboardDefaults {
+    static let dataDir = "~/local-ai-bakeoff/dashboard"
+    static let label = "dev.0xleif.tob.dashboard"
+    static var plist: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist") }
+    static var log: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/tob-dashboard.log") }
+    static func expand(_ path: String) -> URL { URL(fileURLWithPath: (path as NSString).expandingTildeInPath) }
+    static func buildOnce(dataDir: URL, url: String?) async throws -> DashboardPaths {
+        try FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+        let paths = DashboardPaths.defaults(dataDirectory: dataDir)
+        let client = OmlxClient(baseURL: OmlxClient.baseURL(from: url), apiKey: OmlxClient.resolveAPIKey())
+        var state = (try? JSONDecoder().decode(DashboardState.self, from: Data(contentsOf: paths.stateFile))) ?? DashboardState()
+        let snapshot = await DashboardCollector.collect(paths: paths, client: client, state: &state)
+        try Data(DashboardRenderer.html(snapshot).utf8).write(to: paths.output, options: .atomic)
+        try? JSONEncoder().encode(state).write(to: paths.stateFile, options: .atomic)
+        return paths
+    }
+    static func launchctl(_ args: [String]) -> Shell.Result? { try? Shell.run("/bin/launchctl", arguments: args) }
+    static var domain: String { "gui/\(getuid())" }
+}
+
+struct DashboardRun: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "run", abstract: "Rebuild the page every --interval seconds (the default).")
+
+    @Option(name: .long, help: "Folder holding downloads.json and notes.json; index.html and state.json are written here.")
+    var dataDir: String = DashboardDefaults.dataDir
+
+    @Option(name: .long, help: "Seconds between rebuilds (minimum 10).")
+    var interval: Int = 60
+
+    @Option(name: .long, help: "oMLX base URL (default http://127.0.0.1:8000).")
+    var url: String?
+
+    @Flag(name: .long, help: "Build the page once and exit.")
+    var once = false
+
+    @Flag(name: .long, help: "Open the page in the default browser after the first build.")
+    var open = false
+
+    mutating func run() async throws {
+        let dir = DashboardDefaults.expand(dataDir)
+        var first = true
+        while true {
+            let paths = try await DashboardDefaults.buildOnce(dataDir: dir, url: url)
+            if first {
+                print("Wrote \(paths.output.path)")
+                if open { _ = try? Shell.run("/usr/bin/open", arguments: [paths.output.path]) }
+                first = false
+            }
+            if once { return }
+            try await Task.sleep(nanoseconds: UInt64(max(interval, 10)) * 1_000_000_000)
+        }
+    }
+}
+
+struct DashboardOpen: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "open", abstract: "Open the status page, building it first if it is missing or older than 3 minutes.")
+
+    @Option(name: .long, help: "The dashboard's data folder.")
+    var dataDir: String = DashboardDefaults.dataDir
+
+    mutating func run() async throws {
+        let dir = DashboardDefaults.expand(dataDir)
+        let page = dir.appendingPathComponent("index.html")
+        let modified = (try? page.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        if Date().timeIntervalSince(modified) > 180 { _ = try await DashboardDefaults.buildOnce(dataDir: dir, url: nil) }
+        _ = try Shell.run("/usr/bin/open", arguments: [page.path])
+        let running = DashboardDefaults.launchctl(["print", "\(DashboardDefaults.domain)/\(DashboardDefaults.label)"])?.exitCode == 0
+        print("Opened \(page.path)" + (running ? "" : "\nThe page only refreshes while `tob dashboard` runs; `tob dashboard install` keeps it running in the background."))
+    }
+}
+
+struct DashboardInstall: ParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "install", abstract: "Keep the page running in the background: a LaunchAgent that starts at login and restarts if it stops.")
+
+    @Option(name: .long, help: "The dashboard's data folder.")
+    var dataDir: String = DashboardDefaults.dataDir
+
+    @Option(name: .long, help: "Seconds between rebuilds.")
+    var interval: Int = 60
+
+    @Option(name: .long, help: "The tob binary the agent runs (default: ~/.local/bin/tob).")
+    var binary: String = "~/.local/bin/tob"
+
+    mutating func run() throws {
+        let bin = DashboardDefaults.expand(binary).path
+        guard FileManager.default.isExecutableFile(atPath: bin) else { throw ValidationError("No executable tob at \(bin).") }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let plist: [String: Any] = [
+            "Label": DashboardDefaults.label,
+            "ProgramArguments": [bin, "dashboard", "run", "--data-dir", DashboardDefaults.expand(dataDir).path, "--interval", String(max(interval, 10))],
+            "RunAtLoad": true,
+            "KeepAlive": true,
+            "ProcessType": "Background",
+            "StandardOutPath": DashboardDefaults.log.path,
+            "StandardErrorPath": DashboardDefaults.log.path,
+            "EnvironmentVariables": ["PATH": "\(home)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": home],
+        ]
+        try FileManager.default.createDirectory(at: DashboardDefaults.plist.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try data.write(to: DashboardDefaults.plist, options: .atomic)
+        _ = DashboardDefaults.launchctl(["bootout", "\(DashboardDefaults.domain)/\(DashboardDefaults.label)"])
+        guard let r = DashboardDefaults.launchctl(["bootstrap", DashboardDefaults.domain, DashboardDefaults.plist.path]), r.exitCode == 0 else {
+            throw ValidationError("launchctl bootstrap failed for \(DashboardDefaults.plist.path).")
+        }
+        print("Installed \(DashboardDefaults.label): runs \(bin) dashboard every \(max(interval, 10)) s, starts at login, restarts if it stops.")
+        print("Page: \(DashboardDefaults.expand(dataDir).appendingPathComponent("index.html").path) · log: \(DashboardDefaults.log.path)")
+    }
+}
+
+struct DashboardUninstall: ParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "uninstall", abstract: "Stop and remove the background LaunchAgent (the page and its data stay).")
+
+    mutating func run() throws {
+        _ = DashboardDefaults.launchctl(["bootout", "\(DashboardDefaults.domain)/\(DashboardDefaults.label)"])
+        try? FileManager.default.removeItem(at: DashboardDefaults.plist)
+        print("Removed \(DashboardDefaults.label).")
+    }
+}

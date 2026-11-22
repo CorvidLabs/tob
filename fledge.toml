@@ -14,14 +14,20 @@ description = "Build the `tob` binary in release mode"
 cmd = """
 swift build -c release
 mkdir -p ~/.local/bin
-cp .build/release/tob ~/.local/bin/tob
-chmod +x ~/.local/bin/tob
-~/.local/bin/tob --help | head -1
+# `install` replaces the file (new inode) instead of overwriting it in place. An in-place
+# `cp` over a binary that macOS has already run leaves a stale code signature, and the
+# kernel then kills the new binary on launch (exit 137).
+install -m 755 .build/release/tob ~/.local/bin/tob
+~/.local/bin/tob --version
+# Restart the dashboard LaunchAgent, if installed, so it runs the new binary.
+if launchctl print gui/$(id -u)/dev.0xleif.tob.dashboard >/dev/null 2>&1; then launchctl kickstart -k gui/$(id -u)/dev.0xleif.tob.dashboard; fi
+mkdir -p ~/.pi/agent/extensions
+cp pi-extensions/tob.ts pi-extensions/omlx-status.ts pi-extensions/context-usage.ts ~/.pi/agent/extensions/
 """
 description = "Build release and install the `tob` binary to ~/.local/bin (on PATH)"
 
 [tasks.install-release]
-cmd = "swift build -c release && mkdir -p ~/.local/bin && cp .build/release/tob ~/.local/bin/tob && chmod +x ~/.local/bin/tob"
+cmd = "swift build -c release && mkdir -p ~/.local/bin && install -m 755 .build/release/tob ~/.local/bin/tob && ~/.local/bin/tob --version"
 description = "One-shot build release and install `tob` to ~/.local/bin"
 
 # --- Verification ----------------------------------------------------------
@@ -36,6 +42,10 @@ description = "Print this machine's local tooling environment summary"
 [tasks.status]
 cmd = "~/.local/bin/tob status"
 description = "Workspace dashboard (chough + specsync across known projects)"
+
+[tasks.test-pi]
+cmd = "node --test pi-extensions/tob.test.ts"
+description = "Run the Pi extension completion tests (node --test pi-extensions/tob.test.ts)"
 
 # --- Subcommand passthroughs -----------------------------------------------
 # chough, specsync, and hi are NOT forwarded (commit 823b280) — run them directly
@@ -110,11 +120,11 @@ description = "Generate speech with Kokoro-82M to a WAV file"
 # --- Model evaluation / benchmarks -----------------------------------------
 [tasks.bench-models]
 cmd = "python3 tools/bench_cli.py $@"
-description = "Benchmark Ollama models (pass model names as args). Ollama was retired 2026-11-20; porting to oMLX is local-tools#18."
+description = "Benchmark Ollama models (pass model names as args). Ollama was retired 2026-11-20; porting to oMLX is #18."
 
 [tasks.bench-models-full]
 cmd = "python3 tools/bench_cli.py glm-4.7-flash qwen3.8-128k qwen3.8:27b flint-128k flint:40b nemotron-super-128k nemotron-3.5-super:120b-a12b-nvfp4 glm4:9b qwen2.5-coder:32b"
-description = "Benchmark all locally-hosted Ollama models (Ollama retired 2026-11-20; porting to oMLX is local-tools#18)."
+description = "Benchmark all locally-hosted Ollama models (Ollama retired 2026-11-20; porting to oMLX is #18)."
 
 # --- Lanes (composable workflows) ------------------------------------------
 
@@ -132,4 +142,4 @@ description = "Build release and install `tob` to ~/.local/bin"
 
 [lanes.bench]
 steps = ["bench-models-full"]
-description = "Benchmark all locally-hosted Ollama models (Ollama retired 2026-11-20; porting to oMLX is local-tools#18)."
+description = "Benchmark all locally-hosted Ollama models (Ollama retired 2026-11-20; porting to oMLX is #18)."

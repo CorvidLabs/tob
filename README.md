@@ -3,18 +3,28 @@
 Swift package for Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM,
 macOS 27.2). Built in Swift 6 with strict concurrency.
 
+**Version 0.1.0.** See [CHANGELOG.md](CHANGELOG.md). To install `tob` to `~/.local/bin`, run:
+
+```
+fledge run install
+tob --version
+```
+
 ## What it dogfoods
+
+Every Swift dependency is fetched by `git@github.com:` SSH URL at an **exact tag**, never by a local path or a version range: AppState 3.1.0, Scribe 3.1.0, Plugin 3.0.0, swift-log 1.17.2 and Cache 2.1.3 (which come in through Scribe and AppState), and swift-argument-parser 1.8.2.
 
 | Tool | Source | How it's used |
 |---|---|---|
-| **AppState** | local path `../AppState` (tag `3.1.0` available) | Linked into `TobKit` (state/property-wrapper library) |
-| **Scribe** | local path `../CorvidLabs/scribe-swift6` (tag `3.0.0` available) | Leveled logging via `TobLogger` |
-| **Plugin** | local path `../CorvidLabs/plugin-swift6` (tag `3.0.0` available) | Linked into `TobKit` |
+| **AppState** | `git@github.com:0xLeif/AppState.git` (exact 3.1.0) | Linked into `TobKit` (state/property-wrapper library) |
+| **Scribe** | `git@github.com:0xLeif/Scribe.git` (exact 3.1.0) | Leveled logging via `TobLogger` |
+| **Plugin** | `git@github.com:0xLeif/Plugin.git` (exact 3.0.0) | Linked into `TobKit` |
 | **chough** | `~/.local/bin/chough` (Rust binary) | Used indirectly by `status`/`doctor` for the dashboard (no longer a passthrough) |
 | **specsync** | `/opt/homebrew/bin/specsync` | Used indirectly by `status`/`doctor` (no longer a passthrough) |
 | **Herdr Core (`hc`)** | `~/.local/bin/hc` | `tob hc` forwards to it unchanged (runs agents in live terminals) |
 | **Obsidian vault** | `~/Life/_notes` | Direct list/read/append/search of markdown notes |
-| **Local image gen** | `tools/image-gen.py` (Python/diffusers) | Shell-out image generation (sd15, sdxl, sdxl-turbo, flux-*) |
+| **Local image gen** | `tools/image-gen.py` (Python/diffusers) | Shell-out image generation (sd15, sdxl, sdxl-turbo, flux-*, qwen-image, qwen-image-2.1) |
+| **ComfyUI** (optional) | `~/ComfyUI`, localhost `:8188` | A node-workflow UI that reuses the SD and SDXL downloads; see [docs/COMFYUI.md](docs/COMFYUI.md) |
 | **Voice / TTS** | macOS `say` + Kokoro-82M (`tools/voice-kokoro.py`) | `tob voice speak` (system voices); `tob voice generate` (Kokoro) |
 
 ## Build
@@ -64,7 +74,9 @@ swift run tob context search AppState                   # full-text vault search
 
 **`tob image <generate|list-models>`** — Local image generation via Python/diffusers
 (shell-out to `tools/image-gen.py`). Models: sd15, sdxl, sdxl-turbo, flux-schnell,
-flux-dev, qwen-image.
+flux-dev, qwen-image, qwen-image-2.1.
+- All seven are downloaded on this Mac, in the Hugging Face cache (about 178 GB, diffusers format). `list-models` still says otherwise; that's being fixed in #22.
+- ComfyUI can use the same SD and SDXL files ([docs/COMFYUI.md](docs/COMFYUI.md)).
 
 ```
 swift run tob image list-models
@@ -145,29 +157,34 @@ The current team is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`)
 Ollama and Nemotron are retired; no Herdr template runs Claude. `tob env` and
 `tob guide models` print the same seats. Detail is in `docs/MODELS.md`.
 
-The current oMLX team:
+The current oMLX team: three models from three families, chosen by Leif on 2026-11-21 after the tests in #20, #23 and #26:
 
 | Seat | Model | Template | Why |
 |---|---|---|---|
-| **Orchestrator** | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. |
-| **Default** (everyday chat / primary review) | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Primary reviewer; pair with `inkling2-reviewer` from another family. An empty final message is a failed review. |
+| **Orchestrator** | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. |
+| **Second reviewer** (other family) | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-reviewer` | An independent second review of a diff. 8/8 on the planted-bug review set. Start it only while no other GLM work runs. |
+| **Default** (everyday chat / primary review) | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Primary reviewer; pair with `glm53-reviewer`. An empty final message is a failed review. |
 | **Checker** | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-checker` | Before every human gate. |
-| **Second reviewer** (other family) | `omlx/Inkling-2-Mini-oQ4e-mtp` | `inkling2-reviewer` | Second, independent review of a diff. |
-| **Primary worker** | `omlx/flint-oQ4e` | `flint-worker` | Implements one scoped coding task with a test; `flint-reviewer` deep-reviews a diff Flint did not write. |
+| **Worker** | `omlx/flint-oQ4e` | `flint-worker` | Implements one scoped coding task with a test. It never edits requirement text that SpecSync manages. |
 | **Deep reviewer** | `omlx/flint-oQ4e` | `flint-reviewer` | Deep review of a diff Flint did not write; does not approve anything. |
 
-Council: one model per family: GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini, and Flint.
+Council: one model per family: GLM-5.3-Flash (Zhipu), Qwen3.8 27B (Alibaba), and Flint (Recursive). Each has a 256K window; see [docs/MODELS.md](docs/MODELS.md).
 
-Ollama and Nemotron are retired; do not launch `ollama/` models or `nemotron-*` templates.
+Retired: Inkling-2-Mini and Inkling-2-Small (2026-11-21); Ollama, Nemotron and Gemma (2026-11-20). Do not launch `ollama/` models or retired templates.
 
 ### How `tob` uses the orchestra
 
 - **Default chat:** Pi's default chat model is `omlx/Qwen3.8-27B-oQ6e-mtp`.
 - **Coding:** `tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"`. That is `hc run` with the same arguments.
-- **Review:** `qwen38-reviewer` on the diff, then `flint-reviewer` only when Flint did not write it; `inkling2-reviewer` is a second check; `qwen38-checker` before every human gate.
+- **Review:** `qwen38-reviewer` on the diff, then `glm53-reviewer` as the second family (`flint-reviewer` only when Flint did not write it); `qwen38-checker` before every human gate.
 - **Complex turn:** `glm53-orchestrator`. oMLX serves GLM best one request at a time; do not start a second GLM agent.
 - **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
 - **Durable memory:** per-domain `.md` files under `.tob/context/`; full-text Obsidian vault search via `tob context search`.
+- **Keys:**
+  - Agents and Pi use the oMLX **sub key** in Keychain `omlx-agents`, which can't reach the admin API.
+  - The main key in Keychain `omlx` is for Leif, the dashboard, and `tob omlx status` usage.
+  - See "API keys" in [docs/OMLX.md](docs/OMLX.md).
+- **Context windows:** measured per model in [docs/MODELS.md](docs/MODELS.md). The team goes down to three models after today's tests (#23).
 
 ### `tob omlx status` — local oMLX server report
 
@@ -184,6 +201,67 @@ swift run tob omlx status --range 7d
 swift run tob omlx status --json
 ```
 
+### `tob dashboard`: a live status page
+
+`tob dashboard` writes a single-screen HTML page and rebuilds it every minute. The page shows:
+- headline numbers
+- a live diagram of the team and the oMLX server
+- today's tokens and speed by model
+- model memory and requests over time
+- model downloads and the current agent task
+- context-recall and scorecard heatmaps
+- now/next notes, and GitHub PRs and CI
+
+It reads oMLX through the same client as `tob omlx status`, plus `hc`, `git` and `gh`. It never prints a key.
+
+```
+tob dashboard install                     # keep it running in the background (LaunchAgent, starts at login)
+tob dashboard open                        # open the page
+tob dashboard run --once                  # build once
+tob dashboard uninstall                   # remove the background agent
+```
+The data folder (default `~/local-ai-bakeoff/dashboard`) holds three optional files:
+- `downloads.json`: the model downloads to track.
+- `notes.json`: the now/next/done lists.
+- `task.json`: one agent task to follow, for example
+  `{"title": "Pi commands", "issue": "#25", "clone": "~/Development/tob-pi-flint", "base": "main", "agent": "w-pi-tob3", "files": "pi-extensions"}`.
+  The page lists the clone's commits after `base`, its uncommitted files, and the agent's latest Pi step.
+
+## Pi commands
+
+Pi extensions that shell out to the `tob` CLI live in `pi-extensions/` and are
+copied into `~/.pi/agent/extensions/` by `fledge run install` (which copies an
+explicit list — `tob.ts`, `omlx-status.ts`, `context-usage.ts` — and leaves the
+rest, e.g. `tob.test.ts`, there alone):
+
+- `/tob <args…>` — run a `tob` command (`env`, `projects`, `status`, `doctor`,
+  `notes`, `state`, `log`, `context`, `guide`, `image`, `voice`, `hc`, `omlx`, …).
+  With no arguments it shows a picker of the top-level commands. Completions come
+  from `tob --experimental-dump-help`; the completion value is the full argument
+  text being typed (finished tokens joined by single spaces, then the chosen
+  token, plus a trailing space when more can follow), so `/tob omlx st` completes
+  to `omlx status ` and `/tob image generate --model ` offers the model list.
+- `/image [prompt]` — generate an image from a prompt with a local model (picks
+  one via `tob image list-models --json` when no `--model` is given; model tokens
+  never reach the prompt).
+- `/voice [text]` — speak text aloud, picking a voice from `tob voice list-voices`.
+- `/omlx` — the live oMLX dashboard in a Pi overlay (copied from
+  `~/.pi/agent/extensions/omlx-status.ts` into `pi-extensions/`).
+- context usage — `/context` and `/usage` show how much of the active model's
+  context window this session uses (copied from
+  `~/.pi/agent/extensions/context-usage.ts` into `pi-extensions/`).
+
+`moshi-hooks.ts` is not copied into `pi-extensions/`; it belongs to moshi-hook.
+
+### Pi extension checks
+
+- `fledge run test-pi` — run the Pi extension tests (`node --test pi-extensions/tob.test.ts`).
+
+### Pi dashboard
+
+- `/tob dashboard open` opens the status page (the same page `tob dashboard open`
+  builds and opens).
+
 ## Agents
 
 Round 1 (2026-11-21) gave each local model its own folder, a first-day blog
@@ -196,30 +274,45 @@ different model family, with `human_review` left for Leif:
   ticket flow on this Mac (lead, workers, reviewers, checker, human gates)
 - [docs/REVIEWING.md](docs/REVIEWING.md) — how reviews work (templates,
   cross-family rule, checks, the never-record-a-decision rule)
-- [docs/OMLX.md](docs/OMLX.md) — running oMLX (service, logs, models, key,
-  SSD cache, `tob omlx status`)
-- [docs/MODELS.md](docs/MODELS.md) — model inventory, context windows and
-  thinking/effort
+- [docs/OMLX.md](docs/OMLX.md) — running oMLX (service, logs, models, the main
+  key and the agents' sub key, the per-model SSD cache, the Reload warning,
+  `tob omlx status`)
+- [docs/MODELS.md](docs/MODELS.md) — model inventory, measured context windows
+  and thinking/effort
+- [docs/LESSONS.md](docs/LESSONS.md) — dated lessons from running local agents
+  with Chough, SpecSync, oMLX, Herdr and Pi
+- [docs/COMFYUI.md](docs/COMFYUI.md) — ComfyUI next to `tob image`
 
 ## Project layout
 
 ```
 Package.swift
-README.md
+README.md, CHANGELOG.md
+fledge.toml                    (build, install, doctor, bench tasks)
 .github/workflows/ci.yml       (self-hosted runner, Swift 6.4.2)
-tools/
-  image-gen.py                 (Python/diffusers image generation backend)
 Sources/
   TobKit/
     TobKit.swift        (machine info, paths, binary locations)
-    Shell.swift         (process runner for chough/specsync passthrough)
-    Chough.swift        (chough binary client)
-    SpecSync.swift      (specsync binary client)
+    Shell.swift         (process runner)
+    Chough.swift        (chough binary client, for status/doctor)
+    SpecSync.swift      (specsync binary client, for status/doctor)
     HumanIntent.swift   (HI criterion file read/write)
     Obsidian.swift      (Obsidian vault note list/read/append/search)
     Logging.swift       (Scribe-backed TobLogger)
+    Hc.swift            (Herdr Core forwarding)
+    Omlx.swift          (oMLX status client: server, memory, models, usage, SSD cache)
   tob/
     main.swift          (argument-parser CLI with subcommands)
+Tests/
+  TobKitTests/          (XCTest: oMLX status parsing and formatting)
+tools/
+  image-gen.py          (Python/diffusers image generation backend)
+  voice-kokoro.py       (Kokoro-82M speech)
+  bench_*.py            (model benchmarks; still Ollama-only, #18)
+herdr-templates/        (copies of the Herdr Core agent templates)
+agents/                 (each local model's profile, blog and knowledge; see agents/INDEX.md)
+docs/                   (OMLX, MODELS, ORCHESTRATION, REVIEWING, LESSONS, COMFYUI; images/)
+research/               (notes on image, voice and other tools)
 ```
 
 ## Durable memory
@@ -231,4 +324,4 @@ the Obsidian vault at `~/Life/_notes`, which TOB can also read/append/search.
 ## CI
 
 Uses a self-hosted GitHub Actions runner with Swift 6.4.2. Register the runner in
-`0xLeif/local-tools` repo settings (Actions → Runners) with labels matching `self-hosted`.
+`0xLeif/tob` repo settings (Actions → Runners) with labels matching `self-hosted`.
