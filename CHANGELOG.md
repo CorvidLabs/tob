@@ -2,7 +2,17 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [0.2.0] - Unreleased
+
+### Commands
+- **`tob vault`:** the one agent vault (`~/Vault`, override with `TOB_VAULT`): `agents/` holds the agent notes and is its own git repo; `people/<name>` holds human notes. Subcommands: `init`, `add`, `new`, `find`, `ls`, `index`, `sync`, `push`, `path`, `read`.
+- **`tob notes` retired into `tob vault`.** `tob context search` went with it. `tob vault find` searches the agent notes.
+- **`tob quest`:** quests, side quests, and subquests. Subcommands: `new`, `side`, `sub`, `list`, `handoff`, `loop`, `log`, `done`, `sub-done`. A side quest does not change another quest. `loop` prints the goal and does not start an agent. Records live under `TOB_QUESTS`, default `~/.tob/quests`.
+- **`tob image 3d <image>`:** turn a picture into a `.glb` through the local ComfyUI image-to-3D workflow.
+- **Failures:** `tob status`, `tob doctor`, and a missing vault note exit non-zero and print a plain next action.
+- **Pi `/image`:** a progress card while a picture draws, Escape cancels it when the agent is idle, and the finished picture is shown without asking the model to reply. You can send a message while it draws.
+
+## [0.1.0] - 2026-11-22
 
 The first tagged release of `tob`, Tob's local agent and CLI toolkit for this Mac.
 

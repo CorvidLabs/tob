@@ -41,5 +41,40 @@ Leif's choice (2026-11-21): **keep both.**
 ## Calling it from code
 Send `POST http://127.0.0.1:8188/prompt` with `{"prompt": <workflow in API format>}`, then poll `GET /history/<prompt_id>`. Images are saved to `~/ComfyUI/output/`. `tob image --backend comfyui` is planned (#19).
 
+## `tob image 3d`
+
+`tob image 3d <image>` turns a picture into a 3D model (`.glb`) by driving the local ComfyUI
+image-to-3D workflow (`3d_pixal3d_trellis2_image_to_model`, ComfyUI 0.46) through the ComfyUI
+HTTP API at `http://127.0.0.1:8188`:
+
+1. **Health:** `GET /system_stats`. When ComfyUI isn't reachable, `tob image 3d` says so and
+   exits 1.
+2. **Upload:** `POST /upload/image` (multipart; fields `image` (the file), `type=input`,
+   `subfolder=tob`, `overwrite=true`) → `{"name", "subfolder", "type"}`. The `LoadImage` value
+   becomes `"<subfolder>/<name>"`.
+3. **Queue:** `POST /prompt` with `{"prompt": <patched workflow>, "client_id": "tob"}` →
+   `{"prompt_id", "number", "node_errors"}`. A non-empty `node_errors`, or an HTTP 400 with an
+   error body, means failure.
+4. **Wait:** poll `GET /history/<prompt_id>` every 2 s. It returns `{}` until the job finishes.
+   When done: `status.status_str` is `"success"` or `"error"`, and `status.messages` holds
+   `["execution_error", {...}]` on failure. The saved model is in
+   `outputs["<Save3DAdvanced node id>"]["3d"] = [{"filename", "subfolder", "type": "output"}]`.
+5. **Download:** `GET /view?filename=…&subfolder=…&type=output`.
+
+The workflow is patched before queueing: the `LoadImage` input is set to the uploaded name, the
+`Save3DAdvanced` `filename_prefix` becomes `3d/<name>`, and `--seed` sets `inputs.seed` on every
+`KSampler`.
+
+### Engine choice
+
+`--engine pixal3d` (default) follows the picture closely (normal pictures give 53–77% depth; a
+shaded 3D-toy render first gave 71% depth). `--engine trellis2` invents a full 3D shape — an option
+to try; on flat pixel art it came out *flatter* than pixal3d (depth was 4% of width, versus 12% with
+pixal3d).
+
+> Flat pixel art (pixel art, icons, logos) comes out flat with a plain pixal3d run; restyle first
+> with `--restyle "<description>"` (shaded 3D-toy render via qwen-image-2.1, then pixal3d → 71% depth).
+> Keep `trellis2` as an option to try.
+
 ## Related
 - **`tob image list-models`** says "none are installed yet", but all seven are installed. #22 makes it detect installed models.

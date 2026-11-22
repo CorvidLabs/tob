@@ -1,6 +1,6 @@
 // /tob, /image, /voice — Pi slash commands backed by the `tob` CLI.
 //
-//   /tob <args...>        run a tob command (env, projects, status, doctor, notes,
+//   /tob <args...>        run a tob command (env, projects, status, doctor, vault,
 //                         state, log, context, guide, image, voice, hc, omlx, ...)
 //   /tob                  pick a tob command with a selector
 //   /image [prompt]       generate an image from a prompt (picks a local model)
@@ -10,8 +10,10 @@
 // time, so new tob commands show up without code changes.
 
 import type { ExecOptions, ExecResult, ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent"
-import type { AutocompleteItem } from "@earendil-works/pi-tui"
-import { readdirSync, statSync } from "node:fs"
+import type { AutocompleteItem, Component } from "@earendil-works/pi-tui"
+import { spawn } from "node:child_process"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { createRequire } from "node:module"
 import { join } from "node:path"
 
 const TOB = `${process.env.HOME ?? ""}/.local/bin/tob`
@@ -25,6 +27,206 @@ const IMAGE_TIMEOUT_MS = 20 * 60 * 1000
  * Taking it as a parameter keeps the pure parsers and list listeners host-free.
  */
 export type ExecFn = (command: string, args: string[], options?: ExecOptions) => Promise<ExecResult>
+
+/** Turn a generator log line into one short status. Drops the raw tqdm bar. */
+export function imageStatusLine(line: string): string | undefined {
+  const clean = line.replace(/\u001b\[[0-9;]*[A-Za-z]/g, "").replace(/\s+/g, " ").trim()
+  if (!clean || clean.startsWith("NOTE:") || clean.includes("Redirects are currently not")) return undefined
+  const step = clean.match(/step (\d+)\/(\d+)/)
+  if (step) return `drawing step ${step[1]}/${step[2]}`
+  const parts = clean.match(/(\d+)\/(\d+)/)
+  if (/loading pipeline components/i.test(clean) && parts) return `loading components ${parts[1]}/${parts[2]}`
+  if (/^\[tob image\]/.test(clean) || /^(loading|weights|moving|model is|generating|device=|prompt:|out dir:)/i.test(clean)) {
+    return clean.replace(/^\[tob image\]\s*/, "")
+  }
+  return undefined
+}
+
+/** How full the bar should be. Component loading is only the first fifth. */
+export function imageBarRatio(label: string): number {
+  const step = label.match(/drawing step (\d+)\/(\d+)/)
+  if (step) return 0.2 + 0.8 * (Number(step[1]) / Number(step[2]))
+  const load = label.match(/loading components (\d+)\/(\d+)/)
+  if (load) return 0.2 * (Number(load[1]) / Number(load[2]))
+  if (label.startsWith("saved")) return 1
+  if (/^(moving|generating|weights loaded|model is)/.test(label)) return 0.22
+  if (label.startsWith("loading")) return 0.05
+  return 0.02
+}
+
+function cut(text: string, width: number): string {
+  const chars = [...text]
+  if (chars.length <= width) return text
+  if (width <= 1) return chars.slice(0, Math.max(0, width)).join("")
+  return `${chars.slice(0, width - 1).join("")}…`
+}
+
+function pad(text: string, width: number): string {
+  const shown = cut(text, width)
+  return shown + " ".repeat(Math.max(0, width - [...shown].length))
+}
+
+/** Left text, then spaces, then a right-hand tag that wins when the row is short. */
+function fit(left: string, right: string, width: number): string {
+  const rightChars = [...right]
+  if (rightChars.length >= width) return cut(right, width)
+  const leftCut = cut(left, Math.max(0, width - rightChars.length - 1))
+  const gap = width - [...leftCut].length - rightChars.length
+  return leftCut + " ".repeat(Math.max(0, gap)) + right
+}
+
+function field(name: string, value: string): string {
+  return ` ${name.padEnd(8)}${value}`
+}
+
+function quotedPrompt(prompt: string, room: number): string {
+  if (room <= 2) return cut(`"${prompt}"`, Math.max(0, room))
+  const body = [...prompt]
+  const bodyRoom = room - 2
+  const shown = body.length <= bodyRoom ? prompt : `${body.slice(0, Math.max(0, bodyRoom - 1)).join("")}…`
+  return `"${shown}"`
+}
+
+/** A bordered image card. Esc sits on the top right. Status and the bar fill the bottom. */
+export function imageCardLines(opts: { model: string; prompt: string; phase: string; elapsed: string; width: number }): string[] {
+  const inner = Math.max(1, opts.width - 2)
+  const ratio = imageBarRatio(opts.phase)
+  const pct = `${Math.round(ratio * 100)}%`
+  const quoteRoom = Math.max(0, inner - field("Prompt", "").length)
+  const top = fit(field("Image", opts.model), "Esc cancels ", inner)
+  const prompt = pad(field("Prompt", quotedPrompt(opts.prompt, quoteRoom)), inner)
+  const status = fit(field("Status", `${opts.phase} · ${opts.elapsed}`), `${pct} `, inner)
+  const barWidth = Math.max(1, inner - 2)
+  const filled = Math.max(0, Math.min(barWidth, Math.round(ratio * barWidth)))
+  const bar = pad(` ${"█".repeat(filled)}${"░".repeat(barWidth - filled)}`, inner)
+  const rule = "─".repeat(Math.max(0, inner))
+  return [`┌${rule}┐`, `│${top}│`, `│${prompt}│`, `├${rule}┤`, `│${status}│`, `│${bar}│`, `└${rule}┘`]
+}
+
+/** The line shown when an image is ready. This is not a model reply. */
+export function imageCaption(prompt: string): string {
+  const clean = prompt.replace(/\s+/g, " ").trim().replace(/[.。]+$/u, "")
+  if (!clean) return "Here is your image."
+  return `Here is your image of ${clean}.`
+}
+
+export function imageMimeType(savedPath: string): string {
+  const lower = savedPath.toLowerCase()
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg"
+  if (lower.endsWith(".webp")) return "image/webp"
+  if (lower.endsWith(".gif")) return "image/gif"
+  return "image/png"
+}
+
+const TOB_IMAGE_ENTRY = "tob-image-result"
+
+type TuiKit = {
+  Box: new (paddingX?: number, paddingY?: number) => { addChild(child: Component): void; render(width: number): readonly string[] }
+  Text: new (text?: string, paddingX?: number, paddingY?: number) => Component
+  Image: new (
+    base64Data: string,
+    mimeType: string,
+    theme: { fallbackColor: (text: string) => string },
+    options?: { filename?: string; maxWidthCells?: number },
+  ) => Component
+}
+
+let tuiKit: TuiKit | null | undefined
+
+/** Pi's image widget. Extensions live outside Pi's package, so try a few resolvers. */
+function loadTui(): TuiKit | null {
+  if (tuiKit !== undefined) return tuiKit
+  const requires = [createRequire(import.meta.url)]
+  for (const arg of process.argv) {
+    if (arg.includes("pi-coding-agent") && (arg.endsWith(".js") || arg.endsWith(".mjs"))) {
+      try {
+        requires.push(createRequire(arg))
+      } catch {
+        // That argv entry is not a loadable module path.
+      }
+    }
+  }
+  const markers = [
+    "/opt/homebrew/lib/node_modules/@earendil-works/pi-coding-agent/package.json",
+    "/usr/local/lib/node_modules/@earendil-works/pi-coding-agent/package.json",
+  ]
+  for (const marker of markers) {
+    if (!existsSync(marker)) continue
+    try {
+      requires.push(createRequire(marker))
+    } catch {
+      // Skip a marker that cannot be a require base.
+    }
+  }
+  for (const req of requires) {
+    try {
+      tuiKit = req("@earendil-works/pi-tui") as TuiKit
+      return tuiKit
+    } catch {
+      // Try the next install location.
+    }
+  }
+  tuiKit = null
+  return null
+}
+
+type ImageTheme = { fg: (color: string, text: string) => string }
+
+function imageResultComponent(data: { path?: string; prompt?: string }, theme?: ImageTheme): Component {
+  const caption = imageCaption(data.prompt ?? "")
+  const savedPath = data.path ?? ""
+  const tui = loadTui()
+  if (!tui || !savedPath) {
+    return { invalidate() {}, render: () => [caption, savedPath].filter((line) => line.length > 0) }
+  }
+  let bytes: Buffer
+  try {
+    bytes = readFileSync(savedPath)
+  } catch {
+    return { invalidate() {}, render: () => [caption, savedPath] }
+  }
+  const paint = theme?.fg ?? ((_color: string, text: string) => text)
+  const box = new tui.Box(0, 0)
+  box.addChild(new tui.Text(paint("accent", caption), 0, 0))
+  box.addChild(new tui.Image(bytes.toString("base64"), imageMimeType(savedPath), {
+    fallbackColor: (text) => paint("muted", text),
+  }, { filename: savedPath, maxWidthCells: 72 }))
+  box.addChild(new tui.Text(paint("dim", savedPath), 0, 0))
+  return box
+}
+
+type CardTheme = { fg: (color: string, text: string) => string }
+
+/** Color the border, the field names, Esc, and the bar. Plain hosts get the box unchanged. */
+export function colorImageCard(lines: string[], theme?: CardTheme): string[] {
+  if (!theme) return lines
+  const dim = (text: string) => theme.fg("dim", text)
+  const accent = (text: string) => theme.fg("accent", text)
+  const warn = (text: string) => theme.fg("warning", text)
+  return lines.map((line) => {
+    if (/^[┌└├]/.test(line)) return dim(line)
+    if (!line.startsWith("│") || !line.endsWith("│")) return line
+    let inner = line.slice(1, -1)
+    if (inner.includes("█") || inner.includes("░")) {
+      inner = inner.replace(/█+/g, (blocks) => accent(blocks)).replace(/░+/g, (blocks) => dim(blocks))
+    } else {
+      inner = inner.replace(/^( (?:Image|Prompt|Status) +)/, (label) => accent(label))
+      const escAt = inner.lastIndexOf("Esc cancels")
+      if (escAt >= 0) {
+        const end = escAt + "Esc cancels".length
+        inner = inner.slice(0, escAt) + warn("Esc cancels") + inner.slice(end)
+      }
+    }
+    return dim("│") + inner + dim("│")
+  })
+}
+
+/** Test hook. The live /image command streams a child process instead. */
+export type ImageRunFn = (
+  command: string,
+  args: string[],
+  hooks: { onLine: (line: string) => void; signal: AbortSignal },
+) => Promise<ExecResult>
 
 // ---------------------------------------------------------------------------
 // Dump-help types (as printed by `tob --experimental-dump-help`) and the pure
@@ -526,6 +728,11 @@ export function parseVoiceArgs(tokens: string[]): ParsedVoiceArgs {
 // ---------------------------------------------------------------------------
 
 export default function (pi: ExtensionAPI) {
+  pi.registerEntryRenderer(TOB_IMAGE_ENTRY, (entry, _options, theme) => {
+    const data = (entry.data ?? {}) as { path?: string; prompt?: string }
+    return imageResultComponent(data, theme)
+  })
+
   let helpPromise: Promise<Dump | null> | undefined
 
   async function dumpHelp(): Promise<Dump | null> {
@@ -586,7 +793,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   pi.registerCommand("tob", {
-    description: "Run a TOB command (env, projects, status, doctor, notes, state, log, context, guide, image, voice, hc, omlx)",
+    description: "Run a TOB command (env, projects, status, doctor, vault, state, log, context, guide, image, voice, hc, omlx)",
     getArgumentCompletions: async (prefix: string): Promise<AutocompleteItem[] | null> => complete(prefix ?? ""),
     handler: async (args: string, ctx: ExtensionCommandContext) => {
       const argv = splitArgs(args)
@@ -617,6 +824,62 @@ export default function (pi: ExtensionAPI) {
       await run(argv)
     },
   })
+
+function streamCommand(
+  command: string,
+  args: string[],
+  opts: { onLine: (line: string) => void; signal: AbortSignal; timeout: number },
+): Promise<ExecResult> {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] })
+    let stdout = ""
+    let stderr = ""
+    let pending = ""
+    let settled = false
+    const finish = (code: number, killed: boolean) => {
+      if (settled) return
+      settled = true
+      resolve({ stdout, stderr, code, killed, truncated: false })
+    }
+    const take = (chunk: Buffer, which: "stdout" | "stderr") => {
+      const text = chunk.toString("utf8")
+      if (which === "stdout") stdout += text
+      else stderr += text
+      pending += text
+      const parts = pending.split(/\r|\n/)
+      pending = parts.pop() ?? ""
+      for (const line of parts) {
+        const status = imageStatusLine(line)
+        if (status) opts.onLine(status)
+      }
+    }
+    child.stdout?.on("data", (chunk) => take(chunk, "stdout"))
+    child.stderr?.on("data", (chunk) => take(chunk, "stderr"))
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM")
+      finish(124, true)
+    }, opts.timeout)
+    const onAbort = () => child.kill("SIGTERM")
+    if (opts.signal.aborted) onAbort()
+    else opts.signal.addEventListener("abort", onAbort, { once: true })
+    child.on("error", () => {
+      clearTimeout(timer)
+      finish(1, false)
+    })
+    child.on("close", (code) => {
+      clearTimeout(timer)
+      const last = imageStatusLine(pending)
+      if (last) opts.onLine(last)
+      finish(code ?? 1, opts.signal.aborted)
+    })
+  })
+}
+
+function showSavedImage(pi: ExtensionAPI, savedPath: string, prompt: string) {
+  // A custom entry is drawn in the transcript and is not sent to the model,
+  // so generating an image does not make the agent reply.
+  pi.appendEntry(TOB_IMAGE_ENTRY, { path: savedPath, prompt })
+}
 
   pi.registerCommand("image", {
     description: "Generate an image from a prompt with a local model",
@@ -650,27 +913,77 @@ export default function (pi: ExtensionAPI) {
         }
         chosen = choice.split(" — ")[0].trim()
       }
-      ctx.ui.setWorkingIndicator({ frames: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"], intervalMs: 120 })
-      try {
-        const execArgs: string[] = ["image", "generate", "--model", chosen]
-        if (parsed.out) execArgs.push("--out", parsed.out)
-        execArgs.push("--", prompt)
-        const r = await pi.exec(TOB, execArgs, { timeout: IMAGE_TIMEOUT_MS })
-        const text = (r.stdout ?? "").trim()
-        if (r.code === 0) {
-          ctx.ui.notify(text.length > 0 ? text : "(no output)", "info")
-          const saved = text.match(/\[tob image\] saved: (.+)/)
-          if (saved) {
-            const savedPath = saved[1].trim()
-            const o = await pi.exec("open", [savedPath], { timeout: 30_000 })
-            ctx.ui.notify(o.code === 0 ? `Opened ${savedPath}` : `open failed (exit ${o.code})`, o.code === 0 ? "info" : "error")
-          }
-        } else {
-          ctx.ui.notify(`${(r.stderr ?? r.stdout ?? "").trim() || "(no output)"}\n[exit ${r.code}]`, "error")
-        }
-      } finally {
-        ctx.ui.setWorkingIndicator()
+      const execArgs: string[] = ["image", "generate", "--model", chosen]
+      if (parsed.out) execArgs.push("--out", parsed.out)
+      execArgs.push("--", prompt)
+      const abort = new AbortController()
+      const started = Date.now()
+      const clock = () => {
+        const seconds = Math.floor((Date.now() - started) / 1000)
+        const m = Math.floor(seconds / 60)
+        const s = seconds % 60
+        return m > 0 ? `${m}m ${s}s` : `${s}s`
       }
+      let phase = "starting"
+      const paint = (status?: string) => {
+        if (status) phase = status
+        const card = { model: chosen, prompt, phase, elapsed: clock() }
+        ctx.ui.setWidget?.(
+          "tob-image",
+          (_tui, _theme) => ({
+            invalidate() {},
+            render(width: number) {
+              return colorImageCard(imageCardLines({ ...card, width }), _theme)
+            },
+          }),
+          { placement: "aboveEditor" },
+        )
+      }
+      paint("starting")
+      const beat = setInterval(() => paint(), 1000)
+      ctx.ui.setStatus?.("tob-image", "Drawing. A message you send goes to the agent.")
+      const stopKeys = ctx.ui.onTerminalInput?.((data) => {
+        // Esc cancels the image only while the agent is idle, so a chat turn can still be stopped.
+        if ((data === "\u001b" || data === "\u0003") && ctx.isIdle()) abort.abort()
+      })
+      const run = async () => {
+        try {
+          const runner = (pi as ExtensionAPI & { imageRun?: ImageRunFn }).imageRun
+          const r = runner
+            ? await runner(TOB, execArgs, { onLine: paint, signal: abort.signal })
+            : await streamCommand(TOB, execArgs, { onLine: paint, signal: abort.signal, timeout: IMAGE_TIMEOUT_MS })
+          const text = `${r.stdout ?? ""}\n${r.stderr ?? ""}`.trim()
+          if (abort.signal.aborted || r.killed) {
+            ctx.ui.notify("Image cancelled", "info")
+            return
+          }
+          if (r.code === 0) {
+            const saved = text.match(/\[tob image\] saved: (.+)/)
+            if (saved) {
+              const savedPath = saved[1].trim()
+              paint(`saved ${savedPath}`)
+              showSavedImage(pi, savedPath, prompt)
+              const o = await pi.exec("open", [savedPath], { timeout: 30_000 })
+              if (o.code !== 0) ctx.ui.notify(`Saved ${savedPath} (open exit ${o.code})`, "error")
+            } else {
+              ctx.ui.notify(text.length > 0 ? text : "(no output)", "info")
+            }
+          } else {
+            ctx.ui.notify(`${text || "(no output)"}\n[exit ${r.code}]`, "error")
+          }
+        } finally {
+          clearInterval(beat)
+          stopKeys?.()
+          ctx.ui.setWidget?.("tob-image", undefined)
+          ctx.ui.setStatus?.("tob-image", undefined)
+          ctx.ui.setWorkingMessage?.()
+          ctx.ui.setWorkingIndicator?.()
+        }
+      }
+      // The live command returns now so Pi can take a message while the picture draws.
+      // Tests inject imageRun and wait for the caption before the handler returns.
+      if ((pi as ExtensionAPI & { imageRun?: ImageRunFn }).imageRun) await run()
+      else void run()
     },
   })
 

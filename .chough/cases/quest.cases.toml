@@ -1,0 +1,50 @@
+# .chough/cases/quest.cases.toml — test-case definitions for the quest change.
+# Evidence lives in the session's evidence/ folder (2026-11-22-quest-fork).
+profile = "chough-testing/1"
+module = "quest"
+
+[[case]]
+id = "TC-quest-side-does-not-replace"
+title = "A side quest does not replace the main quest"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2", "TOB-8"]
+requirements = ["REQ-core-18"]
+paths = ["Sources/TobKit/Quest.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch quest root"]
+steps = ["Run the QuestTests side-quest case against a scratch quest root"]
+expected = [
+  "the first quest keeps its goal, kind and status",
+  "the side quest is its own record",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "QuestTests"
+test = "testSideQuestDoesNotReplaceTheMainQuest"
+
+[[case]]
+id = "TC-quest-loop-does-not-start"
+title = "loop prints the goal and open subquest without starting an agent"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2", "TOB-8"]
+requirements = ["REQ-core-18"]
+paths = ["Sources/TobKit/Quest.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch quest root"]
+steps = ["Run the QuestTests loop case against a scratch quest root"]
+expected = [
+  "loop prints GOAL or SIDE with the goal and each open subquest",
+  "loop does not start an agent",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "QuestTests"
+test = "testLoopPrintsGoalAndOpenSubquestWithoutStartingAnAgent"
