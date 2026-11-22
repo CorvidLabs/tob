@@ -1,10 +1,10 @@
 # .chough/cases/quest.cases.toml — test-case definitions for the quest change.
 # Evidence lives in the session's evidence/ folder (2026-11-22-quest-fork).
 profile = "chough-testing/1"
-module = "quest"
+module = "core"
 
 [[case]]
-id = "TC-quest-side-does-not-replace"
+id = "TC-core-quest-side-does-not-replace"
 title = "A side quest does not replace the main quest"
 status = "active"
 track = "functional"
@@ -27,7 +27,7 @@ test_target = "QuestTests"
 test = "testSideQuestDoesNotReplaceTheMainQuest"
 
 [[case]]
-id = "TC-quest-loop-does-not-start"
+id = "TC-core-quest-loop-does-not-start"
 title = "loop prints the goal and open subquest without starting an agent"
 status = "active"
 track = "functional"

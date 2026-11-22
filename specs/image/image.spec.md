@@ -4,6 +4,8 @@ version: 1
 status: draft
 files:
   - tools/image-gen.py
+  - Sources/TobKit/ComfyUI.swift
+  - Sources/tob/Image3D.swift
 
 db_tables: []
 depends_on: []
