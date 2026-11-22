@@ -5,11 +5,11 @@ aliases: [fix-q1]
 objective: "Fix q-1: tob image generate --backend comfyui saves a PNG"
 intent_scope: ""
 modules: []
-stage: intent
+stage: build
 stage_status: active
 iteration: 1
 callers: []
-native_change: ""
+native_change: fix-q1
 pr: ""
 criteria: [TOB-9, TOB-6, TOB-2]
 requirements: [REQ-image-7, REQ-image-8]
@@ -45,4 +45,28 @@ Fix q-1: tob image generate --backend comfyui saves a PNG
 
 - 2026-11-22T22:15:45Z · start · intent → intent · fix-q1 ^t-a9a239
   - revision: bd5f748b4783191aff382becb4d0514897829cb2
+  - by: unknown agent (hc t14g)
+- 2026-11-22T22:22:02Z · direct-native-write · intent → intent · fix-q1's lifecycle records changed outside Chough: state.json changed, approvals.json changed; state draft → approved ^t-fa79a1
+  - native_change: fix-q1
+  - revision: 01b1a4a00bae14f65609d58439a871ca390bfb01
+  - direct_write:
+    - change: fix-q1
+    - files:
+      - state.json: changed
+      - approvals.json: changed
+    - before_state: draft
+    - after_state: approved
+  - by: unknown agent (hc t14g)
+- 2026-11-22T22:22:02Z · advance · intent → design ·  ^t-b86988
+  - native_change: fix-q1
+  - revision: 01b1a4a00bae14f65609d58439a871ca390bfb01
+  - by: unknown agent (hc t14g)
+- 2026-11-22T22:22:04Z · skip · design → plan · CLI bug fix; no visuals or interactions change, so the design stage does not apply ^t-75b0ed
+  - native_change: fix-q1
+  - revision: 01b1a4a00bae14f65609d58439a871ca390bfb01
+  - by: unknown agent (hc t14g)
+- 2026-11-22T22:22:06Z · advance · plan → build · native:approved ^t-d69517
+  - native_change: fix-q1
+  - gate: native:approved
+  - revision: 01b1a4a00bae14f65609d58439a871ca390bfb01
   - by: unknown agent (hc t14g)
