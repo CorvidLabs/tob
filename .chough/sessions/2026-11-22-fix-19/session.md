@@ -17,7 +17,21 @@ cases: []
 design:
   - .specsync/changes/comfyui-backend-for-image-generate-plus-an-image-status-command/design.md
 files: []
-observations: []
+observations:
+  - 2026-11-22-tc-image-comfyui-workflow-wiring
+  - 2026-11-22-tc-image-comfyui-workflow-wiring-61fb99
+  - 2026-11-22-tc-image-comfyui-workflow-wiring-5562b1
+  - 2026-11-22-tc-image-comfyui-status-json-stable
+  - 2026-11-22-tc-image-comfyui-wait-loop
+  - 2026-11-22-tc-image-comfyui-down-paths
+  - 2026-11-22-tc-image-comfyui-filename
+  - 2026-11-22-tc-image-comfyui-filename-e52c21
+  - 2026-11-22-tc-image-comfyui-workflow-wiring-379340
+  - 2026-11-22-tc-image-comfyui-status-json-stable-51d8ed
+  - 2026-11-22-tc-image-comfyui-wait-loop-a292fd
+  - 2026-11-22-tc-image-comfyui-down-paths-8d134b
+  - 2026-11-22-tc-image-comfyui-filename-aeb5f4
+  - 2026-11-22-swift-test-on-the-materialized-tree-111-tests-0-failures-31
 bugs: []
 blockers: []
 waiting_on_human: []
@@ -41,6 +55,21 @@ ComfyUI backend for tob image (issue 19)
 - Leif decided "Approve the scope of comfyui-backend-for-image-generate-plus-an-image-status-command": "Yes" (Leif's reply in the glm-comfy terminal (hc t143), 2026-11-22T18:29:44Z); recorded by glm-comfy (hc t143); a relayed claim, not authenticated; ran specsync change approve comfyui-backend-for-image-generate-plus-an-image-status-command as 0xLeif
 
 ## What was verified
+
+- [Ran cargo test --locked --test TobKitTests -- --exact testTextToImageWorkflowLoadsSD15WithTheCheckpoint for TC-image-comfyui-workflow-wiring: not-run (exit 101, tests run 0).](evidence/2026-11-22-tc-image-comfyui-workflow-wiring.md)
+- [Ran cargo test --locked --test TobKitTests -- --exact testTextToImageWorkflowLoadsSD15WithTheCheckpoint for TC-image-comfyui-workflow-wiring: not-run (exit 101, tests run 0).](evidence/2026-11-22-tc-image-comfyui-workflow-wiring-61fb99.md)
+- [Ran cargo test --locked --test TobKitTests -- --exact testTextToImageWorkflowBuildsForEverySupportedModel for TC-image-comfyui-workflow-wiring: not-run (exit 101, tests run 0).](evidence/2026-11-22-tc-image-comfyui-workflow-wiring-5562b1.md)
+- [Ran cargo test --locked --test TobKitTests -- --exact testComfyUIStatusReportEncodesStableSortedCompactJSON for TC-image-comfyui-status-json-stable: not-run (exit 101, tests run 0).](evidence/2026-11-22-tc-image-comfyui-status-json-stable.md)
+- [Ran cargo test --locked --test TobKitTests -- --exact testWaitForPromptReportsSuccessAfterRetriesAndTimesOut for TC-image-comfyui-wait-loop: not-run (exit 101, tests run 0).](evidence/2026-11-22-tc-image-comfyui-wait-loop.md)
+- [Ran cargo test --locked --test TobKitTests -- --exact testComfyUIStatusReportDownCarriesNulls for TC-image-comfyui-down-paths: not-run (exit 101, tests run 0).](evidence/2026-11-22-tc-image-comfyui-down-paths.md)
+- [Ran cargo test --locked --test TobKitTests -- --exact testComfyUIOutputFilenameUsesUTCTimestampAndSlug for TC-image-comfyui-filename: not-run (exit 101, tests run 0).](evidence/2026-11-22-tc-image-comfyui-filename.md)
+- [Ran cargo test --locked --test TobKitTests -- --exact testComfyUIOutputFilenameUsesUTCTimestampAndSlug for TC-image-comfyui-filename: not-run (exit 101, tests run 0).](evidence/2026-11-22-tc-image-comfyui-filename-e52c21.md)
+- [Ran swift test --filter ComfyUITests --filter testTextToImageWorkflowBuildsForEverySupportedModel for TC-image-comfyui-workflow-wiring: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-workflow-wiring-379340.md)
+- [Ran swift test --filter ComfyUITests --filter testComfyUIStatusReportEncodesStableSortedCompactJSON for TC-image-comfyui-status-json-stable: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-status-json-stable-51d8ed.md)
+- [Ran swift test --filter ComfyUITests --filter testWaitForPromptReportsSuccessAfterRetriesAndTimesOut for TC-image-comfyui-wait-loop: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-wait-loop-a292fd.md)
+- [Ran swift test --filter ComfyUITests --filter testComfyUIStatusReportDownCarriesNulls for TC-image-comfyui-down-paths: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-down-paths-8d134b.md)
+- [Ran swift test --filter ComfyUITests --filter testComfyUIOutputFilenameUsesUTCTimestampAndSlug for TC-image-comfyui-filename: passed (exit 0).](evidence/2026-11-22-tc-image-comfyui-filename-aeb5f4.md)
+- [swift test on the materialized tree: 111 tests, 0 failures (31 ComfyUI tests covering workflow wiring, wait loop, status JSON stability, down paths, filenames). All five image.comfy-backend cases passed via chough cases run. Real-path checks with ComfyUI down: tob image status exits 1 with the isn't-running line, --json stable up:false.](evidence/2026-11-22-swift-test-on-the-materialized-tree-111-tests-0-failures-31.md)
 
 ## Open threads
 
