@@ -6,7 +6,7 @@ spec: core.spec.md
 
 The `tob` CLI and its TobKit foundation: command parsing, canonical paths on this Mac,
 logging, and the shell-out clients that drive the local `chough`, `specsync`, and `hc`
-binaries plus the Obsidian vault and HI files. The command handlers for `env`, `projects`,
+binaries plus the agent vault and HI files. The command handlers for `env`, `projects`,
 `status`, `doctor`, `vault`, `state`, `log`, `context`, `guide`, `hc`, and `voice` live in
 `Sources/tob/Tob.swift`; the shared kit lives in `Sources/TobKit/`. `image`, `omlx`, and
 `dashboard` are separate modules with their own contracts.
@@ -30,7 +30,8 @@ Acceptance criteria:
 
 `tob env` SHALL print the machine's local tooling environment: the `TobKit` name and
 version (`TobKit 0.2.0`), the one-line environment summary (macOS version + hostname),
-the workspace path (`~/Development/_tob`), the vault path (`~/Life/_notes`), the paths of
+the workspace path (`~/Development/_tob`), the vault root (`~/Vault`, the `tob vault`
+root, `TOB_VAULT` override), the paths of
 the `chough`, `specsync`, and `hc` binaries, and the model-orchestra summary.
 
 Acceptance criteria:
@@ -113,8 +114,9 @@ cross-project briefing:
 
 - `tob context` (or `tob context show`) prints, in order: the chough status of the chough
   project (via the REQ-core-6 renderer), `specsync check` per spec project (the four roots
-  from REQ-core-4, each marked `✓`/`✗` with one summary line), the five most recent vault
-  notes (via the vault module), and the memory contents of every existing domain
+  from REQ-core-4, each marked `✓`/`✗` with one summary line), the five most recent
+  agent-vault notes (from the `tob vault` root's `agents/` tree, via the vault module),
+  and the memory contents of every existing domain
   (or one domain with `-d/--domain <name>`), plus the legacy flat
   `<workspace>/.tob/context.md` file when present and no domain is selected.
 - `tob context remember <text>… [-d <domain>]` appends an entry
@@ -124,35 +126,20 @@ cross-project briefing:
   `tob context remember` when the domain has no file yet.
 - `tob context list-domains` lists existing domain names (sorted) with a `•` marker, or a
   creation hint when none exist.
-- `tob context search <query>` runs a case-insensitive full-text search over the Obsidian
-  vault (real search backend, not a stub — satisfies TOB-9) and prints each matching note
-  with a snippet around the first hit.
+
+The `tob context search <query>` full-text vault search is removed: the personal vault
+it searched becomes `people/leif` under the one-vault design, which agents must never
+read (REQ-vault-5); `tob vault find` searches the agent vault instead (Leif,
+2026-11-21: "Point briefing at agents/, drop search (Recommended)").
 
 Acceptance criteria:
 - The briefing is headed `🧠 TOB context — <workspace>` and ends
   `🏁 context briefing complete`.
 - `remember` followed by `recall` on the same domain round-trips the text with a dated
   `###` heading; the legacy flat file is still shown in the briefing when present.
-- `search` prints `Vault not found at <path>` when the vault is missing and
-  `No vault notes matched '<query>'.` when there are no hits. Satisfies TOB-1, TOB-5, TOB-9.
-
-### REQ-core-8 — `tob notes` (vault read/append)
-
-`tob notes` SHALL read and append notes in the Obsidian vault at `~/Life/_notes` through
-the vault module's `ObsidianClient`:
-
-- `tob notes list` prints every markdown note path relative to the vault root (sorted).
-- `tob notes read <path>` prints the note, or `note not found: <path>` (exit 0) when missing.
-- `tob notes append <path> <title> <body>` appends a timestamped entry
-  (`\n---\n### <title>\n_<ISO-8601>_\n\n<body>\n`) to the note, creating the note and its
-  parent directories if needed, and prints `appended to <path>`.
-- Any other first argument throws a validation error: `unknown notes subcommand: <c> (use list | read | append)`.
-
-Acceptance criteria:
-- `read` on a missing note exits 0 with the `note not found:` line (a readable miss, not a crash).
-- `append` twice produces two `### <title>` entries in order with ISO-8601 timestamps.
-- Unknown subcommands and missing required arguments exit non-zero with a plain message
-  (satisfies TOB-2, TOB-6).
+- The briefing's vault section lists the five most recent notes from the `tob vault`
+  root's `agents/` tree; a missing vault or no notes degrades gracefully.
+- Satisfies TOB-1, TOB-5, TOB-9.
 
 ### REQ-core-9 — `tob guide`
 
@@ -174,7 +161,8 @@ Acceptance criteria:
 
 `TobKit` SHALL expose the canonical paths and facts for this Mac as stable, documented
 values: `homeDirectory`, `tobWorkspace` (`~/Development/_tob`), `choughProject`
-(`~/Development/CorvidLabs/chough`), `lifeNotesVault` (`~/Life/_notes`), `choughBinary`
+(`~/Development/CorvidLabs/chough`), `vaultRoot` (`~/Vault`, resolved with
+`Vault.resolveRoot`, `TOB_VAULT` override; replaces `lifeNotesVault`), `choughBinary`
 (`/Users/tob/.local/bin/chough`), `specsyncBinary` (`/opt/homebrew/bin/specsync`),
 `hcBinary` (`/Users/tob/.local/bin/hc`), `environmentSummary` (macOS version + hostname),
 and `orchestraSummary` (the three-model team as of 2026-11-21, with seats, the 256K
@@ -269,6 +257,21 @@ Acceptance criteria:
 - Round-trip: `write` then `read` returns the same content; `read` of a missing name is
   `nil`, not a throw.
 
+### REQ-core-18 — `tob quest`
+
+`tob quest` SHALL store one goal per quest under `TOB_QUESTS` (default `~/.tob/quests`).
+Subcommands are `new`, `side`, `sub`, `list`, `handoff`, `loop`, `log`, `done`, and
+`sub-done`. A side quest SHALL NOT change any other quest. `loop` SHALL print the goal and
+the open subquests until the quest is done, and SHALL NOT start an agent. A subquest
+records its worker as `qwen`, `flint`, or `none`. Satisfies TOB-1, TOB-2, and TOB-8.
+
+Acceptance Criteria:
+- `tob quest side` creates a second record and leaves the first quest's goal and status
+  unchanged.
+- `tob quest loop` prints `GOAL` or `SIDE` and each open subquest, and does not start a
+  process.
+- An unknown id exits non-zero with a plain message.
+
 ## Constraints
 
 - **Local only (TOB-5).** Every core command works on the local filesystem and local
@@ -293,10 +296,8 @@ Acceptance criteria:
 - `tob image generate` / `tob image list-models` — image module (`tools/image-gen.py` and
   the handlers in `main.swift`).
 - Pi slash commands — pi module (`pi-extensions/`).
-- Vault access layer rules — vault module (`Sources/TobKit/Obsidian.swift`); core
+- Vault access layer rules — vault module (`Sources/TobKit/Vault.swift`); core
   commands consume it.
 - Dependency pinning — package module (`Package.swift`, `Package.resolved`).
 - The `chough`, `specsync`, and `hi` binaries themselves: separate tools, run directly,
   never forwarded by `tob`.
-- A `tob vault` subcommand: does not exist yet; vault access today is via `tob notes` and
-  `tob context` only.

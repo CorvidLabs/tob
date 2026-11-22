@@ -19,12 +19,14 @@ in the Pi chat: on success it notifies stdout (trimmed; `(no output)` when empty
 failure it notifies stderr (falling back to stdout) plus `[exit N]`, as an error. The
 argument string is split into argv tokens with a quote-aware splitter (double and single
 quotes group words; whitespace splits; `--` is forwarded through). Execution has a
-10-minute timeout and a working indicator while running.
+10-minute timeout and a working indicator while running. The command's static
+description SHALL list the current top-level subcommands (with `vault`, without
+`notes`).
 
 Acceptance criteria:
 - `/tob env` produces the same text as `tob env` in a terminal.
 - `/tob omlx status --range 7d` forwards the flags intact.
-- A failing command (e.g. `/tob notes bogus`) shows the error plus the exit code.
+- A failing command (e.g. `/tob vault bogus`) shows the error plus the exit code.
 - Satisfies TOB-3.
 
 ### REQ-pi-2 — `/tob` with no arguments (picker)
