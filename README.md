@@ -88,12 +88,18 @@ flux-dev, qwen-image, qwen-image-2.1. The backend script is read from the `_tob`
 honoring the `TOB_WORKSPACE` environment variable (default `~/Development/_tob`).
 - All seven are downloaded on this Mac, in the Hugging Face cache (about 178 GB, diffusers format). `list-models` still says otherwise; that's being fixed in #22.
 - ComfyUI can use the same SD and SDXL files ([docs/COMFYUI.md](docs/COMFYUI.md)).
+- Two backends: `--backend diffusers` (default) shell-outs to `tools/image-gen.py`; `--backend
+  comfyui` drives the local ComfyUI server for text-to-image (#19). Only sd15, sdxl and
+  sdxl-turbo are wired into the comfyui backend; the others print the supported list and exit 1.
+- `tob image status [--server <url>] [--json]` probes the local ComfyUI server: up →
+  `ComfyUI is up at <url>` plus version/device; down → the "isn't running" line and exit 1.
 
 ```
 swift run tob image list-models
 swift run tob image generate "a cyberpunk cat" --model sd15
 swift run tob image generate "a dog" --model sdxl --out ~/Pictures/TOB/image
-swift run tob image generate "a raven on a Mac Studio" --model qwen-image
+swift run tob image generate --backend comfyui "a cyberpunk cat" --model sd15 --out ~/Pictures/TOB/image
+swift run tob image status
 ```
 
 ### Image generation gallery

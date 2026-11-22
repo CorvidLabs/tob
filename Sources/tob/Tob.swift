@@ -925,7 +925,7 @@ struct Image: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "image",
         abstract: "Local image generation on this Mac.",
-        subcommands: [GenerateImage.self, ListModels.self, Image3D.self],
+        subcommands: [GenerateImage.self, ListModels.self, Image3D.self, StatusImage.self],
         defaultSubcommand: GenerateImage.self
     )
 }
@@ -934,7 +934,7 @@ struct Image: AsyncParsableCommand {
 struct GenerateImage: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "generate",
-        abstract: "Generate an image from a prompt (Python/diffusers shell-out)."
+        abstract: "Generate an image from a prompt (Python/diffusers shell-out or local ComfyUI)."
     )
 
     @Argument(help: "Image prompt (multi-word input is joined automatically).")
@@ -946,7 +946,19 @@ struct GenerateImage: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Output directory (default ~/Pictures/TOB/image).")
     var out: String?
 
-    mutating func run() throws {
+    @Option(name: .shortAndLong, help: "Backend: diffusers (Python/diffusers shell-out) or comfyui (local ComfyUI server). Default: diffusers.")
+    var backend: ComfyUIBackend?
+
+    @Option(name: .long, help: "ComfyUI server base URL (default: http://127.0.0.1:8188).")
+    var server: String?
+
+    @Option(name: .shortAndLong, help: "Timeout in seconds (default: 1800).")
+    var timeout: Int?
+
+    @Option(name: .shortAndLong, help: "Seed for the sampler (default: random).")
+    var seed: Int?
+
+    mutating func run() async throws {
         let kit = TobKit()
         let fm = FileManager.default
         let outDir = out.map { URL(fileURLWithPath: $0) }
@@ -956,9 +968,12 @@ struct GenerateImage: AsyncParsableCommand {
         let promptValue = prompt.joined(separator: " ")
         let script = kit.tobWorkspace.appendingPathComponent("tools/image-gen.py", isDirectory: false)
 
-        if fm.fileExists(atPath: script.path) {
+        if backend == .comfyui {
+            try await runComfyUIImageGeneration(prompt: promptValue, model: model, outDir: outDir, seed: seed, server: server, timeout: timeout)
+        } else if fm.fileExists(atPath: script.path) {
             var args: [String] = [promptValue]
             if let model { args += ["--model", model] }
+            if let seed { args += ["--seed", "\(seed)"] }
             args += ["--out", outDir.path]
             // Resolve python3 from the local image venv when present, else from PATH.
             let pythonPath = TobKit.ImageBackend.resolvePython()
@@ -998,6 +1013,108 @@ struct GenerateImage: AsyncParsableCommand {
             print()
             print("   Install: pip install diffusers (in a venv), then download a model.")
             print("   Example: python3 tools/image-gen.py \"a cyberpunk cat\" --model sdxl --out ~/Pictures/TOB/image")
+        }
+    }
+
+    /// `tob image generate --backend comfyui` — drive the local ComfyUI text-to-image workflow.
+    private func runComfyUIImageGeneration(prompt: String, model: String?, outDir: URL, seed: Int?, server: String?, timeout: Int?) async throws {
+        let baseURL = ComfyUIClient.baseURL(from: server)
+        let client = ComfyUIClient(baseURL: baseURL)
+        do {
+            _ = try await client.systemStats()
+        } catch {
+            print(ComfyUIClient.unavailableMessage(baseURL: baseURL))
+            throw ExitCode(1)
+        }
+        let modelValue = model ?? "sdxl"
+        let nodes: [String: ComfyUIWorkflowNode]
+        do {
+            nodes = try ComfyUIWorkflow.textToImage(model: modelValue, prompt: prompt, negative: "", seed: seed, filenamePrefix: "tob/image")
+        } catch let error as ComfyUIWorkflowError {
+            FileHandle.standardError.write(Data("[tob image] \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        let saveNodeId = try ComfyUIWorkflow.saveNodeId(ofClassType: "SaveImage", in: nodes)
+        let queue = try await client.queuePrompt(workflow: nodes, clientId: "tob")
+        if let nodeErrors = queue.nodeErrors, !nodeErrors.isEmpty {
+            for (nodeId, error) in nodeErrors.sorted(by: { $0.key < $1.key }) {
+                let reason = error.errors?.first
+                FileHandle.standardError.write(Data("[tob image] ComfyUI rejected the workflow: node \(nodeId) (\(error.classType ?? "?")) — \(reason?.message ?? "unknown error")\n".utf8))
+            }
+            throw ExitCode(1)
+        }
+        guard let promptId = queue.promptId else {
+            FileHandle.standardError.write(Data("[tob image] ComfyUI queue reply had no prompt id\n".utf8))
+            throw ExitCode(1)
+        }
+        let entry = try await client.waitForPrompt(promptId: promptId, timeoutSeconds: max(timeout ?? 1800, 1))
+        let state = comfyHistoryState(for: entry)
+        guard state == .success else {
+            if state == .failed {
+                let reason = comfyFailureReason(for: entry.status?.messages) ?? "unknown error"
+                print("[tob image] ComfyUI job failed: \(reason)")
+            }
+            throw ExitCode(1)
+        }
+        guard let saved = comfySavedImageOutput(in: entry, saveNodeId: saveNodeId), let filename = saved.filename, let subfolder = saved.subfolder else {
+            FileHandle.standardError.write(Data("[tob image] ComfyUI reported no saved image.\n".utf8))
+            throw ExitCode(1)
+        }
+        let data = try await client.downloadOutput(filename: filename, subfolder: subfolder, type: saved.type ?? "output")
+        let destination = outDir.appendingPathComponent(TobKit.comfyImageFilename(forPrompt: prompt, date: Date()), isDirectory: false)
+        try data.write(to: destination)
+        print("[tob image] saved: \(destination.path)")
+    }
+}
+
+/// `tob image status` — report on the local ComfyUI server.
+struct StatusImage: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "status",
+        abstract: "Show whether the local ComfyUI server is up, and which models it serves."
+    )
+
+    @Option(name: .long, help: "ComfyUI server base URL (default: http://127.0.0.1:8188).")
+    var server: String?
+
+    @Flag(help: "Print one compact sorted-key JSON object instead of the text summary.")
+    var json: Bool = false
+
+    mutating func run() async throws {
+        let baseURL = ComfyUIClient.baseURL(from: server)
+        let client = ComfyUIClient(baseURL: baseURL)
+        let stats: ComfyUISystemStats?
+        do {
+            stats = try await client.fetchSystemStats()
+        } catch {
+            if json {
+                let report = ComfyUIStatusReport(server: ComfyUIClient.baseURLString(base: baseURL), up: false, version: nil, device: nil)
+                if let data = try? ComfyUIStatusReport.encode(report), let printed = String(data: data, encoding: .utf8) {
+                    print(printed)
+                }
+            } else {
+                print(ComfyUIClient.unavailableMessage(baseURL: baseURL))
+            }
+            throw ExitCode(1)
+        }
+        let report = ComfyUIStatusReport.comfyStatusReport(baseURL: baseURL, stats: stats)
+        if json {
+            let data = try ComfyUIStatusReport.encode(report)
+            if let printed = String(data: data, encoding: .utf8) {
+                print(printed)
+            }
+            return
+        }
+        print("ComfyUI is up at \(baseURL.absoluteString)")
+        if let version = report.version {
+            print("  version: \(version)")
+        }
+        if let deviceEntry = stats?.devices?.first {
+            var deviceLine = "  device: \(deviceEntry.name ?? "-")"
+            if let vramBytes = deviceEntry.vramBytes, vramBytes > 0 {
+                deviceLine += " (\(Int((vramBytes / Double(1073741824)).rounded())) GB VRAM)"
+            }
+            print(deviceLine)
         }
     }
 }
