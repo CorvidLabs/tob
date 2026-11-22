@@ -1,0 +1,55 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795318894,
+      "digest": "4a00e154fcf865b69d6ff20123811775c6a7f2b77bbe6ba0337f69a2795ce1f7",
+      "note": "Approved by 0xLeif at the Chough gate \"Scope approval of adopt-chough-0-6-3\": \"Approve the scope\" (Claude Code session with Claude, 2026-11-21 about 8:45 PM MST: Leif's answer to the multiple-choice scope question (adopt Chough 0.6.3 in tob with records and tooling only, no product code)). Relayed and recorded by Claude (Claude Code, hc t91) at 2026-11-22T03:41:34Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "adopt-chough-0-6-3",
+        "title": "Adopt chough 0.6.3",
+        "description": "adopt chough 0.6.3",
+        "kind": "operations",
+        "affected_specs": [],
+        "affected_paths": [
+          ".agents/skills/chough-workflow/",
+          ".chough/README.md",
+          ".chough/cases/",
+          ".gitattributes",
+          ".specsync/changes/",
+          ".specsync/sdd.json",
+          "knowledge/"
+        ],
+        "no_spec_change": true,
+        "no_spec_change_rationale": "Adoption installs the workflow skill, SpecSync SDD policy and Chough records only; the seven module contracts stay as the new baseline and no requirement text changes",
+        "acceptance_criteria": [
+          "chough skill status reports the installed bundle current for the openai and claude hosts; specsync check passes for all 7 module specs with SDD enabled; .specsync/sdd.json lists .chough/sessions/, .chough/archive/ and .chough/bugs/ in verification_ignored_paths; chough next reads native SpecSync state for session ship-010 with no refusal"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {},
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve the scope",
+        "where": "Claude Code session with Claude, 2026-11-21 about 8:45 PM MST: Leif's answer to the multiple-choice scope question (adopt Chough 0.6.3 in tob with records and tooling only, no product code)",
+        "recorded_by": "Claude (Claude Code, hc t91)"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795319504,
+      "digest": "81e932f8e5dcb4dce229dbd7935e4064d192f0a985b6fe34a5ef0078949dfe18",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
