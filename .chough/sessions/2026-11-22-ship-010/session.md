@@ -5,7 +5,7 @@ aliases: [ship-010]
 objective: Ship tob 0.1.0 under Chough
 intent_scope: TOB
 modules: [core, omlx, dashboard, image, pi, vault, package]
-stage: build
+stage: test
 stage_status: active
 iteration: 1
 callers: []
@@ -21,7 +21,7 @@ bugs: []
 blockers: []
 waiting_on_human: []
 run_consents: []
-next: Continue build
+next: Build complete for adopt-chough-0-6-3; advance to test and record evidence, then the review gate
 ---
 # Ship tob 0.1.0 under Chough
 
@@ -31,6 +31,11 @@ Ship tob 0.1.0 under Chough
 
 ## Where it stands
 
+- 7 module contracts drafted (Qwen3.8 writer) and test maps filled (Flint worker); merged fbb9245..dffd25e
+- SpecSync SDD adopted, chough init done, sdd.json verification ignores set (chough doctor: 0 findings)
+- Scope approval of adopt-chough-0-6-3 closed by Leif via the lead's relay; native change approved then verified (specsync change check --commit exit 0, commits 3bd245f/7e47116)
+- Both open questions resolved by Leif: notes command retires into the future vault command; exit-code fix is a later change
+
 ## Decisions and why
 
 - 0xLeif decided "Scope approval of adopt-chough-0-6-3": "Approve the scope" (Claude Code session with Claude, 2026-11-21 about 8:45 PM MST: Leif's answer to the multiple-choice scope question (adopt Chough 0.6.3 in tob with records and tooling only, no product code)); recorded by Claude (Claude Code, hc t91); a relayed claim, not authenticated; ran specsync change approve adopt-chough-0-6-3 as 0xLeif
@@ -39,8 +44,8 @@ Ship tob 0.1.0 under Chough
 
 ## Open threads
 
-- The notes command reads Leif's personal vault, which under the one-vault design becomes his people folder for himself, contradicting REQ-vault-5: retire the notes command into the future vault command, or make it refuse when run by an agent?
-- The status, doctor, and notes-read-missing commands exit 0 on failure, contradicting TOB-6: keep today's behaviour as recorded in the baseline contracts, or fix the exit codes in a later change?
+- The notes command reads Leif's personal vault, which under the one-vault design becomes his people folder for himself, contradicting REQ-vault-5: retire the notes command into the future vault command, or make it refuse when run by an agent? (resolved: Leif chose 'Retire it into tob vault (Recommended)' (relayed and recorded by Claude, hc t91, 2026-11-22 from Leif's multiple-choice answer of 2026-11-21 ~8:45 PM MST; the retirement rides with the tob vault change, not this one))
+- The status, doctor, and notes-read-missing commands exit 0 on failure, contradicting TOB-6: keep today's behaviour as recorded in the baseline contracts, or fix the exit codes in a later change? (resolved: Leif chose 'Fix in a later change (Recommended)' (relayed and recorded by Claude, hc t91, 2026-11-22 from Leif's multiple-choice answer of 2026-11-21 ~8:45 PM MST; not implemented in this change))
 - What happens to tob notes, which reads Leif's personal vault (people/leif under the one-vault design) and so conflicts with REQ-vault-5? (resolved: Leif, 2026-11-21 (multiple choice, Claude Code): "Retire it into tob vault (Recommended)")
 - When do tob status, tob doctor and tob notes read <missing> start exiting non-zero on failure, per TOB-6? (resolved: Leif, 2026-11-21 (multiple choice, Claude Code): "Fix in a later change (Recommended)")
 
@@ -98,4 +103,9 @@ Ship tob 0.1.0 under Chough
   - native_change: adopt-chough-0-6-3
   - gate: native:verifying
   - revision: 7e47116aa57b48966d76e5739b4f5e38e160a378
+  - by: unknown agent (hc t12f)
+- 2026-11-22T03:42:46Z · advance · build → test · native:verifying ^t-6f217c
+  - native_change: adopt-chough-0-6-3
+  - gate: native:verifying
+  - revision: 42a4cf20f3bfd1a34aabd31d31f8a37c9de8b43f
   - by: unknown agent (hc t12f)
