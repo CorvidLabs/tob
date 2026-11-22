@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "comfyui-backend-for-image-generate-plus-an-image-status-command",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "b2f5b8f4ac42bde50b9e9cbf25ab4d3cfec25a3e",
+      "contract_digest": "194bbd16f8d8e3a42af96199a345a43686a0e8efce9eeb326e922281001d6f8b",
+      "execution_digest": "0e7f5a042230494bb5ab27d31ea553cb0fe352f93d573b3bffc77dcd68c61eba",
+      "workspace_digest": "2732c6c0adfa852e07d10f54d4c3a07810772c482bbc6394c0f9b605a100725e",
+      "timestamp": 1795381765,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "comfyui yes at login and yes i approve",
+        "where": "glm-comfy terminal (hc t143): ship words 2026-11-22T20:56:55Z, rescope yes 2026-11-22T21:06:51Z",
+        "recorded_by": "glm-comfy (hc t143)"
+      }
+    }
+  ]
+}
