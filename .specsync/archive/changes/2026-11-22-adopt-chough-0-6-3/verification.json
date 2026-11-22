@@ -1,0 +1,312 @@
+{
+  "timestamp": 1795318927,
+  "commit": "c3b36fb87c86db42e117ac6abf80825c2e97e5e7",
+  "contract_digest": "4a00e154fcf865b69d6ff20123811775c6a7f2b77bbe6ba0337f69a2795ce1f7",
+  "execution_digest": "6718a5005275803269d0eaae19725f2c557d20bb238bfd98d4f7c9505fe9514b",
+  "workspace_digest": "697c43f3dfa09e55616281cf9170ed885ae15914cc298783ddfbeadf67379fc1",
+  "acceptance_input_digest": "d8e8c2c7e9ed2fd663ee5d66f516383847ba31636695ffab257e6d8467412024",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": ".agents/skills/chough-workflow/SKILL.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "d1eec1bce5c5220c644712cb2ac1164ca330c5e948c0f5baaac0826889e00049",
+        "entry_digest": "0485388af39e7f93be10eb30fd26a08eceb9f9534505dc0853498f2857ab7665",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/agents/openai.yaml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "e61ad96fe5e2933c538d1ac775e7541a025d81fcd02804dc7c4d0fd215ed10f0",
+        "entry_digest": "539af7fef2e51fa5dba9394d46b1f88718f75b983b704dd629a0cc43c63eba2d",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/accept.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fa103daaaf9bf3813f4a7d6de3323944705806543df5a6b268fce8f6efe77259",
+        "entry_digest": "cb928b4a18f2e361cd8b9140ed63ab9714a2a92307f84e74ae7e718ecba2893b",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/bugs.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5f0256167d9282c13a39acfb0471497874ca9e3cb2fa5c548a9f98889ddcb0ac",
+        "entry_digest": "93640ae8083f8b00f87fb4358214d47289f156692ab171e34910cabe60a9cb41",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/build.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "993937395d73eca3ac0e6d8071eadba4d27d1bba458bb444ce63261ab1ea487f",
+        "entry_digest": "eed672ea1f19cc48187ff368cdd0394c8ecf7fca89389a188c0d095d2bd16cba",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/checkpoint.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9bb532bfb2ffd1226d65a768e8cea9361fa302dbe19e124a17344714b86e8e76",
+        "entry_digest": "c6bcd82f9ec0278807111838829e8bfc5770e929a1d491e323df76514031ee5e",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/design.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ac8d5c162ec4340c82ebe534dc5f5e68ddb503ff4a8a690075bee515ccfb4717",
+        "entry_digest": "f5da6504eb594f7b9909b42ed21f8393eccfb15db640c65a4f77d178bac51b81",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/intent.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "10cd3cbe76a8a56e6e931bed15a42d4ec1a10ccc8a9091fac3f60ca507856069",
+        "entry_digest": "30562a77468e095951e3b66a3c69761f66b461cc3daeaafcc8776514114257df",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/librarian.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "547f86fa50858a9cd3bb106a2592fd8cb3672464d73f4ca5100a5362f4204410",
+        "entry_digest": "72cf5f7a72f6e5bbf201f5408dcc28be558c57f3a4b0a194973c8ca359170bab",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/lifecycle.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "88622cdd69aa60b0c365e1ff2fefa7bf634f35d8c046534418abd6ed89289edb",
+        "entry_digest": "a01a5244215620438c21f83d377f40d640077b562cbfaefe7df21378e4ea19b1",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/plan.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0239c534a14fe90c1ec3907eb81fef7870bbc427c521bd411aea6be3c1e137fd",
+        "entry_digest": "17db1c69874f7cb40870e69bde960af721578c7a01d1b0f91fc06b479f28c3a8",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/release.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "77aaf7a6a8538b44f232f845b9bcbc609e2b369527aaf512b5d4f63316bb1ed9",
+        "entry_digest": "01167a3fddc16fd10d8e19fa2bbe21daa5391b5cfe36c3b8ee2227c7d9a98f3d",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/roles.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4995658517849e80e567a73eaf0399ec51123549a7e94649a17afa35ec40f20d",
+        "entry_digest": "fdacfc608b2e491a7c9dcaf2ffd61258a1ab8a9431873f22d7186636679432e5",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/stages.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "18dd40a22db56b41782707ce45078726153fb0eaa9ac188eccc2114fc938d9dd",
+        "entry_digest": "7c4b68deab3b8eff86d153cda1a868141d3d276b2253fa8e89110d0bd6fac30b",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "e0606a121532369b8fc82505d3170cdd1a3446439da03d6dcccad71dbc953c19",
+        "entry_digest": "5454fc19a7e97fc6e3e243c8435411519c18960512414f7d53dad920847ced62",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/references/validate.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "1fd485b0b4720f6016a84015df958e17a9edf5fb1ccaecb9c9d8b2ad7e784f45",
+        "entry_digest": "592710018c7192e33399b087bc50581dd8ab5c261c55032647f20748ef4cb2cc",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/templates/brief.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "816e40ecd47f39ac62e8f0f5e84a9e6277e3470221df1d9c80fff9d6bccb378e",
+        "entry_digest": "28f765928b2bb1f7768fb539b39319725e34e35246fde1d1ad0e1e5d5237a3e9",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/templates/bug-report.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9998443e61450f0383c211a49121bfb07256b35ba7972302a02d0d67cc099476",
+        "entry_digest": "1a93f3502bb712731b91763220735519b0281cd8fafc4377eb1fd91427e4bb68",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/templates/cases.toml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "e1ee1997d7d1b2f247fa3e5634b197726dc2a031c4f34578a54a8e9b0da517f3",
+        "entry_digest": "2631153d669b5d4dd751ae833e6dac0725ee8107f3a3fc63b36687eb55af2b15",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/templates/frd.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "1492e0c5368df8762f09b2bb590a049f6dc88649c6003686951dddf6fe34b2bf",
+        "entry_digest": "e8013d8fddb73d3e66230723d5a9efac11e5a7984c3193fe261926fc5f4ee49d",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/templates/prototype/COMPANION.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3e249d2df0a95fd167712e54a2078e75a1ebebc5c1066ef6ec6a1228b32e9655",
+        "entry_digest": "fe4ab14d3fb3539664a1b39c119cfdd4521ff8cac0fd4c6dba9c14322da69e31",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/templates/prototype/index.html",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "366259957ea1289ac4c9046a4c65b42cb4a7228ab93006ca9396bc5840d612e3",
+        "entry_digest": "40a429d499a9765ecb9e76e8d4ddbb25bf367c638555efc949d5ddda4ec56767",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/templates/prototype/styles.css",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "33c5c3beba2fb94e8e4674ac56f8cda230a0d2f5d091fc11faa42781558ff3af",
+        "entry_digest": "07f095c3d7d2ba9e4534f7ef5fe39da984c686744d1dcdb8413274458cb7f077",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".agents/skills/chough-workflow/templates/review-findings.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8a50dd8a1ea1afadffaf8b56f86d0031ada23ecc1f72569df3c3ff24642448b4",
+        "entry_digest": "475bc2220df171b947c3c84d810c797088ddb5702e1f7ba5a05fb4376d544b57",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".chough/README.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "61e586343df7fef0d88b6db19452d338e089abe33c2eab1e3ac3e9e6739f69df",
+        "entry_digest": "547e60dc00f7a85748ec15f7b506f58706ae5fd525323c8ac0ad46f910108103",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".gitattributes",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "cd147ba18b3bcd4a833e3ae74a333e2af8d633f0895a3ae2356b0786f46c5552",
+        "entry_digest": "580b0684d7293b9869909b4365f92dc30baf42836e130a0d8adc0ba48d890fa5",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".specsync/sdd.json",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2d6b574b81fed4035932667e5e97441dc4b11ccf4d2784dc5d483772fa08dff6",
+        "entry_digest": "9ec01b1e0b3827e5b3955a1267f85b3b6dee4ffce10b82e4b1771159a2ac0d52",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "knowledge/index.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3a5412a64c95810fb99deb62dd84b4055c9c570e872157429a7317be53f0debb",
+        "entry_digest": "b7740981319cd1b206bc06a6a4894e94f55a1f454622e233a50082c2f1484946",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "knowledge/journal/feed.xml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9b35e960a135cdee3ef05378f5c1556d26453243a2c3bfe8a5d77fa5be12f26f",
+        "entry_digest": "55743131d3854bbe3081d9545cdd286850226acd30556890281fd5d96f9dee7d",
+        "owners": [
+          "@exact:delivery"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check (no spec in scope)",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": []
+}
