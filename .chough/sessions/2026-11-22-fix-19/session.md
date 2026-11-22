@@ -34,7 +34,11 @@ observations:
   - 2026-11-22-swift-test-on-the-materialized-tree-111-tests-0-failures-31
 bugs: []
 blockers: []
-waiting_on_human: []
+waiting_on_human:
+  - gate: Implementation review of comfyui-backend-for-image-generate-plus-an-image-status-command
+    holds: accept
+    drives: review
+    opened: 2026-11-22T20:55:54Z
 run_consents: []
 next: Continue accept
 ---
@@ -134,4 +138,10 @@ ComfyUI backend for tob image (issue 19)
   - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
   - gate: native:verifying
   - revision: 0e967749db68d97ce2aae0e503d48ce9aa3f0f37
+  - by: unknown agent (hc t143)
+- 2026-11-22T20:55:54Z · gate-opened · accept → accept · Implementation review of comfyui-backend-for-image-generate-plus-an-image-status-command ^t-11772d
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - revision: fb5a3d064c5cfbd4e2f1030cd87a1daef1b51f22
+  - holds: accept
+  - drives: review
   - by: unknown agent (hc t143)
