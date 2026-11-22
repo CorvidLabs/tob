@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "fix-q1",
   "slug": "fix-q1",
   "title": "Fix q1",
   "description": "fix q1",
   "kind": "feature",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "bd5f748b4783191aff382becb4d0514897829cb2",
   "created_at": 1795385871,
-  "updated_at": 1795390214,
+  "updated_at": 1795390320,
   "affected_specs": [
     "image"
   ],
