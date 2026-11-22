@@ -8,7 +8,7 @@ spec: core.spec.md
 
 The real automated tests that exist today for the core module (branch `chore/adopt-chough`):
 
-- No dedicated XCTest suite exists for the core module today. `Tests/TobKitTests/` contains only `DashboardTests.swift`, `ImageModelsTests.swift`, and `OmlxTests.swift`; none of them covers the core command handlers in `Sources/tob/main.swift` (REQ-core-1 … REQ-core-13) or the shell-out clients (`Shell`, `ChoughClient`, `SpecSyncClient`, `HcClient`) and `HumanIntentClient` (REQ-core-14, REQ-core-15). No automated test gives evidence to the core command contracts today.
+- No dedicated XCTest suite exists for the core module today. `Tests/TobKitTests/` contains only `DashboardTests.swift`, `ImageModelsTests.swift`, and `OmlxTests.swift`; none of them covers the core command handlers in `Sources/tob/Tob.swift` (REQ-core-1 … REQ-core-13) or the shell-out clients (`Shell`, `ChoughClient`, `SpecSyncClient`, `HcClient`) and `HumanIntentClient` (REQ-core-14, REQ-core-15). No automated test gives evidence to the core command contracts today.
 
 The automated checks that do exist today run in CI (`.github/workflows/ci.yml`):
 

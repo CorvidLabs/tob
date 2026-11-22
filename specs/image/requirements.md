@@ -6,7 +6,7 @@ spec: image.spec.md
 
 Local image generation. The backend is `tools/image-gen.py` (Python/diffusers — the
 permitted ecosystem exception, TOB-7); the commands are `tob image generate` and
-`tob image list-models` (command structs in `Sources/tob/main.swift`, the model table and
+`tob image list-models` (command structs in `Sources/tob/Tob.swift`, the model table and
 cache checks in `Sources/TobKit/TobKit.swift`). **`tob image 3d` does not exist yet and is
 deliberately not documented here** — it arrives later.
 

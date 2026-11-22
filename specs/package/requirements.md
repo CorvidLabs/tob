@@ -94,7 +94,7 @@ Acceptance criteria:
 ### REQ-pkg-5 — Version
 
 The `tob` executable reports version `0.2.0` (set in the command configuration,
-`Sources/tob/main.swift`); the TobKit library's internal version is `0.2.0`. The package
+`Sources/tob/Tob.swift`); the TobKit library's internal version is `0.2.0`. The package
 manifest is version-agnostic: it carries no version field of its own, and release
 versioning follows the CLI version.
 
