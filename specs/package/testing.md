@@ -29,7 +29,7 @@ Short concrete flows, tied to the REQ ids:
 - [ ] `rg -n 'from:|\.\.\.|path:' Package.swift` → no version-range or local-path dependency survives (REQ-pkg-3).
 - [ ] Diff the six pins in `Package.swift` against the six pins in `Package.resolved` (REQ-pkg-4).
 - [ ] `rm -rf .build && swift build` → resolution reproducible, no HTTPS endpoint hit (REQ-pkg-3).
-- [ ] `swift build -c release && .build/release/tob --version` → `0.1.0` (REQ-pkg-5).
+- [ ] `swift build -c release && .build/release/tob --version` → `0.2.0` (REQ-pkg-5).
 
 ## Gaps
 

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "tob-vault",
+  "slug": "tob-vault",
+  "title": "Tob vault",
+  "description": "tob vault",
+  "kind": "feature",
+  "state": "archived",
+  "base_commit": "62840dba325f3e79e4c002b5cf4b0ced7f5ede09",
+  "created_at": 1795319597,
+  "updated_at": 1795322707,
+  "affected_specs": [
+    "vault",
+    "core",
+    "pi"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Vault.swift",
+    "Sources/TobKit/Obsidian.swift",
+    "Sources/TobKit/TobKit.swift",
+    "Sources/tob/main.swift",
+    "Tests/TobKitTests/VaultTests.swift",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/VAULT.md",
+    ".chough/cases/",
+    "specs/vault/",
+    "specs/core/",
+    "Sources/TobKit/Shell.swift",
+    "docs/MODELS.md",
+    "pi-extensions/tob.ts",
+    "pi-extensions/tob.test.ts",
+    "specs/pi/"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob vault (init, add, new, find, ls, index, sync, push, path) behaves as the vault delta's ADDED requirements describe, on a scratch TOB_VAULT root; tob notes and ObsidianClient are gone from Sources, help text and tests; tob --help lists vault and not notes; the people/ rule (REQ-vault-5) is enforced in code (new refuses people/, find defaults to agents/); VaultTests pass with swift test; specsync check --spec vault passes after the deltas materialize"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "no"
+  }
+}

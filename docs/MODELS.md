@@ -69,7 +69,7 @@ Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 
 
 ## 4. Tool matrix
 
-Any seated model can shell out to `chough`, `specsync`, and `hi` as the real binaries, and to `tob context`, `tob notes`, and `tob hc`. `tob` does not forward chough, specsync, or hi. Image and voice are not model seats.
+Any seated model can shell out to `chough`, `specsync`, and `hi` as the real binaries, and to `tob context`, `tob vault`, and `tob hc`. `tob` does not forward chough, specsync, or hi. Image and voice are not model seats.
 
 | Seat | Template |
 |---|---|
@@ -97,7 +97,7 @@ Token speeds are measured in the oMLX-vs-Ollama bakeoff at
 - `tob env` and `tob guide models` print the seats.
 - `tob context` — per-domain memory under `.tob/context/`.
 - `chough`, `specsync`, and `hi` — run the real binaries. `tob` does not forward them.
-- `tob notes` — Obsidian note I/O.
+- `tob vault` — the one agent vault (`~/Vault`, override with `TOB_VAULT`): init/add/new/find/ls/index/sync/push/path over the agent notes and human notes.
 - `tob image` / `tob voice` — Python and `say`, not an oMLX seat.
 - `tob hc` — forwards to Herdr Core. `hc` with the same arguments is the same command.
 

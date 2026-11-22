@@ -3,7 +3,7 @@ module: core
 version: 1
 status: draft
 files:
-  - Sources/tob/main.swift
+  - Sources/tob/Tob.swift
   - Sources/TobKit/TobKit.swift
   - Sources/TobKit/Logging.swift
   - Sources/TobKit/Shell.swift

@@ -3,7 +3,7 @@
 Swift package for Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM,
 macOS 27.2). Built in Swift 6 with strict concurrency.
 
-**Version 0.1.0.** See [CHANGELOG.md](CHANGELOG.md). To install `tob` to `~/.local/bin`, run:
+**Version 0.2.0.** See [CHANGELOG.md](CHANGELOG.md). To install `tob` to `~/.local/bin`, run:
 
 ```
 fledge run install
@@ -22,7 +22,7 @@ Every Swift dependency is fetched by `git@github.com:` SSH URL at an **exact tag
 | **chough** | `~/.local/bin/chough` (Rust binary) | Used indirectly by `status`/`doctor` for the dashboard (no longer a passthrough) |
 | **specsync** | `/opt/homebrew/bin/specsync` | Used indirectly by `status`/`doctor` (no longer a passthrough) |
 | **Herdr Core (`hc`)** | `~/.local/bin/hc` | `tob hc` forwards to it unchanged (runs agents in live terminals) |
-| **Obsidian vault** | `~/Private/notes` | Direct list/read/append/search of markdown notes |
+| **Agent vault** | `~/Vault` (override with `TOB_VAULT`) | The `tob vault` command tree: init/add/new/find/ls/index/sync/push/path over the agent notes and human notes |
 | **Local image gen** | `tools/image-gen.py` (Python/diffusers) | Shell-out image generation (sd15, sdxl, sdxl-turbo, flux-*, qwen-image, qwen-image-2.1) |
 | **ComfyUI** (optional) | `~/ComfyUI`, localhost `:8188` | A node-workflow UI that reuses the SD and SDXL downloads; see [docs/COMFYUI.md](docs/COMFYUI.md) |
 | **Voice / TTS** | macOS `say` + Kokoro-82M (`tools/voice-kokoro.py`) | `tob voice speak` (system voices); `tob voice generate` (Kokoro) |
@@ -49,18 +49,29 @@ swift run tob <subcommand> [options] [args]
 ~~chough / specsync / hi~~ — **not forwarded.** Run `chough`, `specsync`, and `hi`
 directly. `status` and `doctor` still shell out to chough and specsync when they
 build the workspace dashboard.
-**`tob notes <list|read|append> …`** — Read/append notes in the Obsidian vault
-(`~/Private/notes`).
+**`tob vault <subcommand> …`** — The one agent vault: root `~/Vault` (override with
+`TOB_VAULT`), `agents/` holding the agent notes (its own git repo), and `people/<name>`
+holding human notes.
 
 ```
-swift run tob notes list
-swift run tob notes read README.md
-swift run tob notes append "scratch/idea.md" "Title" "Body of the note"
+swift run tob vault init
+swift run tob vault path
+swift run tob vault add <name> [<path>]
+swift run tob vault new <folder> "<title>"
+swift run tob vault find '<regex>' [--all]
+swift run tob vault ls [folder]
+swift run tob vault index
+swift run tob vault sync ["message"]
+swift run tob vault push
 ```
 
-**`tob context <show|remember|recall|list-domains|search> …`** — TOB's durable memory
+See [docs/VAULT.md](docs/VAULT.md) for the layout, the agent rule and the git covering
+`agents/` only.
+
+**`tob context <show|remember|recall|list-domains> …`** — TOB's durable memory
 and cross-project briefing. Memory is organized into domains (per-topic `.md` files
-under `.tob/context/`), default domain `general`. Also searches the Obsidian vault.
+under `.tob/context/`), default domain `general`. The briefing's vault section lists the
+five most recent agent-vault notes from the `~/Vault` `agents/` tree.
 
 ```
 swift run tob context                                   # show full briefing
@@ -69,12 +80,12 @@ swift run tob context remember "buy milk" --domain todo # remember to a domain
 swift run tob context recall                            # recall general domain
 swift run tob context recall --domain todo              # recall a domain
 swift run tob context list-domains                      # list all memory domains
-swift run tob context search AppState                   # full-text vault search
 ```
 
 **`tob image <generate|list-models>`** — Local image generation via Python/diffusers
 (shell-out to `tools/image-gen.py`). Models: sd15, sdxl, sdxl-turbo, flux-schnell,
-flux-dev, qwen-image, qwen-image-2.1.
+flux-dev, qwen-image, qwen-image-2.1. The backend script is read from the `_tob` workspace,
+honoring the `TOB_WORKSPACE` environment variable (default `~/Development/_tob`).
 - All seven are downloaded on this Mac, in the Hugging Face cache (about 178 GB, diffusers format). `list-models` still says otherwise; that's being fixed in #22.
 - ComfyUI can use the same SD and SDXL files ([docs/COMFYUI.md](docs/COMFYUI.md)).
 
@@ -107,6 +118,34 @@ committed to `docs/images/` and shown inline below:
 
 > Note: qwen-image loads in `float32` on Apple Silicon (MPS) — `float16` produced
 > corrupt 3 KB output. Use `float16` only on non-MPS hardware.
+
+**`tob image 3d <image>`** — Turn a picture into a 3D model (`.glb`) with the local
+ComfyUI image-to-3D workflow (Pixal3D / TRELLIS 2).
+
+```
+swift run tob image 3d ~/ComfyUI/input/cute_bear_3d.png --engine trellis2 --name flint_test
+```
+
+For flat art, restyle first (recommended):
+
+```
+swift run tob image 3d ~/ComfyUI/input/bird_pixel.png --restyle "a round chubby cream-colored baby bird wearing a ribbed maroon knit beanie, a fluffy purple scarf and a small black camera on a strap" --name bird_restyle_test
+```
+
+- `--engine pixal3d` (default) follows the picture closely; `--engine trellis2` invents a full 3D
+  shape, an option to try. Measured today on flat pixel art: `trellis2` came out *flatter* than
+  pixal3d — depth was 4% of width, versus 12% with pixal3d. What worked was restyling first: a shaded
+  3D-toy render made with qwen-image-2.1, then pixal3d, gave 71% depth. Normal pictures give 53–77%
+  depth with pixal3d.
+- Flat art (pixel art, icons, logos) needs a shaded render before image-to-3D: pass
+  `--restyle "<description>"`. It first runs this binary's own image command with the
+  qwen-image-2.1 model, then feeds the shaded render into the 3D step. Describe the subject; the
+  render is made from your description (the input picture is not used).
+- Output goes to `~/Pictures/TOB/3d`; `--name` sets the model prefix, `--seed` the sampler
+  seed, `--out` the output directory, `--server` the ComfyUI URL, `--timeout` the wait
+  timeout, `--open` to open the saved file, `--restyle` the shaded render. An existing
+  `<name>.glb` is never overwritten: a new run saves as `<name>-2.glb`, `<name>-3.glb`, and so on.
+- See [docs/COMFYUI.md](docs/COMFYUI.md) for the workflow, the engine choice and the restyle.
 
 **`tob voice <speak|list-voices|download|generate>`** — Voice/speech. `speak` uses macOS
 built-in `say` (works now, no install). `generate` uses Kokoro-82M via the Python 3.12
@@ -179,7 +218,7 @@ Retired: Inkling-2-Mini and Inkling-2-Small (2026-11-21); Ollama, Nemotron and G
 - **Review:** `qwen38-reviewer` on the diff, then `glm53-reviewer` as the second family (`flint-reviewer` only when Flint did not write it); `qwen38-checker` before every human gate.
 - **Complex turn:** `glm53-orchestrator`. oMLX serves GLM best one request at a time; do not start a second GLM agent.
 - **Chough:** no local model remembers it. `chough checkpoint` is a gate. Native status decides it.
-- **Durable memory:** per-domain `.md` files under `.tob/context/`; full-text Obsidian vault search via `tob context search`.
+- **Durable memory:** per-domain `.md` files under `.tob/context/`; full-text agent-vault search via `tob vault find`.
 - **Keys:**
   - Agents and Pi use the oMLX **sub key** in Keychain `omlx-agents`, which can't reach the admin API.
   - The main key in Keychain `omlx` is for Leif, the dashboard, and `tob omlx status` usage.
@@ -235,7 +274,7 @@ explicit list — `tob.ts`, `omlx-status.ts`, `context-usage.ts` — and leaves 
 rest, e.g. `tob.test.ts`, there alone):
 
 - `/tob <args…>` — run a `tob` command (`env`, `projects`, `status`, `doctor`,
-  `notes`, `state`, `log`, `context`, `guide`, `image`, `voice`, `hc`, `omlx`, …).
+  `vault`, `state`, `log`, `context`, `guide`, `image`, `voice`, `hc`, `omlx`, …).
   With no arguments it shows a picker of the top-level commands. Completions come
   from `tob --experimental-dump-help`; the completion value is the full argument
   text being typed (finished tokens joined by single spaces, then the chosen
@@ -297,7 +336,7 @@ Sources/
     Chough.swift        (chough binary client, for status/doctor)
     SpecSync.swift      (specsync binary client, for status/doctor)
     HumanIntent.swift   (HI criterion file read/write)
-    Obsidian.swift      (Obsidian vault note list/read/append/search)
+    Vault.swift         (agent vault: init/add/new/find/ls/index/sync/push/path)
     Logging.swift       (Scribe-backed TobLogger)
     Hc.swift            (Herdr Core forwarding)
     Omlx.swift          (oMLX status client: server, memory, models, usage, SSD cache)
@@ -318,8 +357,8 @@ research/               (notes on image, voice and other tools)
 ## Durable memory
 
 TOB's own memory lives in `.tob/context/` (gitignored, per-machine runtime state),
-organized into per-domain `.md` files (default `general`). This is separate from
-the Obsidian vault at `~/Private/notes`, which TOB can also read/append/search.
+organized into per-domain `.md` files (default `general`). This is separate from the
+agent vault at `~/Vault` (via `tob vault`), which TOB can also read/search.
 
 ## CI
 

@@ -15,6 +15,11 @@ public enum Shell {
         public let standardError: String
     }
 
+    /// Resolve an executable name through PATH (so activated venvs are honored).
+    public static func resolveExecutable(_ name: String) -> String? {
+        resolveExecutableInPath(name)
+    }
+
     /**
      * Run `executable` with `arguments`, optionally setting `currentDirectory`.
      *
@@ -26,8 +31,9 @@ public enum Shell {
         currentDirectory: URL? = nil,
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) throws -> Result {
+        let resolvedExecutable = resolveExecutableInPath(executable) ?? executable
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
+        process.executableURL = URL(fileURLWithPath: resolvedExecutable)
         process.arguments = arguments
         if let currentDirectory {
             process.currentDirectoryURL = currentDirectory
@@ -51,6 +57,16 @@ public enum Shell {
             standardError: error
         )
     }
+}
+
+/// Resolve an executable name through PATH (so activated venvs are honored).
+private func resolveExecutableInPath(_ name: String) -> String? {
+    guard let pathEnv = ProcessInfo.processInfo.environment["PATH"] else { return nil }
+    for dir in pathEnv.components(separatedBy: ":") where !dir.isEmpty {
+        let candidate = URL(fileURLWithPath: dir).appendingPathComponent(name).path
+        if FileManager.default.isExecutableFile(atPath: candidate) { return candidate }
+    }
+    return nil
 }
 
 public enum ShellError: Error, CustomStringConvertible {

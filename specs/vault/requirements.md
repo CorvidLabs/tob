@@ -4,10 +4,10 @@ spec: vault.spec.md
 
 # Vault — requirements
 
-`Sources/TobKit/Obsidian.swift` — the vault access layer. It is minimal today: a plain
-markdown client over an Obsidian vault, consumed by core commands (`tob notes`, the
-`tob context` briefing's recent-notes section, `tob context search`). There is no
-`tob vault` subcommand yet.
+`Sources/TobKit/Vault.swift` — the agent vault module. It owns the one vault root (default
+`~/Vault`, override with `TOB_VAULT`), the `agents/` tree of agent notes, and the
+`people/<name>` tree of human notes; the `tob vault` command tree consumes it, and the
+`tob context` briefing's recent-notes section reads its agent notes.
 
 ## Requirements
 
@@ -94,16 +94,16 @@ Acceptance criteria:
   state, plugins, or binary formats are read or written.
 - **Read-only by default.** The only writing path is `appendEntry` (an append, never a
   rewrite of existing content); `read` and `search` never modify.
-- **Vault root is injected.** The client takes its root in `init`; on this Mac the
-  consumer commands pass `~/Private/notes` (`TobKit.lifeNotesVault`, core module).
+- **Vault root is resolved once.** The vault module resolves the root from the `TOB_VAULT`
+  override or the home `Vault` directory (`Vault.resolveRoot`); the TobKit exposes it as
+  `vaultRoot` (core module).
 - **Personal data.** The vault contains Leif's personal notes; agent access is limited
   to what the contracts above describe, and `people/` is off-limits (REQ-vault-5).
 
 ## Out of Scope
 
-- A `tob vault` subcommand (planned to replace the `vault` script; does not exist yet).
-- The `tob notes` / `tob context` command behaviour — core module; this contract covers
-  the client they use.
+- The `tob vault` command behaviour — core module; this contract covers the vault module
+  the commands drive.
 - The agent vault at `~/Agents/vault` (managed by `vault`/`tob vault` per house rules)
   and Leif's other personal vaults: separate stores, separate rules.
 - HI criterion files (`hi/` directories): read/written by `HumanIntentClient` in the
