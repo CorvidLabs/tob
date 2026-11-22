@@ -2,7 +2,7 @@
 id: comfyui-backend-for-image-generate-plus-an-image-status-command
 state: draft
 type: feature
-base_commit: 08e75355a137788aee6186121df6a729d4df11ec
+base_commit: e19d64776d453ccf7baceee1f051c716fe53c5d9
 ---
 
 # Comfyui backend for image generate plus an image status command
