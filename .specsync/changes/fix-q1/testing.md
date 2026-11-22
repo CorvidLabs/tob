@@ -28,4 +28,54 @@ artifact: testing
 
 ## Results
 
-_(appended as runs complete)_
+### Worker verification (re-run by the orchestrator, 2026-11-22)
+
+- `swift test` (full suite): `Executed 117 tests, with 0 failures (0 unexpected) in
+  29.292 (29.301) seconds` — exit 0. Baseline was 111; the suite grew by 6 net tests.
+- `swift test --filter ComfyUITests`: `Executed 37 tests, with 0 failures` (was 31).
+- Mutation 1: `KSampler.model` `["1",0]` → `["1",1]` in the builder →
+  `Executed 37 tests, with 6 failures` — caught. Reverted; 0 failures again.
+- Mutation 2: `VAEDecode.samples` `["4",0]` → `["3",0]` →
+  `Executed 37 tests, with 3 failures` — caught. Reverted; 0 failures again.
+- Unscoped `specsync check` (no `--spec`): exit 1 — `7 specs checked: 5 passed, 60
+  warning(s), 2 failed`. Both failures are the known q-5 cross-spec ownership issue:
+  `Source file has duplicate spec ownership: Sources/TobKit/TobKit.swift (also mapped by
+  specs/image/image.spec.md)` and the same for `Sources/tob/Tob.swift` (core vs image).
+  Nothing else failed; not fixed here — that is side-quest q-5, Leif's call.
+- Live status paths with the built `.build/debug/tob` (server up, queue checked):
+  - `tob image status` → `ComfyUI is up at http://127.0.0.1:8188 / version: 0.46.0 /
+    device: mps`, exit 0 (the version decode fix works against the live server).
+  - `tob image status --json` → `{"device":"mps","server":"http://127.0.0.1:8188","up":true,"version":"0.46.0"}`.
+  - `tob image status --server 'not a url'` → `[tob image] invalid --server: not a url`,
+    exit 1 — usage error, no silent 8188 fallback.
+  - `tob image status --server 127.0.0.1:9` → the isn't-running line, exit 1.
+
+### Live acceptance (q-1-5)
+
+`curl -s http://127.0.0.1:8188/queue` before the runs: `queue_running: 0 pending: 0` —
+the queue was empty; nothing to wait on and nothing cancelled. Ran one model at a time
+with the freshly built `.build/debug/tob` (v0.3.0 tree + commit 4a18a5f):
+
+```
+$ .build/debug/tob image generate --backend comfyui --model sdxl-turbo --timeout 300 --out /tmp/q1-out -- "a red cube"
+[tob image] saved: /tmp/q1-out/20261122-225131-a-red-cube-comfyui.png
+EXIT=0
+$ file /tmp/q1-out/20261122-225131-a-red-cube-comfyui.png
+/tmp/q1-out/20261122-225131-a-red-cube-comfyui.png: PNG image data, 512 x 512, 8-bit/color RGB, non-interlaced
+
+$ .build/debug/tob image generate --backend comfyui --model sd15 --timeout 300 --out /tmp/q1-out -- "a red cube"
+[tob image] saved: /tmp/q1-out/20261122-225137-a-red-cube-comfyui.png
+EXIT=0
+$ file /tmp/q1-out/20261122-225137-a-red-cube-comfyui.png
+/tmp/q1-out/20261122-225137-a-red-cube-comfyui.png: PNG image data, 512 x 512, 8-bit/color RGB, non-interlaced
+
+$ .build/debug/tob image generate --backend comfyui --model sdxl --timeout 300 --out /tmp/q1-out -- "a red cube"
+[tob image] saved: /tmp/q1-out/20261122-225151-a-red-cube-comfyui.png
+EXIT=0
+$ file /tmp/q1-out/20261122-225151-a-red-cube-comfyui.png
+/tmp/q1-out/20261122-225151-a-red-cube-comfyui.png: PNG image data, 1024 x 1024, 8-bit/color RGB, non-interlaced
+```
+
+Each run printed `[tob image] saved:`, exited 0, and left a real PNG (512×512 for
+sdxl-turbo and sd15, 1024×1024 for sdxl — the per-model latent sizes). REQ-image-7's
+acceptance run is satisfied live.
