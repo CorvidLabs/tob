@@ -1,7 +1,11 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import tob, {
+  colorImageCard,
   completeFromDump,
+  imageCaption,
+  imageCardLines,
+  imageStatusLine,
   parseImageArgs,
   parseImageModels,
   parseVoiceArgs,
@@ -357,18 +361,35 @@ interface ExecCall {
 function makeFakePi(respond: (command: string, args: string[]) => FakeExecResult) {
   const commands = new Map<string, any>()
   const execCalls: ExecCall[] = []
+  const entries: { customType: string; data: unknown }[] = []
+  const userMessages: unknown[] = []
   const pi = {
     registerCommand: (name: string, options: any) => {
       commands.set(name, options)
+    },
+    registerEntryRenderer: () => {},
+    appendEntry: (customType: string, data?: unknown) => {
+      entries.push({ customType, data })
+    },
+    sendUserMessage: (content: unknown) => {
+      userMessages.push(content)
     },
     exec: async (command: string, args: string[], options?: any) => {
       execCalls.push({ command, args })
       const r = respond(command, args)
       return { code: r.code, stdout: r.stdout ?? "", stderr: r.stderr ?? "", killed: false, truncated: false }
     },
+    imageRun: async (command: string, args: string[], hooks?: { onLine?: (line: string) => void }) => {
+      execCalls.push({ command, args })
+      const r = respond(command, args)
+      for (const line of (r.stdout ?? "").split("\n")) {
+        if (line.trim()) hooks?.onLine?.(line.trim())
+      }
+      return { code: r.code, stdout: r.stdout ?? "", stderr: r.stderr ?? "", killed: false, truncated: false }
+    },
   }
   tob(pi as unknown as ExtensionAPI)
-  return { pi, commands, execCalls }
+  return { pi, commands, execCalls, entries, userMessages }
 }
 
 function makeFakeCtx(opts: { select?: string; input?: string }) {
@@ -389,6 +410,10 @@ function makeFakeCtx(opts: { select?: string; input?: string }) {
         notifications.push({ message, type })
       },
       setWorkingIndicator: () => {},
+      setWidget: () => {},
+      setStatus: () => {},
+      setWorkingMessage: () => {},
+      onTerminalInput: () => () => {},
     },
     notifications,
     selects,
@@ -401,6 +426,91 @@ function imageModelsJson(names: string[]) {
   const models = names.map((name, i) => ({ name, label: `${name} label`, repo: `repo-${i}`, installed: i === 0 }))
   return JSON.stringify(models)
 }
+
+test("imageCardLines draws one box with the model, the quoted prompt, and a bar", () => {
+  const lines = imageCardLines({
+    model: "qwen-image-2.1",
+    prompt: "a bear",
+    phase: "loading components 5/5",
+    elapsed: "12s",
+    width: 48,
+  })
+  assert.equal(lines[0].startsWith("┌"), true)
+  assert.equal(lines.at(-1)?.startsWith("└"), true)
+  assert.match(lines[1], /Image\s+qwen-image-2.1/)
+  assert.match(lines[1], /Esc cancels │$/)
+  assert.match(lines[2], /Prompt\s+"a bear"/)
+  assert.equal(lines[3].startsWith("├"), true)
+  assert.match(lines[4], /Status\s+loading components 5\/5 · 12s/)
+  assert.match(lines[4], /20% │$/)
+  assert.equal(lines[5].includes("█"), true)
+  assert.equal(lines[5].includes("░"), true)
+  assert.equal(lines[5].includes("██████████"), false)
+  for (const line of lines) assert.equal([...line].length, 48)
+})
+
+test("imageCardLines keeps Esc and the closing quote when the row is narrow", () => {
+  const lines = imageCardLines({
+    model: "qwen-image-2.1-extra-long-name",
+    prompt: "a bear standing in a very long meadow with mountains",
+    phase: "drawing step 4/40",
+    elapsed: "1m 2s",
+    width: 40,
+  })
+  assert.match(lines[1], /Esc cancels │$/)
+  assert.match(lines[2], /Prompt\s+".*"/)
+  assert.match(lines[4], /28% │$/)
+  for (const line of lines) assert.equal([...line].length, 40)
+})
+
+test("colorImageCard paints the border, the labels, and the bar", () => {
+  const lines = imageCardLines({
+    model: "sd15",
+    prompt: "a cat",
+    phase: "starting",
+    elapsed: "1s",
+    width: 36,
+  })
+  const painted = colorImageCard(lines, {
+    fg: (color, text) => `<${color}>${text}</${color}>`,
+  })
+  assert.equal(painted[0].startsWith("<dim>┌"), true)
+  assert.match(painted[1], /<accent> Image +<\/accent>/)
+  assert.match(painted[1], /<warning>Esc cancels<\/warning> <dim>│<\/dim>$/)
+  assert.match(painted[5], /<accent>█+<\/accent>/)
+  assert.match(painted[5], /<dim>░+<\/dim>/)
+})
+
+test("imageCaption names the prompt", () => {
+  assert.equal(imageCaption("a bear"), "Here is your image of a bear.")
+  assert.equal(imageCaption("  a   bear. "), "Here is your image of a bear.")
+  assert.equal(imageCaption(""), "Here is your image.")
+})
+
+test("a finished image is shown as a caption and does not ask the model to reply", async () => {
+  const { commands, execCalls, entries, userMessages } = makeFakePi((command, args) => {
+    if (args[0] === "image" && args[1] === "generate") {
+      return { code: 0, stdout: "[tob image] saved: /tmp/bear.png\n" }
+    }
+    if (command === "open") return { code: 0, stdout: "" }
+    return { code: 1, stdout: "", stderr: "unexpected exec" }
+  })
+  const image = commands.get("image")!
+  const ctx = makeFakeCtx({})
+  await image.handler("a bear --model qwen-image-2.1", ctx as unknown as ExtensionCommandContext)
+  assert.equal(userMessages.length, 0)
+  assert.equal(entries.length, 1)
+  assert.equal(entries[0].customType, "tob-image-result")
+  assert.deepEqual(entries[0].data, { path: "/tmp/bear.png", prompt: "a bear" })
+  assert.equal(ctx.notifications.length, 0)
+  assert.equal(execCalls.some((call) => call.command === "open" && call.args[0] === "/tmp/bear.png"), true)
+})
+
+test("imageStatusLine keeps one short phase and drops the tqdm bar", () => {
+  assert.equal(imageStatusLine("Loading pipeline components...: 100%|██████████| 5/5 [00:00<00:00,  8.76it/s]"), "loading components 5/5")
+  assert.equal(imageStatusLine("[tob image] step 3/40"), "drawing step 3/40")
+  assert.equal(imageStatusLine("NOTE: Redirects are currently not supported in MacOs."), undefined)
+})
 
 test("`/image a cat` picks a model from the canned list and execs generate with `--` before the prompt", async () => {
   const { commands, execCalls } = makeFakePi((command, args) => {

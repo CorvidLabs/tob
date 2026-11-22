@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795324490,
+      "commit": "fdcb9f54c2886e3f5362d2962b3d0b0370a1280f",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 8 open tasks in `.specsync/changes/tob-vault/tasks.md` (line 8: \"Merge 'feat/tob-vault' (e5b7d9c) into 'chore/vault-change' (Sources/TobKit/Vault...\"; line 10: \"Remove the 'notes' subcommand, its help text, 'Sources/TobKit/Obsidian.swift' an...\"; line 12: \"'tob context' per Leif's recorded answers: briefing's recent notes read the agen...\"; line 15: \"Update README.md, CHANGELOG.md, docs/VAULT.md, docs/MODELS.md, and the pi\"; line 17: \"Update specs/vault companion prose (intro, Constraints, Out of Scope) and the\"; and 3 more) and mark each one `[x]`, then re-run `specsync change check tob-vault`"
+    }
+  ]
+}

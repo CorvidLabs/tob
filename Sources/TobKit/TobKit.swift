@@ -185,8 +185,20 @@ public struct TobKit {
     }
 
     /// The `_tob` development folder — this Mac's local agent/tools workspace.
+    ///
+    /// Honors the `TOB_WORKSPACE` environment variable (with `~` expansion), falling back to
+    /// `~/Development/_tob`.
     public var tobWorkspace: URL {
-        homeDirectory.appendingPathComponent("Development/_tob", isDirectory: true)
+        Self.tobWorkspaceDirectory(in: ProcessInfo.processInfo.environment)
+    }
+
+    /// The `_tob` development folder for one environment: `TOB_WORKSPACE` when set (with `~`
+    /// expansion), else `~/Development/_tob`.
+    public static func tobWorkspaceDirectory(in environment: [String: String]) -> URL {
+        if let raw = environment["TOB_WORKSPACE"], !raw.isEmpty {
+            return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: true)
+        }
+        return URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true).appendingPathComponent("Development/_tob", isDirectory: true)
     }
 
     /// CorvidLabs chough project.
@@ -194,9 +206,11 @@ public struct TobKit {
         homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true)
     }
 
-    /// Life/_notes — the Obsidian vault / personal knowledge base.
-    public var lifeNotesVault: URL {
-        homeDirectory.appendingPathComponent("Life/_notes", isDirectory: true)
+    /// The one agent vault root: `~/Vault`, override with the `TOB_VAULT` environment
+    /// variable (resolved by the vault module, `Vault.resolveRoot`). Replaces the retired
+    /// personal Obsidian vault (`lifeNotesVault`).
+    public var vaultRoot: URL {
+        Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: homeDirectory)
     }
 
     /// Path to the installed `chough` binary, if present.
@@ -212,5 +226,61 @@ public struct TobKit {
     /// Path to the installed `hc` (Herdr Core) binary, if present.
     public var hcBinary: String {
         "~/.local/bin/hc"
+    }
+
+    // MARK: - Failure reporting
+
+    /// Whether a `chough status` result is a real failure. A missing open session (empty
+    /// output whose stderr mentions `no open session`) is a muted hint and does not fail
+    /// the report; any other non-zero exit is a real failure (TOB-2, TOB-6).
+    public static func choughStatusFailed(_ result: Shell.Result) -> Bool {
+        guard result.exitCode != 0 else { return false }
+        let out = result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !out.isEmpty else { return !result.standardError.lowercased().contains("no open session") }
+        return true
+    }
+
+    /// Read one agent-vault note by its vault-relative path (a leading `agents/` is
+    /// accepted, as in `tob vault new`). Returns the note's contents, or nil when the
+    /// note is not in the vault.
+    public static func readVaultNote(relativePath: String, root: URL) -> String? {
+        var components = relativePath.split(separator: "/").map(String.init)
+        if let first = components.first, first == "agents" { components.removeFirst() }
+        guard !components.isEmpty else { return nil }
+        for component in components where component == "people" || component == ".." || component.hasPrefix("../") {
+            return nil
+        }
+        let agents = root.appendingPathComponent("agents", isDirectory: true)
+        let url = agents.appendingPathComponent(components.joined(separator: "/"), isDirectory: false)
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return try? String(contentsOf: url, encoding: .utf8)
+    }
+}
+
+/// A failed check inside a `tob` report: the plain failure line the command prints before
+/// exiting non-zero, naming the failure and the next action (TOB-2, TOB-6).
+public struct TobFailure: Sendable, Equatable {
+    /// The failed check or read, e.g. `chough status`, `specsync check`, or `note read`.
+    public let failed: String
+    /// What the failure is about (a project root or a note); empty when there is none.
+    public let subject: String
+    /// The failed command's exit code, when there is one; nil for in-process reads.
+    public let exitCode: Int32?
+    /// The next action for the human to take.
+    public let nextAction: String
+
+    public init(failed: String, subject: String = "", exitCode: Int32? = nil, nextAction: String) {
+        self.failed = failed
+        self.subject = subject
+        self.exitCode = exitCode
+        self.nextAction = nextAction
+    }
+
+    /// The plain one-line message: names the failure and the next action.
+    public var message: String {
+        var line = "\(failed) failed"
+        if !subject.isEmpty { line += " in \(subject)" }
+        if let exitCode { line += " (exit \(exitCode))" }
+        return line + " — next action: \(nextAction)"
     }
 }

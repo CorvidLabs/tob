@@ -15,6 +15,13 @@ human_review: pending
 
 A dated log: newest first, and short. Each lesson says what happened, the rule it teaches, and where the evidence is. The detail lives in `docs/OMLX.md`, `docs/MODELS.md`, `docs/REVIEWING.md` and `docs/ORCHESTRATION.md`.
 
+## 2026-11-22
+
+### A pull request archives its Chough session and its SpecSync change
+- **Archive before the pull request is finished.** `specsync change status` says the PR is not finished while a change is still open. After the implementation review, `chough change ship <id>` finalizes and archives the SpecSync change, then `chough doctor --fix` moves the session to `.chough/archive/sessions/<id>.md`. Do that on the same PR, before merge. Several changes on one PR are archived one at a time. CI job `Archive` fails while `.chough/sessions/` still has a session or `.specsync/changes/` still has a change, and `main` requires that check.
+- **Stage labels.** The seven `chough-stage:*` labels and `.github/workflows/chough-labels.yml` come from Chough's `integrations/github/`. The workflow reads the session the PR introduces and sets one stage label.
+- **This repo's workflow-v2 baseline cannot be used to archive yet.** 0.1.0 shipped `.specsync/workflow-v2-baseline.json` with cutoff `dffd25e`, which is not an ancestor of `5812e29`. `specsync change archive` refuses `quest` and `tob-vault` for that reason. A later edit of the cutoff is also refused ("baseline changed after its introduction"). Do not hand-edit that file.
+
 ## 2026-11-21
 
 ### Chough and SpecSync with local agents (Starling #55, CorvidLabs/starling#80)
