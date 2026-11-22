@@ -1,0 +1,19 @@
+{
+  "base_commit": "7707c7aeb8a89e31d885d15178546bed77165e73",
+  "created_at": 1795315081,
+  "paths": [
+    {
+      "digest": "837c6323bd7ece1b8e7d4dc5df29bbd70c2f4f4fa1ab0f66a97a1e2110fadc74",
+      "path": ".specsync/config.toml"
+    },
+    {
+      "digest": "54ef76332b31df830699e9d4138396885ab72bae260a034a81ff02bf32d8e90a",
+      "path": ".specsync/version"
+    },
+    {
+      "digest": "2b0e33d77b2f0c57e3a66c727b0fa406fa8965be0506d07966a7bbf497837fbc",
+      "path": ".specsync/sdd.json"
+    }
+  ],
+  "version": 1
+}
