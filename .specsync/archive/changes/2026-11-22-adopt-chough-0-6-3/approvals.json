@@ -42,6 +42,13 @@
         "where": "Claude Code session with Claude, 2026-11-21 about 8:45 PM MST: Leif's answer to the multiple-choice scope question (adopt Chough 0.6.3 in tob with records and tooling only, no product code)",
         "recorded_by": "Claude (Claude Code, hc t91)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795319504,
+      "digest": "81e932f8e5dcb4dce229dbd7935e4064d192f0a985b6fe34a5ef0078949dfe18",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "adopt-chough-0-6-3",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "c3b36fb87c86db42e117ac6abf80825c2e97e5e7",
+  "contract_digest": "4a00e154fcf865b69d6ff20123811775c6a7f2b77bbe6ba0337f69a2795ce1f7",
+  "execution_digest": "6718a5005275803269d0eaae19725f2c557d20bb238bfd98d4f7c9505fe9514b",
+  "workspace_digest": "697c43f3dfa09e55616281cf9170ed885ae15914cc298783ddfbeadf67379fc1",
+  "timestamp": 1795319498,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Accept and ship it",
+    "where": "Claude Code session with Claude, 2026-11-21 about 8:55 PM MST: Leif's answer to the multiple-choice review question; in the same answer set he confirmed the earlier relayed words (\"Approve the scope\" and the two open-question answers) were his own (\"Yes, those were mine\")",
+    "recorded_by": "Claude (Claude Code, hc t91)"
+  }
+}
