@@ -10,7 +10,7 @@
   "state": "approved",
   "base_commit": "d3a0c06c04e17b6336ec1117daf771870bcf7e17",
   "created_at": 1795371488,
-  "updated_at": 1795372420,
+  "updated_at": 1795378401,
   "affected_specs": [
     "image"
   ],

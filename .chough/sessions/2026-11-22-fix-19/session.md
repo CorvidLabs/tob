@@ -5,7 +5,7 @@ aliases: [fix-19]
 objective: ComfyUI backend for tob image (issue 19)
 intent_scope: ""
 modules: []
-stage: build
+stage: test
 stage_status: active
 iteration: 1
 callers: []
@@ -22,7 +22,7 @@ bugs: []
 blockers: []
 waiting_on_human: []
 run_consents: []
-next: Continue build
+next: Continue test
 ---
 # ComfyUI backend for tob image (issue 19)
 
@@ -79,4 +79,9 @@ ComfyUI backend for tob image (issue 19)
   - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
   - gate: native:approved
   - revision: d9d816d990f7afcb2aacdab5871465d0d1b9110a
+  - by: unknown agent (hc t143)
+- 2026-11-22T19:02:42Z · advance · build → test · native:approved ^t-168724
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - gate: native:approved
+  - revision: ca1127458796ed7c406765eda1796c569391c80f
   - by: unknown agent (hc t143)

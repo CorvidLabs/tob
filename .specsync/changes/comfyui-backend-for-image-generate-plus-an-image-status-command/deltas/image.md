@@ -12,9 +12,11 @@ login is an open question left to Leif — this delta does not decide it.
 
 ### REQUIREMENT REQ-image-7
 
-`tob image generate --backend comfyui` SHALL accept `--backend <diffusers|comfyui>` (default `diffusers`).
-The `diffusers` backend SHALL behave exactly as REQ-img-4. With `--backend comfyui`, the
-command SHALL drive the local ComfyUI HTTP API through `TobKit.ComfyUIClient`:
+`tob image generate` SHALL accept `--backend <diffusers|comfyui>` with `diffusers` as the
+default: without the option the command SHALL behave exactly as REQ-img-4, and the diffusers
+shell-out SHALL remain the only generation path for that backend. `--backend comfyui` SHALL
+be the second generation path, driving the local ComfyUI HTTP API through
+`TobKit.ComfyUIClient`:
 
 - Health first: `GET /system_stats`. When the server is not reachable, the command SHALL
   print `ComfyUI isn't running at <base url>; start it in the comfyui terminal` and exit 1.
@@ -71,31 +73,3 @@ Acceptance Criteria:
 - `tob image status --json` parses as JSON, is stable across two encodes, and encodes
   `up:false` with exit 1 when the server is down (pinned by tests). Satisfies TOB-1,
   TOB-2, TOB-6, TOB-9.
-
-## Modified
-
-### SPEC SECTION Constraints
-
-- **Local inference (TOB-5).** Generation runs entirely on this Mac (MPS, or the local
-  ComfyUI server at `127.0.0.1:8188` for the comfyui backend). The one external contact
-  is Hugging Face for model weights on first diffusers run — documented, and the only
-  download in the module; no prompts or data leave the machine.
-- **Loud failures (TOB-6).** Backend non-zero exits propagate to `tob`'s exit code with
-  the status line; missing-script is the only exit-0 guidance path (diffusers backend).
-- **Two backends, one default.** The diffusers script is the default generation path and
-  its single entry point (REQ-img-4); `--backend comfyui` is the second generation path
-  (REQ-image-7) and drives the local ComfyUI server through `TobKit.ComfyUIClient` — it
-  never downloads models and never starts or restarts the server.
-- **Disk, not RAM, is the constraint.** The table reports sizes so users choose by
-  download footprint.
-
-### SPEC SECTION Out of Scope
-
-- The `/image` Pi command with its model picker — pi module
-  (`pi-extensions/tob.ts`), which consumes `tob image list-models --json` and
-  `tob image generate`.
-- Model installation itself (`pip install`, HF logins): the setup guide points at it but
-  does not perform it.
-- Voice and everything else in the toolkit — other modules.
-- Starting or restarting ComfyUI (including at login): Leif's open question; the
-  comfyui backend only talks to a server Leif starts.
