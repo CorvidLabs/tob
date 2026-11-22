@@ -21,9 +21,13 @@ observations:
   - 2026-11-22-chough-skill-status-reports-the-installed-bundle-current-for
 bugs: []
 blockers: []
-waiting_on_human: []
+waiting_on_human:
+  - gate: Review of adopt-chough-0-6-3 (implementation review)
+    holds: accept
+    drives: review
+    opened: 2026-11-22T03:50:46Z
 run_consents: []
-next: Test evidence recorded (2 structural observations); advance to accept and open the review gate
+next: Waiting for Leif's review of adopt-chough-0-6-3
 ---
 # Ship tob 0.1.0 under Chough
 
@@ -118,4 +122,10 @@ Ship tob 0.1.0 under Chough
   - native_change: adopt-chough-0-6-3
   - gate: native:verifying
   - revision: 5b7afa69adedc1a1eea6d0f9fbc6ecabf019287d
+  - by: unknown agent (hc t12f)
+- 2026-11-22T03:50:46Z · gate-opened · accept → accept · Review of adopt-chough-0-6-3 (implementation review) ^t-9164d4
+  - native_change: adopt-chough-0-6-3
+  - revision: 05b056c11859c4a555c6852b6890176044372b31
+  - holds: accept
+  - drives: review
   - by: unknown agent (hc t12f)
