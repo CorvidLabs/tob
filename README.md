@@ -3,7 +3,7 @@
 Swift package for Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM,
 macOS 27.2). Built in Swift 6 with strict concurrency.
 
-**Version 0.2.0.** See [CHANGELOG.md](CHANGELOG.md). To install `tob` to `~/.local/bin`, run:
+**Version 0.3.0.** See [CHANGELOG.md](CHANGELOG.md). To install `tob` to `~/.local/bin`, run:
 
 ```
 fledge run install
