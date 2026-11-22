@@ -166,13 +166,14 @@ final class ComfyUITests: XCTestCase {
 
     func testTobWorkspaceHonorsTOB_WORKSPACE() {
         let homeDirectory = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let workspace = homeDirectory.appendingPathComponent("Development/tob-3d-flint", isDirectory: true)
         XCTAssertEqual(
-            TobKit.tobWorkspaceDirectory(in: ["TOB_WORKSPACE": "/Users/tob/Development/tob-3d-flint"]),
-            URL(fileURLWithPath: "/Users/tob/Development/tob-3d-flint", isDirectory: true)
+            TobKit.tobWorkspaceDirectory(in: ["TOB_WORKSPACE": workspace.path]),
+            workspace
         )
         XCTAssertEqual(
             TobKit.tobWorkspaceDirectory(in: ["TOB_WORKSPACE": "~/Development/tob-3d-flint"]),
-            URL(fileURLWithPath: "/Users/tob/Development/tob-3d-flint", isDirectory: true)
+            workspace
         )
         XCTAssertEqual(
             TobKit.tobWorkspaceDirectory(in: [String: String]()).path,
