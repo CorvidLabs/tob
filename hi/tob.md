@@ -1,0 +1,24 @@
+---
+hi: 1
+families: [TOB]
+---
+
+# tob
+
+## Intent
+
+I want "the agent tool for this Mac": one Swift CLI that I and the local agents use for everything on this Mac, including the models, the agents, the vault, images, voice and status.
+
+Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for this Mac" for what tob is; then, for who it must serve, "You in a terminal", "Local agents via shell" and "You inside Pi"; for what must never break, "Never print a secret", "Local only" and "Failures are loud"; and for how it is built, "Swift first", "One command each" and "Tested real paths". Not chosen as tob-wide criteria: other people's Macs, and agents staying out of `people/` and pinned `git@` dependencies, which he chose to keep as rules of the vault and package contracts. Leif approved the nine criteria below as written ("Approve as written") on 2026-11-21.
+
+## Criteria
+
+- **TOB-1**  In a terminal, every tob command gives me clear help and output I can read at a glance.
+- **TOB-2**  A local agent that runs tob from a shell gets stable output, never an interactive prompt, and a non-zero exit when something fails.
+- **TOB-3**  Inside Pi I can reach tob through `/tob`, with Tab completion generated from tob's own help, and through `/image` and `/voice` with pickers.
+- **TOB-4**  tob never prints a secret: API keys, the oMLX `secret_key` and tokens never reach its output, its logs or the files it writes.
+- **TOB-5**  tob runs locally: it never uses a cloud model and never sends my data to an outside service.
+- **TOB-6**  Every failure exits non-zero with a plain message that says what to do next; nothing fails silently.
+- **TOB-7**  tob is written Swift first: Swift, then Rust, then shell glue, and Python or TypeScript only where the ecosystem requires it, such as diffusers or Pi extensions.
+- **TOB-8**  Each job is one tob command, such as `tob vault` or `tob image 3d`, not a separate script.
+- **TOB-9**  tob's tests exercise the real behaviour, such as the command handlers and the real search backend, not only pure helpers.
