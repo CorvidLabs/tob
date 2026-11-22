@@ -217,14 +217,24 @@ final class ComfyUITests: XCTestCase {
 
     func testTextToImageWorkflowLoadsSD15WithTheCheckpoint() throws {
         let nodes = try ComfyUIWorkflow.textToImage(model: "sd15", prompt: "a cyberpunk cat", negative: "", seed: 1337, filenamePrefix: "tob/image")
-        XCTAssertEqual(nodes.count, 6)
+        XCTAssertEqual(nodes.count, 7)
         let loader = try XCTUnwrap(nodes["1"])
         XCTAssertEqual(loader.classType, "CheckpointLoaderSimple")
         XCTAssertEqual(loader.comfyString("ckpt_name"), "v1-5-pruned-emaonly.safetensors")
         let textEncode = try XCTUnwrap(nodes["2"])
         XCTAssertEqual(textEncode.classType, "CLIPTextEncode")
         XCTAssertEqual(textEncode.comfyString("text"), "a cyberpunk cat")
-        XCTAssertNotNil(textEncode.inputs["clip"])
+        let clip = try XCTUnwrap(comfyLink(textEncode.inputs, "clip"))
+        XCTAssertEqual(clip.count, 2)
+        XCTAssertEqual(clip[0] as? String, "1")
+        XCTAssertEqual(clip[1] as? Int, 1)
+        let negativeEncode = try XCTUnwrap(nodes["7"])
+        XCTAssertEqual(negativeEncode.classType, "CLIPTextEncode")
+        XCTAssertEqual(negativeEncode.comfyString("text"), "")
+        let negativeClip = try XCTUnwrap(comfyLink(negativeEncode.inputs, "clip"))
+        XCTAssertEqual(negativeClip.count, 2)
+        XCTAssertEqual(negativeClip[0] as? String, "1")
+        XCTAssertEqual(negativeClip[1] as? Int, 1)
         let latent = try XCTUnwrap(nodes["3"])
         XCTAssertEqual(latent.classType, "EmptyLatentImage")
         XCTAssertEqual(latent.comfyInt("width"), 512)
@@ -234,8 +244,20 @@ final class ComfyUITests: XCTestCase {
         XCTAssertEqual(sampler.comfyInt("seed"), 1337)
         XCTAssertEqual(sampler.comfyInt("steps"), 25)
         XCTAssertEqual(sampler.comfyDouble("cfg"), 7.0)
+        let positive = try XCTUnwrap(comfyLink(sampler.inputs, "positive"))
+        XCTAssertEqual(positive.count, 2)
+        XCTAssertEqual(positive[0] as? String, "2")
+        XCTAssertEqual(positive[1] as? Int, 0)
+        let negative = try XCTUnwrap(comfyLink(sampler.inputs, "negative"))
+        XCTAssertEqual(negative.count, 2)
+        XCTAssertEqual(negative[0] as? String, "7")
+        XCTAssertEqual(negative[1] as? Int, 0)
         let vaeDecode = try XCTUnwrap(nodes["5"])
         XCTAssertEqual(vaeDecode.classType, "VAEDecode")
+        let vae = try XCTUnwrap(comfyLink(vaeDecode.inputs, "vae"))
+        XCTAssertEqual(vae.count, 2)
+        XCTAssertEqual(vae[0] as? String, "1")
+        XCTAssertEqual(vae[1] as? Int, 2)
         let save = try XCTUnwrap(nodes["6"])
         XCTAssertEqual(save.classType, "SaveImage")
         XCTAssertEqual(save.comfyString("filename_prefix"), "tob/image")
@@ -250,6 +272,19 @@ final class ComfyUITests: XCTestCase {
         XCTAssertEqual(sampler.comfyInt("seed"), 42)
         XCTAssertEqual(sampler.comfyInt("steps"), 25)
         XCTAssertEqual(sampler.comfyDouble("cfg"), 7.0)
+        let positive = try XCTUnwrap(comfyLink(sampler.inputs, "positive"))
+        XCTAssertEqual(positive.count, 2)
+        XCTAssertEqual(positive[0] as? String, "2")
+        XCTAssertEqual(positive[1] as? Int, 0)
+        let negative = try XCTUnwrap(comfyLink(sampler.inputs, "negative"))
+        XCTAssertEqual(negative.count, 2)
+        XCTAssertEqual(negative[0] as? String, "7")
+        XCTAssertEqual(negative[1] as? Int, 0)
+        let vaeDecode = try XCTUnwrap(nodes["5"])
+        let vae = try XCTUnwrap(comfyLink(vaeDecode.inputs, "vae"))
+        XCTAssertEqual(vae.count, 2)
+        XCTAssertEqual(vae[0] as? String, "1")
+        XCTAssertEqual(vae[1] as? Int, 2)
         let latent = try XCTUnwrap(nodes["3"])
         XCTAssertEqual(latent.comfyInt("width"), 1024)
         XCTAssertEqual(latent.comfyInt("height"), 1024)
@@ -264,6 +299,19 @@ final class ComfyUITests: XCTestCase {
         XCTAssertEqual(sampler.comfyInt("seed"), 7)
         XCTAssertEqual(sampler.comfyInt("steps"), 4)
         XCTAssertEqual(sampler.comfyDouble("cfg"), 1.0)
+        let positive = try XCTUnwrap(comfyLink(sampler.inputs, "positive"))
+        XCTAssertEqual(positive.count, 2)
+        XCTAssertEqual(positive[0] as? String, "2")
+        XCTAssertEqual(positive[1] as? Int, 0)
+        let negative = try XCTUnwrap(comfyLink(sampler.inputs, "negative"))
+        XCTAssertEqual(negative.count, 2)
+        XCTAssertEqual(negative[0] as? String, "7")
+        XCTAssertEqual(negative[1] as? Int, 0)
+        let vaeDecode = try XCTUnwrap(nodes["5"])
+        let vae = try XCTUnwrap(comfyLink(vaeDecode.inputs, "vae"))
+        XCTAssertEqual(vae.count, 2)
+        XCTAssertEqual(vae[0] as? String, "1")
+        XCTAssertEqual(vae[1] as? Int, 2)
         let latent = try XCTUnwrap(nodes["3"])
         XCTAssertEqual(latent.comfyInt("width"), 512)
         XCTAssertEqual(latent.comfyInt("height"), 512)
@@ -444,12 +492,64 @@ final class ComfyUITests: XCTestCase {
     }
 
     func testComfyImageFilenameIsTimestampSlugAndComfyuiSuffix() {
-        let name = TobKit.comfyImageFilename(forPrompt: "a fluffy bird", date: Date(timeIntervalSince1970: 0))
-        XCTAssertTrue(name.hasSuffix("-comfyui.png"))
-        XCTAssertTrue(name.hasSuffix("a-fluffy-bird-comfyui.png"))
+        XCTAssertEqual(TobKit.comfyImageFilename(forPrompt: "a fluffy bird", date: Date(timeIntervalSince1970: 0)), "19700101-000000-a-fluffy-bird-comfyui.png")
+        XCTAssertEqual(TobKit.comfyImageFilename(forPrompt: "###", date: Date(timeIntervalSince1970: 0)), "19700101-000000-image-comfyui.png")
+    }
+
+    func testWaitForPromptPollsUntilTheJobSucceeds() async throws {
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { _ in
+            (
+                HTTPURLResponse(url: URL(string: "http://127.0.0.1:8188/history/abc-123")!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("""
+                    {"abc-123": {"status": {"status_str": "success", "messages": []}, "outputs": {"6": {"0": [{"filename": "tob_image_00001.png", "subfolder": "tob/image", "type": "output"}]}}}}
+                    """.utf8)
+            )
+        })
+        let entry = try await client.waitForPrompt(promptId: "abc-123", timeoutSeconds: 30)
+        XCTAssertEqual(comfyHistoryState(for: entry), .success)
+        let saved = try XCTUnwrap(comfySavedImageOutput(in: entry, saveNodeId: "6"))
+        XCTAssertEqual(saved.filename, "tob_image_00001.png")
+    }
+
+    func testWaitForPromptGivesUpAfterRepeatedHistoryFailures() async throws {
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { _ in
+            (
+                HTTPURLResponse(url: URL(string: "http://127.0.0.1:8188/history/abc-123")!, statusCode: 500, httpVersion: nil, headerFields: nil)!,
+                Data("{}".utf8)
+            )
+        })
+        do {
+            _ = try await client.waitForPrompt(promptId: "abc-123", timeoutSeconds: 60)
+            XCTFail("the wait should give up after repeated failed history polls")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError, case .timedOut = clientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+        }
+    }
+
+    func testWaitForPromptTimesOutWithinTheBudget() async throws {
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { _ in
+            (
+                HTTPURLResponse(url: URL(string: "http://127.0.0.1:8188/history/abc-123")!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("{}".utf8)
+            )
+        })
+        do {
+            _ = try await client.waitForPrompt(promptId: "abc-123", timeoutSeconds: 1)
+            XCTFail("the wait should time out within a one second budget")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError, case .timedOut = clientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+        }
     }
 
     // MARK: - Helpers
+
+    private func comfyLink(_ inputs: [String: Any], _ key: String) -> [Any]? {
+        inputs[key] as? [Any]
+    }
 
     private func soleNode(ofClassType classType: String, in nodes: [String: ComfyUIWorkflowNode]) throws -> ComfyUIWorkflowNode {
         let matches = nodes.filter { $0.value.classType == classType }.map { $0.key }
