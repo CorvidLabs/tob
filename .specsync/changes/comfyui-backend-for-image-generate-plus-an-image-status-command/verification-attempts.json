@@ -29,6 +29,25 @@
         "REQ-image-7",
         "REQ-image-8"
       ]
+    },
+    {
+      "timestamp": 1795378866,
+      "commit": "ba71c02d48519080aa081e6888896e9b7fcb95ef",
+      "contract_digest": "5d42d04854464095b86c5f2d36dd8eb0b0d28988e17477ad50b9f160505a3bb7",
+      "execution_digest": "6855e8c2a5ba579aa85aeebf5bb65b80347e4ad412a1c9e29bf901a92c879906",
+      "workspace_digest": "a835966203920c084b3ab4b0efb347a341861b21d607e8be2b6f15fb028b05ac",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-image-7",
+        "REQ-image-8"
+      ]
     }
   ]
 }
