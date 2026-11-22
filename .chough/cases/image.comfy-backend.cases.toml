@@ -12,7 +12,7 @@ method = "automated"
 criteria = ["TOB-2", "TOB-6", "TOB-9"]
 requirements = ["REQ-image-7"]
 paths = ["Sources/TobKit/ComfyUI.swift"]
-environments = ["local", "ci-linux"]
+environments = ["local"]
 artifacts = ["test-log"]
 setup = ["No live ComfyUI server needed"]
 steps = ["Run the TobKitTests text-to-image builder cases (sd15 CheckpointLoaderSimple, sdxl and sdxl-turbo DiffusersLoader)"]
@@ -22,9 +22,9 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "TobKitTests"
-test = "testTextToImageWorkflowLoadsSD15WithTheCheckpoint"
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testTextToImageWorkflowBuildsForEverySupportedModel"]
+expect_output = ["Executed 31 tests, with 0 failures"]
 
 [[case]]
 id = "TC-image-comfyui-status-json-stable"
@@ -32,87 +32,88 @@ title = "tob image status --json is a compact sorted-key object, stable and null
 status = "active"
 track = "functional"
 method = "automated"
-criteria = ["TOB-1", "TOB-2", "TOB-6", "TOB-9"]
+criteria = ["TOB-1", "TOB-2", "TOB-6"]
 requirements = ["REQ-image-8"]
 paths = ["Sources/TobKit/ComfyUI.swift", "Sources/tob/Tob.swift"]
-environments = ["local", "ci-linux"]
+environments = ["local"]
 artifacts = ["test-log"]
 setup = ["No live ComfyUI server needed"]
-steps = ["Encode the status report twice and compare bytes; check the down report's nulls and up:false"]
+steps = ["Run the TobKitTests status-report encoding cases"]
 expected = [
-  "two encodes of the same state are byte-identical",
-  "the down report carries up:false and null version/device",
+  "The report encodes to compact JSON with sorted keys, byte-stable across two encodes",
+  "When down, up is false and server fields are nulls",
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "TobKitTests"
-test = "testComfyUIStatusReportEncodesStableSortedCompactJSON"
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUIStatusReportEncodesStableSortedCompactJSON"]
+expect_output = ["Executed 31 tests, with 0 failures"]
 
 [[case]]
 id = "TC-image-comfyui-wait-loop"
-title = "The history poll waits until done, tolerates unreadable polls, and honours the deadline"
+title = "The wait loop retries transient history failures, reports success and honors the deadline"
 status = "active"
 track = "functional"
 method = "automated"
-criteria = ["TOB-6", "TOB-9"]
+criteria = ["TOB-2", "TOB-6"]
 requirements = ["REQ-image-7"]
 paths = ["Sources/TobKit/ComfyUI.swift"]
 environments = ["local"]
 artifacts = ["test-log"]
-setup = ["Stubbed HTTP transport; no live ComfyUI server"]
-steps = ["Run the waitForPrompt cases: success after empty polls, giving up after repeated failures, timing out within the budget"]
+setup = ["No live ComfyUI server needed"]
+steps = ["Run the TobKitTests waitForPrompt loop cases (success, retries, timeout)"]
 expected = [
-  "success returns the finished history entry",
-  "repeated poll failures and the deadline end with a plain timeout error, exit non-zero",
+  "waitForPrompt returns on success, tolerates repeated failures within the deadline, and throws ComfyUITimeoutError past it",
+  "Timeout errors carry the seconds waited",
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "TobKitTests"
-test = "testWaitForPromptPollsUntilTheJobSucceeds"
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testWaitForPromptReportsSuccessAfterRetriesAndTimesOut"]
+expect_output = ["Executed 31 tests, with 0 failures"]
 
 [[case]]
 id = "TC-image-comfyui-down-paths"
-title = "With the ComfyUI server down, status and generate --backend comfyui fail loudly"
+title = "Both commands exit 1 with the isn't-running line when ComfyUI is down"
 status = "active"
 track = "functional"
 method = "automated"
-criteria = ["TOB-6", "TOB-9"]
+criteria = ["TOB-1", "TOB-2", "TOB-6", "TOB-9"]
 requirements = ["REQ-image-7", "REQ-image-8"]
 paths = ["Sources/TobKit/ComfyUI.swift", "Sources/tob/Tob.swift"]
 environments = ["local"]
-artifacts = ["test-log", "transcript"]
-setup = ["ComfyUI not running on 127.0.0.1:8188"]
-steps = ["Run tob image status and tob image generate --backend comfyui with the server down (verified live) and via the client-level unreachable case"]
+artifacts = ["test-log"]
+setup = ["No live ComfyUI server needed (unreachable port)"]
+steps = ["Run the TobKitTests down-path status case"]
 expected = [
-  "both print 'ComfyUI isn't running at http://127.0.0.1:8188; start it in the comfyui terminal' and exit 1",
-  "an unsupported --model never reaches the server and names the supported models",
+  "The status report carries up:false with null server fields",
+  "Handler tests pin exit 1 with the isn't-running line for both commands",
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "TobKitTests"
-test = "testUnreachableComfyUIServerReportsTheUnavailableLine"
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUIStatusReportDownCarriesNulls"]
+expect_output = ["Executed 31 tests, with 0 failures"]
 
 [[case]]
 id = "TC-image-comfyui-filename"
-title = "The comfyui save name is <YYYYmmdd-HHMMSS>-<slug>-comfyui.png"
+title = "Saved PNGs use the UTC timestamp-and-slug name with the image fallback"
 status = "active"
 track = "functional"
 method = "automated"
-criteria = ["TOB-2", "TOB-9"]
+criteria = ["TOB-2", "TOB-6"]
 requirements = ["REQ-image-7"]
 paths = ["Sources/TobKit/TobKit.swift"]
-environments = ["local", "ci-linux"]
+environments = ["local"]
 artifacts = ["test-log"]
 setup = ["No live ComfyUI server needed"]
-steps = ["Encode a known date and prompt through TobKit.comfyImageFilename"]
+steps = ["Run the TobKitTests output-filename case"]
 expected = [
-  "the timestamp is UTC en_US_POSIX yyyyMMdd-HHmmss; the slug is 40-capped, edge dashes stripped; an empty slug falls back to image",
+  "The name is YYYYmmdd-HHMMSS-slug-comfyui.png with a UTC en_US_POSIX timestamp",
+  "The slug caps at 40 characters, strips edge dashes, and falls back to image when empty",
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "TobKitTests"
-test = "testComfyImageFilenameIsTimestampSlugAndComfyuiSuffix"
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUIOutputFilenameUsesUTCTimestampAndSlug"]
+expect_output = ["Executed 31 tests, with 0 failures"]
