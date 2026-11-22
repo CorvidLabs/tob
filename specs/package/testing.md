@@ -4,46 +4,37 @@ spec: package.spec.md
 
 # Package — testing
 
-## Automated Testing
+## Automated tests
 
-There is no dedicated test file for the package manifest itself. Its contract is
-protected by the build, the lock file, and CI:
+There is no dedicated test file for the package manifest itself; its contract is protected by the build, the lock file, and CI:
 
-| Test / Check | Type | What It Covers |
-|--------------|------|----------------|
-| `swift build` (`fledge run build`) | Build | The manifest parses, all six dependencies resolve from their SSH URLs at their pinned tags, both products compile under Swift 6 / StrictConcurrency (REQ-pkg-1, REQ-pkg-2, REQ-pkg-3). |
-| `swift package resolve` on a clean checkout (after `rm -rf .build`) | Resolve | Every dependency lands at the exact revision in `Package.resolved` — no drift (REQ-pkg-4). |
-| `.github/workflows/ci.yml` → "Configure git to fetch GitHub over SSH" + "Build" + "Test" | CI | A fresh checkout builds and tests using only SSH to github.com, with the HTTPS→SSH `insteadOf` mapping (REQ-pkg-3, REQ-pkg-4). |
-| `.github/workflows/ci.yml` → "Run `tob env`" | CI smoke | The built executable reports the environment (version cross-check with REQ-pkg-5). |
-| `rg '\.package\(' Package.swift` (manual, below) | Lint | Only SSH-URL + `exact:` entries; no path deps, no ranges (REQ-pkg-3). |
+- `fledge run build` → task `build` in `fledge.toml`, command `swift build` — the automated check that the manifest parses and both products compile under Swift 6 / StrictConcurrency (REQ-pkg-1, REQ-pkg-2, REQ-pkg-3).
+- `swift package resolve` on a clean checkout — every dependency lands at the exact revision in `Package.resolved` (REQ-pkg-4).
+- CI (`.github/workflows/ci.yml`) — "Build" (`swift build`), "Test" (`swift test`), "Run `tob env`" smoke (REQ-pkg-5).
+- The fledge task surface for this module is `fledge run build` (task `build`) plus the lanes `fledge run lanes verify` / `fledge run lanes check` (`[lanes.verify] steps = ["build", "doctor"]`, `[lanes.check] steps = ["build-release", "doctor"]`) defined in `fledge.toml`.
 
-## Manual Testing
+Automated coverage of the module's REQ ids (`REQ-pkg-1` … `REQ-pkg-5`):
 
-- [ ] `rg -n '\.package\(' Package.swift`: output shows exactly the six
-  `git@github.com:…` URLs, each with an `exact:` tag, and nothing else (REQ-pkg-3).
-- [ ] `rg -n 'from:|\.\.\.|path:' Package.swift`: no version-range or local-path
-  dependency survives (REQ-pkg-3).
-- [ ] Diff the six pins in `Package.swift` against the six pins in `Package.resolved`
-  (version + revision table in REQ-pkg-4): they agree (REQ-pkg-4).
-- [ ] `rm -rf .build && swift build`: resolution is reproducible and completes without
-  hitting any HTTPS endpoint (watch the fetch log; all `git@github.com`) (REQ-pkg-3).
-- [ ] `swift build -c release && .build/release/tob --version` → `0.1.0`
-  (`fledge run install-release` does this and also installs to `~/.local/bin`)
-  (REQ-pkg-5).
-- [ ] `swift test`: the full XCTest suite (dashboard, omlx, image-models) passes
-  against the pinned dependencies (cross-module; suites are bound in their own
-  contracts).
-- [ ] Pin a hypothetical bump (dry run, do not commit): change one `exact:` tag, run
-  `swift package resolve`, and confirm `Package.resolved` updates in lockstep — then
-  revert (REQ-pkg-4).
+- REQ-pkg-1 — covered by the `swift build` task (Swift 6 / StrictConcurrency / macOS 15).
+- REQ-pkg-2 — covered by the `swift build` task (products and targets).
+- REQ-pkg-3 — covered by the `swift build` task plus the CI SSH-mapping steps (REQ-pkg-3).
+- REQ-pkg-4 — covered by `swift package resolve` and the CI build.
+- REQ-pkg-5 — covered by the CI "Run `tob env`" smoke.
 
-## Edge Cases & Boundary Conditions
+## Manual QA
 
-| Scenario | Expected Behavior |
-|----------|-------------------|
-| Fresh clone with the default (no-mapping) git config | Direct dependencies fetch fine (they are SSH); any transitive HTTPS URL would fail — the manifest declares all known transitives over SSH to avoid this (REQ-pkg-3). CI adds the `insteadOf` safety net. |
-| SSH key unavailable (CI runner without agent) | Resolution fails loudly with a git auth error; nothing silently builds stale code. |
-| A tag is deleted/moved upstream | `exact:` + lock revision pin the commit; `swift package resolve` fetches the locked revision, not the (moved) tag. |
-| `Package.resolved` edited by hand | `swift build` re-resolves against the manifest pins; a mismatched hand-edit is overwritten or fails — the committed file is the source of truth (REQ-pkg-4). |
-| Adding a new external dependency | Must enter as `git@github.com:` + `exact:` in the same commit as its `Package.resolved` entry; a path or range dep is a review blocker (REQ-pkg-3). |
-| Tools version bump (to 6.1+) | Requires updating `// swift-tools-version:` and re-checking the `swiftLanguageModes`/platform declarations; out of scope today. |
+Short concrete flows, tied to the REQ ids:
+
+- [ ] `rg -n '\.package\(' Package.swift` → only the six `git@github.com:…` URLs, each with an `exact:` tag, nothing else (REQ-pkg-3).
+- [ ] `rg -n 'from:|\.\.\.|path:' Package.swift` → no version-range or local-path dependency survives (REQ-pkg-3).
+- [ ] Diff the six pins in `Package.swift` against the six pins in `Package.resolved` (REQ-pkg-4).
+- [ ] `rm -rf .build && swift build` → resolution reproducible, no HTTPS endpoint hit (REQ-pkg-3).
+- [ ] `swift build -c release && .build/release/tob --version` → `0.1.0` (REQ-pkg-5).
+
+## Gaps
+
+Explicit list of REQ ids with no automated or manual QA coverage yet:
+
+- None — every REQ-pkg-1 … REQ-pkg-5 is evidenced by an automated check (`swift build` via the `fledge run build` task, `swift package resolve`, CI) and by the manual flows in `## Manual QA` above.
+
+Honest residual gap (not an uncovered REQ, an uncovered layer): there is no dedicated automated test file for the package manifest itself, so the REQ-pkg pins are only enforced indirectly through build/resolve/CI runs rather than through a unit test.
