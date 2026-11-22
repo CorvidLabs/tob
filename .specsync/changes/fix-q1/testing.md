@@ -79,3 +79,29 @@ $ file /tmp/q1-out/20261122-225151-a-red-cube-comfyui.png
 Each run printed `[tob image] saved:`, exited 0, and left a real PNG (512×512 for
 sdxl-turbo and sd15, 1024×1024 for sdxl — the per-model latent sizes). REQ-image-7's
 acceptance run is satisfied live.
+
+### Review follow-up commit 429c740 (re-verified by the orchestrator)
+
+Both reviewers' code findings were sent back to Flint; the follow-up commit fixes the
+400-decode fallback (a non-JSON 400 body now prints the plain `ComfyUI returned HTTP
+400: <body>` line via validate instead of surfacing a DecodingError), makes
+`baseURLOrNil` reject an input empty after trimming (usage error), and removes the
+test helper's early return and force-unwrap. Orchestrator re-runs:
+
+- `swift test`: `Executed 118 tests, with 0 failures` — exit 0; `--filter ComfyUITests`:
+  `Executed 38 tests, with 0 failures` (cases file counts refreshed 31 → 37 → 38).
+- `swift build` + `.build/debug/tob image status --server ''` →
+  `[tob image] invalid --server: `, exit 1.
+- One live regeneration after the follow-up (`sdxl-turbo`): `[tob image] saved:
+  /tmp/q1-out/20261122-230847-a-red-cube-comfyui.png`, exit 0, real 512×512 PNG.
+
+### Review verdicts (q-1-6)
+
+- `glm53-reviewer` (t14k): **pass** — findings: the pre-existing q-5 duplicate
+  ownership (medium, not this commit), plus lows resolved by 429c740.
+- `qwen38-reviewer` (t14j): **block** — not on the code, which it checked point by
+  point and found sound, but on the definition approval in
+  `.specsync/changes/fix-q1/approvals.json` being agent-recorded from the dispatch.
+  House rules forbid that (a dispatch is never an approval); recorded as a Chough
+  blocker. Remediation needs Leif's own action (see the report's waiting-on-Leif
+  list).
