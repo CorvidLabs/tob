@@ -42,5 +42,19 @@
       }
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "fix-q1",
+      "actor": "0xLeif",
+      "reason": "extend affected_paths to the cases file and changelog fragment; case bindings refreshed to real test names",
+      "timestamp": 1795390187,
+      "from_state": "approved",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": false
+    }
+  ]
 }
