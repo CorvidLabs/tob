@@ -1,16 +1,18 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import {
+import tob, {
   completeFromDump,
   parseImageArgs,
   parseImageModels,
   parseVoiceArgs,
+  parseVoiceNames,
   splitArgs,
   type CompletionItem,
   type Dump,
   type DumpArg,
   type DumpCommand,
 } from "./tob.ts"
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent"
 
 // A small fixture dump-help tree — not the live binary.
 function flagArg(valueName: string, abstract: string, shortName?: string): DumpArg {
@@ -294,6 +296,11 @@ test("parseVoiceArgs handles --voice, --, and unknown options", () => {
 
 test("parseVoiceArgs errors when an option has no value", () => {
   assert.equal(parseVoiceArgs(["--voice"]).error, "--voice needs a value")
+})
+
+test("parseVoiceNames reads the voice list from list-voices output", () => {
+  assert.deepEqual(parseVoiceNames("Daniel en_US # voice\nSamantha en_US # voice\n"), ["Daniel", "Samantha"])
+  assert.deepEqual(parseVoiceNames(""), [])
 })
 
 test("CompletionItem carries the full replacement value", () => {
