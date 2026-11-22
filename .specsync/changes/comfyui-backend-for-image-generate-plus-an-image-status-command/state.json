@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "comfyui-backend-for-image-generate-plus-an-image-status-command",
+  "slug": "comfyui-backend-for-image-generate-plus-an-image-status-command",
+  "title": "Comfyui backend for image generate plus an image status command",
+  "description": "comfyui backend for image generate plus an image status command",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "08e75355a137788aee6186121df6a729d4df11ec",
+  "created_at": 1795369555,
+  "updated_at": 1795369708,
+  "affected_specs": [
+    "image"
+  ],
+  "affected_paths": [
+    "[\"Sources/\"",
+    "\"Sources/TobKit/ComfyUI.swift\"",
+    "\"Tests/TobKitTests/ComfyUITests.swift\"",
+    "\"docs/COMFYUI.md\"",
+    "\"README.md\"",
+    "\"changelog.d/2026-11-22-image-comfy-backend.md\"",
+    "\".chough/cases/image.comfy-backend.cases.toml\"",
+    "\"specs/image/\"]"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob image generate --backend comfyui <prompt> queues a text-to-image workflow against the local ComfyUI HTTP API at 127.0.0.1:8188 and saves the returned PNG to the output directory; tob image status reports whether that ComfyUI server is up (text and --json); when the server is unreachable both commands exit non-zero with a plain message; swift test passes with new ComfyUI client tests; specsync check --spec image passes"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
