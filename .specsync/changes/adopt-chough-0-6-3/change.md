@@ -1,6 +1,6 @@
 ---
 id: adopt-chough-0-6-3
-state: draft
+state: approved
 type: operations
 base_commit: 32a16d93da6158e42178909779296fe96a91f20d
 ---
