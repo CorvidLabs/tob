@@ -32,7 +32,11 @@ observations:
   - 2026-11-22-tc-image-comfyui-status-live-shape
 bugs: []
 blockers: []
-waiting_on_human: []
+waiting_on_human:
+  - gate: Implementation review of fix-q1
+    holds: accept
+    drives: review
+    opened: 2026-11-22T23:54:50Z
 run_consents: []
 next: Read scoped intent and native status, then choose the next action within the authorized scope.
 ---
@@ -111,4 +115,10 @@ Fix q-1: tob image generate --backend comfyui saves a PNG
   - native_change: fix-q1
   - gate: native:verifying
   - revision: 0f96ea053a6f771a2a4407128400c8dcca2dac27
+  - by: unknown agent (hc t14g)
+- 2026-11-22T23:54:50Z · gate-opened · accept → accept · Implementation review of fix-q1 ^t-7e4ba9
+  - native_change: fix-q1
+  - revision: 3569f35b6b7394b1c6c7f7431604b5be7e0f6330
+  - holds: accept
+  - drives: review
   - by: unknown agent (hc t14g)
