@@ -260,6 +260,8 @@ public struct TobKit {
     /// the run timestamp, the prompt slug, and `-comfyui` in place of the model token.
     public static func comfyImageFilename(forPrompt prompt: String, date: Date = Date()) -> String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let timestamp = formatter.string(from: date)
         var slug = ""
@@ -267,7 +269,8 @@ public struct TobKit {
             slug += (character.isLetter || character.isNumber) ? String(character) : "-"
         }
         let trimmedSlug = String(slug.prefix(40)).trimmingCharacters(in: CharacterSet(charactersIn: "-"))
-        return "\(timestamp)-\(trimmedSlug)-comfyui.png"
+        let slugValue = trimmedSlug.isEmpty ? "image" : trimmedSlug
+        return "\(timestamp)-\(slugValue)-comfyui.png"
     }
 }
 

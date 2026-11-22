@@ -932,16 +932,13 @@ public enum ComfyUIWorkflow {
         } else {
             loaderInputs = ["model_name": config.modelName]
         }
-        var clipTextEncodeInputs: [String: Any] = [
-            "text": prompt,
-            "clip": ["1", 2],
-        ]
-        if !negative.isEmpty {
-            clipTextEncodeInputs["negative"] = negative
-        }
         let nodes: [String: ComfyUIWorkflowNode] = [
             "1": ComfyUIWorkflowNode(classType: loaderClassType, inputs: loaderInputs),
-            "2": ComfyUIWorkflowNode(classType: "CLIPTextEncode", inputs: clipTextEncodeInputs),
+            // The loader returns (MODEL, CLIP, VAE): the CLIP is output slot 1, the VAE slot 2.
+            "2": ComfyUIWorkflowNode(classType: "CLIPTextEncode", inputs: [
+                "text": prompt,
+                "clip": ["1", 1],
+            ]),
             "3": ComfyUIWorkflowNode(classType: "EmptyLatentImage", inputs: ["width": config.latentWidth, "height": config.latentHeight]),
             "4": ComfyUIWorkflowNode(classType: "KSampler", inputs: [
                 "model": ["1", 0],
@@ -951,12 +948,17 @@ public enum ComfyUIWorkflow {
                 "sampler_name": "euler",
                 "scheduler": "normal",
                 "positive": ["2", 0],
-                "negative": ["2", 1],
+                "negative": ["7", 0],
                 "latent_image": ["3", 0],
                 "denoise": 1.0,
             ]),
-            "5": ComfyUIWorkflowNode(classType: "VAEDecode", inputs: ["samples": ["4", 0], "vae": ["1", 1]]),
+            "5": ComfyUIWorkflowNode(classType: "VAEDecode", inputs: ["samples": ["4", 0], "vae": ["1", 2]]),
             "6": ComfyUIWorkflowNode(classType: "SaveImage", inputs: ["images": ["5", 0], "filename_prefix": filenamePrefix]),
+            // The negative conditioning comes from its own CLIPTextEncode node; the sampler takes both.
+            "7": ComfyUIWorkflowNode(classType: "CLIPTextEncode", inputs: [
+                "text": negative,
+                "clip": ["1", 1],
+            ]),
         ]
         return nodes
     }
@@ -1794,8 +1796,13 @@ public actor ComfyUIClient {
     ///
     /// Returns the final history entry; throws `ComfyUIClientError.timedOut` when the budget is
     /// exhausted, and tolerates a few consecutive unreadable polls before giving up.
-    public func waitForPrompt(promptId: String, timeoutSeconds: Int) async throws -> ComfyUIHistoryEntry {
+    ///
+    /// - `onProgress`: called with the elapsed seconds once per progress interval (30 s) while the
+    ///   job is still running, so callers can print their own progress line.
+    public func waitForPrompt(promptId: String, timeoutSeconds: Int, onProgress: (@Sendable (Double) -> Void)? = nil) async throws -> ComfyUIHistoryEntry {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutSeconds))
+        let startedAt = Date()
+        var lastProgressAt: Double = 0
         var entry: ComfyUIHistoryEntry?
         var state = ComfyUIHistoryState.notDone
         var consecutiveFailures = 0
@@ -1815,7 +1822,13 @@ public actor ComfyUIClient {
             entry = comfyHistoryEntry(forPromptId: promptId, in: history ?? [:])
             state = comfyHistoryState(for: entry)
             if state == .notDone {
-                if Date() >= deadline {
+                let now = Date()
+                let elapsed = now.timeIntervalSince(startedAt)
+                if elapsed - lastProgressAt >= 30 {
+                    onProgress?(elapsed)
+                    lastProgressAt = elapsed
+                }
+                if now >= deadline {
                     throw ComfyUIClientError.timedOut(promptId)
                 }
                 try await Task.sleep(nanoseconds: 2_000_000_000)
