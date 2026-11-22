@@ -26,6 +26,13 @@ artifact: testing
   Each run must print `[tob image] saved:`, exit 0, and `file <path>` must report a PNG.
   The real commands and output are appended below.
 
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-image-7 | `swift test` 118/0 on 4a18a5f+429c740: graph-fixture cases per model (`testTextToImageGraphMatchesCapturedObjectInfoFixturesSD15/SDXL/SDXLTurbo`) validate every required input from the captured live `/object_info`, typed links to real output slots, and the pinned links (`KSampler.model=["1",0]`, `latent_image=["3",0]`, `VAEDecode.samples=["4",0]`, `SaveImage.images=["5",0]`); `testQueuePromptDecodesNodeErrorsFromHTTP400` (400 + `node_errors` → per-node lines, exit 1) and `testQueuePromptReportsHTTPErrorWhenThe400BodyIsNotAQueueResult` (non-JSON 400 → plain HTTP 400 line); `testWaitForPromptDistinguishesTimeoutUnreachableAndHTTPErrors` pins the three distinct failure messages. Mutations caught: `KSampler.model`→`["1",1]` (6 failures), `VAEDecode.samples`→`["3",0]` (3 failures); reverted green. Live acceptance with an empty queue: sdxl-turbo, sd15 and sdxl each printed `[tob image] saved:`, exited 0 and left a real PNG (512×512, 512×512, 1024×1024) — commands and output above. |
+| REQ-image-8 | `swift test` 118/0: `testComfyUISystemStatsDecodesComfyuiVersionKey` decodes `system.comfyui_version` → `0.46.0`, device `mps`, from the captured live `/system_stats` fixture (legacy `"ComfyUI Version"` fallback kept); `testImageStatusServerUsageErrorAndProbeTimeout` pins the 5 s probe request timeout and the usage-error path (`baseURLOrNil` nil for unparseable and empty input). Live with the built binary: `tob image status` prints `version: 0.46.0` (was `version: null` on 0.3.0); `--json` stable; `--server 'not a url'` and `--server ''` exit 1 with the usage line, no 8188 fallback; `--server 127.0.0.1:9` prints the isn't-running line, exit 1. |
+
 ## Results
 
 ### Worker verification (re-run by the orchestrator, 2026-11-22)
