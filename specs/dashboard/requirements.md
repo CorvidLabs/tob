@@ -5,7 +5,7 @@ spec: dashboard.spec.md
 # Dashboard — requirements
 
 `Sources/TobKit/Dashboard.swift` — the live one-screen HTML status page. The command
-structs (`run`, `open`, `install`, `uninstall`) are in `Sources/tob/main.swift`; all data
+structs (`run`, `open`, `install`, `uninstall`) are in `Sources/tob/Tob.swift`; all data
 collection, state, and rendering logic is in `Dashboard.swift`. The page reuses the omlx
 module's `OmlxClient` and shells out to local tools (`hc`, `git`, `gh`, `pgrep`).
 

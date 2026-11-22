@@ -1,0 +1,80 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795322707,
+      "digest": "2d96c01299b111484c1af417d2916d741ea2df06b08e4bffbb1d30fea6a0e96d",
+      "note": "Approved by 0xLeif at the Chough gate \"Scope approval of tob-vault\": \"Approve the scope\" (Claude Code session with Claude, 2026-11-21 about 9:15 PM MST: Leif's answer to the multiple-choice scope question for tob-vault, given together with his answers on tob context (\"Point briefing at agents/, drop search (Recommended)\") and tob env (the one-vault root), which the core delta now carries). Relayed and recorded by Claude (Claude Code, hc t91) at 2026-11-22T04:45:06Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-vault",
+        "title": "Tob vault",
+        "description": "tob vault",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "pi",
+          "vault"
+        ],
+        "affected_paths": [
+          ".chough/cases/",
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/Obsidian.swift",
+          "Sources/TobKit/Shell.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/TobKit/Vault.swift",
+          "Sources/tob/main.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "docs/MODELS.md",
+          "docs/VAULT.md",
+          "pi-extensions/tob.test.ts",
+          "pi-extensions/tob.ts",
+          "specs/core/",
+          "specs/pi/",
+          "specs/vault/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob vault (init, add, new, find, ls, index, sync, push, path) behaves as the vault delta's ADDED requirements describe, on a scratch TOB_VAULT root; tob notes and ObsidianClient are gone from Sources, help text and tests; tob --help lists vault and not notes; the people/ rule (REQ-vault-5) is enforced in code (new refuses people/, find defaults to agents/); VaultTests pass with swift test; specsync check --spec vault passes after the deltas materialize"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "b95ef502683ac7bc43982d8fc00b68115b301b20d66b5d6cc81f281db53f15af",
+        "pi": "4e98c1f68154771a83d7c0d925fe4bc9218f4e522905ece89bbadf264a771cf2",
+        "vault": "ae0d37d7eacff4e12163bf0e60f0bee0a1ada9df5253f3db0d1d685a5c32a78e"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "ac369803ffef15b1d861d3ca0a914a469f684b9f25ec180e9c92e5f345ec03cc",
+        "core: REQUIREMENT REQ-core-10": "59f8565143f72a057519ec23a6b461e6f8537da4a3061054656aef880effb55e",
+        "core: REQUIREMENT REQ-core-2": "f9cb154b0467dd6ee2d614eed3054fe6862557cdf095e73abc31d0a58e6e3933",
+        "core: REQUIREMENT REQ-core-7": "2f46d287dcbd5860f595c6f6d74d10a7deaf42e90c7398930e9c22b676318803",
+        "core: REQUIREMENT REQ-core-8": "1e2ebe0b2ff2e6a395f5f7fa8d4c44a9d6beb73db0fb5d811ed76b411ee13d95",
+        "pi: REQUIREMENT REQ-pi-1": "a587de9dffb07b9c9a5ba57dee41bc09b64904a5503823fab5ea83ed1e07dcbc",
+        "vault: REQUIREMENT REQ-vault-1": "49d2bcc42db033869f4a38454bdfcde1273c484f4fdd0ffdec8ab2662e94cdd4",
+        "vault: REQUIREMENT REQ-vault-2": "b9fce1e2605da7c88983e384fb22c511554235186c6e32b950dc7573c2cef3be",
+        "vault: REQUIREMENT REQ-vault-3": "70237ea1a62e52f7be9430b05ced563e2f4802c9f0e6ab75ee161a8175ed35c2",
+        "vault: REQUIREMENT REQ-vault-4": "f354bf72403283c030e14d567a15b629b0fc370054461a035691d34aa393c38d",
+        "vault: REQUIREMENT REQ-vault-5": "d721be1c1ad096184221b4a9c6070ba7c835baad2ff57248e4a534987df9c46f",
+        "vault: SPEC SECTION Error Cases": "0e2856c8e0c9d241be356cf99b8c5dc91e6ee16a141511c37a6f5a579b89affa",
+        "vault: SPEC SECTION Invariants": "7c1b84bedb8be6fcd1d27294bac83ea939aa1e0c72dcb3868ada284ae645540a",
+        "vault: SPEC SECTION Purpose": "5a87ec979142c56404b4675c52dd6798dd1af25574b79351756413a878862e26"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve the scope",
+        "where": "Claude Code session with Claude, 2026-11-21 about 9:15 PM MST: Leif's answer to the multiple-choice scope question for tob-vault, given together with his answers on tob context (\"Point briefing at agents/, drop search (Recommended)\") and tob env (the one-vault root), which the core delta now carries",
+        "recorded_by": "Claude (Claude Code, hc t91)"
+      }
+    }
+  ],
+  "reopenings": []
+}

@@ -14,16 +14,17 @@ struct Tob: AsyncParsableCommand {
         specsync, and hi are not forwarded — run those binaries directly.
         TobKit links AppState, Scribe and Plugin (local Swift packages).
         """,
-        version: "0.1.0",
+        version: "0.2.0",
         subcommands: [
             Env.self,
             Projects.self,
             Status.self,
             Doctor.self,
-            Notes.self,
+            VaultCommand.self,
             State.self,
             Log.self,
             Context.self,
+            QuestCommand.self,
             Guide.self,
             Image.self,
             Voice.self,
@@ -47,7 +48,7 @@ struct Env: AsyncParsableCommand {
         print("🍎 \(kit.name) v\(kit.version)")
         print(kit.environmentSummary)
         print("workspace: \(kit.tobWorkspace.path)")
-        print("vault:     \(kit.lifeNotesVault.path)")
+        print("vault:     \(kit.vaultRoot.path)")
         print("chough:    \(kit.choughBinary)")
         print("specsync:  \(kit.specsyncBinary)")
         print("hc:        \(kit.hcBinary)")
@@ -105,12 +106,16 @@ struct Doctor: AsyncParsableCommand {
 
         print("═══ Tob doctor — \(rootURL.lastPathComponent) ═══")
         print()
+        var failures: [TobFailure] = []
 
         // chough status
         print("— chough status —")
         do {
             let result = try chough.status()
             renderChoughStatus(result, indent: "")
+            if TobKit.choughStatusFailed(result) {
+                failures.append(TobFailure(failed: "chough status", subject: rootURL.path, exitCode: result.exitCode, nextAction: "run 'chough status' in \(rootURL.path) and fix the failure"))
+            }
         } catch {
             print("(chough unavailable: \(error))")
         }
@@ -126,61 +131,21 @@ struct Doctor: AsyncParsableCommand {
             }
             if result.exitCode != 0 {
                 print("(specsync exited \(result.exitCode))")
+                failures.append(TobFailure(failed: "specsync check", subject: rootURL.path, exitCode: result.exitCode, nextAction: "run 'specsync check' in \(rootURL.path) and fix the failure"))
             }
         } catch {
             print("(specsync unavailable: \(error))")
         }
 
         print()
-        print("═══ doctor complete ═══")
-    }
-}
-
-// MARK: - notes
-
-struct Notes: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "notes",
-        abstract: "Read and append notes in the Obsidian vault (~/Life/_notes)."
-    )
-
-    @Argument(help: "Subcommand: list | read <relative-path> | append <relative-path> <title> <body>")
-    var command: String
-
-    @Argument(help: "Note path relative to the vault (e.g. README.md).")
-    var path: String?
-
-    @Argument(help: "Note title (for `append`).")
-    var title: String?
-
-    @Argument(help: "Note body (for `append`).")
-    var body: String?
-
-    mutating func run() throws {
-        let kit = TobKit()
-        let client = ObsidianClient(vault: kit.lifeNotesVault)
-
-        switch command {
-        case "list":
-            for url in client.listNotes() {
-                print(url.path.replacingOccurrences(of: kit.lifeNotesVault.path + "/", with: ""))
+        if !failures.isEmpty {
+            for failure in failures {
+                print("✗ \(failure.message)")
             }
-        case "read":
-            guard let path else { throw ValidationError("read requires a note path") }
-            guard let contents = client.read(relativePath: path) else {
-                print("note not found: \(path)")
-                return
-            }
-            print(contents)
-        case "append":
-            guard let path, let title, let body else {
-                throw ValidationError("append requires a path, title and body")
-            }
-            try client.appendEntry(relativePath: path, title: title, body: body)
-            print("appended to \(path)")
-        default:
-            throw ValidationError("unknown notes subcommand: \(command) (use list | read | append)")
+            throw ExitCode(1)
         }
+        print()
+        print("═══ doctor complete ═══")
     }
 }
 
@@ -320,6 +285,7 @@ struct Status: AsyncParsableCommand {
         ]
 
         print("📋 Workspace status")
+        var failures: [TobFailure] = []
         for url in projects where FileManager.default.fileExists(atPath: url.path) {
             print()
             print("— \(url.lastPathComponent) —")
@@ -331,6 +297,9 @@ struct Status: AsyncParsableCommand {
                 do {
                     let result = try chough.status()
                     renderChoughStatus(result, indent: "")
+                    if TobKit.choughStatusFailed(result) {
+                        failures.append(TobFailure(failed: "chough status", subject: url.path, exitCode: result.exitCode, nextAction: "run 'chough status' in \(url.path) and fix the failure"))
+                    }
                 } catch {
                     print("(chough unavailable: \(error))")
                 }
@@ -342,6 +311,7 @@ struct Status: AsyncParsableCommand {
                     print(result.standardOutput, terminator: "")
                     if result.exitCode != 0 {
                         print("(specsync exited \(result.exitCode))")
+                        failures.append(TobFailure(failed: "specsync check", subject: url.path, exitCode: result.exitCode, nextAction: "run 'specsync check' in \(url.path) and fix the failure"))
                     }
                 } catch {
                     print("(specsync unavailable: \(error))")
@@ -350,6 +320,12 @@ struct Status: AsyncParsableCommand {
             if !hasChough && !hasSpec {
                 print("  (no chough or specsync records)")
             }
+        }
+        if !failures.isEmpty {
+            for failure in failures {
+                print("✗ \(failure.message)")
+            }
+            throw ExitCode(1)
         }
         print()
         print("🏁 workspace status complete")
@@ -374,7 +350,7 @@ struct Context: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "context",
         abstract: "TOB's cross-project briefing and durable memory (by domain).",
-        subcommands: [Show.self, Remember.self, Recall.self, ListDomains.self, Search.self],
+        subcommands: [Show.self, Remember.self, Recall.self, ListDomains.self],
         defaultSubcommand: Show.self
     )
 
@@ -476,16 +452,15 @@ struct Show: AsyncParsableCommand {
         print()
 
         // --- Vault: recent notes ---
-        print("— vault (\(kit.lifeNotesVault.lastPathComponent)) —")
-        if fm.fileExists(atPath: kit.lifeNotesVault.path) {
-            let client = ObsidianClient(vault: kit.lifeNotesVault)
-            let notes = client.listNotes()
-            let recent = notes.suffix(5)
+        print("— vault (\(kit.vaultRoot.lastPathComponent)) —")
+        let vaultRoot = Vault.resolvedRoot(kit.vaultRoot)
+        if fm.fileExists(atPath: Vault.agentsDirectory(root: vaultRoot).path) {
+            let recent = Vault.recentNotes(root: vaultRoot, limit: 5)
             if recent.isEmpty {
                 print("  (no notes)")
             } else {
                 for url in recent {
-                    print("  • \(url.path.replacingOccurrences(of: kit.lifeNotesVault.path + "/", with: ""))")
+                    print("  • \(Vault.relativePath(of: url, root: vaultRoot))")
                 }
             }
         } else {
@@ -621,40 +596,6 @@ struct ListDomains: AsyncParsableCommand {
             let exists = FileManager.default.fileExists(atPath: file.path)
             let marker = exists ? "•" : " "
             print("  \(marker) \(d)")
-        }
-    }
-}
-
-/// `tob context search <query>` — full-text search the Obsidian vault (`~/Life/_notes`).
-struct Search: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "search",
-        abstract: "Full-text search TOB's Obsidian vault (~/Life/_notes)."
-    )
-
-    @Argument(help: "Search query (case-insensitive, matches note contents).")
-    var query: String
-
-    mutating func run() throws {
-        let kit = TobKit()
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: kit.lifeNotesVault.path) else {
-            print("Vault not found at \(kit.lifeNotesVault.path)")
-            return
-        }
-        let client = ObsidianClient(vault: kit.lifeNotesVault)
-        let results = client.search(containing: query)
-        if results.isEmpty {
-            print("No vault notes matched '\(query)'.")
-            return
-        }
-        print("🔍 Vault search: '\(query)' — \(results.count) match(es)")
-        print()
-        for (url, snippet) in results {
-            let rel = url.path.replacingOccurrences(of: kit.lifeNotesVault.path + "/", with: "")
-            print("  • \(rel)")
-            print("    …\(snippet)…")
-            print()
         }
     }
 }
@@ -984,7 +925,7 @@ struct Image: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "image",
         abstract: "Local image generation on this Mac.",
-        subcommands: [GenerateImage.self, ListModels.self],
+        subcommands: [GenerateImage.self, ListModels.self, Image3D.self],
         defaultSubcommand: GenerateImage.self
     )
 }
@@ -1445,5 +1386,535 @@ struct DashboardUninstall: ParsableCommand {
         _ = DashboardDefaults.launchctl(["bootout", "\(DashboardDefaults.domain)/\(DashboardDefaults.label)"])
         try? FileManager.default.removeItem(at: DashboardDefaults.plist)
         print("Removed \(DashboardDefaults.label).")
+    }
+}
+// MARK: - quest
+
+/// `tob quest` — one goal per quest, with subquests that let one agent reset its context and resume.
+struct QuestCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "quest",
+        abstract: "Tob quests: one goal per quest, side quests beside it, and subquests that let one agent reset its context and resume.",
+        subcommands: [
+            QuestNew.self,
+            QuestSide.self,
+            QuestSub.self,
+            QuestList.self,
+            QuestHandoff.self,
+            QuestLoop.self,
+            QuestLog.self,
+            QuestDone.self,
+            QuestSubDone.self,
+        ]
+    )
+}
+
+struct QuestNew: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "new", abstract: "Create a quest with the given goal.")
+
+    @Argument(help: "The quest goal.")
+    var goal: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            let quest = try Quest.newQuest(root: root, goal: goal, kind: .quest)
+            print(quest.id)
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest new: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest new failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct QuestSide: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "side", abstract: "Create a side quest. It does not change any other quest.")
+
+    @Argument(help: "The side-quest goal.")
+    var goal: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            let quest = try Quest.newQuest(root: root, goal: goal, kind: .side)
+            print(quest.id)
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest side: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest side failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct QuestSub: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "sub", abstract: "Add a subquest to a quest.")
+
+    @Argument(help: "The parent quest id, e.g. q-1.")
+    var questId: String
+
+    @Argument(help: "The subquest goal.")
+    var goal: String
+
+    @Option(name: .long, help: "Worker for the subquest: qwen | flint | none (default: none).")
+    var worker: String = "none"
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            let sub = try Quest.addSubquest(root: root, questId: questId, goal: goal, worker: worker)
+            print(sub.id)
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest sub: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest sub failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct QuestList: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "list", abstract: "List Tob quests, and each quest's subquests.")
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            let quests = try Quest.listQuests(root: root)
+            if quests.isEmpty {
+                print("no quests yet. Start one with: tob quest new \"<goal>\"")
+                return
+            }
+            for quest in quests {
+                print("\(quest.id)  \(quest.kind.rawValue)  \(quest.status.rawValue)  \(quest.goal)")
+                let subs = try Quest.subs(of: quest.id, root: root)
+                for sub in subs {
+                    print("  \(sub.id)  \(sub.status.rawValue)  worker: \(sub.worker)  \(sub.goal)")
+                }
+            }
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest list: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest list failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct QuestHandoff: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "handoff", abstract: "Print a quest's goal, status, open subquests, and handoff note.")
+
+    @Argument(help: "The quest id, e.g. q-1.")
+    var id: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            let handoff = try Quest.handoff(root: root, questId: id)
+            print("\(handoff.quest.kind.rawValue) \(handoff.quest.id) — \(handoff.quest.goal)")
+            print("status: \(handoff.quest.status.rawValue)")
+            print("handoff:")
+            print(handoff.handoffNote)
+            print("open subquests:")
+            for sub in handoff.openSubquests {
+                print("  \(sub.id)  \(sub.status.rawValue)  worker: \(sub.worker)  \(sub.goal)")
+            }
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest handoff: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest handoff failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct QuestLoop: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "loop", abstract: "Print the goal and open subquests until the quest is done. Does not start an agent.")
+
+    @Argument(help: "The quest id, e.g. q-1.")
+    var id: String
+
+    @Option(name: .long, help: "Seconds between ticks. Default 60.")
+    var interval: Double = 60
+
+    @Option(name: .long, help: "Stop after this many ticks even if the quest is still open.")
+    var maxTicks: Int?
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        var ticks = 0
+        while true {
+            let line: String
+            let status: QuestStatus
+            do {
+                line = try Quest.loopLine(root: root, questId: id)
+                status = try Quest.loadQuest(root: root, id: id).status
+            } catch let error as QuestError {
+                FileHandle.standardError.write(Data("quest loop: \(error)\n".utf8))
+                throw ExitCode(1)
+            } catch {
+                FileHandle.standardError.write(Data("quest loop failed: \(error)\n".utf8))
+                throw ExitCode(1)
+            }
+            print(line)
+            ticks += 1
+            if status == .done { return }
+            if let maxTicks, ticks >= maxTicks { return }
+            if interval > 0 {
+                Thread.sleep(forTimeInterval: interval)
+            }
+        }
+    }
+}
+
+struct QuestLog: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "log", abstract: "Append one line to a quest's handoff note.")
+
+    @Argument(help: "The quest id, e.g. q-1.")
+    var id: String
+
+    @Argument(help: "The note to append.")
+    var note: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            let content = try Quest.log(root: root, questId: id, note: note)
+            print(content.trimmingCharacters(in: .whitespacesAndNewlines))
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest log: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest log failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct QuestDone: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "done", abstract: "Mark a quest done.")
+
+    @Argument(help: "The quest id, e.g. q-1.")
+    var id: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            try Quest.setQuestDone(root: root, questId: id)
+            print("\(id) done")
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest done: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest done failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct QuestSubDone: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "sub-done", abstract: "Mark one subquest of one quest done.")
+
+    @Argument(help: "The parent quest id, e.g. q-1.")
+    var questId: String
+
+    @Argument(help: "The subquest id, e.g. q-1-1.")
+    var subId: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            try Quest.subDone(root: root, questId: questId, subId: subId)
+            print("\(subId) done")
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest sub-done: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest sub-done failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+// MARK: - vault
+
+/// `tob vault` — the one agent vault: `agents/` holds the agent notes, `people/` the human ones.
+struct VaultCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "vault",
+        abstract: "The one agent vault: agents/ holds agent notes, people/ holds human notes.",
+        discussion: """
+        One vault, opened in Obsidian. Its root is `~/Vault` (override with `TOB_VAULT`).
+        `agents/` holds the agent notes (models, projects, playbooks, decisions, lessons,
+        inbox, plus AGENTS.md and index.md) and is its own git repo. `people/<name>` holds
+        human notes — a symlink to an existing personal vault or a new folder.
+
+        Agents never read `people/`. `tob vault find` searches `agents/` only unless
+        `--all` is passed; `--all` is for humans. `tob vault new` writes agent notes only;
+        people write in their own vault (Obsidian).
+        """,
+        subcommands: [
+            VaultInit.self,
+            VaultAdd.self,
+            VaultNew.self,
+            VaultFind.self,
+            VaultLs.self,
+            VaultIndex.self,
+            VaultSyncCommand.self,
+            VaultPushCommand.self,
+            VaultRead.self,
+            VaultPath.self,
+        ],
+        defaultSubcommand: VaultPath.self
+    )
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        print(root.path)
+    }
+}
+
+struct VaultInit: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "init", abstract: "Create the vault root, agents/ folders, people/, and a root README.md.")
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        let created = Vault.createLayout(root: root)
+        for url in created.sorted(by: { $0.path < $1.path }) {
+            print("created \(url.path)")
+        }
+        if created.isEmpty {
+            print("nothing to create: \(root.path) already holds the vault layout")
+        }
+    }
+}
+
+struct VaultAdd: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "add", abstract: "Add a human note directory under people/.")
+
+    @Argument(parsing: .remaining, help: "Usage: tob vault add <name> [<path>]")
+    var args: [String] = []
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        guard args.count >= 1 else { throw ValidationError("add requires a name: tob vault add <name> [<path>]") }
+        let name = args[0]
+        let linkPath = args.count > 1 ? args[1] : nil
+        do {
+            let result = try Vault.addHuman(root: root, name: name, linkPath: linkPath)
+            if result.created {
+                if let linkedTo = result.linkedTo {
+                    print("linked people/\(name) -> \(linkedTo)")
+                } else {
+                    print("created people/\(name)")
+                }
+            }
+        } catch let error as VaultError {
+            let message: String
+            switch error {
+            case .invalidName(let n): message = "invalid name: \(n) (must match ^[a-z0-9][a-z0-9-]*$)"
+            case .alreadyExists(let n): message = "people/\(n) already exists"
+            case .missingFolder(let f): message = "no folder: \(f)"
+            case .git(let s): message = s
+            case .agentNotesOnly(let f): message = "tob vault new writes agent notes only; people write in their own vault (Obsidian)"
+            }
+            FileHandle.standardError.write(Data("vault add: \(message)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("vault add failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct VaultNew: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "new", abstract: "Create a dated note in an agents/ folder (inbox/ by default). Agent notes only; people write in their own vault (Obsidian).")
+
+    @Argument(help: "Folder, relative to agents/ (agent notes only; people write in their own vault).")
+    var folder: String
+
+    @Argument(help: "Note title.")
+    var title: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        do {
+            let url = try Vault.newNote(root: root, folder: folder, title: title)
+            print(url.path)
+        } catch let error as VaultError {
+            let message: String
+            switch error {
+            case .invalidName(let n): message = "invalid name: \(n)"
+            case .alreadyExists(let n): message = "exists: \(n)"
+            case .missingFolder(let f): message = "no folder \(f) in the vault"
+            case .git(let s): message = s
+            case .agentNotesOnly(let f): message = "tob vault new writes agent notes only; people write in their own vault (Obsidian)"
+            }
+            FileHandle.standardError.write(Data("vault new: \(message)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("vault new failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct VaultFind: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "find", abstract: "Search the agent vault (agents/ only, unless --all).")
+
+    @Argument(help: "Regex to search for.")
+    var regex: String
+
+    @Flag(help: "Also search people/ (human notes; for humans).")
+    var all: Bool = false
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolvedRoot(Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory))
+        let rgPath = resolveExecutable("rg")
+        var foundAny = false
+        for path in Vault.searchPaths(root: root, all: all) {
+            let isPeople = all && path == Vault.peopleDirectory(root: root)
+            let useRipgrep = rgPath != nil
+            let executable = useRipgrep ? (rgPath ?? "rg") : "/usr/bin/grep"
+            let arguments: [String] = useRipgrep
+                ? Vault.findArgs(regex: regex, paths: [path.path], all: isPeople, useRipgrep: true)
+                : Vault.findArgs(regex: regex, paths: [path.path], all: isPeople, useRipgrep: false)
+            let result = try Shell.run(executable, arguments: arguments)
+            if result.exitCode == 1 { continue } // no match for this path, no output
+            if result.exitCode != 0 { continue } // missing/broken path: treat as no match and keep going
+            foundAny = true
+            for line in result.standardOutput.components(separatedBy: "\n") where !line.isEmpty {
+                print(Vault.relativeFindLine(line, root: root))
+            }
+        }
+        if !foundAny { throw ExitCode(1) } // no match anywhere: exit 1, no output
+    }
+}
+
+struct VaultLs: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "ls", abstract: "List the vault contents (agents/ by default).")
+
+    @Argument(parsing: .remaining, help: "Folder to list (default: agents/).")
+    var args: [String] = []
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        let folder = args.first
+        do {
+            let children = try Vault.listChildren(root: root, folder: folder)
+            for child in children { print(child) }
+        } catch let error as VaultError {
+            let message: String
+            switch error {
+            case .invalidName(let n): message = "invalid name: \(n)"
+            case .alreadyExists(let n): message = "already exists: \(n)"
+            case .missingFolder(let f): message = "no such folder: \(f)"
+            case .git(let s): message = s
+            case .agentNotesOnly(let f): message = "tob vault new writes agent notes only; people write in their own vault (Obsidian)"
+            }
+            FileHandle.standardError.write(Data("vault ls: \(message)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("vault ls failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct VaultIndex: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "index", abstract: "Rebuild agents/index.md from the agent notes.")
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        let agents = Vault.agentsDirectory(root: root)
+        let entries = Vault.indexEntries(agentsDir: agents)
+        let content = Vault.indexContent(entries: entries)
+        let url = agents.appendingPathComponent("index.md", isDirectory: false)
+        try content.write(to: url, atomically: true, encoding: .utf8)
+        print("wrote \(url.path)")
+    }
+}
+
+struct VaultSyncCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "sync", abstract: "Rebuild the index, then git add -A and commit inside agents/. Never pushes.")
+
+    @Argument(parsing: .remaining, help: "Optional commit message (default: Vault notes yyyy-MM-dd HH:mm)")
+    var args: [String] = []
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        let agents = Vault.agentsDirectory(root: root)
+        guard FileManager.default.fileExists(atPath: agents.path) else {
+            throw ValidationError("no agents/ at \(agents.path); run `tob vault init` first")
+        }
+        let result = try VaultSync.run(agentsDir: agents, message: args.first)
+        print(result.output)
+    }
+}
+
+struct VaultPushCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "push", abstract: "git pull --rebase and push inside agents/ (Leif's call).")
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        let agents = Vault.agentsDirectory(root: root)
+        do {
+            print(try VaultPush.run(agentsDir: agents))
+        } catch {
+            FileHandle.standardError.write(Data("vault push failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct VaultRead: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "read", abstract: "Read an agent-vault note by its vault-relative path (e.g. agents/inbox/<note>.md).")
+
+    @Argument(help: "Note path relative to the vault (e.g. agents/inbox/2026-11-22-hello-world.md).")
+    var path: String
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolvedRoot(Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory))
+        guard let contents = TobKit.readVaultNote(relativePath: path, root: root) else {
+            let failure = TobFailure(failed: "note read", subject: path, nextAction: "run 'tob vault new <folder> \"<title>\"' to create the note")
+            print("✗ \(failure.message)")
+            throw ExitCode(1)
+        }
+        print(contents)
+    }
+}
+
+struct VaultPath: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "path", abstract: "Print the vault root.")
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
+        print(root.path)
     }
 }

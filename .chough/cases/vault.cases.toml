@@ -1,0 +1,188 @@
+# .chough/cases/vault.cases.toml — test-case definitions for the tob-vault change.
+# Evidence lives in the session's evidence/ folder (2026-11-22-vault).
+profile = "chough-testing/1"
+module = "vault"
+
+[[case]]
+id = "TC-vault-init-idempotence"
+title = "tob vault init creates the layout once and is idempotent"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6"]
+requirements = ["REQ-vault-7"]
+paths = ["Sources/TobKit/Vault.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch vault root that does not yet hold the vault layout"]
+steps = ["Run the VaultTests init case against a scratch vault root"]
+expected = [
+  "first init creates the vault root, the agents/ folders, people/ and the root README.md",
+  "a second init prints `nothing to create: <root> already holds the vault layout` and creates nothing",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "VaultTests"
+test = "testInitCreatesLayoutAndIsIdempotent"
+# timeout_seconds = 600
+
+[[case]]
+id = "TC-vault-add-create-already-exists"
+title = "tob vault add creates a people/ folder and refuses an already-existing one"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6"]
+requirements = ["REQ-vault-8"]
+paths = ["Sources/TobKit/Vault.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch vault root whose people/ directory is empty"]
+steps = ["Run the VaultTests add case against a scratch vault root"]
+expected = [
+  "first `tob vault add leif` creates `people/leif` with a stub README.md",
+  "a second `tob vault add leif` fails with `people/leif already exists` on stderr and exits 1",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "VaultTests"
+test = "testAddCreatesNewPeopleFolderWithStub"
+
+[[case]]
+id = "TC-vault-add-link"
+title = "tob vault add links a people/ folder to an existing vault folder"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6"]
+requirements = ["REQ-vault-8"]
+paths = ["Sources/TobKit/Vault.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch vault root whose people/ directory exists and an existing source folder"]
+steps = ["Run the VaultTests add-link case against scratch folders"]
+expected = [
+  "`tob vault add tob <path>` symlinks `people/tob` to the given folder",
+  "an invalid name such as `Bad_Name` fails with the invalid-name line and exits 1",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "VaultTests"
+test = "testAddLinksExistingDirectoryAndRejectsBadName"
+
+[[case]]
+id = "TC-vault-new-refusal"
+title = "tob vault new refuses people/ writes for agent notes"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-8", "TOB-6"]
+requirements = ["REQ-vault-9"]
+paths = ["Sources/TobKit/Vault.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch vault root whose agents/inbox folder exists"]
+steps = ["Run the VaultTests new case against a scratch vault root"]
+expected = [
+  "`tob vault new people/leif Title` fails with the agent-notes-only message",
+  "`tob vault new ../x Title` fails with the agent-notes-only message",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "VaultTests"
+test = "testNewNoteWritesAgentNotesOnly"
+
+[[case]]
+id = "TC-vault-find-people-exclusion"
+title = "tob vault find excludes people/ without --all"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-vault-10"]
+paths = ["Sources/TobKit/Vault.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch vault root with a symlinked people/<name> holding a matching note"]
+steps = ["Run the VaultTests find case against scratch folders"]
+expected = [
+  "a people/-only regex match exits 1 with no output without --all",
+  "with --all the same match is printed relative to the vault root",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "VaultTests"
+test = "testFindAllSearchesLinkedPeopleNoteEndToEnd"
+
+[[case]]
+id = "TC-vault-ls"
+title = "tob vault ls lists the vault folders"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6"]
+requirements = ["REQ-vault-11"]
+paths = ["Sources/TobKit/Vault.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch vault root whose agents/ tree holds notes"]
+steps = ["Run the VaultTests ls case against a scratch vault root"]
+expected = [
+  "`ls` lists the sorted agents/ children",
+  "`ls no-such-folder` exits 1 with `no such folder: <f>` on stderr",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "VaultTests"
+test = "testListChildrenJoinsComponentsOntoRootLikeNewNote"
+
+[[case]]
+id = "TC-vault-index"
+title = "tob vault index rebuilds agents/index.md from the agent notes"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-vault-12"]
+paths = ["Sources/TobKit/Vault.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch vault root whose agents/inbox holds a titled note"]
+steps = ["Run the VaultTests index case against a scratch vault root"]
+expected = [
+  "after adding a titled note, the rebuilt agents/index.md lists that note",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "VaultTests"
+test = "testSyncRebuildsIndexAndCommitsNewNote"
+
+[[case]]
+id = "TC-vault-sync-never-pushes"
+title = "tob vault sync commits inside agents/ and never pushes"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-5", "TOB-2"]
+requirements = ["REQ-vault-13"]
+paths = ["Sources/TobKit/Vault.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["A scratch git repository standing in for the agents/ vault"]
+steps = ["Run the VaultTests sync case against the scratch repository"]
+expected = [
+  "sync commits inside agents/ and never pushes",
+  "a second sync with no edits prints `nothing to commit`",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "VaultTests"
+test = "testSyncCommitsInTempGitRepoAndThenQuietlyNoops"
