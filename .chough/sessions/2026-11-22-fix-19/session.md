@@ -5,7 +5,7 @@ aliases: [fix-19]
 objective: ComfyUI backend for tob image (issue 19)
 intent_scope: ""
 modules: []
-stage: plan
+stage: build
 stage_status: active
 iteration: 1
 callers: []
@@ -22,7 +22,7 @@ bugs: []
 blockers: []
 waiting_on_human: []
 run_consents: []
-next: "Gate \"Approve the scope of comfyui-backend-for-image-generate-plus-an-image-status-command\" closed (approved); run `chough stage advance` to move on."
+next: Continue build
 ---
 # ComfyUI backend for tob image (issue 19)
 
@@ -74,4 +74,9 @@ ComfyUI backend for tob image (issue 19)
     - recorded_by: glm-comfy (hc t143)
     - native: specsync change approve comfyui-backend-for-image-generate-plus-an-image-status-command
     - actor: 0xLeif
+  - by: unknown agent (hc t143)
+- 2026-11-22T18:33:53Z · advance · plan → build · native:approved ^t-23da0d
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - gate: native:approved
+  - revision: d9d816d990f7afcb2aacdab5871465d0d1b9110a
   - by: unknown agent (hc t143)
