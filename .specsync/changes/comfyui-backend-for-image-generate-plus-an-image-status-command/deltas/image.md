@@ -66,15 +66,6 @@ Acceptance Criteria:
 
 ## Modified
 
-### SPEC SECTION Intro
-
-Local image generation. The diffusers backend is `tools/image-gen.py` (Python/diffusers —
-the permitted ecosystem exception, TOB-7); the commands are `tob image generate`,
-`tob image list-models`, `tob image status`, and `tob image 3d` (shipped in 0.2.0;
-command structs in `Sources/tob/Tob.swift`, the model table and cache checks in
-`Sources/TobKit/TobKit.swift`, the ComfyUI client and workflows in
-`Sources/TobKit/ComfyUI.swift`).
-
 ### SPEC SECTION Constraints
 
 - **Local inference (TOB-5).** Generation runs entirely on this Mac (MPS, or the local
