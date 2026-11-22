@@ -16,7 +16,9 @@ requirements: []
 cases: []
 design: []
 files: []
-observations: []
+observations:
+  - 2026-11-22-specsync-check-passes-for-all-7-module-contracts-7-specs
+  - 2026-11-22-chough-skill-status-reports-the-installed-bundle-current-for
 bugs: []
 blockers: []
 waiting_on_human: []
@@ -41,6 +43,9 @@ Ship tob 0.1.0 under Chough
 - 0xLeif decided "Scope approval of adopt-chough-0-6-3": "Approve the scope" (Claude Code session with Claude, 2026-11-21 about 8:45 PM MST: Leif's answer to the multiple-choice scope question (adopt Chough 0.6.3 in tob with records and tooling only, no product code)); recorded by Claude (Claude Code, hc t91); a relayed claim, not authenticated; ran specsync change approve adopt-chough-0-6-3 as 0xLeif
 
 ## What was verified
+
+- [specsync check passes for all 7 module contracts: 7 specs checked, 0 failed; file coverage 11/11; LOC coverage 3334/3334. This is the structural verification the adoption change relies on; the contracts are the new baseline.](evidence/2026-11-22-specsync-check-passes-for-all-7-module-contracts-7-specs.md)
+- [chough skill status reports the installed bundle current for both hosts (openai and claude); the workflow skill is installed and current for the session's hosts](evidence/2026-11-22-chough-skill-status-reports-the-installed-bundle-current-for.md)
 
 ## Open threads
 
