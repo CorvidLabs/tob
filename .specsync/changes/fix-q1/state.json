@@ -7,11 +7,10 @@
   "title": "Fix q1",
   "description": "fix q1",
   "kind": "feature",
-  "state": "verifying",
-  "canonical_applied": true,
+  "state": "draft",
   "base_commit": "bd5f748b4783191aff382becb4d0514897829cb2",
   "created_at": 1795385871,
-  "updated_at": 1795390320,
+  "updated_at": 1795391495,
   "affected_specs": [
     "image"
   ],
@@ -21,7 +20,9 @@
     "Tests/TobKitTests/ComfyUITests.swift",
     "Tests/TobKitTests/ComfyUIFixtures.swift",
     ".chough/cases/image.comfy-backend.cases.toml",
-    "changelog.d/2026-11-22-fix-q1-comfyui-graph-fix.md"
+    "changelog.d/2026-11-22-fix-q1-comfyui-graph-fix.md",
+    "specs/image/requirements.md",
+    "specs/image/history/fix-q1.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
