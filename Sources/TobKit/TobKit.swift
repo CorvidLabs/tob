@@ -25,8 +25,8 @@ public struct TobKit {
     public var orchestraSummary: String {
         """
         orchestra (oMLX at http://127.0.0.1:8000/v1; three models, three families, since 2026-11-21):
-          orchestrator: omlx/GLM-5.3-Flash-oQ6e-mtp — template glm53-orchestrator; qwen38-checker before every human gate
-          second reviewer (other family): omlx/GLM-5.3-Flash-oQ6e-mtp — template glm53-reviewer (start it only while no other GLM work runs)
+          orchestrator: omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-orchestrator; qwen38-checker before every human gate
+          second reviewer (other family): omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-reviewer (start it only while no other GLM work runs)
           primary reviewer / everyday chat: omlx/Qwen3.8-27B-oQ6e-mtp — template qwen38-reviewer; pair with glm53-reviewer
           checker: omlx/Qwen3.8-27B-oQ6e-mtp — template qwen38-checker
           worker: omlx/flint-oQ4e — template flint-worker; flint-reviewer deep-reviews a diff Flint did not write

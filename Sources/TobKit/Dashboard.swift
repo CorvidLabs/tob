@@ -12,7 +12,7 @@ public struct DashboardTeamMember: Sendable {
 
 /// The three-model team (Leif, 2026-11-21).
 public let dashboardTeam: [DashboardTeamMember] = [
-    DashboardTeamMember(key: "glm", label: "GLM-5.3-Flash", modelID: "GLM-5.3-Flash-oQ6e-mtp", seat: "orchestrator · 2nd review"),
+    DashboardTeamMember(key: "glm", label: "GLM-5.3-Flash", modelID: "GLM-5.3-Flash-oQ4e-mtp", seat: "orchestrator · 2nd review"),
     DashboardTeamMember(key: "qwen", label: "Qwen3.8 27B", modelID: "Qwen3.8-27B-oQ6e-mtp", seat: "checker · reviewer · default"),
     DashboardTeamMember(key: "flint", label: "Flint", modelID: "flint-oQ4e", seat: "worker"),
 ]
@@ -531,7 +531,7 @@ public enum DashboardRenderer {
 
     public static func html(_ s: DashboardSnapshot) -> String {
         let now = s.generatedAt
-        let short = ["GLM-5.3-Flash-oQ6e-mtp": "GLM", "Qwen3.8-27B-oQ6e-mtp": "Qwen", "flint-oQ4e": "Flint"]
+        let short = ["GLM-5.3-Flash-oQ4e-mtp": "GLM", "GLM-5.3-Flash-oQ6e-mtp": "GLM 6-bit", "Qwen3.8-27B-oQ6e-mtp": "Qwen", "flint-oQ4e": "Flint"]
         func name(_ id: String?) -> String { short[id ?? ""] ?? String((id ?? "?").prefix(14)) }
         let srv = s.server
         let tokensToday = s.usage.reduce(0) { $0 + ($1.completionTokens ?? 0) }

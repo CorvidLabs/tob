@@ -27,7 +27,7 @@ The current oMLX team:
 
 | Seat | Model | Template | Role |
 |---|---|---|---|
-| Orchestrator and second reviewer | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator`, `glm53-reviewer` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. `glm53-reviewer` is the second, other-family review, run only while no other GLM work runs: oMLX serves GLM best one request at a time. |
+| Orchestrator and second reviewer | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-orchestrator`, `glm53-reviewer` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. `glm53-reviewer` is the second, other-family review, run only while no other GLM work runs: oMLX serves GLM best one request at a time. |
 | Primary worker / deep reviewer | `omlx/flint-oQ4e` | `flint-worker`, `flint-reviewer` | Worker implements one scoped coding task with a test, in its own clone. Deep reviewer only on a diff Flint did not write; does not approve anything. |
 | Primary reviewer / everyday chat / checker | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer`, `qwen38-checker` | Primary reviewer; pair with `glm53-reviewer` from another family. An empty final message is a failed review. Checker: before every human gate. |
 
@@ -41,7 +41,7 @@ Ollama and Nemotron are retired as of 2026-11-20. No Herdr template runs Claude.
 
 | Retired | Why retired |
 |---|---|
-| `nemotron-super-128k`, `nemotron-3.5-super` | Nemotron retired; the orchestrator is now `omlx/GLM-5.3-Flash-oQ6e-mtp` (`glm53-orchestrator`). |
+| `nemotron-super-128k`, `nemotron-3.5-super` | Nemotron retired; the orchestrator is now `omlx/GLM-5.3-Flash-oQ4e-mtp` (`glm53-orchestrator`). |
 | `qwen3.8-128k` | Same Qwen family as the seated `omlx/Qwen3.8-27B-oQ6e-mtp`; redundant. |
 | `flint-128k` | Same Flint family as the seated `omlx/flint-oQ4e`; redundant. |
 
@@ -51,7 +51,7 @@ Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 
 
 ## 3. What each seated model is for
 
-### `omlx/GLM-5.3-Flash-oQ6e-mtp` — orchestrator
+### `omlx/GLM-5.3-Flash-oQ4e-mtp` — orchestrator
 - **Role:** runs the Chough process, delegates code to the worker and review to the primary reviewer; `qwen38-checker` before every human gate.
 - **Constraint:** must not run `specsync change approve` or `chough checkpoint --close-gate`. Stops for Leif. An empty final message is a failed review. GLM-5.3-Flash runs at 57 tok/s and is best with one request at a time; `qwen38-checker` before every human gate; it must never approve, write product code, or close a gate.
 
@@ -63,7 +63,7 @@ Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 
 - **Role:** primary reviewer for complex work and everyday chat; `qwen38-checker` before every human gate.
 - **Constraint:** pair with `glm53-reviewer` from another family; an empty final message is a failed review.
 
-### `omlx/GLM-5.3-Flash-oQ6e-mtp` as `glm53-reviewer` — second reviewer
+### `omlx/GLM-5.3-Flash-oQ4e-mtp` as `glm53-reviewer` — second reviewer
 - **Role:** second, independent review from another model family (Inkling-2-Mini held this seat until 2026-11-21).
 - **Constraint:** run it only while no other GLM work runs; oMLX serves GLM best one request at a time.
 
@@ -148,7 +148,7 @@ Every team model has a **256K window (262,144 tokens)** in Pi's `omlx` provider.
 
 | Model (`omlx/…`) | Native max | `contextWindow` | `maxTokens` | Compaction reserve → compacts above |
 |---|---|---|---|---|
-| `GLM-5.3-Flash-oQ6e-mtp` | 1,048,576 | 262,144 | 65,536 | 49,152 → 212,992 |
+| `GLM-5.3-Flash-oQ4e-mtp` | 1,048,576 | 262,144 | 65,536 | 49,152 → 212,992 |
 | `Qwen3.8-27B-oQ6e-mtp` | 262,144 | 262,144 | 32,768 | 40,960 → 221,184 |
 | `flint-oQ4e` | 262,144 | 262,144 | 65,536 | 40,960 → 221,184 |
 
@@ -191,3 +191,39 @@ Recommended, not applied: add a `thinkingLevelMap` per model in `~/.pi/agent/mod
 - Qwen: `high` → `xhigh` and `off` → `none`
 
 Cross-check: the live `tob omlx status` shows Inkling reasoning_effort values of low, medium, high, xhigh, max, while the table above lists a 0.0-0.99 number or low/medium/high/xhigh. Treat the table as the source and the live output as unverified.
+
+## 4-bit and DFlash test (2026-11-21)
+
+Measured on this Mac with one model loaded at a time and nothing else on the GPU. The script is
+`~/local-ai-bakeoff/speed-2026-11-21/bench.py`; the Swift port is #18.
+- **Short:** a ~15-token prompt, 256 tokens out, median of 5 (TensorFold's workload).
+- **Longer:** a ~3K-token prompt, 600 tokens out.
+- **Prefill:** a ~40K-token prompt.
+- **Temperature:** 0.
+- **Prompts:** each starts with a random tag, so the SSD cache never serves a repeat.
+
+| Config | Short tok/s | Longer tok/s | Prefill tok/s | On disk |
+|---|---|---|---|---|
+| GLM 6-bit (oQ6e, MTP) | 55.1 | 49.5 | 1,929 | 246 GB |
+| **GLM 4-bit (oQ4e, MTP)** | **65.9** | **60.5** | **2,098** | **174 GB** |
+| Qwen 6-bit (oQ6e, MTP) | 65.8 | 64.7 | 1,404 | 22 GB |
+| **Qwen 6-bit + DFlash** | **69.6** | **77.4** | 1,430 | 22 GB + 3.6 GB drafter |
+| Qwen 4-bit (oQ4e, MTP) | 78.5 | 76.4 | 1,570 | 16 GB |
+| Qwen 4-bit + DFlash | 83.3 | 86.0 | 1,588 | 16 GB + 3.6 GB drafter |
+
+- **DFlash replaces MTP.** oMLX allows one speculative path per model (`mtp_enabled` and `dflash_enabled` can't both be true).
+  - At agent temperature (1.0, Qwen's default), Qwen 6-bit got 70.2 tok/s with DFlash and 70.8 with MTP on short answers (median of 5), and about 85 vs 73 on longer ones (2 runs, noisy).
+  - Speculative decoding doesn't change the output, only the speed.
+- **Quality of the 4-bit models:**
+  - **Needle recall:** GLM 4-bit and Qwen 4-bit both answered right at 128K and 200K.
+  - **Planted-bug review set** (8 bugs):
+    - GLM 4-bit scored 90 (8/8 and one false finding), the same as GLM 6-bit.
+    - Qwen 6-bit scored 100; Qwen 4-bit scored 96, half-missing one bug by calling the code right and the doc wrong.
+
+**Decided by Leif, 2026-11-21:**
+- **GLM moves to 4-bit:** 20% faster, 72 GB smaller, same review score.
+- **Qwen stays 6-bit, with DFlash on:** the stronger reviewer, and its memory is small either way.
+- **Deleted:** GLM 6-bit, Qwen 4-bit, Inkling-2-Mini and `flint-int4`, about 299 GB.
+- **On disk now:** GLM 4-bit, Qwen 6-bit plus the DFlash drafter, and Flint, 222 GB in all.
+
+To turn DFlash off again: `PUT /admin/api/models/Qwen3.8-27B-oQ6e-mtp/settings` with `{"dflash_enabled": false, "mtp_enabled": true}`, using the main key.
