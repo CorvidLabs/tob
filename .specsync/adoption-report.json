@@ -1,0 +1,9 @@
+{
+  "bootstrap_policy": {
+    "base_commit": "a52659e874f6622d575c9de72c79f80784f466c6",
+    "digest": "87c7b47530eb105f042e9264912c54109715bafba71aa1d62b930ff40866349c",
+    "path": ".specsync/sdd.json"
+  },
+  "generated_at": 1795318011,
+  "requirements_needing_ids": []
+}
