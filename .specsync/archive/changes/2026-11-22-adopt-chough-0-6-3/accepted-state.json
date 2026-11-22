@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "adopt-chough-0-6-3",
+  "slug": "adopt-chough-0-6-3",
+  "title": "Adopt chough 0.6.3",
+  "description": "adopt chough 0.6.3",
+  "kind": "operations",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "32a16d93da6158e42178909779296fe96a91f20d",
+  "created_at": 1795318104,
+  "updated_at": 1795319504,
+  "affected_specs": [],
+  "affected_paths": [
+    ".specsync/sdd.json",
+    ".specsync/changes/",
+    ".chough/README.md",
+    ".chough/cases/",
+    ".agents/skills/chough-workflow/",
+    "knowledge/",
+    ".gitattributes"
+  ],
+  "no_spec_change": true,
+  "no_spec_change_rationale": "Adoption installs the workflow skill, SpecSync SDD policy and Chough records only; the seven module contracts stay as the new baseline and no requirement text changes",
+  "acceptance_criteria": [
+    "chough skill status reports the installed bundle current for the openai and claude hosts; specsync check passes for all 7 module specs with SDD enabled; .specsync/sdd.json lists .chough/sessions/, .chough/archive/ and .chough/bugs/ in verification_ignored_paths; chough next reads native SpecSync state for session ship-010 with no refusal"
+  ],
+  "selected_artifacts": [
+    "context",
+    "plan",
+    "testing",
+    "design",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
