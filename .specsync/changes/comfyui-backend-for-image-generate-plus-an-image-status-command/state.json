@@ -7,13 +7,12 @@
   "title": "Comfyui backend for image generate plus an image status command",
   "description": "comfyui backend for image generate plus an image status command",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "d3a0c06c04e17b6336ec1117daf771870bcf7e17",
   "created_at": 1795371488,
-  "updated_at": 1795381558,
+  "updated_at": 1795381755,
   "affected_specs": [
-    "image",
-    "core"
+    "image"
   ],
   "affected_paths": [
     ".chough/cases/image.comfy-backend.cases.toml",
