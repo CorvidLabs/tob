@@ -161,8 +161,8 @@ The current oMLX team: three models from three families, chosen by Leif on 2026-
 
 | Seat | Model | Template | Why |
 |---|---|---|---|
-| **Orchestrator** | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. |
-| **Second reviewer** (other family) | `omlx/GLM-5.3-Flash-oQ6e-mtp` | `glm53-reviewer` | An independent second review of a diff. 8/8 on the planted-bug review set. Start it only while no other GLM work runs. |
+| **Orchestrator** | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-orchestrator` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. |
+| **Second reviewer** (other family) | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-reviewer` | An independent second review of a diff. 8/8 on the planted-bug review set. Start it only while no other GLM work runs. |
 | **Default** (everyday chat / primary review) | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Primary reviewer; pair with `glm53-reviewer`. An empty final message is a failed review. |
 | **Checker** | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-checker` | Before every human gate. |
 | **Worker** | `omlx/flint-oQ4e` | `flint-worker` | Implements one scoped coding task with a test. It never edits requirement text that SpecSync manages. |

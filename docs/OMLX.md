@@ -54,7 +54,7 @@ points there. `ls -la ~/.omlx/ready/` on 2026-11-21 shows:
 
 ```
 flint-oQ4e -> ../models/flint-oQ4e
-GLM-5.3-Flash-oQ6e-mtp -> ../models/GLM-5.3-Flash-oQ6e-mtp
+GLM-5.3-Flash-oQ4e-mtp -> ../models/GLM-5.3-Flash-oQ4e-mtp
 Inkling-2-Mini-oQ4e-mtp -> ../models/Inkling-2-Mini-oQ4e-mtp
 Qwen3.8-27B-oQ6e-mtp -> ../models/Qwen3.8-27B-oQ6e-mtp
 ```
@@ -204,7 +204,7 @@ the plan:
 
 | Model (Pi id) | Seat |
 |---|---|
-| `omlx/GLM-5.3-Flash-oQ6e-mtp` | Orchestrator (`glm53-orchestrator`); `qwen38-checker` before every human gate |
+| `omlx/GLM-5.3-Flash-oQ4e-mtp` | Orchestrator (`glm53-orchestrator`); `qwen38-checker` before every human gate |
 | `omlx/Qwen3.8-27B-oQ6e-mtp` | Primary reviewer / everyday chat (`qwen38-reviewer`); checker (`qwen38-checker`) |
 | `omlx/Inkling-2-Mini-oQ4e-mtp` | Second reviewer, other family (`inkling2-reviewer`) |
 | `omlx/flint-oQ4e` | Worker (`flint-worker`); deep reviewer (`flint-reviewer`) |
