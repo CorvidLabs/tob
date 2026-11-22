@@ -45,6 +45,7 @@ login; pushing; editing `.specsync/workflow-v2-baseline.json`.
 1. Flint implements design.md and commits on `feat/comfy-image-backend`.
 2. Orchestrator reads the diff and runs the test suite itself.
 3. One Qwen review (file:line findings).
-4. Findings fixed; the `specs/image/image.spec.md` `files:` frontmatter gains
-   `Sources/TobKit/ComfyUI.swift` as approved build work; records committed; then the
-   scope gate for Leif.
+4. Findings fixed; records committed; then the scope gate for Leif. (The
+   `specs/image/image.spec.md` `files:` frontmatter declaration of
+   `Sources/TobKit/ComfyUI.swift` and `Sources/tob/Image3D.swift` was done at
+   definition time to satisfy the ownership check; see Risks.)

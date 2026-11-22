@@ -8,9 +8,9 @@
   "description": "comfyui backend for image generate plus an image status command",
   "kind": "feature",
   "state": "draft",
-  "base_commit": "08e75355a137788aee6186121df6a729d4df11ec",
-  "created_at": 1795369555,
-  "updated_at": 1795369857,
+  "base_commit": "e19d64776d453ccf7baceee1f051c716fe53c5d9",
+  "created_at": 1795371447,
+  "updated_at": 1795371454,
   "affected_specs": [
     "image"
   ],
