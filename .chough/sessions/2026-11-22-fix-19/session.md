@@ -20,13 +20,9 @@ files: []
 observations: []
 bugs: []
 blockers: []
-waiting_on_human:
-  - gate: Approve the scope of comfyui-backend-for-image-generate-plus-an-image-status-command
-    holds: plan
-    drives: approve
-    opened: 2026-11-22T18:18:20Z
+waiting_on_human: []
 run_consents: []
-next: Waiting for Leif's scope approval of comfyui-backend-for-image-generate-plus-an-image-status-command; Flint (t144) is implementing the same scope in its own clone
+next: "Gate \"Approve the scope of comfyui-backend-for-image-generate-plus-an-image-status-command\" closed (approved); run `chough stage advance` to move on."
 ---
 # ComfyUI backend for tob image (issue 19)
 
@@ -41,6 +37,8 @@ ComfyUI backend for tob image (issue 19)
 - Change definition complete: artifacts, deltas/image.md (REQ-image-7, REQ-image-8, plus Modified spec-section ops), interview answered, ready exits 0
 
 ## Decisions and why
+
+- Leif decided "Approve the scope of comfyui-backend-for-image-generate-plus-an-image-status-command": "Yes" (Leif's reply in the glm-comfy terminal (hc t143), 2026-11-22T18:29:44Z); recorded by glm-comfy (hc t143); a relayed claim, not authenticated; ran specsync change approve comfyui-backend-for-image-generate-plus-an-image-status-command as 0xLeif
 
 ## What was verified
 
@@ -65,4 +63,15 @@ ComfyUI backend for tob image (issue 19)
   - revision: e559c081b5df12e4ff11c17078930ea5212ee575
   - holds: plan
   - drives: approve
+  - by: unknown agent (hc t143)
+- 2026-11-22T18:33:39Z · gate-closed · plan → plan · Approve the scope of comfyui-backend-for-image-generate-plus-an-image-status-command ^t-430621
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - revision: 0c173ac6d506712366679db639192e56f91f18c5
+  - relayed_by:
+    - decided_by: Leif
+    - words: Yes
+    - where: Leif's reply in the glm-comfy terminal (hc t143), 2026-11-22T18:29:44Z
+    - recorded_by: glm-comfy (hc t143)
+    - native: specsync change approve comfyui-backend-for-image-generate-plus-an-image-status-command
+    - actor: 0xLeif
   - by: unknown agent (hc t143)

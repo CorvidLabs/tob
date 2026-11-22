@@ -1,4 +1,57 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795372420,
+      "digest": "5d42d04854464095b86c5f2d36dd8eb0b0d28988e17477ad50b9f160505a3bb7",
+      "note": "Approved by Leif at the Chough gate \"Approve the scope of comfyui-backend-for-image-generate-plus-an-image-status-command\": \"Yes\" (Leif's reply in the glm-comfy terminal (hc t143), 2026-11-22T18:29:44Z). Relayed and recorded by glm-comfy (hc t143) at 2026-11-22T18:33:39Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "comfyui-backend-for-image-generate-plus-an-image-status-command",
+        "title": "Comfyui backend for image generate plus an image status command",
+        "description": "comfyui backend for image generate plus an image status command",
+        "kind": "feature",
+        "affected_specs": [
+          "image"
+        ],
+        "affected_paths": [
+          ".chough/cases/image.comfy-backend.cases.toml",
+          "README.md",
+          "Sources/",
+          "Sources/TobKit/ComfyUI.swift",
+          "Tests/TobKitTests/ComfyUITests.swift",
+          "changelog.d/2026-11-22-image-comfy-backend.md",
+          "docs/COMFYUI.md",
+          "specs/image/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob image generate --backend comfyui <prompt> queues a text-to-image workflow against the local ComfyUI HTTP API at 127.0.0.1:8188 and saves the returned PNG to the output directory; tob image status reports whether that ComfyUI server is up (text and --json); when the server is unreachable both commands exit non-zero with a plain message; swift test passes with new ComfyUI client tests; specsync check --spec image passes"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "image": "3d790e36445e8479ef52f84290453c78c4dcc5a4a28d4cf3118f4397b513d60a"
+      },
+      "approved_delta_bases": {
+        "image: SPEC SECTION Constraints": "c3972036d1722d9138491e6e9100230e70900e6cf1afd114c343f86866a6f60e",
+        "image: SPEC SECTION Intro": "3ae7e24983cfd4d4f7619cfa8b0690091d480c9719ca2708d04177d90c947a80",
+        "image: SPEC SECTION Out of Scope": "1b42bf0927b0e279cfb858b2119b62c86a720e59e50ff7d771700fc4ba04552a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes",
+        "where": "Leif's reply in the glm-comfy terminal (hc t143), 2026-11-22T18:29:44Z",
+        "recorded_by": "glm-comfy (hc t143)"
+      }
+    }
+  ],
   "reopenings": []
 }
