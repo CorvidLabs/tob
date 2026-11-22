@@ -1,0 +1,46 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob-quest-orchestrator (pi, q-1 dispatch)",
+      "timestamp": 1795386071,
+      "digest": "7eeb9c4ad3094a28f339148d121d2c75a2d68db088451dbcb0b8317a846588c3",
+      "note": "Standing authorization from Leif's quest q-1 dispatch (2026-11-22): the quest specifies this one change, its criteria (TOB-9, TOB-6, TOB-2), requirements (REQ-image-7, REQ-image-8) and file paths. Recorded by the agent terminal on that standing authority; not a relayed human approval.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-q1",
+        "title": "Fix q1",
+        "description": "fix q1",
+        "kind": "feature",
+        "affected_specs": [
+          "image"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/ComfyUI.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/ComfyUIFixtures.swift",
+          "Tests/TobKitTests/ComfyUITests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "With the ComfyUI queue empty, .build/debug/tob image generate --backend comfyui --model <m> --timeout 300 --out <tmp> -- \"a red cube\" prints [tob image] saved:, exits 0 and leaves a real PNG for sdxl-turbo, sd15 and sdxl; swift test passes with the graph tested against the captured /object_info fixtures (required inputs present, links to real output slots, the four pinned links); a mutated link in the builder fails the filtered tests; queuePrompt on HTTP 400 prints one line per node from node_errors and exits 1; the wait reports timeout, unreachable and HTTP errors as different messages; tob image status decodes system.comfyui_version, probes with a 5 s timeout, and an unparseable --server is a usage error, never a silent fallback to 8188"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "image": "38f41cde7f5bf9a39bfcf6af81915b7ea64ff384d6c17f0067b0467f89cbaef2"
+      },
+      "approved_delta_bases": {
+        "image: REQUIREMENT REQ-image-7": "367f1d530b24ff3d1a465981e21b8fdd0b64b5b96b5bb6efbbe1dc8e5a0c5762",
+        "image: REQUIREMENT REQ-image-8": "2081d606d8064f56c96c8fd93fe4497a064acbe0923477933c05e4eb9b58f623"
+      }
+    }
+  ],
+  "reopenings": []
+}

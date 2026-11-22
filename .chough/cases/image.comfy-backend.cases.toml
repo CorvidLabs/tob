@@ -117,3 +117,94 @@ expected = [
 adapter = "command"
 argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUIOutputFilenameUsesUTCTimestampAndSlug"]
 expect_output = ["Executed 31 tests, with 0 failures"]
+[[case]]
+id = "TC-image-comfyui-graph-matches-captured-object-info"
+title = "The text-to-image graph of each supported model is valid against the captured live /object_info schema: required inputs present, links to real typed output slots, the four pinned links"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6", "TOB-9"]
+requirements = ["REQ-image-7"]
+paths = ["Sources/TobKit/ComfyUI.swift", "Tests/TobKitTests/ComfyUIFixtures.swift", "Tests/TobKitTests/ComfyUITests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["No live server needed at test time; fixtures captured 2026-11-22 from the live server (ComfyUI 0.46.0) as Swift string literals"]
+steps = ["Run the TobKitTests graph-fixture cases for sd15, sdxl and sdxl-turbo"]
+expected = [
+  "DiffusersLoader carries model_path (never model_name); EmptyLatentImage carries width, height and batch_size 1",
+  "Every required input from the captured object_info is present; every link points at an existing output slot of the matching type; KSampler.model=[\"1\",0], latent_image=[\"3\",0], VAEDecode.samples=[\"4\",0], SaveImage.images=[\"5\",0]",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testTextToImageGraphMatchesCapturedObjectInfoFixtures"]
+expect_output = ["with 0 failures"]
+
+[[case]]
+id = "TC-image-comfyui-http400-node-errors"
+title = "queuePrompt decodes node_errors from an HTTP 400 reply and the command prints one line per node, then exits 1"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6", "TOB-9"]
+requirements = ["REQ-image-7"]
+paths = ["Sources/TobKit/ComfyUI.swift", "Sources/tob/Tob.swift", "Tests/TobKitTests/ComfyUITests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["Stubbed transport returning HTTP 400 with a captured node_errors body"]
+steps = ["Run the TobKitTests HTTP 400 queue cases"]
+expected = [
+  "queuePrompt surfaces node_errors on a 400 instead of throwing a bare httpError first",
+  "The handler prints one '[tob image] ComfyUI rejected the workflow: node …' line per erroring node and exits 1",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testQueuePromptDecodesNodeErrorsFromHTTP400"]
+expect_output = ["with 0 failures"]
+
+[[case]]
+id = "TC-image-comfyui-wait-error-kinds"
+title = "The history wait distinguishes timeout, unreachable server and HTTP errors as different messages"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6", "TOB-9"]
+requirements = ["REQ-image-7"]
+paths = ["Sources/TobKit/ComfyUI.swift", "Sources/tob/Tob.swift", "Tests/TobKitTests/ComfyUITests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["Stubbed transport; unreachable port for the down case"]
+steps = ["Run the TobKitTests wait-error cases"]
+expected = [
+  "A timeout past the budget prints the timed-out line; an unreachable server prints the isn't-running line; an HTTP error prints ComfyUI returned HTTP <code>",
+  "The three messages are distinct and each path exits 1",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testWaitForPromptDistinguishesTimeoutUnreachableAndHTTPErrors"]
+expect_output = ["with 0 failures"]
+
+[[case]]
+id = "TC-image-comfyui-status-live-shape"
+title = "image status decodes system.comfyui_version from the captured /system_stats, probes with a 5 s timeout, and an unparseable --server is a usage error"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6", "TOB-9"]
+requirements = ["REQ-image-8"]
+paths = ["Sources/TobKit/ComfyUI.swift", "Sources/tob/Tob.swift", "Tests/TobKitTests/ComfyUIFixtures.swift", "Tests/TobKitTests/ComfyUITests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["Captured live /system_stats fixture (version 0.46.0, device mps)"]
+steps = ["Run the TobKitTests status decode and --server usage cases"]
+expected = [
+  "The decoder reads system.comfyui_version (0.46.0 from the captured fixture), falling back to the legacy key",
+  "The probe request carries a 5 s timeout; an unparseable --server exits 1 with a usage line and never falls back to the default URL",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "ComfyUITests", "--filter", "testComfyUISystemStatsDecodesComfyuiVersionKey", "--filter", "testImageStatusServerUsageErrorAndProbeTimeout"]
+expect_output = ["with 0 failures"]

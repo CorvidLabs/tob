@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "fix-q1",
+  "slug": "fix-q1",
+  "title": "Fix q1",
+  "description": "fix q1",
+  "kind": "feature",
+  "state": "approved",
+  "base_commit": "bd5f748b4783191aff382becb4d0514897829cb2",
+  "created_at": 1795385871,
+  "updated_at": 1795386071,
+  "affected_specs": [
+    "image"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/ComfyUI.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/ComfyUITests.swift",
+    "Tests/TobKitTests/ComfyUIFixtures.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "With the ComfyUI queue empty, .build/debug/tob image generate --backend comfyui --model <m> --timeout 300 --out <tmp> -- \"a red cube\" prints [tob image] saved:, exits 0 and leaves a real PNG for sdxl-turbo, sd15 and sdxl; swift test passes with the graph tested against the captured /object_info fixtures (required inputs present, links to real output slots, the four pinned links); a mutated link in the builder fails the filtered tests; queuePrompt on HTTP 400 prints one line per node from node_errors and exits 1; the wait reports timeout, unreachable and HTTP errors as different messages; tob image status decodes system.comfyui_version, probes with a 5 s timeout, and an unparseable --server is a usage error, never a silent fallback to 8188"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
