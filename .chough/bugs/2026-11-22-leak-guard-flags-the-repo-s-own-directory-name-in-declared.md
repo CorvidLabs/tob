@@ -1,0 +1,41 @@
+---
+kind: bug
+id: 2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared
+aliases: []
+title: leak guard flags the repo's own directory name in declared affected paths
+status: open
+classification: unclassified
+scope: in-scope
+impact: Not yet assessed.
+criteria: []
+requirements: []
+cases: []
+evidence: []
+receipts: []
+environment: chough 0.6.3, specsync 6.4.1, this Mac (M5 Ultra), branch chore/vault-change
+revision: 400903a737f50f0256db6eb67aba961b5a9cfb70
+found_by: unknown agent (hc t12f) (manual report)
+session: 2026-11-22-vault
+actor:
+  - terminal: t12f
+related: []
+created: 2026-11-22T04:44:39Z
+updated: 2026-11-22T04:44:39Z
+---
+# leak guard flags the repo's own directory name in declared affected paths
+
+**What happened:** chough doctor reports permanent leak findings (host-name) on .specsync/changes/<id>/state.json affected_paths entries such as the CLI's main source file and the pi extension files, because this Mac's host name is the same word as the project's source directory; the paths cannot be reworded without breaking the approval ownership check
+
+Actual: 3 permanent leak findings; rewording is impossible without failing the ownership check; ready still exits 0 but doctor never reaches 0 findings for this repo
+
+**Steps:** Trigger: chough doctor in the tob repo with a change whose affected_paths include the tob source directory and the pi extension file names
+
+**Expected:** either the leak scan exempts repo-relative paths that the approval ownership check itself requires, or there is a supported redaction that keeps the ownership check working
+
+**Why it matters:** Not yet assessed.
+
+**Fix:** Not fixed yet.
+
+## Log
+
+- 2026-11-22T04:44:39Z · Reported (manual report) · by unknown agent (hc t12f)
