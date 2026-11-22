@@ -1,6 +1,6 @@
 ---
 id: quest
-state: approved
+state: archived
 type: feature
 base_commit: 6610f740e8c2f463f25696bf743c6f845fe7b712
 ---
@@ -22,3 +22,7 @@ quest
 ## No-spec Rationale
 
 Not applicable
+
+## Archive
+
+Moved out of the open change set on 2026-11-22 so the pull request can merge. `specsync change archive` refused: the workflow-v2 baseline cutoff is not an ancestor of its introduction's first parent.

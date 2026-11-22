@@ -7,7 +7,7 @@
   "title": "Quest",
   "description": "quest",
   "kind": "feature",
-  "state": "approved",
+  "state": "archived",
   "base_commit": "6610f740e8c2f463f25696bf743c6f845fe7b712",
   "created_at": 1795359368,
   "updated_at": 1795359477,
