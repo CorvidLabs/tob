@@ -24,9 +24,11 @@ login; pushing; editing `.specsync/workflow-v2-baseline.json`.
 
 ## Risks
 
-- The image spec's `files:` frontmatter is stale (it lists only `tools/image-gen.py`);
-  `Sources/TobKit/ComfyUI.swift` must be added to it. Deltas cannot edit frontmatter, so
-  the frontmatter update is part of this approved change's build work on `specs/image/`.
+- The image spec's `files:` frontmatter was stale (it listed only `tools/image-gen.py`);
+  `Sources/TobKit/ComfyUI.swift` (and `Sources/tob/Image3D.swift`, which the 0.2.0
+  release added without updating the frontmatter) are now declared in
+  `specs/image/image.spec.md` as part of this change's definition, satisfying the
+  ownership check.
 - The comfyui text-to-image workflow is new graph assembly; a wrong node name or input
   key only surfaces at run time against a live server, so the builder is pinned by
   structural tests per model.
