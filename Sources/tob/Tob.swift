@@ -946,16 +946,16 @@ struct GenerateImage: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Output directory (default ~/Pictures/TOB/image).")
     var out: String?
 
-    @Option(name: .shortAndLong, help: "Backend: diffusers (Python/diffusers shell-out) or comfyui (local ComfyUI server). Default: diffusers.")
+    @Option(name: .shortAndLong, help: "Backend: diffusers (Python/diffusers shell-out; default behaviour unchanged) or comfyui (local ComfyUI server). Default: diffusers.")
     var backend: ComfyUIBackend?
 
     @Option(name: .long, help: "ComfyUI server base URL (default: http://127.0.0.1:8188).")
     var server: String?
 
-    @Option(name: .shortAndLong, help: "Timeout in seconds (default: 1800).")
+    @Option(name: .shortAndLong, help: "Timeout in seconds for the comfyui backend wait (default: 1800); the diffusers backend has no timeout.")
     var timeout: Int?
 
-    @Option(name: .shortAndLong, help: "Seed for the sampler (default: random).")
+    @Option(name: .shortAndLong, help: "Seed for the sampler (default: random; forwarded to the backend only when given).")
     var seed: Int?
 
     mutating func run() async throws {
@@ -1047,7 +1047,20 @@ struct GenerateImage: AsyncParsableCommand {
             FileHandle.standardError.write(Data("[tob image] ComfyUI queue reply had no prompt id\n".utf8))
             throw ExitCode(1)
         }
-        let entry = try await client.waitForPrompt(promptId: promptId, timeoutSeconds: max(timeout ?? 1800, 1))
+        let entry: ComfyUIHistoryEntry
+        do {
+            entry = try await client.waitForPrompt(
+                promptId: promptId,
+                timeoutSeconds: max(timeout ?? 1800, 1),
+                onProgress: { elapsed in
+                    print("[tob image] waiting for ComfyUI… \(Int(elapsed.rounded(.toNearestOrAwayFromZero)))s elapsed")
+                }
+            )
+        } catch {
+            // One plain line naming the next action, then exit 1 (TOB-6); never a bare ArgumentParser error.
+            FileHandle.standardError.write(Data("[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI.\n".utf8))
+            throw ExitCode(1)
+        }
         let state = comfyHistoryState(for: entry)
         guard state == .success else {
             if state == .failed {
@@ -1071,7 +1084,7 @@ struct GenerateImage: AsyncParsableCommand {
 struct StatusImage: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "status",
-        abstract: "Show whether the local ComfyUI server is up, and which models it serves."
+        abstract: "Show whether the local ComfyUI server is up, and a short summary of it."
     )
 
     @Option(name: .long, help: "ComfyUI server base URL (default: http://127.0.0.1:8188).")
