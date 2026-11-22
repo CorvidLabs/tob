@@ -1,4 +1,4 @@
-# .chough/cases/quest.cases.toml — test-case definitions for the quest change.
+# .chough/cases/core.quest.cases.toml — test-case definitions for the quest work (module core).
 # Evidence lives in the session's evidence/ folder (2026-11-22-quest-fork).
 profile = "chough-testing/1"
 module = "core"
