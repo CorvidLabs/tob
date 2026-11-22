@@ -5,7 +5,7 @@ aliases: [ship-010]
 objective: Ship tob 0.1.0 under Chough
 intent_scope: TOB
 modules: [core, omlx, dashboard, image, pi, vault, package]
-stage: plan
+stage: build
 stage_status: active
 iteration: 1
 callers: []
@@ -21,7 +21,7 @@ bugs: []
 blockers: []
 waiting_on_human: []
 run_consents: []
-next: "Gate \"Scope approval of adopt-chough-0-6-3\" closed (approved); run `chough stage advance` to move on."
+next: Continue build
 ---
 # Ship tob 0.1.0 under Chough
 
@@ -82,3 +82,20 @@ Ship tob 0.1.0 under Chough
     - native: specsync change approve adopt-chough-0-6-3
     - actor: 0xLeif
   - by: claude-code (hc t91)
+- 2026-11-22T03:42:10Z · direct-native-write · plan → plan · adopt-chough-0-6-3's lifecycle records changed outside Chough: state.json changed, verification.json added, verification-attempts.json added; state approved → verifying ^t-fa64f0
+  - native_change: adopt-chough-0-6-3
+  - revision: 7e47116aa57b48966d76e5739b4f5e38e160a378
+  - direct_write:
+    - change: adopt-chough-0-6-3
+    - files:
+      - state.json: changed
+      - verification.json: added
+      - verification-attempts.json: added
+    - before_state: approved
+    - after_state: verifying
+  - by: unknown agent (hc t12f)
+- 2026-11-22T03:42:10Z · advance · plan → build · native:verifying ^t-fec4d1
+  - native_change: adopt-chough-0-6-3
+  - gate: native:verifying
+  - revision: 7e47116aa57b48966d76e5739b4f5e38e160a378
+  - by: unknown agent (hc t12f)
