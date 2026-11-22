@@ -1018,7 +1018,11 @@ struct GenerateImage: AsyncParsableCommand {
 
     /// `tob image generate --backend comfyui` — drive the local ComfyUI text-to-image workflow.
     private func runComfyUIImageGeneration(prompt: String, model: String?, outDir: URL, seed: Int?, server: String?, timeout: Int?) async throws {
-        let baseURL = ComfyUIClient.baseURL(from: server)
+        guard let baseURL = ComfyUIClient.baseURLOrNil(from: server) else {
+            // An unparseable `--server` is a usage error, never a silent fallback to the default.
+            FileHandle.standardError.write(Data("[tob image] invalid --server: \(server ?? "")\n".utf8))
+            throw ExitCode(1)
+        }
         let client = ComfyUIClient(baseURL: baseURL)
         do {
             _ = try await client.systemStats()
@@ -1056,8 +1060,18 @@ struct GenerateImage: AsyncParsableCommand {
                     print("[tob image] waiting for ComfyUI… \(Int(elapsed.rounded(.toNearestOrAwayFromZero)))s elapsed")
                 }
             )
-        } catch {
+        } catch let error as ComfyUIClient.ComfyUIClientError {
             // One plain line naming the next action, then exit 1 (TOB-6); never a bare ArgumentParser error.
+            switch error {
+            case .timedOut:
+                FileHandle.standardError.write(Data("[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI.\n".utf8))
+            case .unreachable(let url):
+                FileHandle.standardError.write(Data("ComfyUI isn't running at \(url); start it in the comfyui terminal\n".utf8))
+            case .httpError(let code, let body):
+                FileHandle.standardError.write(Data("ComfyUI returned HTTP \(code): \(body)\n".utf8))
+            }
+            throw ExitCode(1)
+        } catch {
             FileHandle.standardError.write(Data("[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI.\n".utf8))
             throw ExitCode(1)
         }
@@ -1094,7 +1108,11 @@ struct StatusImage: AsyncParsableCommand {
     var json: Bool = false
 
     mutating func run() async throws {
-        let baseURL = ComfyUIClient.baseURL(from: server)
+        guard let baseURL = ComfyUIClient.baseURLOrNil(from: server) else {
+            // An unparseable `--server` is a usage error, never a silent fallback to the default.
+            FileHandle.standardError.write(Data("[tob image] invalid --server: \(server ?? "")\n".utf8))
+            throw ExitCode(1)
+        }
         let client = ComfyUIClient(baseURL: baseURL)
         let stats: ComfyUISystemStats?
         do {
