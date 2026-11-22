@@ -5,7 +5,7 @@ aliases: [ship-010]
 objective: Ship tob 0.1.0 under Chough
 intent_scope: TOB
 modules: [core, omlx, dashboard, image, pi, vault, package]
-stage: accept
+stage: done
 stage_status: active
 iteration: 1
 callers: []
@@ -21,13 +21,9 @@ observations:
   - 2026-11-22-chough-skill-status-reports-the-installed-bundle-current-for
 bugs: []
 blockers: []
-waiting_on_human:
-  - gate: Review of adopt-chough-0-6-3 (implementation review)
-    holds: accept
-    drives: review
-    opened: 2026-11-22T03:50:46Z
+waiting_on_human: []
 run_consents: []
-next: Waiting for Leif's review of adopt-chough-0-6-3
+next: Continue done
 ---
 # Ship tob 0.1.0 under Chough
 
@@ -45,6 +41,7 @@ Ship tob 0.1.0 under Chough
 ## Decisions and why
 
 - 0xLeif decided "Scope approval of adopt-chough-0-6-3": "Approve the scope" (Claude Code session with Claude, 2026-11-21 about 8:45 PM MST: Leif's answer to the multiple-choice scope question (adopt Chough 0.6.3 in tob with records and tooling only, no product code)); recorded by Claude (Claude Code, hc t91); a relayed claim, not authenticated; ran specsync change approve adopt-chough-0-6-3 as 0xLeif
+- 0xLeif decided "Review of adopt-chough-0-6-3 (implementation review)": "Accept and ship it" (Claude Code session with Claude, 2026-11-21 about 8:55 PM MST: Leif's answer to the multiple-choice review question; in the same answer set he confirmed the earlier relayed words ("Approve the scope" and the two open-question answers) were his own ("Yes, those were mine")); recorded by Claude (Claude Code, hc t91); a relayed claim, not authenticated; ran specsync change review adopt-chough-0-6-3 as 0xLeif with verdict pass
 
 ## What was verified
 
@@ -129,3 +126,19 @@ Ship tob 0.1.0 under Chough
   - holds: accept
   - drives: review
   - by: unknown agent (hc t12f)
+- 2026-11-22T03:51:48Z · gate-closed · accept → accept · Review of adopt-chough-0-6-3 (implementation review) ^t-f3288b
+  - native_change: adopt-chough-0-6-3
+  - revision: ef5ae63589558fc71cc30d56aa648cc1e0f724e1
+  - relayed_by:
+    - decided_by: 0xLeif
+    - words: Accept and ship it
+    - where: Claude Code session with Claude, 2026-11-21 about 8:55 PM MST: Leif's answer to the multiple-choice review question; in the same answer set he confirmed the earlier relayed words ("Approve the scope" and the two open-question answers) were his own ("Yes, those were mine")
+    - recorded_by: Claude (Claude Code, hc t91)
+    - native: specsync change review adopt-chough-0-6-3
+    - actor: 0xLeif
+  - by: claude-code (hc t91)
+- 2026-11-22T03:51:49Z · advance · accept → done · native:archived ^t-f46b4a
+  - native_change: adopt-chough-0-6-3
+  - gate: native:archived
+  - revision: ef5ae63589558fc71cc30d56aa648cc1e0f724e1
+  - by: claude-code (hc t91)
