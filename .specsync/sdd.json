@@ -31,7 +31,9 @@
     "Sources/tob/"
   ],
   "ignored_paths": [
-    ".specsync/",
+    ".specsync/"
+  ],
+  "verification_ignored_paths": [
     ".chough/sessions/",
     ".chough/archive/",
     ".chough/bugs/"

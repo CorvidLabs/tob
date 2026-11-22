@@ -13,7 +13,11 @@ artifact: tasks
 - [x] `chough init` with objective, scope TOB, 7 modules, hosts openai + claude
       (commit 32a16d9; session `ship-010`)
 - [x] Fill this change's artifacts and pass `chough change ready adopt-chough-0-6-3`
-- [ ] Add `.chough/` paths to `verification_ignored_paths` in `.specsync/sdd.json`
+- [x] Add `.chough/` paths to `verification_ignored_paths` in `.specsync/sdd.json`
+      (and reword the four leak findings in context.md and plan.md; `chough doctor`
+      now reports 0 findings)
+- [ ] Record `--native-change adopt-chough-0-6-3` on the session checkpoint when the
+      scope gate opens
 - [ ] Scope approval by the human, then commit the change records
 
 <!-- Completed 2026-11-22 before approval. -->

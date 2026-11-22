@@ -14,10 +14,11 @@
   "affected_specs": [],
   "affected_paths": [
     ".specsync/sdd.json",
-    ".specsync",
-    ".chough",
-    ".agents/skills/chough-workflow",
-    "knowledge",
+    ".specsync/changes/",
+    ".chough/README.md",
+    ".chough/cases/",
+    ".agents/skills/chough-workflow/",
+    "knowledge/",
     ".gitattributes"
   ],
   "no_spec_change": true,

@@ -27,7 +27,8 @@ Adopt Chough 0.6.3 as tob's workflow without touching product code:
 ## Out of scope
 
 - Any product code change, including the two conflicts found during drafting:
-  (1) `tob notes` reads Leif's personal vault (`~/Life/_notes`), which under the
+  (1) `tob notes` reads Leif's personal vault (the vault in his home
+  directory), which under the
   one-vault design becomes `people/leif`, contradicting REQ-vault-5 — Leif decides
   what happens to `tob notes`; (2) `tob status`, `tob doctor` and
   `tob notes read <missing>` exit 0 on failure, contradicting TOB-6. The contracts
@@ -56,6 +57,6 @@ Adopt Chough 0.6.3 as tob's workflow without touching product code:
 - Leif's decisions of 2026-11-21 (lead relay): intent approved as written; one
   contract per module; vault and package carry his two standing rules; the first
   session's objective is fixed.
-- `hi/tob.md` TOB-1..TOB-9.
+- The project's HI criteria file, family TOB, criteria TOB-1..TOB-9.
 
 <!-- Completed 2026-11-22 before approval. -->
