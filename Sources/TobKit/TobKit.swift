@@ -255,6 +255,20 @@ public struct TobKit {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         return try? String(contentsOf: url, encoding: .utf8)
     }
+
+    /// The `<YYYYmmdd-HHMMSS>-<slug>-comfyui.png` filename a comfyui text-to-image run saves to:
+    /// the run timestamp, the prompt slug, and `-comfyui` in place of the model token.
+    public static func comfyImageFilename(forPrompt prompt: String, date: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let timestamp = formatter.string(from: date)
+        var slug = ""
+        for character in prompt {
+            slug += (character.isLetter || character.isNumber) ? String(character) : "-"
+        }
+        let trimmedSlug = String(slug.prefix(40)).trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        return "\(timestamp)-\(trimmedSlug)-comfyui.png"
+    }
 }
 
 /// A failed check inside a `tob` report: the plain failure line the command prints before

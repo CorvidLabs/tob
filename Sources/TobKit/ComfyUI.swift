@@ -886,6 +886,81 @@ public enum ComfyUIWorkflow {
         return try uniqueNodeId(ofClassType: "Save3DAdvanced", in: nodes)
     }
 
+    /// The node id of the single node of one class type that writes the output, e.g. the
+    /// `SaveImage` node of a text-to-image workflow.
+    public static func saveNodeId(ofClassType classType: String, in nodes: [String: ComfyUIWorkflowNode]) throws -> String {
+        return try uniqueNodeId(ofClassType: classType, in: nodes)
+    }
+
+    /// The `--model` tokens the ComfyUI text-to-image backend drives (`--backend comfyui`).
+    public static func supportedTextToImageModels() -> [String] {
+        return ["sd15", "sdxl", "sdxl-turbo"]
+    }
+
+    /// The settings of one model wired into the ComfyUI text-to-image backend.
+    public static func textToImageModel(for model: String) throws -> ComfyUITextToImageModel {
+        switch model {
+        case "sd15":
+            // SD 1.5: a single checkpoint, whose VAE and CLIP ship inside it.
+            return ComfyUITextToImageModel(model: "sd15", loaderClassType: "CheckpointLoaderSimple", modelName: "v1-5-pruned-emaonly.safetensors", latentWidth: 512, latentHeight: 512, steps: 25, cfg: 7.0)
+        case "sdxl":
+            // SDXL: the diffusers folders already symlinked into ~/ComfyUI/models/diffusers/.
+            return ComfyUITextToImageModel(model: "sdxl", loaderClassType: "DiffusersLoader", modelName: "stabilityai/stable-diffusion-xl-base-1.0", latentWidth: 1024, latentHeight: 1024, steps: 25, cfg: 7.0)
+        case "sdxl-turbo":
+            // SDXL Turbo: distilled; a 512x512 latent and a few steps.
+            return ComfyUITextToImageModel(model: "sdxl-turbo", loaderClassType: "DiffusersLoader", modelName: "stabilityai/sdxl-turbo", latentWidth: 512, latentHeight: 512, steps: 4, cfg: 1.0)
+        default:
+            throw ComfyUIWorkflowError.unsupportedModel(model)
+        }
+    }
+
+    /// Build a ComfyUI text-to-image workflow in API format for one supported model, ready for
+    /// `POST /prompt` with `client_id "tob"`.
+    ///
+    /// - `model`: one of the supported tokens (`sd15`, `sdxl`, `sdxl-turbo`).
+    /// - `prompt`: the positive prompt; `negative` is the optional negative prompt (empty by default).
+    /// - `seed`: the sampler seed; `nil` means a random one.
+    /// - `filenamePrefix`: the `SaveImage` filename prefix, e.g. `"tob/image"`.
+    public static func textToImage(model: String, prompt: String, negative: String = "", seed: Int? = nil, filenamePrefix: String = "tob/image") throws -> [String: ComfyUIWorkflowNode] {
+        let config = try textToImageModel(for: model)
+        let seedValue = seed ?? Int.random(in: 0..<1_000_000_000)
+        let loaderClassType = config.loaderClassType
+        let loaderInputs: [String: Any]
+        if loaderClassType == "CheckpointLoaderSimple" {
+            // SD 1.5: the checkpoint carries the VAE and the CLIP together.
+            loaderInputs = ["ckpt_name": "v1-5-pruned-emaonly.safetensors"]
+        } else {
+            loaderInputs = ["model_name": config.modelName]
+        }
+        var clipTextEncodeInputs: [String: Any] = [
+            "text": prompt,
+            "clip": ["1", 2],
+        ]
+        if !negative.isEmpty {
+            clipTextEncodeInputs["negative"] = negative
+        }
+        let nodes: [String: ComfyUIWorkflowNode] = [
+            "1": ComfyUIWorkflowNode(classType: loaderClassType, inputs: loaderInputs),
+            "2": ComfyUIWorkflowNode(classType: "CLIPTextEncode", inputs: clipTextEncodeInputs),
+            "3": ComfyUIWorkflowNode(classType: "EmptyLatentImage", inputs: ["width": config.latentWidth, "height": config.latentHeight]),
+            "4": ComfyUIWorkflowNode(classType: "KSampler", inputs: [
+                "model": ["1", 0],
+                "seed": seedValue,
+                "steps": config.steps,
+                "cfg": config.cfg,
+                "sampler_name": "euler",
+                "scheduler": "normal",
+                "positive": ["2", 0],
+                "negative": ["2", 1],
+                "latent_image": ["3", 0],
+                "denoise": 1.0,
+            ]),
+            "5": ComfyUIWorkflowNode(classType: "VAEDecode", inputs: ["samples": ["4", 0], "vae": ["1", 1]]),
+            "6": ComfyUIWorkflowNode(classType: "SaveImage", inputs: ["images": ["5", 0], "filename_prefix": filenamePrefix]),
+        ]
+        return nodes
+    }
+
     private static func uniqueNodeId(ofClassType classType: String, in nodes: [String: ComfyUIWorkflowNode]) throws -> String {
         let matches = nodes.filter { $0.value.classType == classType }.map { $0.key }
         if matches.isEmpty {
@@ -906,6 +981,8 @@ public enum ComfyUIWorkflowError: Error, CustomStringConvertible, @unchecked Sen
     case missingNodeType(String)
     /// The workflow has more than one node of the requested class type.
     case ambiguousNodeType(String)
+    /// The requested model is not wired into the ComfyUI text-to-image backend.
+    case unsupportedModel(String)
 
     public var description: String {
         switch self {
@@ -913,8 +990,22 @@ public enum ComfyUIWorkflowError: Error, CustomStringConvertible, @unchecked Sen
             return "ComfyUI workflow has no node of class type \(classType)."
         case .ambiguousNodeType(let classType):
             return "ComfyUI workflow has more than one node of class type \(classType)."
+        case .unsupportedModel(let model):
+            return "the ComfyUI backend supports only sd15, sdxl and sdxl-turbo; model \(model) is not wired."
         }
     }
+}
+
+// MARK: - Backend choice
+
+/// The image-generation backend: the Python/diffusers shell-out or the local ComfyUI server.
+///
+/// `--backend` takes this enum, so `--help` lists the values and rejects anything else.
+public enum ComfyUIBackend: String, CaseIterable, ExpressibleByArgument, @unchecked Sendable {
+    /// Python/diffusers shell-out to the local `tools/image-gen.py` (the default backend).
+    case diffusers = "diffusers"
+    /// The local ComfyUI HTTP API.
+    case comfyui = "comfyui"
 }
 
 // MARK: - Engines
@@ -940,6 +1031,35 @@ public enum ComfyUIEngine: String, CaseIterable, ExpressibleByArgument, @uncheck
 public enum RestylePrompt {
     public static func prompt(for description: String) -> String {
         "A cute 3D vinyl toy figurine of \(description), front view, full body, centered, smooth matte plastic, soft studio lighting, soft shadows, plain light gray background, Pixar style 3D render"
+    }
+}
+
+// MARK: - Text-to-image workflow
+
+/// One model wired into the ComfyUI text-to-image backend, with its loader, latent size, steps and CFG.
+public struct ComfyUITextToImageModel: @unchecked Sendable {
+    /// The `--model` token, e.g. `"sd15"`.
+    public let model: String
+    /// The ComfyUI loader class type that loads this model.
+    public let loaderClassType: String
+    /// The model file (checkpoint) or diffusers repo name the loader points at.
+    public let modelName: String
+    /// The square latent size, in pixels, the workflow starts from.
+    public let latentWidth: Int
+    public let latentHeight: Int
+    /// The inference steps.
+    public let steps: Int
+    /// The classifier-free guidance.
+    public let cfg: Double
+
+    public init(model: String, loaderClassType: String, modelName: String, latentWidth: Int, latentHeight: Int, steps: Int, cfg: Double) {
+        self.model = model
+        self.loaderClassType = loaderClassType
+        self.modelName = modelName
+        self.latentWidth = latentWidth
+        self.latentHeight = latentHeight
+        self.steps = steps
+        self.cfg = cfg
     }
 }
 
@@ -1077,6 +1197,23 @@ public struct ComfyUIWorkflowNode: @unchecked Sendable {
         }
         if let string = inputs[key] as? String {
             return ["true", "1"].contains(string.lowercased())
+        }
+        return nil
+    }
+
+    /// Read an input value as a double, if it is one.
+    public func comfyDouble(_ key: String) -> Double? {
+        if let number = inputs[key] as? NSNumber {
+            return number.doubleValue
+        }
+        if let double = inputs[key] as? Double {
+            return double
+        }
+        if let int = inputs[key] as? Int {
+            return Double(int)
+        }
+        if let string = inputs[key] as? String, let value = Double(string) {
+            return value
         }
         return nil
     }
@@ -1314,6 +1451,21 @@ public func comfySavedOutput(in entry: ComfyUIHistoryEntry, saveNodeId: String) 
     return results.results.first
 }
 
+/// The saved image output of a finished ComfyUI text-to-image job — the first result with a
+/// filename under the `SaveImage` node's outputs.
+public func comfySavedImageOutput(in entry: ComfyUIHistoryEntry, saveNodeId: String) -> ComfyUIHistoryOutput? {
+    guard let outputs = entry.outputs else { return nil }
+    guard let byNode = outputs[saveNodeId] else { return nil }
+    for (_, results) in byNode {
+        for result in results.results {
+            if let filename = result.filename, !filename.isEmpty {
+                return result
+            }
+        }
+    }
+    return nil
+}
+
 // MARK: - Multipart upload
 
 /// Build a single-file multipart form body (used for `POST /upload/image`).
@@ -1347,6 +1499,124 @@ public func comfyMultipartFormData(
     return body
 }
 
+// MARK: - System stats and status
+
+/// One device of a local ComfyUI server, from `GET /system_stats`.
+public struct ComfyUIDevice: Decodable, @unchecked Sendable {
+    public let name: String?
+    public let type: String?
+    public let vramBytes: Double?
+
+    public init(name: String? = nil, type: String? = nil, vramBytes: Double? = nil) {
+        self.name = name
+        self.type = type
+        self.vramBytes = vramBytes
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case name
+        case type
+        case vramBytes = "vram"
+    }
+}
+
+/// The local ComfyUI server's `GET /system_stats` reply: the version and the devices.
+public struct ComfyUISystemStats: Decodable, @unchecked Sendable {
+    public let version: String?
+    public let devices: [ComfyUIDevice]?
+
+    public init(version: String? = nil, devices: [ComfyUIDevice]? = nil) {
+        self.version = version
+        self.devices = devices
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case version
+        case devices
+        case system
+    }
+
+    public enum SystemCodingKeys: String, CodingKey {
+        case version = "ComfyUI Version"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // The version lives in the nested `system` object under ComfyUI's own key
+        // `"ComfyUI Version"`; `devices` is the list of per-device entries.
+        if let systemContainer = try? container.nestedContainer(keyedBy: ComfyUISystemStats.SystemCodingKeys.self, forKey: .system) {
+            version = try systemContainer.decodeIfPresent(String.self, forKey: .version)
+        } else {
+            version = nil
+        }
+        devices = try container.decodeIfPresent([ComfyUIDevice].self, forKey: .devices) ?? []
+    }
+}
+
+/// The `tob image status --json` payload for the local ComfyUI server: up or down, with the
+/// version and the first device when up.
+public struct ComfyUIStatusReport: Codable, Equatable, @unchecked Sendable {
+    public let server: String
+    public let up: Bool
+    public let version: String?
+    public let device: String?
+
+    public init(server: String, up: Bool, version: String? = nil, device: String? = nil) {
+        self.server = server
+        self.up = up
+        self.version = version
+        self.device = device
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case server
+        case up
+        case version
+        case device
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        server = try container.decode(String.self, forKey: .server)
+        up = try container.decode(Bool.self, forKey: .up)
+        version = try container.decodeIfPresent(String.self, forKey: .version)
+        device = try container.decodeIfPresent(String.self, forKey: .device)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(server, forKey: .server)
+        try container.encode(up, forKey: .up)
+        if let version {
+            try container.encode(version, forKey: .version)
+        } else {
+            try container.encodeNil(forKey: .version)
+        }
+        if let device {
+            try container.encode(device, forKey: .device)
+        } else {
+            try container.encodeNil(forKey: .device)
+        }
+    }
+
+    /// Encode as one compact, sorted-key JSON object: stable byte-for-byte across runs.
+    public static func encode(_ report: ComfyUIStatusReport) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(report)
+    }
+
+    /// The status report for one local ComfyUI server: up (with version and first device) or down.
+    public static func comfyStatusReport(baseURL: URL, stats: ComfyUISystemStats?) -> ComfyUIStatusReport {
+        let server = ComfyUIClient.baseURLString(base: baseURL)
+        guard let stats else {
+            return ComfyUIStatusReport(server: server, up: false, version: nil, device: nil)
+        }
+        let device = stats.devices?.first.flatMap { $0.name }
+        return ComfyUIStatusReport(server: server, up: true, version: stats.version, device: device)
+    }
+}
+
 // MARK: - Client
 
 /// Talks to the local ComfyUI server (`http://127.0.0.1:8188` by default).
@@ -1359,8 +1629,11 @@ public actor ComfyUIClient {
     /// Boundary for the multipart upload body.
     public static let multipartBoundary = "tobBoundary"
 
-    public init(baseURL: URL) {
+    private let session: URLSession
+
+    public init(baseURL: URL, session: URLSession = URLSession(configuration: URLSessionConfiguration.default)) {
         self.baseURL = baseURL
+        self.session = session
     }
 
     /// The ComfyUI base URL: `http://127.0.0.1:8188` unless overridden.
@@ -1376,11 +1649,18 @@ public actor ComfyUIClient {
         return URL(string: urlString) ?? fallback
     }
 
+    /// The one-line message for a local ComfyUI server that is not running (TOB-6).
+    public static func unavailableMessage(baseURL: URL) -> String {
+        return "ComfyUI isn't running at \(ComfyUIClient.baseURLString(base: baseURL)); start it in the comfyui terminal"
+    }
+
     public enum ComfyUIClientError: Error, CustomStringConvertible, @unchecked Sendable {
         /// The ComfyUI server could not be reached.
         case unreachable(String)
         /// The ComfyUI server answered with a non-2xx status code.
         case httpError(Int, String)
+        /// The job did not finish within the wait budget.
+        case timedOut(String)
 
         public var description: String {
             switch self {
@@ -1388,6 +1668,8 @@ public actor ComfyUIClient {
                 return "ComfyUI is not reachable at \(url)"
             case .httpError(let code, let body):
                 return "ComfyUI returned HTTP \(code): \(body)"
+            case .timedOut(let promptId):
+                return "ComfyUI job \(promptId) timed out"
             }
         }
     }
@@ -1465,6 +1747,12 @@ public actor ComfyUIClient {
         return data
     }
 
+    /// `GET /system_stats` — health probe, decoded into the version and devices.
+    public func fetchSystemStats() async throws -> ComfyUISystemStats {
+        let data = try await systemStats()
+        return try await Self.decode(ComfyUISystemStats.self, data: data)
+    }
+
     /// `POST /upload/image` — upload an image into the `tob` input subfolder.
     public func uploadImage(fileData: Data, fileName: String, mimeType: String, subfolder: String) async throws -> ComfyUIImageUpload {
         var request = URLRequest(url: ComfyUIClient.endpointURL(base: baseURL, path: "/upload/image"))
@@ -1500,6 +1788,41 @@ public actor ComfyUIClient {
         let (data, response) = try await perform(path: "/history/\(promptId)", method: "GET")
         try Self.validate(response: response, data: data, base: baseURL)
         return try Self.decode(ComfyUIHistoryResponse.self, data: data)
+    }
+
+    /// Poll `GET /history/<promptId>` every 2 s until the job is done, bounded by `timeoutSeconds`.
+    ///
+    /// Returns the final history entry; throws `ComfyUIClientError.timedOut` when the budget is
+    /// exhausted, and tolerates a few consecutive unreadable polls before giving up.
+    public func waitForPrompt(promptId: String, timeoutSeconds: Int) async throws -> ComfyUIHistoryEntry {
+        let deadline = Date().addingTimeInterval(TimeInterval(timeoutSeconds))
+        var entry: ComfyUIHistoryEntry?
+        var state = ComfyUIHistoryState.notDone
+        var consecutiveFailures = 0
+        while state == .notDone {
+            var history: ComfyUIHistoryResponse?
+            do {
+                history = try await fetchHistory(promptId: promptId)
+                consecutiveFailures = 0
+            } catch {
+                consecutiveFailures += 1
+                if consecutiveFailures >= 5 || Date() >= deadline {
+                    throw ComfyUIClientError.timedOut(promptId)
+                }
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+                continue
+            }
+            entry = comfyHistoryEntry(forPromptId: promptId, in: history ?? [:])
+            state = comfyHistoryState(for: entry)
+            if state == .notDone {
+                if Date() >= deadline {
+                    throw ComfyUIClientError.timedOut(promptId)
+                }
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+            }
+        }
+        guard let entry else { throw ComfyUIClientError.timedOut(promptId) }
+        return entry
     }
 
     /// `GET /view?filename=…&subfolder=…&type=output` — download the saved model.
@@ -1541,7 +1864,6 @@ public actor ComfyUIClient {
             finalRequest = URLRequest(url: url)
         }
         finalRequest.httpMethod = method
-        let session = URLSession(configuration: URLSessionConfiguration.default)
         let (data, response) = try await Self.dataTask(session: session, request: finalRequest, base: baseURL)
         return (data, response)
     }

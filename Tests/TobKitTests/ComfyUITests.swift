@@ -213,6 +213,242 @@ final class ComfyUITests: XCTestCase {
         XCTAssertTrue(text.contains("--tobBoundary--\r\n"))
     }
 
+    // MARK: - Text-to-image workflow
+
+    func testTextToImageWorkflowLoadsSD15WithTheCheckpoint() throws {
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sd15", prompt: "a cyberpunk cat", negative: "", seed: 1337, filenamePrefix: "tob/image")
+        XCTAssertEqual(nodes.count, 6)
+        let loader = try XCTUnwrap(nodes["1"])
+        XCTAssertEqual(loader.classType, "CheckpointLoaderSimple")
+        XCTAssertEqual(loader.comfyString("ckpt_name"), "v1-5-pruned-emaonly.safetensors")
+        let textEncode = try XCTUnwrap(nodes["2"])
+        XCTAssertEqual(textEncode.classType, "CLIPTextEncode")
+        XCTAssertEqual(textEncode.comfyString("text"), "a cyberpunk cat")
+        XCTAssertNotNil(textEncode.inputs["clip"])
+        let latent = try XCTUnwrap(nodes["3"])
+        XCTAssertEqual(latent.classType, "EmptyLatentImage")
+        XCTAssertEqual(latent.comfyInt("width"), 512)
+        XCTAssertEqual(latent.comfyInt("height"), 512)
+        let sampler = try XCTUnwrap(nodes["4"])
+        XCTAssertEqual(sampler.classType, "KSampler")
+        XCTAssertEqual(sampler.comfyInt("seed"), 1337)
+        XCTAssertEqual(sampler.comfyInt("steps"), 25)
+        XCTAssertEqual(sampler.comfyDouble("cfg"), 7.0)
+        let vaeDecode = try XCTUnwrap(nodes["5"])
+        XCTAssertEqual(vaeDecode.classType, "VAEDecode")
+        let save = try XCTUnwrap(nodes["6"])
+        XCTAssertEqual(save.classType, "SaveImage")
+        XCTAssertEqual(save.comfyString("filename_prefix"), "tob/image")
+    }
+
+    func testTextToImageWorkflowLoadsSDXLWithDiffusersLoader() throws {
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sdxl", prompt: "a cat", negative: "", seed: 42, filenamePrefix: "tob/image")
+        let loader = try XCTUnwrap(nodes["1"])
+        XCTAssertEqual(loader.classType, "DiffusersLoader")
+        XCTAssertEqual((loader.inputs["model_name"] as? String), "stabilityai/stable-diffusion-xl-base-1.0")
+        let sampler = try XCTUnwrap(nodes["4"])
+        XCTAssertEqual(sampler.comfyInt("seed"), 42)
+        XCTAssertEqual(sampler.comfyInt("steps"), 25)
+        XCTAssertEqual(sampler.comfyDouble("cfg"), 7.0)
+        let latent = try XCTUnwrap(nodes["3"])
+        XCTAssertEqual(latent.comfyInt("width"), 1024)
+        XCTAssertEqual(latent.comfyInt("height"), 1024)
+    }
+
+    func testTextToImageWorkflowLoadsSDXLTurboWithADistilledLatent() throws {
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sdxl-turbo", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
+        let loader = try XCTUnwrap(nodes["1"])
+        XCTAssertEqual(loader.classType, "DiffusersLoader")
+        XCTAssertEqual((loader.inputs["model_name"] as? String), "stabilityai/sdxl-turbo")
+        let sampler = try XCTUnwrap(nodes["4"])
+        XCTAssertEqual(sampler.comfyInt("seed"), 7)
+        XCTAssertEqual(sampler.comfyInt("steps"), 4)
+        XCTAssertEqual(sampler.comfyDouble("cfg"), 1.0)
+        let latent = try XCTUnwrap(nodes["3"])
+        XCTAssertEqual(latent.comfyInt("width"), 512)
+        XCTAssertEqual(latent.comfyInt("height"), 512)
+    }
+
+    func testTextToImageWorkflowRejectsUnsupportedModels() {
+        XCTAssertThrowsError(try ComfyUIWorkflow.textToImage(model: "flux-schnell", prompt: "a cat"))
+        XCTAssertThrowsError(try ComfyUIWorkflow.textToImage(model: "qwen-image", prompt: "a cat"))
+    }
+
+    // MARK: - Status report
+
+    func testComfyUIStatusReportEncodesStableSortedCompactJSON() throws {
+        let report = ComfyUIStatusReport(server: "http://127.0.0.1:8188", up: true, version: "0.46.0", device: "MPS: Apple M5 Ultra")
+        let data = try ComfyUIStatusReport.encode(report)
+        let printed = String(data: data, encoding: .utf8) ?? ""
+        XCTAssertEqual(printed, "{\"device\":\"MPS: Apple M5 Ultra\",\"server\":\"http:\\/\\/127.0.0.1:8188\",\"up\":true,\"version\":\"0.46.0\"}")
+        XCTAssertEqual(try ComfyUIStatusReport.encode(report), data)
+        let decoded = try JSONDecoder().decode(ComfyUIStatusReport.self, from: data)
+        XCTAssertEqual(decoded, report)
+    }
+
+    func testComfyUIStatusReportDownCarriesNulls() throws {
+        let down = ComfyUIStatusReport(server: "http://127.0.0.1:8188", up: false, version: nil, device: nil)
+        let data = try ComfyUIStatusReport.encode(down)
+        let printed = String(data: data, encoding: .utf8) ?? ""
+        XCTAssertEqual(printed, "{\"device\":null,\"server\":\"http:\\/\\/127.0.0.1:8188\",\"up\":false,\"version\":null}")
+        let decoded = try JSONDecoder().decode(ComfyUIStatusReport.self, from: data)
+        XCTAssertEqual(decoded.up, false)
+        XCTAssertNil(decoded.version)
+        XCTAssertNil(decoded.device)
+    }
+
+    // MARK: - Stubbed transport
+
+    final class ComfyUIURLProtocol: URLProtocol {
+        nonisolated(unsafe) static var handler: ((URLRequest) -> (HTTPURLResponse, Data))?
+        nonisolated(unsafe) static var lastRequest: URLRequest?
+
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+        override func startLoading() {
+            ComfyUIURLProtocol.lastRequest = request
+            guard let handler = ComfyUIURLProtocol.handler else {
+                client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+                return
+            }
+            let (response, data) = handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+
+        override func stopLoading() {}
+    }
+
+    private func makeComfyUIClient(baseURL: URL, handler: @escaping (URLRequest) -> (HTTPURLResponse, Data)) async -> ComfyUIClient {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ComfyUIURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        ComfyUIURLProtocol.lastRequest = nil
+        ComfyUIURLProtocol.handler = handler
+        return ComfyUIClient(baseURL: baseURL, session: session)
+    }
+
+    // MARK: - Client over a stubbed transport
+
+    func testSystemStatsRequestIsProbedAndDecoded() async throws {
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { _ in
+            (
+                HTTPURLResponse(url: URL(string: "http://127.0.0.1:8188/system_stats")!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("{\"system\":{\"ComfyUI Version\":\"0.46.0\"},\"devices\":[{\"name\":\"MPS: Apple M5 Ultra\",\"type\":\"mps\",\"vram\":34359738368}]}".utf8)
+            )
+        })
+        let stats = try await client.fetchSystemStats()
+        XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.httpMethod ?? "GET", "GET")
+        XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.url?.absoluteString, "http://127.0.0.1:8188/system_stats")
+        XCTAssertEqual(stats.version, "0.46.0")
+        XCTAssertEqual(stats.devices?.first?.name, "MPS: Apple M5 Ultra")
+        XCTAssertEqual(stats.devices?.first?.vramBytes, 34359738368)
+    }
+
+    func testPromptQueueSendsTobClientIdAndReportsNodeErrors() async throws {
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            let data = Data("""
+                {"prompt_id": "abc-123", "number": 1, "node_errors": {"5": {"class_type": "SaveImage", "errors": [{"type": "MissingField", "message": "images is required"}]}}}
+                """.utf8)
+            return (response, data)
+        })
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sd15", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
+        let queue = try await client.queuePrompt(workflow: nodes, clientId: "tob")
+        XCTAssertEqual(queue.promptId, "abc-123")
+        let error = try XCTUnwrap(queue.nodeErrors?["5"])
+        XCTAssertEqual(error.classType, "SaveImage")
+        XCTAssertEqual(error.errors?.first?.message, "images is required")
+        XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.httpMethod ?? "", "POST")
+        XCTAssertEqual(ComfyUIURLProtocol.lastRequest?.url?.path, "/prompt")
+    }
+
+    func testHistorySuccessFindsTheSavedImage() async throws {
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            let response: HTTPURLResponse
+            let data: Data
+            if request.url?.path == "/history/abc-123" {
+                response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                data = Data("""
+                    {"abc-123": {"status": {"status_str": "success", "messages": []}, "outputs": {"6": {"0": [{"filename": "tob_image_00001.png", "subfolder": "tob/image", "type": "output"}]}}}}
+                    """.utf8)
+            } else {
+                response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                data = Data("""
+                    {"prompt_id": "abc-123", "number": 1, "node_errors": {}}
+                    """.utf8)
+            }
+            return (response, data)
+        })
+        let nodes = try ComfyUIWorkflow.textToImage(model: "sd15", prompt: "a cat", negative: "", seed: 7, filenamePrefix: "tob/image")
+        let queue = try await client.queuePrompt(workflow: nodes, clientId: "tob")
+        XCTAssertEqual(queue.promptId, "abc-123")
+        let history = try comfyParseHistory(data: Data("""
+            {"abc-123": {"status": {"status_str": "success", "messages": []}, "outputs": {"6": {"0": [{"filename": "tob_image_00001.png", "subfolder": "tob/image", "type": "output"}]}}}}
+            """.utf8))
+        let entry = try XCTUnwrap(comfyHistoryEntry(forPromptId: "abc-123", in: history))
+        XCTAssertEqual(comfyHistoryState(for: entry), .success)
+        let saved = try XCTUnwrap(comfySavedImageOutput(in: entry, saveNodeId: "6"))
+        XCTAssertEqual(saved.filename, "tob_image_00001.png")
+        XCTAssertEqual(saved.subfolder, "tob/image")
+    }
+
+    func testHistoryExecutionErrorReportsTheFailure() throws {
+        let history = try comfyParseHistory(data: Data("""
+            {"abc-123": {"status": {"status_str": "error", "messages": [["execution_error", {"node_id": "6", "node_type": "SaveImage", "exception_type": "RuntimeError", "exception_message": "Out of memory"}]]}, "outputs": {}}}
+            """.utf8))
+        let entry = try XCTUnwrap(comfyHistoryEntry(forPromptId: "abc-123", in: history))
+        XCTAssertEqual(comfyHistoryState(for: entry), .failed)
+        XCTAssertEqual(
+            comfyFailureReason(for: entry.status?.messages),
+            "node 6 (SaveImage): RuntimeError: Out of memory"
+        )
+    }
+
+    func testViewDownloadRequestsTheOutput() async throws {
+        var requestedURL: URL?
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            requestedURL = request.url
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, Data([0x89, 0x50, 0x4E, 0x47]))
+        })
+        let data = try await client.downloadOutput(filename: "tob_image_00001.png", subfolder: "tob/image", type: "output")
+        XCTAssertEqual(data.count, 4)
+        XCTAssertEqual(requestedURL?.path, "/view")
+    }
+
+    // MARK: - Unreachable server
+
+    func testUnreachableComfyUIServerReportsTheUnavailableLine() async throws {
+        let client = ComfyUIClient(baseURL: URL(string: "http://127.0.0.1:1")!)
+        do {
+            _ = try await client.systemStats()
+            XCTFail("the health probe should fail on an unreachable port")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+            if case .unreachable(let url) = clientError {
+                // The one plain line the command prints, and the reason it exits 1 (TOB-6).
+                XCTAssertEqual(url, "http://127.0.0.1:1")
+            } else {
+                return XCTFail("expected an unreachable error, got \(clientError)")
+            }
+        }
+        XCTAssertEqual(
+            ComfyUIClient.unavailableMessage(baseURL: URL(string: "http://127.0.0.1:1")!),
+            "ComfyUI isn't running at http://127.0.0.1:1; start it in the comfyui terminal"
+        )
+    }
+
+    func testComfyImageFilenameIsTimestampSlugAndComfyuiSuffix() {
+        let name = TobKit.comfyImageFilename(forPrompt: "a fluffy bird", date: Date(timeIntervalSince1970: 0))
+        XCTAssertTrue(name.hasSuffix("-comfyui.png"))
+        XCTAssertTrue(name.hasSuffix("a-fluffy-bird-comfyui.png"))
+    }
+
     // MARK: - Helpers
 
     private func soleNode(ofClassType classType: String, in nodes: [String: ComfyUIWorkflowNode]) throws -> ComfyUIWorkflowNode {
