@@ -138,6 +138,54 @@
         "image": "0c7d42647388458709d2d8016a07f00295b74a181d9843bc1dfbe65ac2954149"
       },
       "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795381755,
+      "digest": "194bbd16f8d8e3a42af96199a345a43686a0e8efce9eeb326e922281001d6f8b",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "comfyui-backend-for-image-generate-plus-an-image-status-command",
+        "title": "Comfyui backend for image generate plus an image status command",
+        "description": "comfyui backend for image generate plus an image status command",
+        "kind": "feature",
+        "affected_specs": [
+          "image"
+        ],
+        "affected_paths": [
+          ".chough/cases/image.comfy-backend.cases.toml",
+          "README.md",
+          "Sources/TobKit/ComfyUI.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/ComfyUITests.swift",
+          "changelog.d/2026-11-22-image-comfy-backend.md",
+          "docs/COMFYUI.md",
+          "specs/image/context.md",
+          "specs/image/history/comfyui-backend-for-image-generate-plus-an-image-status-command.md",
+          "specs/image/image.spec.md",
+          "specs/image/requirements.md",
+          "specs/image/tasks.md",
+          "specs/image/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob image generate --backend comfyui <prompt> queues a text-to-image workflow against the local ComfyUI HTTP API at 127.0.0.1:8188 and saves the returned PNG to the output directory; tob image status reports whether that ComfyUI server is up (text and --json); when the server is unreachable both commands exit non-zero with a plain message; swift test passes with new ComfyUI client tests; specsync check --spec image passes"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "image": "0c7d42647388458709d2d8016a07f00295b74a181d9843bc1dfbe65ac2954149"
+      },
+      "approved_delta_bases": {}
     }
   ],
   "reopenings": [],
