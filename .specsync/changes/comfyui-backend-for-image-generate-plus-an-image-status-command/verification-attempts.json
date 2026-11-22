@@ -10,6 +10,25 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: no requirement evidence for REQ-image-7, REQ-image-8; add a row for each to the `## Requirement evidence` table in .specsync/changes/comfyui-backend-for-image-generate-plus-an-image-status-command/testing.md"
+    },
+    {
+      "timestamp": 1795378864,
+      "commit": "9cee9dd2b04c2b491b983d377552efb0f0d1a33e",
+      "contract_digest": "5d42d04854464095b86c5f2d36dd8eb0b0d28988e17477ad50b9f160505a3bb7",
+      "execution_digest": "6855e8c2a5ba579aa85aeebf5bb65b80347e4ad412a1c9e29bf901a92c879906",
+      "workspace_digest": "3eb0e22cba72a64f6199a49f7641ac2745742591ae7ee47cccc6b5de0f84810b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-image-7",
+        "REQ-image-8"
+      ]
     }
   ]
 }
