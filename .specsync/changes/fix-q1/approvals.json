@@ -89,6 +89,57 @@
         "where": "Leif in the q-1 orchestrator chat, 2026-11-22",
         "recorded_by": "0xLeif"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795391623,
+      "digest": "cd225b01123c676cf9f3b805035650b861d191f53af9846d7bd94d634222cf7b",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-q1",
+        "title": "Fix q1",
+        "description": "fix q1",
+        "kind": "feature",
+        "affected_specs": [
+          "image"
+        ],
+        "affected_paths": [
+          ".chough/cases/image.comfy-backend.cases.toml",
+          "Sources/TobKit/ComfyUI.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/ComfyUIFixtures.swift",
+          "Tests/TobKitTests/ComfyUITests.swift",
+          "changelog.d/2026-11-22-fix-q1-comfyui-graph-fix.md",
+          "specs/image/history/fix-q1.md",
+          "specs/image/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "With the ComfyUI queue empty, .build/debug/tob image generate --backend comfyui --model <m> --timeout 300 --out <tmp> -- \"a red cube\" prints [tob image] saved:, exits 0 and leaves a real PNG for sdxl-turbo, sd15 and sdxl; swift test passes (118 tests, 0 failures) with the graph tested against the captured /object_info fixtures (required inputs present, links to real typed output slots, the pinned links); mutating KSampler.model to [\"1\",1] or VAEDecode.samples to [\"3\",0] fails the filtered tests; queuePrompt on HTTP 400 prints one line per node from node_errors and exits 1 (a non-JSON 400 body prints the plain HTTP 400 line); the wait reports timeout, unreachable and HTTP errors as different messages; tob image status decodes system.comfyui_version (live 0.46.0), probes with a 5 s timeout, and an unparseable or empty --server is a usage error, never a silent fallback to 8188; the unscoped specsync check is expected to fail only on the pre-existing q-5 duplicate ownership (recorded verbatim, not fixed here)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "image": "38f41cde7f5bf9a39bfcf6af81915b7ea64ff384d6c17f0067b0467f89cbaef2"
+      },
+      "approved_delta_bases": {
+        "image: REQUIREMENT REQ-image-7": "367f1d530b24ff3d1a465981e21b8fdd0b64b5b96b5bb6efbbe1dc8e5a0c5762",
+        "image: REQUIREMENT REQ-image-8": "2081d606d8064f56c96c8fd93fe4497a064acbe0923477933c05e4eb9b58f623"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve",
+        "where": "Leif in the q-1 orchestrator chat, 2026-11-22",
+        "recorded_by": "0xLeif"
+      }
     }
   ],
   "reopenings": [],
