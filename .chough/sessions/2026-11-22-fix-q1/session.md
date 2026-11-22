@@ -5,7 +5,7 @@ aliases: [fix-q1]
 objective: "Fix q-1: tob image generate --backend comfyui saves a PNG"
 intent_scope: ""
 modules: []
-stage: test
+stage: accept
 stage_status: active
 iteration: 1
 callers: []
@@ -106,4 +106,9 @@ Fix q-1: tob image generate --backend comfyui saves a PNG
   - native_change: fix-q1
   - gate: native:verifying
   - revision: 7b49796a078b108ee5b7c0bb1d01e1313e3a4e22
+  - by: unknown agent (hc t14g)
+- 2026-11-22T23:36:46Z · advance · test → accept · native:verifying ^t-d64ef3
+  - native_change: fix-q1
+  - gate: native:verifying
+  - revision: 0f96ea053a6f771a2a4407128400c8dcca2dac27
   - by: unknown agent (hc t14g)
