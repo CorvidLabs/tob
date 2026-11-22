@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795378837,
+      "commit": "9f9b1f71f564840626055aa1ff3df6cde3275fe9",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-image-7, REQ-image-8; add a row for each to the `## Requirement evidence` table in .specsync/changes/comfyui-backend-for-image-generate-plus-an-image-status-command/testing.md"
+    }
+  ]
+}
