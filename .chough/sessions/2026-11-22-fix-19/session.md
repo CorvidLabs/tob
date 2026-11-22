@@ -5,7 +5,7 @@ aliases: [fix-19]
 objective: ComfyUI backend for tob image (issue 19)
 intent_scope: ""
 modules: []
-stage: test
+stage: accept
 stage_status: active
 iteration: 1
 callers: []
@@ -36,7 +36,7 @@ bugs: []
 blockers: []
 waiting_on_human: []
 run_consents: []
-next: Continue test
+next: Continue accept
 ---
 # ComfyUI backend for tob image (issue 19)
 
@@ -75,6 +75,9 @@ ComfyUI backend for tob image (issue 19)
 
 - How should the workflow-v2 baseline on main be repaired so a new SpecSync change can be read: restore the dropped baseline commits, re-adopt the baseline at a reachable cutoff, or another way? (resolved: Leif ordered the repair in chat and Grok approved the recipe: main was rebuilt locally (merge -s ours of the dropped adoption chain dffd25e1 onto 5812e29, then cherry-picks; baseline bytes unchanged; old line kept at backup/pre-rewrite-main). SpecSync reads active changes again.)
 - Should ComfyUI start at login (launchd agent or outlived Herdr terminal), or stay started only by hand in the comfyui terminal as today?
+- Known-stale text left in specs/image/requirements.md on purpose (no delta op can own it; disclosed to Leif in the gate question, checker finding 4): the intro sentence "tob image 3d does not exist yet" (3d shipped in 0.2.0), the old Constraints bullet "One backend, one venv ... no second generation path" (contradicted by REQ-image-7's two-backend wording), and the Out of Scope 3d bullet. A future cleanup change should rewrite those three spots.
+- Approvals #2/#3 of the native change carry words+relay only in the session records, not in the native note fields (note null, no relayed_by block). If specsync supports repair-relays later, backfill them; otherwise the gate message carries the words ("Yes I approve" 20:11:28Z; "yes I approve" 20:18:27Z, both Leif's own, relayed through Grok t11k before recording).
+- A future push of main is a force-push (GitHub's main is the old line at d497822; local main is the rewritten line, 70 ahead / 3 behind) — Leif's call, with force-with-lease. Nothing pushed for fix-19 or the baseline repair.
 
 ## Timeline
 
@@ -113,4 +116,22 @@ ComfyUI backend for tob image (issue 19)
   - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
   - gate: native:approved
   - revision: ca1127458796ed7c406765eda1796c569391c80f
+  - by: unknown agent (hc t143)
+- 2026-11-22T20:29:07Z · direct-native-write · test → test · comfyui-backend-for-image-generate-plus-an-image-status-command's lifecycle records changed outside Chough: state.json changed, approvals.json changed, verification.json added, verification-attempts.json added; state approved → verifying ^t-92d094
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - revision: 0e967749db68d97ce2aae0e503d48ce9aa3f0f37
+  - direct_write:
+    - change: comfyui-backend-for-image-generate-plus-an-image-status-command
+    - files:
+      - state.json: changed
+      - approvals.json: changed
+      - verification.json: added
+      - verification-attempts.json: added
+    - before_state: approved
+    - after_state: verifying
+  - by: unknown agent (hc t143)
+- 2026-11-22T20:29:07Z · advance · test → accept · native:verifying ^t-02d6ca
+  - native_change: comfyui-backend-for-image-generate-plus-an-image-status-command
+  - gate: native:verifying
+  - revision: 0e967749db68d97ce2aae0e503d48ce9aa3f0f37
   - by: unknown agent (hc t143)
