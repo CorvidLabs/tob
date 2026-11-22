@@ -92,6 +92,15 @@ export function splitArgs(s: string | undefined): string[] {
   return out.filter((t) => t.length > 0)
 }
 
+/** Format a token for rebuilding a completion value: quote tokens containing whitespace. */
+function formatToken(t: string): string {
+  if (t.length === 0) return '""'
+  const trimmed = t.trim()
+  const needsQuotes = trimmed.length !== t.length || t.includes(" ") || t.includes('"') || t.includes("'")
+  if (!needsQuotes) return t
+  return '"' + t.split('"').join('""') + '"'
+}
+
 function findOption(node: DumpCommand, token: string): DumpArg | undefined {
   const longOnly = token.startsWith("--")
   const bare = token.replace(/^--?/, "").split("=")[0] ?? ""
@@ -109,13 +118,17 @@ function findOption(node: DumpCommand, token: string): DumpArg | undefined {
   return undefined
 }
 
+/** Arguments worth offering: skip the bookkeeping values (`version`, `help`). */
+function meaningfulArgs(node: DumpCommand): DumpArg[] {
+  const real = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag" || a.kind === "positional")
+  return real.filter((a) => (a.valueName ?? "") !== "version" && (a.valueName ?? "") !== "help")
+}
+
 /** Whether a candidate at this position can be followed by more input (→ trailing space). */
 function moreCanFollow(node: DumpCommand, pathLength: number): boolean {
   if (pathLength === 0) return true // top level: subcommands live here
   if (node.subcommands && node.subcommands.length > 0) return true
-  const real = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag" || a.kind === "positional")
-  const meaningful = real.filter((a) => a.valueName !== "version" && a.valueName !== "help")
-  return meaningful.length > 0
+  return meaningfulArgs(node).length > 0
 }
 
 /** Option names starting with the typed token, for suggestion lists. `--x` matches long
@@ -123,7 +136,7 @@ function moreCanFollow(node: DumpCommand, pathLength: number): boolean {
 function suggestOptionNames(node: DumpCommand, token: string): CompletionItem[] {
   const longOnly = token === "" || token.startsWith("--")
   const prefix = token.replace(/^--?/, "").split("=")[0] ?? ""
-  const opts = (node.arguments ?? []).filter((a) => a.kind === "option" || a.kind === "flag")
+  const opts = meaningfulArgs(node).filter((a) => a.kind === "option" || a.kind === "flag")
   const seen = new Set<string>()
   const items: CompletionItem[] = []
   for (const a of opts) {
@@ -142,7 +155,7 @@ function suggestOptionNames(node: DumpCommand, token: string): CompletionItem[] 
 function suggestFlagNames(node: DumpCommand, token: string): CompletionItem[] {
   const longOnly = token === "" || token.startsWith("--")
   const prefix = token.replace(/^--?/, "").split("=")[0] ?? ""
-  const opts = (node.arguments ?? []).filter((a) => a.kind === "flag")
+  const opts = meaningfulArgs(node).filter((a) => a.kind === "flag")
   const seen = new Set<string>()
   const items: CompletionItem[] = []
   for (const a of opts) {
@@ -185,10 +198,22 @@ export async function completeFromDump(
   const path: string[] = []
   let consumed: string[] = []
   let pendingValue: DumpArg | null = null
+  let sawEndOfOptions = false
 
   let i = 0
   while (i < before.length) {
     const t = before[i]
+    if (t === "--") {
+      // After `--` later tokens are positional: stop option handling here.
+      sawEndOfOptions = true
+      i += 1
+      continue
+    }
+    if (sawEndOfOptions) {
+      // Positional context: skip option and subcommand walking.
+      i += 1
+      continue
+    }
     if (t.startsWith("-")) {
       const opt = findOption(node, t)
       consumed.push(t)
@@ -226,7 +251,7 @@ export async function completeFromDump(
   }
 
   let effectiveTok = tok
-  if (effectiveTok !== "" && !effectiveTok.startsWith("-")) {
+  if (effectiveTok !== "" && !effectiveTok.startsWith("-") && !sawEndOfOptions) {
     const subs = node.subcommands ?? []
     const q = effectiveTok.toLowerCase()
     const matches = subs.filter((s) => s.commandName.toLowerCase().startsWith(q))
@@ -236,6 +261,11 @@ export async function completeFromDump(
       consumed.push(matches[0].commandName)
       effectiveTok = ""
     }
+  }
+
+  if (sawEndOfOptions || effectiveTok === "--") {
+    // After `--`, later tokens are positional: never suggest or complete options.
+    return null
   }
 
   if (effectiveTok.startsWith("-")) {
@@ -251,17 +281,17 @@ export async function completeFromDump(
         if (v.toLowerCase().startsWith(qv)) items.push({ value: v, label: v, description: opt.abstract ?? v })
       }
       if (items.length === 0) return null
-      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), `${effectiveTok.split("=")[0]}=${it.value}`].join(" ") + " " }))
+      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), `${effectiveTok.split("=")[0]}=${it.value}`].map(formatToken).join(" ") + " " }))
     }
     if (!opt) {
       const items = suggestOptionNames(node, effectiveTok)
       if (items.length === 0) return null
-      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].join(" ") + " " }))
+      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].map(formatToken).join(" ") + " " }))
     }
     if (opt.kind === "flag") {
       const items = suggestFlagNames(node, effectiveTok)
       if (items.length === 0) return null
-      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].join(" ") + " " }))
+      return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].map(formatToken).join(" ") + " " }))
     }
     // The option takes a value: complete it.
     const values = await optionValues(path.join("."), opt)
@@ -272,7 +302,7 @@ export async function completeFromDump(
       if (v.toLowerCase().startsWith(valuePrefix.toLowerCase())) items.push({ value: v, label: v, description: opt.abstract ?? v })
     }
     if (items.length === 0) return null
-    return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx + 1), it.value].join(" ") + " " }))
+    return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx + 1), it.value].map(formatToken).join(" ") + " " }))
   }
 
   if (pendingValue && lastIdx >= 0) {
@@ -284,7 +314,7 @@ export async function completeFromDump(
       if (v.toLowerCase().startsWith(qv)) items.push({ value: v, label: v, description: pendingValue.abstract ?? v })
     }
     if (items.length === 0) return null
-    return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].join(" ") + " " }))
+    return items.map((it) => ({ ...it, value: [...tokens.slice(0, lastIdx), it.value].map(formatToken).join(" ") + " " }))
   }
 
   const subs = node.subcommands ?? []
@@ -294,7 +324,7 @@ export async function completeFromDump(
     const items: CompletionItem[] = []
     for (const s of matches) {
       items.push({
-        value: [...consumed, s.commandName].join(" ") + (moreCanFollow(s, path.length) ? " " : ""),
+        value: [...consumed.map(formatToken), s.commandName].join(" ") + (moreCanFollow(s, path.length) ? " " : ""),
         label: s.commandName,
         description: s.abstract ?? s.commandName,
       })
@@ -306,7 +336,7 @@ export async function completeFromDump(
   if (effectiveTok === "") {
     const items = suggestOptionNames(node, "")
     if (items.length === 0) return null
-    return items.map((it) => ({ ...it, value: [...consumed, it.value].join(" ") + " " }))
+    return items.map((it) => ({ ...it, value: [...consumed.map(formatToken), it.value].join(" ") + " " }))
   }
   return null
 }
@@ -420,14 +450,14 @@ export function parseImageArgs(tokens: string[]): ParsedImageArgs {
     if (!sawEndOfOptions && t.startsWith("-")) {
       if (t === "--model" || t === "-m") {
         const value = tokens[i + 1]
-        if (value === undefined) return { prompt, model, out, error: `${t} needs a value` }
+        if (value === undefined || value.startsWith("-")) return { prompt, model, out, error: `${t} needs a value` }
         model = value
         i += 1
         continue
       }
       if (t === "--out" || t === "-o") {
         const value = tokens[i + 1]
-        if (value === undefined) return { prompt, model, out, error: `${t} needs a value` }
+        if (value === undefined || value.startsWith("-")) return { prompt, model, out, error: `${t} needs a value` }
         out = value
         i += 1
         continue
@@ -474,7 +504,7 @@ export function parseVoiceArgs(tokens: string[]): ParsedVoiceArgs {
     if (!sawEndOfOptions && t.startsWith("-")) {
       if (t === "--voice" || t === "-v") {
         const value = tokens[i + 1]
-        if (value === undefined) return { text, voice, error: `${t} needs a value` }
+        if (value === undefined || value.startsWith("-")) return { text, voice, error: `${t} needs a value` }
         voice = value
         i += 1
         continue

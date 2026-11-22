@@ -18,6 +18,8 @@ The first tagged release of `tob`, Tob's local agent and CLI toolkit for this Ma
   - `tob dashboard install` keeps it running as a LaunchAgent; `open` and `uninstall` too. The tab shows a status icon and a live title.
   - A restarted download shows its current state, not an earlier failure, and its speed is averaged over 15 minutes. 12 tests.
 - **`tob --version`.**
+- **Pi commands:** `/tob` (Tab completion from `tob`'s help dump), `/image` and `/voice`, backed by the `tob` CLI. (#25)
+- **`tob image list-models --json`** with installed detection. (#22)
 - Also present: `context`, `notes`, `projects`, `status`, `doctor`, `env`, `state`, `log` and `voice` (system voices and Kokoro-82M).
 
 ### Agents and docs
@@ -34,6 +36,7 @@ The first tagged release of `tob`, Tob's local agent and CLI toolkit for this Ma
 
 ### Install
 - **`fledge run install`** now replaces `~/.local/bin/tob` instead of copying over it. Copying over a binary macOS had already run left a stale code signature, so the new binary was killed on launch (exit 137). The task now fails if the installed binary can't run, and it restarts the dashboard agent.
+- **`fledge run install`** copies the three Pi extensions (`tob`, `omlx-status`, `context-usage`) into `~/.pi/agent/extensions/`, and **`fledge run test-pi`** runs their tests.
 
 ### Known issues
 - `tob image list-models` says no model is installed, though all seven are. (#22)
