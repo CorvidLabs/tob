@@ -88,7 +88,16 @@ function voiceCmd(): DumpCommand {
   return { commandName: "voice", abstract: "Local text-to-speech on this Mac.", subcommands: [voiceSpeak()] }
 }
 
-const tree: Dump = { command: { commandName: "tob", subcommands: [imageCmd(), omlxCmd(), voiceCmd()] } }
+const tree: Dump = {
+  command: {
+    commandName: "tob",
+    subcommands: [imageCmd(), omlxCmd(), voiceCmd()],
+    arguments: [
+      flagArg("version", "Print the tob version.", "V"),
+      flagArg("help", "Print help.", "h"),
+    ],
+  },
+}
 
 // --- splitArgs -------------------------------------------------------------
 
@@ -215,7 +224,7 @@ test("completing `image generate \"a cat\" --o` completes the out value after a 
   })
   assert.ok(items)
   assert.equal(items.length, 1)
-  assert.equal(items[0].value, "image generate a cat --out ")
+  assert.equal(items[0].value, 'image generate "a cat" --out ')
 })
 
 test("completing `image generate --m` suggests the long option, not the short value", async () => {
@@ -224,6 +233,26 @@ test("completing `image generate --m` suggests the long option, not the short va
   assert.equal(items.length, 1)
   assert.equal(items[0].value, "image generate --model ")
   assert.equal(items[0].label, "--model")
+})
+
+test("completing after `--` suggests no options or values", async () => {
+  const items = await completeFromDump(tree, "image generate -- --")
+  assert.equal(items, null)
+})
+
+test("completing after `--` does not complete option values", async () => {
+  const items = await completeFromDump(tree, "image generate -- --model")
+  assert.equal(items, null)
+})
+
+test("completing never suggests `--version` or `--help`", async () => {
+  const items = await completeFromDump(tree, "")
+  assert.ok(items)
+  const values = items.map((it) => it.value)
+  for (const v of values) {
+    assert.ok(!v.startsWith("--version"))
+    assert.ok(!v.startsWith("--help"))
+  }
 })
 
 // --- image model list parsing ----------------------------------------------
@@ -273,6 +302,8 @@ test("parseImageArgs errors when an option has no value", () => {
   assert.equal(parseImageArgs(["-m"]).error, "-m needs a value")
   assert.equal(parseImageArgs(["a", "--out"]).error, "--out needs a value")
   assert.equal(parseImageArgs(["hello", "--model"]).error, "--model needs a value")
+  assert.equal(parseImageArgs(["hello", "--model", "-m"]).error, "--model needs a value")
+  assert.equal(parseImageArgs(["hello", "--out", "-o"]).error, "--out needs a value")
 })
 
 test("parseVoiceArgs handles --voice, --, and unknown options", () => {
@@ -296,6 +327,7 @@ test("parseVoiceArgs handles --voice, --, and unknown options", () => {
 
 test("parseVoiceArgs errors when an option has no value", () => {
   assert.equal(parseVoiceArgs(["--voice"]).error, "--voice needs a value")
+  assert.equal(parseVoiceArgs(["hi", "--voice", "-v"]).error, "--voice needs a value")
 })
 
 test("parseVoiceNames reads the voice list from list-voices output", () => {
