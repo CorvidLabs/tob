@@ -308,3 +308,154 @@ test("CompletionItem carries the full replacement value", () => {
   assert.equal(item.value, "image ")
   assert.equal(item.label, "image")
 });
+
+// --- /image and /voice handlers wired through a fake pi ---------------------------
+
+interface FakeExecResult {
+  code: number
+  stdout: string
+  stderr?: string
+}
+
+interface ExecCall {
+  command: string
+  args: string[]
+}
+
+function makeFakePi(respond: (command: string, args: string[]) => FakeExecResult) {
+  const commands = new Map<string, any>()
+  const execCalls: ExecCall[] = []
+  const pi = {
+    registerCommand: (name: string, options: any) => {
+      commands.set(name, options)
+    },
+    exec: async (command: string, args: string[], options?: any) => {
+      execCalls.push({ command, args })
+      const r = respond(command, args)
+      return { code: r.code, stdout: r.stdout ?? "", stderr: r.stderr ?? "", killed: false, truncated: false }
+    },
+  }
+  tob(pi as unknown as ExtensionAPI)
+  return { pi, commands, execCalls }
+}
+
+function makeFakeCtx(opts: { select?: string; input?: string }) {
+  const notifications: { message: string; type?: string }[] = []
+  const selects: { title: string; options: string[] }[] = []
+  const inputs: { title: string; placeholder?: string }[] = []
+  const ctx = {
+    ui: {
+      select: async (title: string, options: string[]) => {
+        selects.push({ title, options })
+        return opts.select
+      },
+      input: async (title: string, placeholder?: string) => {
+        inputs.push({ title, placeholder })
+        return opts.input
+      },
+      notify: (message: string, type?: string) => {
+        notifications.push({ message, type })
+      },
+      setWorkingIndicator: () => {},
+    },
+    notifications,
+    selects,
+    inputs,
+  }
+  return ctx
+}
+
+function imageModelsJson(names: string[]) {
+  const models = names.map((name, i) => ({ name, label: `${name} label`, repo: `repo-${i}`, installed: i === 0 }))
+  return JSON.stringify(models)
+}
+
+test("`/image a cat` picks a model from the canned list and execs generate with `--` before the prompt", async () => {
+  const { commands, execCalls } = makeFakePi((command, args) => {
+    if (args[0] === "image" && args[1] === "list-models") {
+      return { code: 0, stdout: imageModelsJson(["sd15", "sdxl"]) }
+    }
+    if (args[0] === "image" && args[1] === "generate") return { code: 0, stdout: "" }
+    return { code: 1, stdout: "", stderr: "unexpected exec" }
+  })
+  const image = commands.get("image")!
+  const ctx = makeFakeCtx({ select: "sd15 — Stable Diffusion 1.5 (installed)" })
+  await image.handler("a cat", ctx as unknown as ExtensionCommandContext)
+  assert.equal(execCalls.length, 2)
+  assert.deepEqual(execCalls[0].args, ["image", "list-models", "--json"])
+  assert.deepEqual(execCalls[1].args, ["image", "generate", "--model", "sd15", "--", "a cat"])
+  assert.equal(ctx.selects.length, 1)
+  assert.equal(ctx.selects[0].title, "Image model")
+})
+
+test("`/image a cat --out /tmp/x --model sdxl` carries `--out` into the generate argv", async () => {
+  const { commands, execCalls } = makeFakePi(() => ({ code: 0, stdout: "" }))
+  const image = commands.get("image")!
+  const ctx = makeFakeCtx({})
+  await image.handler("a cat --out /tmp/x --model sdxl", ctx as unknown as ExtensionCommandContext)
+  assert.equal(execCalls.length, 1)
+  assert.deepEqual(execCalls[0].args, ["image", "generate", "--model", "sdxl", "--out", "/tmp/x", "--", "a cat"])
+})
+
+test("`/voice hello --voice Daniel` skips list-voices and execs speak", async () => {
+  const { commands, execCalls } = makeFakePi((command, args) => {
+    if (args[0] === "voice" && args[1] === "list-voices") {
+      return { code: 0, stdout: "Daniel en_US # voice\nSamantha en_US # voice\n" }
+    }
+    if (args[0] === "voice" && args[1] === "speak") return { code: 0, stdout: "" }
+    return { code: 1, stdout: "", stderr: "unexpected exec" }
+  })
+  const voice = commands.get("voice")!
+  const ctx = makeFakeCtx({})
+  await voice.handler("hello --voice Daniel", ctx as unknown as ExtensionCommandContext)
+  assert.equal(execCalls.length, 1)
+  assert.deepEqual(execCalls[0].args, ["voice", "speak", "--voice", "Daniel", "--", "hello"])
+})
+
+test("`/voice hello` uses the voice picker", async () => {
+  const { commands, execCalls } = makeFakePi((command, args) => {
+    if (args[0] === "voice" && args[1] === "list-voices") {
+      return { code: 0, stdout: "Daniel en_US # voice\nSamantha en_US # voice\n" }
+    }
+    if (args[0] === "voice" && args[1] === "speak") return { code: 0, stdout: "" }
+    return { code: 1, stdout: "", stderr: "unexpected exec" }
+  })
+  const voice = commands.get("voice")!
+  const ctx = makeFakeCtx({ select: "Daniel" })
+  await voice.handler("hello", ctx as unknown as ExtensionCommandContext)
+  assert.equal(execCalls.length, 2)
+  assert.deepEqual(execCalls[0].args, ["voice", "list-voices"])
+  assert.deepEqual(execCalls[1].args, ["voice", "speak", "--voice", "Daniel", "--", "hello"])
+})
+
+test("`/image -- -40 degree sunset` forwards `--` before the prompt", async () => {
+  const { commands, execCalls } = makeFakePi((command, args) => {
+    if (args[0] === "image" && args[1] === "list-models") {
+      return { code: 0, stdout: imageModelsJson(["sd15", "sdxl"]) }
+    }
+    if (args[0] === "image" && args[1] === "generate") return { code: 0, stdout: "" }
+    return { code: 1, stdout: "", stderr: "unexpected exec" }
+  })
+  const image = commands.get("image")!
+  const ctx = makeFakeCtx({ select: "sd15 — Stable Diffusion 1.5 (installed)" })
+  await image.handler("-- -40 degree sunset", ctx as unknown as ExtensionCommandContext)
+  assert.deepEqual(execCalls[1].args, ["image", "generate", "--model", "sd15", "--", "-40 degree sunset"])
+})
+
+test("`/tob` retries the help dump when the first dump fails", async () => {
+  let dumpCalls = 0
+  const { commands } = makeFakePi((command, args) => {
+    if (args[0] === "--experimental-dump-help") {
+      dumpCalls += 1
+      return dumpCalls === 1 ? { code: 1, stdout: "", stderr: "boom" } : { code: 0, stdout: JSON.stringify(tree) }
+    }
+    return { code: 1, stdout: "", stderr: "unexpected exec" }
+  })
+  const tobCmd = commands.get("tob")!
+  const first = await tobCmd.getArgumentCompletions("im")
+  assert.equal(first, null)
+  const items = await tobCmd.getArgumentCompletions("im")
+  assert.ok(items)
+  assert.equal(items.length, 1)
+  assert.equal(items[0].value, "image ")
+})

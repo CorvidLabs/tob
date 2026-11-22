@@ -509,12 +509,16 @@ export default function (pi: ExtensionAPI) {
           return null
         }
       })()
-      // Only cache a successful parse; a failed or null dump is retried next time.
-      helpPromise.catch(() => {
-        helpPromise = undefined
-      })
     }
-    return helpPromise
+    try {
+      const result = await helpPromise
+      // Only cache a successful parse; a failed or null dump is retried next time.
+      if (result === null) helpPromise = undefined
+      return result
+    } catch {
+      helpPromise = undefined
+      return null
+    }
   }
 
   async function complete(prefix: string): Promise<AutocompleteItem[] | null> {
@@ -620,7 +624,7 @@ export default function (pi: ExtensionAPI) {
       try {
         const execArgs: string[] = ["image", "generate", "--model", chosen]
         if (parsed.out) execArgs.push("--out", parsed.out)
-        execArgs.push(prompt)
+        execArgs.push("--", prompt)
         const r = await pi.exec(TOB, execArgs, { timeout: IMAGE_TIMEOUT_MS })
         const text = (r.stdout ?? "").trim()
         if (r.code === 0) {
@@ -658,10 +662,13 @@ export default function (pi: ExtensionAPI) {
         }
         text = t
       }
-      const voices = await voiceNames()
-      if (voices.length === 0) {
-        ctx.ui.notify("No voices found", "error")
-        return
+      let voices: string[] = []
+      if (!parsed.voice) {
+        voices = await voiceNames(pi.exec)
+        if (voices.length === 0) {
+          ctx.ui.notify("No voices found", "error")
+          return
+        }
       }
       const choice = parsed.voice ?? (await ctx.ui.select("Voice", voices))
       if (!choice) {
@@ -670,7 +677,7 @@ export default function (pi: ExtensionAPI) {
       }
       ctx.ui.setWorkingIndicator({ frames: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"], intervalMs: 120 })
       try {
-        const r = await pi.exec(TOB, ["voice", "speak", "--voice", choice, text], { timeout: TOB_TIMEOUT_MS })
+        const r = await pi.exec(TOB, ["voice", "speak", "--voice", choice, "--", text], { timeout: TOB_TIMEOUT_MS })
         const out = (r.stdout ?? "").trim()
         ctx.ui.notify(r.code === 0 ? out : `${out || "(no output)"}\n[exit ${r.code}]`, r.code === 0 ? "info" : "error")
       } finally {
