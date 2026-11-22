@@ -2,7 +2,7 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-11-22
 
 ### Commands
 - **`tob vault`:** the one agent vault (`~/Vault`, override with `TOB_VAULT`): `agents/` holds the agent notes and is its own git repo; `people/<name>` holds human notes. Subcommands: `init`, `add`, `new`, `find`, `ls`, `index`, `sync`, `push`, `path`, `read`.
