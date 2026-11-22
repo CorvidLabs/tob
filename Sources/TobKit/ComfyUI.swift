@@ -905,10 +905,10 @@ public enum ComfyUIWorkflow {
             return ComfyUITextToImageModel(model: "sd15", loaderClassType: "CheckpointLoaderSimple", modelName: "v1-5-pruned-emaonly.safetensors", latentWidth: 512, latentHeight: 512, steps: 25, cfg: 7.0)
         case "sdxl":
             // SDXL: the diffusers folders already symlinked into ~/ComfyUI/models/diffusers/.
-            return ComfyUITextToImageModel(model: "sdxl", loaderClassType: "DiffusersLoader", modelName: "stabilityai/stable-diffusion-xl-base-1.0", latentWidth: 1024, latentHeight: 1024, steps: 25, cfg: 7.0)
+            return ComfyUITextToImageModel(model: "sdxl", loaderClassType: "DiffusersLoader", modelName: "sdxl-base-1.0", latentWidth: 1024, latentHeight: 1024, steps: 25, cfg: 7.0)
         case "sdxl-turbo":
             // SDXL Turbo: distilled; a 512x512 latent and a few steps.
-            return ComfyUITextToImageModel(model: "sdxl-turbo", loaderClassType: "DiffusersLoader", modelName: "stabilityai/sdxl-turbo", latentWidth: 512, latentHeight: 512, steps: 4, cfg: 1.0)
+            return ComfyUITextToImageModel(model: "sdxl-turbo", loaderClassType: "DiffusersLoader", modelName: "sdxl-turbo", latentWidth: 512, latentHeight: 512, steps: 4, cfg: 1.0)
         default:
             throw ComfyUIWorkflowError.unsupportedModel(model)
         }
