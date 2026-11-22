@@ -1,0 +1,118 @@
+# .chough/cases/image.comfy-backend.cases.toml — test cases for the comfyui image backend (issue 19).
+# Evidence lives in the session's evidence/ folder (2026-11-22-fix-19).
+profile = "chough-testing/1"
+module = "image"
+
+[[case]]
+id = "TC-image-comfyui-workflow-wiring"
+title = "The comfyui text-to-image workflow wires CLIP, VAE and the empty negative correctly per model"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6", "TOB-9"]
+requirements = ["REQ-image-7"]
+paths = ["Sources/TobKit/ComfyUI.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["No live ComfyUI server needed"]
+steps = ["Run the TobKitTests text-to-image builder cases (sd15 CheckpointLoaderSimple, sdxl and sdxl-turbo DiffusersLoader)"]
+expected = [
+  "CLIPTextEncode takes the loader's CLIP slot, VAEDecode takes the VAE slot",
+  "KSampler negative comes from the empty second CLIPTextEncode; latent size, steps and CFG match the model; unknown models are refused",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "TobKitTests"
+test = "testTextToImageWorkflowLoadsSD15WithTheCheckpoint"
+
+[[case]]
+id = "TC-image-comfyui-status-json-stable"
+title = "tob image status --json is a compact sorted-key object, stable and nulls when down"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2", "TOB-6", "TOB-9"]
+requirements = ["REQ-image-8"]
+paths = ["Sources/TobKit/ComfyUI.swift", "Sources/tob/Tob.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["No live ComfyUI server needed"]
+steps = ["Encode the status report twice and compare bytes; check the down report's nulls and up:false"]
+expected = [
+  "two encodes of the same state are byte-identical",
+  "the down report carries up:false and null version/device",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "TobKitTests"
+test = "testComfyUIStatusReportEncodesStableSortedCompactJSON"
+
+[[case]]
+id = "TC-image-comfyui-wait-loop"
+title = "The history poll waits until done, tolerates unreadable polls, and honours the deadline"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-6", "TOB-9"]
+requirements = ["REQ-image-7"]
+paths = ["Sources/TobKit/ComfyUI.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["Stubbed HTTP transport; no live ComfyUI server"]
+steps = ["Run the waitForPrompt cases: success after empty polls, giving up after repeated failures, timing out within the budget"]
+expected = [
+  "success returns the finished history entry",
+  "repeated poll failures and the deadline end with a plain timeout error, exit non-zero",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "TobKitTests"
+test = "testWaitForPromptPollsUntilTheJobSucceeds"
+
+[[case]]
+id = "TC-image-comfyui-down-paths"
+title = "With the ComfyUI server down, status and generate --backend comfyui fail loudly"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-6", "TOB-9"]
+requirements = ["REQ-image-7", "REQ-image-8"]
+paths = ["Sources/TobKit/ComfyUI.swift", "Sources/tob/Tob.swift"]
+environments = ["local"]
+artifacts = ["test-log", "transcript"]
+setup = ["ComfyUI not running on 127.0.0.1:8188"]
+steps = ["Run tob image status and tob image generate --backend comfyui with the server down (verified live) and via the client-level unreachable case"]
+expected = [
+  "both print 'ComfyUI isn't running at http://127.0.0.1:8188; start it in the comfyui terminal' and exit 1",
+  "an unsupported --model never reaches the server and names the supported models",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "TobKitTests"
+test = "testUnreachableComfyUIServerReportsTheUnavailableLine"
+
+[[case]]
+id = "TC-image-comfyui-filename"
+title = "The comfyui save name is <YYYYmmdd-HHMMSS>-<slug>-comfyui.png"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-9"]
+requirements = ["REQ-image-7"]
+paths = ["Sources/TobKit/TobKit.swift"]
+environments = ["local", "ci-linux"]
+artifacts = ["test-log"]
+setup = ["No live ComfyUI server needed"]
+steps = ["Encode a known date and prompt through TobKit.comfyImageFilename"]
+expected = [
+  "the timestamp is UTC en_US_POSIX yyyyMMdd-HHmmss; the slug is 40-capped, edge dashes stripped; an empty slug falls back to image",
+]
+
+[case.bind]
+adapter = "cargo-test"
+test_target = "TobKitTests"
+test = "testComfyImageFilenameIsTimestampSlugAndComfyuiSuffix"
