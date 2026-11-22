@@ -39,7 +39,43 @@ Leif's choice (2026-11-21): **keep both.**
 **FLUX and Qwen-Image** need ComfyUI's own repackaged files: a separate model, text encoder and VAE. They aren't set up.
 
 ## Calling it from code
-Send `POST http://127.0.0.1:8188/prompt` with `{"prompt": <workflow in API format>}`, then poll `GET /history/<prompt_id>`. Images are saved to `~/ComfyUI/output/`. `tob image --backend comfyui` is planned (#19).
+Send `POST http://127.0.0.1:8188/prompt` with `{"prompt": <workflow in API format>}`, then poll `GET /history/<prompt_id>`. Images are saved to `~/ComfyUI/output/`.
+
+## `tob image generate --backend comfyui`
+
+`tob image generate "<prompt>" --backend comfyui` drives the local ComfyUI server over its HTTP
+API (#19), the same way `tob image 3d` drives the image-to-3D workflow:
+
+1. **Health:** `GET /system_stats`. When ComfyUI isn't reachable, print
+   `ComfyUI isn't running at <url>; start it in the comfyui terminal` and exit 1.
+2. **Workflow:** a text-to-image API-format workflow, built in TobKit so it is testable
+   without a server (see the model table above): `CheckpointLoaderSimple`
+   (`v1-5-pruned-emaonly.safetensors`) for sd15; `DiffusersLoader` for sdxl and sdxl-turbo;
+   joined `CLIPTextEncode`; empty latent sized per model (512×512 for sd15 and sdxl-turbo,
+   1024×1024 for sdxl); `KSampler` with the measured steps/CFG and `--seed`; `VAEDecode`;
+   `SaveImage` with `filename_prefix tob/image`.
+3. **Queue:** `POST /prompt` with `{"prompt": …, "client_id": "tob"}`. A non-empty
+   `node_errors`, or an HTTP 400, prints the node error and exits 1.
+4. **Wait:** poll `GET /history/<prompt_id>` every 2 s, bounded by `--timeout` (default
+   1800). An `execution_error` prints the failure reason and exits 1.
+5. **Save:** download the saved image via `GET /view?…` and write it to
+   `<out>/<YYYYmmdd-HHMMSS>-<slug>-comfyui.png`, then print `[tob image] saved: <path>`.
+
+Only `sd15`, `sdxl` and `sdxl-turbo` are wired into `--backend comfyui`; any other `--model`
+prints the supported list and exits 1.
+
+## `tob image status`
+
+`tob image status [--server <url>] [--json]` probes `GET /system_stats` once:
+
+- Up: prints `ComfyUI is up at <url>`, plus a short summary (ComfyUI version, first device
+  name/VRAM when present).
+- Down: prints `ComfyUI isn't running at <url>; start it in the comfyui terminal` and exits 1.
+- `--json`: one compact, sorted-key JSON object, stable across runs, e.g.
+  `{"device":"MPS: Apple M5 Ultra","server":"http://127.0.0.1:8188","up":true,"version":"0.46.0"}`;
+  `version` and `device` are null when absent or when down (`up:false`, exit 1).
+
+Both subcommands take `--server <url>` (default `http://127.0.0.1:8188`), like `tob image 3d`.
 
 ## `tob image 3d`
 
