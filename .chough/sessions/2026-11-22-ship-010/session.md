@@ -5,7 +5,7 @@ aliases: [ship-010]
 objective: Ship tob 0.1.0 under Chough
 intent_scope: TOB
 modules: [core, omlx, dashboard, image, pi, vault, package]
-stage: test
+stage: accept
 stage_status: active
 iteration: 1
 callers: []
@@ -23,7 +23,7 @@ bugs: []
 blockers: []
 waiting_on_human: []
 run_consents: []
-next: Build complete for adopt-chough-0-6-3; advance to test and record evidence, then the review gate
+next: Test evidence recorded (2 structural observations); advance to accept and open the review gate
 ---
 # Ship tob 0.1.0 under Chough
 
@@ -113,4 +113,9 @@ Ship tob 0.1.0 under Chough
   - native_change: adopt-chough-0-6-3
   - gate: native:verifying
   - revision: 42a4cf20f3bfd1a34aabd31d31f8a37c9de8b43f
+  - by: unknown agent (hc t12f)
+- 2026-11-22T03:43:11Z · advance · test → accept · native:verifying ^t-cd86d3
+  - native_change: adopt-chough-0-6-3
+  - gate: native:verifying
+  - revision: 5b7afa69adedc1a1eea6d0f9fbc6ecabf019287d
   - by: unknown agent (hc t12f)
