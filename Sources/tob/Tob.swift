@@ -1643,9 +1643,15 @@ struct QuestList: AsyncParsableCommand {
             }
             for quest in quests {
                 print("\(quest.id)  \(quest.kind.rawValue)  \(quest.status.rawValue)  \(quest.goal)")
+                if quest.status == .blocked, let reason = quest.blockedReason, !reason.isEmpty {
+                    print("  blocked: \(reason)")
+                }
                 let subs = try Quest.subs(of: quest.id, root: root)
                 for sub in subs {
                     print("  \(sub.id)  \(sub.status.rawValue)  worker: \(sub.worker)  \(sub.goal)")
+                    if sub.status == .blocked, let reason = sub.blockedReason, !reason.isEmpty {
+                        print("    blocked: \(reason)")
+                    }
                 }
             }
         } catch let error as QuestError {
@@ -1671,11 +1677,17 @@ struct QuestHandoff: AsyncParsableCommand {
             let handoff = try Quest.handoff(root: root, questId: id)
             print("\(handoff.quest.kind.rawValue) \(handoff.quest.id) — \(handoff.quest.goal)")
             print("status: \(handoff.quest.status.rawValue)")
+            if handoff.quest.status == .blocked, let reason = handoff.quest.blockedReason, !reason.isEmpty {
+                print("blocked: \(reason)")
+            }
             print("handoff:")
             print(handoff.handoffNote)
             print("open subquests:")
             for sub in handoff.openSubquests {
                 print("  \(sub.id)  \(sub.status.rawValue)  worker: \(sub.worker)  \(sub.goal)")
+                if sub.status == .blocked, let reason = sub.blockedReason, !reason.isEmpty {
+                    print("    blocked: \(reason)")
+                }
             }
         } catch let error as QuestError {
             FileHandle.standardError.write(Data("quest handoff: \(error)\n".utf8))

@@ -24,7 +24,7 @@ expected = [
 [case.bind]
 adapter = "command"
 argv = ["swift", "test", "--filter", "QuestTests", "--filter", "testSideQuestDoesNotReplaceTheMainQuest"]
-expect_output = ["Executed 29 tests, with 0 failures"]
+expect_output = ["Executed 32 tests, with 0 failures"]
 
 [[case]]
 id = "TC-core-quest-loop-does-not-start"
@@ -47,4 +47,4 @@ expected = [
 [case.bind]
 adapter = "command"
 argv = ["swift", "test", "--filter", "QuestTests", "--filter", "testLoopPrintsGoalAndOpenSubquestWithoutStartingAnAgent"]
-expect_output = ["Executed 29 tests, with 0 failures"]
+expect_output = ["Executed 32 tests, with 0 failures"]
