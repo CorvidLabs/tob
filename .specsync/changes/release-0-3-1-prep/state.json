@@ -11,7 +11,7 @@
   "canonical_applied": true,
   "base_commit": "58e6083e48d0c214e3404136a33af3ca2304ebad",
   "created_at": 1795392187,
-  "updated_at": 1795394287,
+  "updated_at": 1795394913,
   "affected_specs": [
     "core",
     "image",
