@@ -5,7 +5,7 @@ aliases: [rel-031]
 objective: "Release 0.3.1: q-5 spec-ownership dedupe, drop the tob image default subcommand, version bump to 0.3.1 (all ordered by Leif, 'yes all yes', 2026-11-23)"
 intent_scope: ""
 modules: []
-stage: test
+stage: accept
 stage_status: active
 iteration: 1
 callers: []
@@ -91,4 +91,22 @@ Release 0.3.1: q-5 spec-ownership dedupe, drop the tob image default subcommand,
   - native_change: release-0-3-1-prep
   - gate: native:verifying
   - revision: 15e5035910b6e3fd2b639e78e5626433b8f85ce7
+  - by: unknown agent (hc t14g)
+- 2026-11-23T00:38:12Z · direct-native-write · test → test · release-0-3-1-prep's lifecycle records changed outside Chough: state.json changed, approvals.json changed, verification.json changed, verification-attempts.json changed; state stays verifying ^t-16f7bf
+  - native_change: release-0-3-1-prep
+  - revision: 708d14ad4baa7d4c07a6db4191e3daea602325e5
+  - direct_write:
+    - change: release-0-3-1-prep
+    - files:
+      - state.json: changed
+      - approvals.json: changed
+      - verification.json: changed
+      - verification-attempts.json: changed
+    - before_state: verifying
+    - after_state: verifying
+  - by: unknown agent (hc t14g)
+- 2026-11-23T00:38:12Z · advance · test → accept · native:verifying ^t-1ddff7
+  - native_change: release-0-3-1-prep
+  - gate: native:verifying
+  - revision: 708d14ad4baa7d4c07a6db4191e3daea602325e5
   - by: unknown agent (hc t14g)
