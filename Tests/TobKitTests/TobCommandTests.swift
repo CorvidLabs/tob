@@ -1,5 +1,11 @@
 import ArgumentParser
+import Foundation
 import XCTest
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 @testable import tob
 @testable import TobKit
 
@@ -41,5 +47,100 @@ final class TobCommandTests: XCTestCase {
     func testCLIVersionLiteralAndTobKitVersionAreBothThreePointOneAndMatch() {
         XCTAssertEqual(Tob.configuration.version, "0.3.1", "the `tob --version` literal must be 0.3.1")
         XCTAssertEqual(TobKit().version, "0.3.1", "TobKit.version must be 0.3.1")
+    }
+
+    // MARK: - `tob quest` subcommand contract (quest-writes follow-up)
+
+    /// `tob quest block <id> <reason>`: against a temp TOB_QUESTS root the
+    /// command marks the quest blocked with the reason, and the quest's own
+    /// records carry it (status blocked + blocked_reason).
+    func testQuestBlockMarksQuestBlockedAndReason() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-block-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        var command = try QuestBlock.parseAsRoot(["q-1", "Waiting on Flint"])
+        try command.run()
+
+        let loaded = try Quest.loadQuest(root: root, id: quest.id)
+        XCTAssertEqual(loaded.status, .blocked, "the quest must be blocked")
+        XCTAssertEqual(loaded.blockedReason, "Waiting on Flint", "the block must carry the reason")
+
+        let handoff = try Quest.handoff(root: root, questId: quest.id)
+        XCTAssertEqual(handoff.quest.status, .blocked)
+        XCTAssertEqual(handoff.blockedReason, "Waiting on Flint")
+    }
+
+    /// `tob quest loop <id> --json`: prints the loop snapshot JSON and nothing
+    /// else; the printed JSON decodes as a QuestLoopSnapshot and carries the goal.
+    func testQuestLoopJSONFlagPrintsSnapshotJSONThatDecodesAndContainsTheGoal() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-json-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        let output = try runQuestLoopCapture(["q-1", "--json"])
+
+        guard let data = output.data(using: .utf8) else {
+            return XCTFail("the loop --json output was not utf8 text: \(output)")
+        }
+        let snapshot = try JSONDecoder().decode(QuestLoopSnapshot.self, from: data)
+        XCTAssertEqual(snapshot.id, quest.id, "the snapshot names the quest")
+        XCTAssertEqual(snapshot.goal, "Fix the login bug", "the snapshot carries the goal")
+        XCTAssertEqual(snapshot.status, .waiting)
+    }
+
+    /// `tob quest loop <id> --json` on an unknown id exits non-zero, plain error.
+    func testQuestLoopJSONUnknownIdExitsNonZero() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-json-unknown-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        do {
+            _ = try runQuestLoopCapture(["q-nope", "--json"])
+            return XCTFail("`tob quest loop q-nope --json` must exit non-zero on an unknown id")
+        } catch {
+            guard let code = error as? ExitCode else {
+                return XCTFail("the unknown-id loop run must fail with ExitCode, got \(error)")
+            }
+            XCTAssertEqual(code.rawValue, 1, "the unknown-id loop run must exit 1")
+        }
+    }
+
+    // MARK: - helpers
+
+    /// Run `tob quest loop <id> --json` the way the CLI runs it and capture the
+    /// plain stdout the command prints, so the test can decode the JSON it produced.
+    private func runQuestLoopCapture(_ arguments: [String]) throws -> String {
+        var command = try QuestLoop.parseAsRoot(arguments)
+        var fds = [Int32](arrayLiteral: -1, -1)
+        let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
+        precondition(pipeResult == 0, "could not create the capture pipe")
+        fflush(stdout)
+        let savedStdout = dup(STDOUT_FILENO)
+        let dupResult = dup2(fds[1], STDOUT_FILENO)
+        precondition(dupResult >= 0, "could not redirect stdout into the capture pipe: saved=\(savedStdout) new=\(dupResult) read=\(fds[0]) write=\(fds[1])")
+        try command.run()
+        fflush(stdout)
+        dup2(savedStdout, STDOUT_FILENO)
+        close(savedStdout)
+        close(fds[1])
+        let data = try FileHandle(fileDescriptor: fds[0]).readDataToEndOfFile()
+        close(fds[0])
+        return String(data: data, encoding: .utf8) ?? ""
     }
 }
