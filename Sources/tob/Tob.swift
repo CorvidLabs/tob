@@ -14,7 +14,7 @@ struct Tob: AsyncParsableCommand {
         specsync, and hi are not forwarded — run those binaries directly.
         TobKit links AppState, Scribe and Plugin (local Swift packages).
         """,
-        version: "0.3.0",
+        version: "0.3.1",
         subcommands: [
             Env.self,
             Projects.self,
@@ -925,8 +925,7 @@ struct Image: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "image",
         abstract: "Local image generation on this Mac.",
-        subcommands: [GenerateImage.self, ListModels.self, Image3D.self, StatusImage.self],
-        defaultSubcommand: GenerateImage.self
+        subcommands: [GenerateImage.self, ListModels.self, Image3D.self, StatusImage.self]
     )
 }
 
