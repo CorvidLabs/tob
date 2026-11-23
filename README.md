@@ -179,7 +179,8 @@ swift run tob quest handoff q-1
 swift run tob quest list
 ```
 
-See [docs/QUEST.md](docs/QUEST.md) for the full command list.
+See [docs/QUEST.md](docs/QUEST.md) for the quest concepts and more on
+these commands.
 
 **`tob projects [--root <path>]`** — List known local projects on this Mac that TOB can reach into (AppState, augur, chough, plugin-swift6, scribe-swift6, starling, _tob, Life/_notes). Shows kind (swift-package / rust / obsidian-vault) and tags (SPM, chough, specsync).
 
