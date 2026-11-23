@@ -162,6 +162,25 @@
         "REQ-core-18",
         "REQ-core-23"
       ]
+    },
+    {
+      "timestamp": 1795412245,
+      "commit": "b7018afa4ea089b3995482092ec070460fddfb6d",
+      "contract_digest": "f5b545acfb6ca55378887b547359632bd4c54cb5b0d91f8e4ea390234ccb671d",
+      "execution_digest": "10102bc7b5444422a0a8c270e74023136ac4a989aa185296f840ecfe2daec659",
+      "workspace_digest": "be4b614df87161bd0afd200b18b806a5676fb067c078d714396d8bc5269f7c46",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18",
+        "REQ-core-23"
+      ]
     }
   ]
 }
