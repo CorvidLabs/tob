@@ -642,17 +642,37 @@ public struct Quest: Sendable, Equatable {
 
     /// Remove stale `<name>.tmp-*` debris a killed process left behind. Runs at lock
     /// acquisition, so it only ever runs while no other quest writer holds the store.
+    /// Temp files are created next to their target, i.e. inside `<root>/<id>/` and
+    /// `<root>/<id>/subquests/`, so the sweep walks one level of quest directories.
     private static func sweepStaleTempFiles(in root: URL) throws {
         guard FileManager.default.fileExists(atPath: root.path) else { return }
-        let entries = try FileManager.default.contentsOfDirectory(
+        let topEntries = try FileManager.default.contentsOfDirectory(
             at: root,
-            includingPropertiesForKeys: [.nameKey, .isDirectoryKey],
+            includingPropertiesForKeys: [.isDirectoryKey],
             options: [.skipsHiddenFiles]
         )
-        for url in entries where url.lastPathComponent.contains(".tmp-") {
+        var scanRoots = [root]
+        for url in topEntries {
             var isDir = ObjCBool(false)
-            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue { continue }
-            try? FileManager.default.removeItem(at: url)
+            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+                scanRoots.append(url)
+                let subquests = url.appendingPathComponent("subquests", isDirectory: true)
+                if FileManager.default.fileExists(atPath: subquests.path) {
+                    scanRoots.append(subquests)
+                }
+            }
+        }
+        for scanRoot in scanRoots {
+            let entries = try FileManager.default.contentsOfDirectory(
+                at: scanRoot,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: []
+            )
+            for url in entries where url.lastPathComponent.contains(".tmp-") {
+                var isDir = ObjCBool(false)
+                if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue { continue }
+                try? FileManager.default.removeItem(at: url)
+            }
         }
     }
 
