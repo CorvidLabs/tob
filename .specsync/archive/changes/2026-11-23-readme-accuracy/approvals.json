@@ -37,6 +37,13 @@
         "where": "pi chat t14z (CorvidLabs orchestrator session), 2026-11-23 about 05:30 UTC, after the one-screen summary of the README accuracy fixes",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795460868,
+      "digest": "dbf75f122933a7797fa490ccc56e806047d11959dccf152e278fb996aadf3d0b",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

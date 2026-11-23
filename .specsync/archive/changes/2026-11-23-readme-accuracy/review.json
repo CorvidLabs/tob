@@ -8,11 +8,11 @@
     "required_check": "SpecSync scoped review"
   },
   "verdict": "pass",
-  "implementation_commit": "fb79e5d4c48cb07ae917068e8a22193c9fa8f3fb",
+  "implementation_commit": "75d5fdcda10e641847666a73c4b6521bd61a4100",
   "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
   "execution_digest": "42ab0ec016cceb8ebc441371d6001edfa941c9feb704d7493d9fa450ba678927",
-  "workspace_digest": "96e8c50e5a042abc8c5b71baee4bbdaf71c417f47c3dd0f7f53465439c4bf96b",
-  "timestamp": 1795459963,
+  "workspace_digest": "247a992f7252810e059a7037184976287a81ab19d37e104eaca8befc4d130dcb",
+  "timestamp": 1795460864,
   "relayed_by": {
     "decided_by": "0xLeif",
     "words": "Approved",

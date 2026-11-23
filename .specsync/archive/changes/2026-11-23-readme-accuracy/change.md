@@ -1,6 +1,6 @@
 ---
 id: readme-accuracy
-state: implementing
+state: archived
 type: feature
 base_commit: 8cbf0443badffa3356fd850e45c6da4fd8c5d30a
 ---
