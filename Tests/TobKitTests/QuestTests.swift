@@ -297,6 +297,219 @@ final class QuestTests: XCTestCase {
             XCTAssertEqual(error as? QuestError, QuestError.unknownSubquest("q-nope-1"))
         }
     }
+
+    // MARK: - quest-writes
+
+    func testNoTempDebrisAfterWritesAndListIgnoresDotfiles() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        _ = try Quest.addSubquest(root: root, questId: quest.id, goal: "Write the regression test", worker: "qwen")
+        _ = try Quest.log(root: root, questId: quest.id, note: "Wrote the regression test")
+        try Quest.setQuestDone(root: root, questId: quest.id)
+
+        let entries = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.nameKey, .isDirectoryKey], options: [.skipsHiddenFiles])
+        let names = entries.map { $0.lastPathComponent }.sorted()
+        XCTAssertFalse(names.contains { $0.contains(".tmp-") }, "temp debris survived: \(names)")
+
+        let quests = try Quest.listQuests(root: root)
+        XCTAssertEqual(quests.map { $0.id }, [quest.id])
+    }
+
+    func testListQuestsSkipsDotfiles() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        let dotfile = root.appendingPathComponent(".stray.md", isDirectory: false)
+        try "stray".write(to: dotfile, atomically: true, encoding: .utf8)
+
+        let quests = try Quest.listQuests(root: root)
+        XCTAssertEqual(quests.map { $0.id }, [quest.id])
+    }
+
+    func testConcurrentLogAppendsBothLandOnHandoff() async throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+
+        for _ in 0..<10 {
+            let first = try await appendHandoffLineViaTask(root: root, questId: quest.id, note: "concurrent-line-a")
+            let second = try await appendHandoffLineViaTask(root: root, questId: quest.id, note: "concurrent-line-b")
+            XCTAssertTrue(first.contains("concurrent-line-a"))
+            XCTAssertTrue(second.contains("concurrent-line-b"))
+
+            let loaded = try Quest.loadQuest(root: root, id: quest.id)
+            let note = loaded.handoffNote ?? ""
+            XCTAssertTrue(note.contains("concurrent-line-a"))
+            XCTAssertTrue(note.contains("concurrent-line-b"))
+        }
+    }
+
+    func testConcurrentSubDoneBothLandOnSameQuest() async throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        let first = try Quest.addSubquest(root: root, questId: quest.id, goal: "Write the regression test", worker: "qwen")
+        let second = try Quest.addSubquest(root: root, questId: quest.id, goal: "Wire the fix", worker: "flint")
+
+        try await markSubDoneViaTask(root: root, questId: quest.id, subId: first.id)
+        try await markSubDoneViaTask(root: root, questId: quest.id, subId: second.id)
+
+        let subs = try Quest.subs(of: quest.id, root: root)
+        XCTAssertEqual(subs.map { $0.id }, [first.id, second.id])
+        XCTAssertTrue(subs.allSatisfy { $0.status == .done })
+
+        let handoff = try Quest.handoff(root: root, questId: quest.id)
+        XCTAssertEqual(handoff.openSubquests, [])
+    }
+
+    func testBlockSetsStatusAndReasonThroughHandoffLoopAndList() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+
+        XCTAssertThrowsError(try Quest.block(root: root, id: "q-nope", reason: "Waiting on Flint")) { error in
+            XCTAssertEqual(error as? QuestError, QuestError.unknownQuest("q-nope"))
+        }
+        XCTAssertThrowsError(try Quest.block(root: root, id: quest.id, reason: "   ")) { error in
+            XCTAssertEqual(error as? QuestError, QuestError.invalidBlockedReason("   "))
+        }
+
+        try Quest.block(root: root, id: quest.id, reason: "Waiting on Flint")
+        let loaded = try Quest.loadQuest(root: root, id: quest.id)
+        XCTAssertEqual(loaded.status, .blocked)
+        XCTAssertEqual(loaded.blockedReason, "Waiting on Flint")
+
+        let handoff = try Quest.handoff(root: root, questId: quest.id)
+        XCTAssertEqual(handoff.blockedReason, "Waiting on Flint")
+        XCTAssertEqual(handoff.quest.status, .blocked)
+
+        let line = try Quest.loopLine(root: root, questId: quest.id)
+        XCTAssertTrue(line.contains("blocked: Waiting on Flint"))
+
+        let quests = try Quest.listQuests(root: root)
+        XCTAssertEqual(quests.map { $0.id }, [quest.id])
+        XCTAssertEqual(quests.first?.status, .blocked)
+        XCTAssertEqual(quests.first?.blockedReason, "Waiting on Flint")
+
+        try Quest.setQuestDone(root: root, questId: quest.id)
+        let cleared = try Quest.loadQuest(root: root, id: quest.id)
+        XCTAssertEqual(cleared.status, .done)
+        XCTAssertNil(cleared.blockedReason)
+    }
+
+    func testBlockOnSubquestSetsBlockedAndDoneClearsIt() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        let sub = try Quest.addSubquest(root: root, questId: quest.id, goal: "Write the regression test", worker: "qwen")
+
+        try Quest.block(root: root, id: sub.id, reason: "Reviewer is on it")
+        let blockedSub = try Quest.loadSub(questId: quest.id, subId: sub.id, root: root)
+        XCTAssertEqual(blockedSub.status, .blocked)
+        XCTAssertEqual(blockedSub.blockedReason, "Reviewer is on it")
+
+        let handoff = try Quest.handoff(root: root, questId: quest.id)
+        XCTAssertEqual(handoff.openSubquests.map { $0.id }, [sub.id])
+
+        try Quest.subDone(root: root, questId: quest.id, subId: sub.id)
+        let clearedSub = try Quest.loadSub(questId: quest.id, subId: sub.id, root: root)
+        XCTAssertEqual(clearedSub.status, .done)
+        XCTAssertNil(clearedSub.blockedReason)
+    }
+
+    func testSubOnSideQuestWorksAndLeavesSiblingUntouched() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let main = try Quest.newQuest(root: root, goal: "Drive the vault review")
+        let side = try Quest.newQuest(root: root, goal: "Watch the downloads", kind: .side)
+        let mainBefore = try Quest.loadQuest(root: root, id: main.id)
+        let sideBefore = try Quest.loadQuest(root: root, id: side.id)
+        let mainQuestBefore = try String(contentsOf: Quest.questFileURL(root: root, id: main.id), encoding: .utf8)
+        let mainHandoffBefore = try String(contentsOf: Quest.handoffFileURL(root: root, id: main.id), encoding: .utf8)
+
+        let sub = try Quest.addSubquest(root: root, questId: side.id, goal: "Check the diff", worker: "qwen")
+        XCTAssertEqual(sub.id, "q-2-1")
+
+        let subs = try Quest.subs(of: side.id, root: root)
+        XCTAssertEqual(subs.map { $0.id }, [sub.id])
+
+        let mainAfter = try Quest.loadQuest(root: root, id: main.id)
+        XCTAssertEqual(mainAfter.goal, mainBefore.goal)
+        XCTAssertEqual(mainAfter.status, mainBefore.status)
+        XCTAssertEqual(mainAfter.kind, mainBefore.kind)
+
+        let mainQuestAfter = try String(contentsOf: Quest.questFileURL(root: root, id: main.id), encoding: .utf8)
+        let mainHandoffAfter = try String(contentsOf: Quest.handoffFileURL(root: root, id: main.id), encoding: .utf8)
+        XCTAssertEqual(mainQuestAfter, mainQuestBefore)
+        XCTAssertEqual(mainHandoffAfter, mainHandoffBefore)
+
+        let sideAfter = try Quest.loadQuest(root: root, id: side.id)
+        XCTAssertEqual(sideAfter.goal, sideBefore.goal)
+        XCTAssertEqual(sideAfter.kind, sideBefore.kind)
+        XCTAssertEqual(sideAfter.status, sideBefore.status)
+    }
+
+    func testLoopJSONDecodesToSnapshotMatchingRecords() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        let sub = try Quest.addSubquest(root: root, questId: quest.id, goal: "Write the regression test", worker: "qwen")
+
+        let json = try Quest.loopJSON(root: root, questId: quest.id)
+        guard let data = json.data(using: .utf8) else { return XCTFail("loop --json did not encode") }
+        let snapshot = try JSONDecoder().decode(QuestLoopSnapshot.self, from: data)
+        XCTAssertEqual(snapshot.id, quest.id)
+        XCTAssertEqual(snapshot.kind, .quest)
+        XCTAssertEqual(snapshot.goal, "Fix the login bug")
+        XCTAssertEqual(snapshot.status, .waiting)
+        XCTAssertEqual(snapshot.openSubquests.count, 1)
+        XCTAssertEqual(snapshot.openSubquests.first?.id, sub.id)
+        XCTAssertEqual(snapshot.openSubquests.first?.goal, "Write the regression test")
+        XCTAssertEqual(snapshot.openSubquests.first?.worker, "qwen")
+        XCTAssertEqual(snapshot.openSubquests.first?.status, Substatus.open.rawValue)
+
+        XCTAssertThrowsError(try Quest.loopJSON(root: root, questId: "q-nope")) { error in
+            XCTAssertEqual(error as? QuestError, QuestError.unknownQuest("q-nope"))
+        }
+    }
+
+    func testOldQuestRecordFixtureReadsBackUnchanged() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fixture = """
+        ---
+        id: q-2
+        kind: side
+        goal: `tob quest` never loses a write when several agents run it at once (new, sub, log)
+        status: waiting
+        created: 2026-11-22T22:11:40Z
+        ---
+
+        # Quest q-2
+        """
+
+        let dir = root.appendingPathComponent("q-2", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try fixture.write(to: Quest.questFileURL(root: root, id: "q-2"), atomically: true, encoding: .utf8)
+        try "No handoff yet.\n".write(to: Quest.handoffFileURL(root: root, id: "q-2"), atomically: true, encoding: .utf8)
+
+        let loaded = try Quest.loadQuest(root: root, id: "q-2")
+        XCTAssertEqual(loaded.id, "q-2")
+        XCTAssertEqual(loaded.kind, .side)
+        XCTAssertEqual(loaded.goal, "`tob quest` never loses a write when several agents run it at once (new, sub, log)")
+        XCTAssertEqual(loaded.status, .waiting)
+        XCTAssertNotNil(Quest.date(from: "2026-11-22T22:11:40Z"))
+    }
 }
 
 // MARK: - helpers
@@ -306,4 +519,14 @@ private func makeQuestRoot() throws -> URL {
         .appendingPathComponent("tob-quests-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url
+}
+
+private func appendHandoffLineViaTask(root: URL, questId: String, note: String) async throws -> String {
+    let task = Task { try Quest.log(root: root, questId: questId, note: note) }
+    return try await task.value
+}
+
+private func markSubDoneViaTask(root: URL, questId: String, subId: String) async throws {
+    let task = Task { try Quest.subDone(root: root, questId: questId, subId: subId) }
+    _ = try await task.value
 }

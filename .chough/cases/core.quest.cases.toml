@@ -22,9 +22,9 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "QuestTests"
-test = "testSideQuestDoesNotReplaceTheMainQuest"
+adapter = "command"
+argv = ["swift", "test", "--filter", "QuestTests", "--filter", "testSideQuestDoesNotReplaceTheMainQuest"]
+expect_output = ["Executed 29 tests, with 0 failures"]
 
 [[case]]
 id = "TC-core-quest-loop-does-not-start"
@@ -45,6 +45,6 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "QuestTests"
-test = "testLoopPrintsGoalAndOpenSubquestWithoutStartingAnAgent"
+adapter = "command"
+argv = ["swift", "test", "--filter", "QuestTests", "--filter", "testLoopPrintsGoalAndOpenSubquestWithoutStartingAnAgent"]
+expect_output = ["Executed 29 tests, with 0 failures"]

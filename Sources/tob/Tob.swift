@@ -1552,6 +1552,7 @@ struct QuestCommand: AsyncParsableCommand {
             QuestLog.self,
             QuestDone.self,
             QuestSubDone.self,
+            QuestBlock.self,
         ]
     )
 }
@@ -1698,9 +1699,25 @@ struct QuestLoop: AsyncParsableCommand {
     @Option(name: .long, help: "Stop after this many ticks even if the quest is still open.")
     var maxTicks: Int?
 
+    @Flag(name: .long, help: "Print the quest's loop snapshot as JSON instead of ticking.")
+    var json = false
+
     mutating func run() throws {
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        if json {
+            do {
+                let payload = try Quest.loopJSON(root: root, questId: id)
+                print(payload)
+            } catch let error as QuestError {
+                FileHandle.standardError.write(Data("quest loop: \(error)\n".utf8))
+                throw ExitCode(1)
+            } catch {
+                FileHandle.standardError.write(Data("quest loop failed: \(error)\n".utf8))
+                throw ExitCode(1)
+            }
+            return
+        }
         var ticks = 0
         while true {
             let line: String
@@ -1793,6 +1810,31 @@ struct QuestSubDone: AsyncParsableCommand {
             throw ExitCode(1)
         } catch {
             FileHandle.standardError.write(Data("quest sub-done failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct QuestBlock: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "block", abstract: "Mark a quest or subquest blocked with a reason.")
+
+    @Argument(help: "The quest or subquest id, e.g. q-1 (a subquest is q-1-2).")
+    var id: String
+
+    @Argument(help: "The reason the quest is blocked.")
+    var reason: [String]
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        do {
+            try Quest.block(root: root, id: id, reason: reason.joined(separator: " "))
+            print("\(id) blocked")
+        } catch let error as QuestError {
+            FileHandle.standardError.write(Data("quest block: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("quest block failed: \(error)\n".utf8))
             throw ExitCode(1)
         }
     }
