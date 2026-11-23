@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "release-0-3-1-prep",
+  "slug": "release-0-3-1-prep",
+  "title": "Release 0.3.1 prep",
+  "description": "release 0.3.1 prep",
+  "kind": "feature",
+  "state": "approved",
+  "base_commit": "58e6083e48d0c214e3404136a33af3ca2304ebad",
+  "created_at": 1795392187,
+  "updated_at": 1795392364,
+  "affected_specs": [
+    "core",
+    "image",
+    "package"
+  ],
+  "affected_paths": [
+    "specs/image/image.spec.md",
+    "specs/core/requirements.md",
+    "specs/core/testing.md",
+    "specs/package/requirements.md",
+    "specs/package/testing.md",
+    "Sources/tob/Tob.swift",
+    "Sources/TobKit/TobKit.swift",
+    "Tests/TobKitTests/ComfyUITests.swift",
+    "CHANGELOG.md",
+    "README.md",
+    "changelog.d/2026-11-23-rel-031-release-notes.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "specsync check (unscoped) exits 0 — the duplicate ownership of Sources/TobKit/TobKit.swift and Sources/tob/Tob.swift between core and image is gone; tob image with a non-subcommand argument (e.g. 'tob image statsu') fails with an unknown-subcommand usage error and never starts a generation; tob --version prints 0.3.1 and tob env reports the matching TobKit version; CHANGELOG.md and README.md state 0.3.1; swift test passes with tests updated for the removed default subcommand"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
