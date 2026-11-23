@@ -5,7 +5,7 @@ aliases: [rel-031]
 objective: "Release 0.3.1: q-5 spec-ownership dedupe, drop the tob image default subcommand, version bump to 0.3.1 (all ordered by Leif, 'yes all yes', 2026-11-23)"
 intent_scope: ""
 modules: []
-stage: accept
+stage: done
 stage_status: active
 iteration: 1
 callers: []
@@ -28,13 +28,9 @@ observations:
   - 2026-11-23-tc-image-comfyui-status-live-shape
 bugs: []
 blockers: []
-waiting_on_human:
-  - gate: Implementation review of release-0-3-1-prep
-    holds: accept
-    drives: review
-    opened: 2026-11-23T00:38:17Z
+waiting_on_human: []
 run_consents: []
-next: Create the native change
+next: Continue done
 ---
 # Release 0.3.1: q-5 spec-ownership dedupe, drop the tob image default subcommand, version bump to 0.3.1 (all ordered by Leif, 'yes all yes', 2026-11-23)
 
@@ -45,6 +41,8 @@ Release 0.3.1: q-5 spec-ownership dedupe, drop the tob image default subcommand,
 ## Where it stands
 
 ## Decisions and why
+
+- 0xLeif decided "Implementation review of release-0-3-1-prep": "I approve" (Leif in the q-1 orchestrator chat, 2026-11-23); recorded by tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync; a relayed claim, not authenticated; the scoped review of release-0-3-1-prep was already current, so no review ran
 
 ## What was verified
 
@@ -119,4 +117,32 @@ Release 0.3.1: q-5 spec-ownership dedupe, drop the tob image default subcommand,
   - revision: 9fab12acba486b95dc867bf13e035132b90a0ec7
   - holds: accept
   - drives: review
+  - by: unknown agent (hc t14g)
+- 2026-11-23T02:20:29Z · direct-native-write · accept → accept · release-0-3-1-prep's lifecycle records changed outside Chough: state.json changed, review.json added, review-attempts.json added, verification.json changed, verification-attempts.json changed; state stays verifying ^t-3da0b9
+  - native_change: release-0-3-1-prep
+  - revision: 005d6ad651e6e50ba0745639675aea32d847d176
+  - direct_write:
+    - change: release-0-3-1-prep
+    - files:
+      - state.json: changed
+      - review.json: added
+      - review-attempts.json: added
+      - verification.json: changed
+      - verification-attempts.json: changed
+    - before_state: verifying
+    - after_state: verifying
+  - by: unknown agent (hc t14g)
+- 2026-11-23T02:20:29Z · gate-closed · accept → accept · Implementation review of release-0-3-1-prep ^t-dd4124
+  - native_change: release-0-3-1-prep
+  - revision: 005d6ad651e6e50ba0745639675aea32d847d176
+  - relayed_by:
+    - decided_by: 0xLeif
+    - words: I approve
+    - where: Leif in the q-1 orchestrator chat, 2026-11-23
+    - recorded_by: tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync
+  - by: unknown agent (hc t14g)
+- 2026-11-23T02:20:38Z · advance · accept → done · native:archived ^t-54ae0a
+  - native_change: release-0-3-1-prep
+  - gate: native:archived
+  - revision: 005d6ad651e6e50ba0745639675aea32d847d176
   - by: unknown agent (hc t14g)
