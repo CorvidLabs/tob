@@ -10,7 +10,7 @@ import Foundation
  */
 public struct TobKit {
     public let name = "TobKit"
-    public let version = "0.2.0"
+    public let version = "0.3.1"
 
     public init() {}
 
