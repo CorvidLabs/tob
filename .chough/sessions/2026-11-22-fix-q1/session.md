@@ -5,7 +5,7 @@ aliases: [fix-q1]
 objective: "Fix q-1: tob image generate --backend comfyui saves a PNG"
 intent_scope: ""
 modules: []
-stage: accept
+stage: done
 stage_status: active
 iteration: 1
 callers: []
@@ -34,7 +34,7 @@ bugs: []
 blockers: []
 waiting_on_human: []
 run_consents: []
-next: "Gate \"Implementation review of fix-q1\" closed (review pass); run `chough change ship fix-q1` to ship."
+next: Continue done
 ---
 # Fix q-1: tob image generate --backend comfyui saves a PNG
 
@@ -145,4 +145,23 @@ Fix q-1: tob image generate --backend comfyui saves a PNG
     - recorded_by: tob-quest-orchestrator (pi), recording at Leif's explicit instruction
     - native: specsync change review fix-q1
     - actor: 0xLeif
+  - by: unknown agent (hc t14g)
+- 2026-11-23T00:00:47Z · direct-native-write · accept → accept · fix-q1's lifecycle records changed outside Chough: state.json removed, approvals.json removed, review.json removed, review-attempts.json removed, verification.json removed, verification-attempts.json removed; state verifying → unknown ^t-c650cc
+  - native_change: fix-q1
+  - revision: 50a08361073dbef7456775cd0e74d84fff5a1660
+  - direct_write:
+    - change: fix-q1
+    - files:
+      - state.json: removed
+      - approvals.json: removed
+      - review.json: removed
+      - review-attempts.json: removed
+      - verification.json: removed
+      - verification-attempts.json: removed
+    - before_state: verifying
+  - by: unknown agent (hc t14g)
+- 2026-11-23T00:00:47Z · advance · accept → done · native:archived ^t-bf8207
+  - native_change: fix-q1
+  - gate: native:archived
+  - revision: 50a08361073dbef7456775cd0e74d84fff5a1660
   - by: unknown agent (hc t14g)
