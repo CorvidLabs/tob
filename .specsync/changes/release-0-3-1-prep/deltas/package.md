@@ -3,6 +3,9 @@
 Release 0.3.1 version bump (companion to the core delta): the CLI version and the TobKit
 library version move together so `tob env` stops reporting a TobKit version two releases
 behind the CLI (0.3.0 review finding), ordered by Leif ("yes all yes", 2026-11-23).
+The legacy requirement heading `REQ-pkg-5` is renamed to `REQ-package-5` (ID only, done
+directly so this Modified operation can find the block; the normative content moves
+only through this delta).
 
 ## Modified
 
