@@ -57,7 +57,81 @@
         "where": "Leif in the q-1 orchestrator chat, 2026-11-23, approving all listed decisions (push, q-5 dedupe, defaultSubcommand removal, vault retirement, 0.3.1 bump)",
         "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795393843,
+      "digest": "b2a9e8dc88e032ae7039ed0709629192dddc34f2dca8967bdc2d037e01b4a966",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "release-0-3-1-prep",
+        "title": "Release 0.3.1 prep",
+        "description": "release 0.3.1 prep",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "image",
+          "package"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "Package.swift",
+          "README.md",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/ComfyUITests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "changelog.d/2026-11-23-rel-031-release-notes.md",
+          "specs/core/requirements.md",
+          "specs/core/testing.md",
+          "specs/image/image.spec.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specsync check (unscoped) exits 0 — the duplicate ownership of Sources/TobKit/TobKit.swift and Sources/tob/Tob.swift between core and image is gone; tob image with a non-subcommand argument (e.g. 'tob image statsu') fails with an unknown-subcommand usage error (exit 64) and never starts a generation; tob --version prints 0.3.1 and tob env reports TobKit v0.3.1; CHANGELOG.md and README.md state 0.3.1; swift test passes (121 tests, 0 failures) including the new regression tests (unknown subcommand fails, generate still resolves, version literals match)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "9d7f36818b50c9028b23c5a7aac33adf2c7b94e6ef02ebe85a620739e969c3f5",
+        "image": "ae3e1b9072793db3a11cc6bfb4af0ad39f2c028a203ac2bba26ca37719238b3b",
+        "package": "715ca9cc313fd8470ef8acba85c0abfa304456d170d77feec84679b4e369ccc2"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "166e2ed209d12957585d3f085cd99bf1873039e0f46b6b81989f7e7092339a82",
+        "package: REQUIREMENT REQ-package-5": "daf0fcc7f59aecfb8cef5051bfb1ef30f80073a9429094f8b591289b5d44aef1"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "yes all yes",
+        "where": "Leif in the q-1 orchestrator chat, 2026-11-23, approving all listed decisions; re-approval after the scope extension recorded by the orchestrator at his standing instruction",
+        "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync"
+      }
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "release-0-3-1-prep",
+      "actor": "0xLeif",
+      "reason": "add Tests/TobKitTests/TobCommandTests.swift (new regression tests) and Package.swift (test target depends on the tob executable to test the real parser path) to affected_paths; recorded by the orchestrator at Leif's standing instruction that chough drives specsync",
+      "timestamp": 1795393834,
+      "from_state": "approved",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": false
+    }
+  ]
 }

@@ -2,6 +2,25 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-11-23
+
+### Fixed
+- **`tob image generate --backend comfyui` works against the live server:** the graph now
+  sends `model_path` (DiffusersLoader) and `batch_size: 1` (EmptyLatentImage), is tested
+  against captured `/object_info` fixtures, and HTTP 400s print one line per node instead
+  of a bare error. The history wait distinguishes timeout, unreachable and HTTP errors;
+  `tob image status` decodes the real `system.comfyui_version` key, probes with a 5 s
+  timeout, and an unparseable `--server` is a usage error.
+
+### Changed
+- **`tob image` has no default subcommand** (Leif, 2026-11-23): an unknown word after
+  `tob image` (e.g. `tob image statsu`) is a usage error and can never start a generation
+  with a typo as its prompt. Always name the subcommand.
+- **Versions aligned:** the CLI and the TobKit library are both `0.3.1` (`tob env` no
+  longer reports a two-release-old TobKit version).
+- **Spec ownership deduped (q-5):** `TobKit.swift`/`Tob.swift` are owned by `specs/core`
+  only, so the unscoped `specsync check` passes again.
+
 ## [0.3.0] - 2026-11-22
 
 ### Commands
