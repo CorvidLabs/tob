@@ -22,7 +22,7 @@ artifact: testing
 |-------------|----------|
 | REQ-image-9 | Worker commit 33a406f removes `defaultSubcommand: GenerateImage.self`; `testImageUnknownSubcommandFailsInsteadOfFallingThroughToGenerate` fails the parse for `tob image statsu` (verified to fail with the old default in place), `testImageGenerateSubcommandStillResolvesWhenDefaultIsDropped` pins the explicit path. Live with the built binary: `.build/debug/tob image statsu` → `Error: Unexpected argument 'statsu'`, exit 64, nothing queued; `.build/debug/tob image generate --backend comfyui --model sdxl-turbo --timeout 300 --out /tmp/q1-out -- "a red cube"` still saved `/tmp/q1-out/20261123-003019-a-red-cube-comfyui.png`, exit 0. |
 | REQ-core-1 | `Tob.swift` version literal `0.3.1`; live `.build/debug/tob --version` → `0.3.1`; `testCLIVersionLiteralAndTobKitVersionAreBothThreePointOneAndMatch` pins both literals and their agreement. |
-| REQ-pkg-5 | `TobKit.swift` version `0.3.1`; live `.build/debug/tob env` → `TobKit v0.3.1` (was `v0.2.0` on 0.3.0); same version-agreement test. |
+| REQ-package-5 | `TobKit.swift` version `0.3.1`; live `.build/debug/tob env` → `TobKit v0.3.1` (was `v0.2.0` on 0.3.0); same version-agreement test. |
 
 ## Results
 

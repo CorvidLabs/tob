@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795393967,
+      "commit": "18c900e9cd3cae1a6bd83552fce2bfd8e9b7f36d",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-package-5; add a row for it to the `## Requirement evidence` table in .specsync/changes/release-0-3-1-prep/testing.md"
+    },
+    {
+      "timestamp": 1795393975,
+      "commit": "18c900e9cd3cae1a6bd83552fce2bfd8e9b7f36d",
+      "contract_digest": "a771059553082256a9b6aca431d79cde896afe94655d693176b2ce4e07e11a08",
+      "execution_digest": "f28d87bf2247f31d58abce3c7c2620b665e9f228dbdfdb5fbdaa7255adc5d5f1",
+      "workspace_digest": "4d38ce76292be1377ff68c610e1b3a83a902e2ca7e4c7aec0d0f7b688a02483a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec image --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-1",
+        "REQ-image-9",
+        "REQ-package-5"
+      ]
+    }
+  ]
+}
