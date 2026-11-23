@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "fix-q1",
+  "slug": "fix-q1",
+  "title": "Fix q1",
+  "description": "fix q1",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "bd5f748b4783191aff382becb4d0514897829cb2",
+  "created_at": 1795385871,
+  "updated_at": 1795392037,
+  "affected_specs": [
+    "image"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/ComfyUI.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/ComfyUITests.swift",
+    "Tests/TobKitTests/ComfyUIFixtures.swift",
+    ".chough/cases/image.comfy-backend.cases.toml",
+    "changelog.d/2026-11-22-fix-q1-comfyui-graph-fix.md",
+    "specs/image/requirements.md",
+    "specs/image/history/fix-q1.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "With the ComfyUI queue empty, .build/debug/tob image generate --backend comfyui --model <m> --timeout 300 --out <tmp> -- \"a red cube\" prints [tob image] saved:, exits 0 and leaves a real PNG for sdxl-turbo, sd15 and sdxl; swift test passes (118 tests, 0 failures) with the graph tested against the captured /object_info fixtures (required inputs present, links to real typed output slots, the pinned links); mutating KSampler.model to [\"1\",1] or VAEDecode.samples to [\"3\",0] fails the filtered tests; queuePrompt on HTTP 400 prints one line per node from node_errors and exits 1 (a non-JSON 400 body prints the plain HTTP 400 line); the wait reports timeout, unreachable and HTTP errors as different messages; tob image status decodes system.comfyui_version (live 0.46.0), probes with a 5 s timeout, and an unparseable or empty --server is a usage error, never a silent fallback to 8188; the unscoped specsync check is expected to fail only on the pre-existing q-5 duplicate ownership (recorded verbatim, not fixed here)"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

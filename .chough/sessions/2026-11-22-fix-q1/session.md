@@ -32,13 +32,9 @@ observations:
   - 2026-11-22-tc-image-comfyui-status-live-shape
 bugs: []
 blockers: []
-waiting_on_human:
-  - gate: Implementation review of fix-q1
-    holds: accept
-    drives: review
-    opened: 2026-11-22T23:54:50Z
+waiting_on_human: []
 run_consents: []
-next: Read scoped intent and native status, then choose the next action within the authorized scope.
+next: "Gate \"Implementation review of fix-q1\" closed (review pass); run `chough change ship fix-q1` to ship."
 ---
 # Fix q-1: tob image generate --backend comfyui saves a PNG
 
@@ -49,6 +45,8 @@ Fix q-1: tob image generate --backend comfyui saves a PNG
 ## Where it stands
 
 ## Decisions and why
+
+- 0xLeif decided "Implementation review of fix-q1": "i approve" (Leif in the q-1 orchestrator chat, 2026-11-22); recorded by tob-quest-orchestrator (pi), recording at Leif's explicit instruction; a relayed claim, not authenticated; ran specsync change review fix-q1 as 0xLeif with verdict pass
 
 ## What was verified
 
@@ -121,4 +119,30 @@ Fix q-1: tob image generate --backend comfyui saves a PNG
   - revision: 3569f35b6b7394b1c6c7f7431604b5be7e0f6330
   - holds: accept
   - drives: review
+  - by: unknown agent (hc t14g)
+- 2026-11-23T00:00:06Z · direct-native-write · accept → accept · fix-q1's lifecycle records changed outside Chough: state.json changed, approvals.json changed, review.json added, review-attempts.json added, verification.json changed, verification-attempts.json changed; state stays verifying ^t-0d7d79
+  - native_change: fix-q1
+  - revision: 55a2e27462631460fc74b587d69b3b882490d516
+  - direct_write:
+    - change: fix-q1
+    - files:
+      - state.json: changed
+      - approvals.json: changed
+      - review.json: added
+      - review-attempts.json: added
+      - verification.json: changed
+      - verification-attempts.json: changed
+    - before_state: verifying
+    - after_state: verifying
+  - by: unknown agent (hc t14g)
+- 2026-11-23T00:00:06Z · gate-closed · accept → accept · Implementation review of fix-q1 ^t-72fe4a
+  - native_change: fix-q1
+  - revision: 55a2e27462631460fc74b587d69b3b882490d516
+  - relayed_by:
+    - decided_by: 0xLeif
+    - words: i approve
+    - where: Leif in the q-1 orchestrator chat, 2026-11-22
+    - recorded_by: tob-quest-orchestrator (pi), recording at Leif's explicit instruction
+    - native: specsync change review fix-q1
+    - actor: 0xLeif
   - by: unknown agent (hc t14g)
