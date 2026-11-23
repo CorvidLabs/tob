@@ -38,5 +38,6 @@ artifact: testing
 - Live (built binary): `tob image statsu` → usage error, exit 64, nothing queued;
   `tob --version` → `0.3.1`; `tob env` → `TobKit v0.3.1`; one live generation
   (sdxl-turbo) still saved a real PNG, exit 0.
-- CHANGELOG.md has the 0.3.1 section; README.md states Version 0.3.1; grep found no
-  stale `0.3.0` outside history/archives.
+- CHANGELOG.md has the 0.3.1 section; README.md states Version 0.3.1. Stale `0.3.0`
+  QA-expectation lines in specs/core/testing.md and specs/package/testing.md were found
+  by the checker and corrected to `0.3.1`; no other stale `0.3.0` outside history/archives.
