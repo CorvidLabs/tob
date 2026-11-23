@@ -1,0 +1,306 @@
+{
+  "timestamp": 1795394914,
+  "commit": "cdf0c4f2dbc3eced06caa8d0de8cebf98d4cebbe",
+  "contract_digest": "c511f266652e9ae5b0044713bff4240bedf10598f53d5d6f7fcffb0f5fcc1cd3",
+  "execution_digest": "d6d093b41805680b7d41a83c39acd5eb31710389b9c77aa33026950f428e2458",
+  "workspace_digest": "3deccefb2f145796fcc65d2f8b32d3870f6992983a7ffb3f266906002c0e4e2a",
+  "acceptance_input_digest": "8a3ed02aaad547b43294a6a8d24476bcdf1df50d26321e0a2f4adc682d4025ed",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "CHANGELOG.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3f06d229a8aa1357da6824656a71a38ec260e21b0b66dff615a0ed23e319ffb3",
+        "entry_digest": "7552cce2288157c2a8c2d096ce3fea481b3947a14fcd470fd39a8a2079abfb37",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "Package.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ca58455aa6b80ed8ae42bcb2ffcf209e747c8c06021a4fad809dd10362ce76f6",
+        "entry_digest": "35af3735ffc933e1fea88de29845301e097be43d2b63e084bfe3732f97c35d1c",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "README.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9f2026081c092bac16f5270c14dbd8991a4befd44181c6e7a9d9af6dbf6bf953",
+        "entry_digest": "9cc4ea536e2b6825ff00d771dade8bb105793d47518431c720294f381cfe4848",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "Sources/TobKit/TobKit.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9418d875f12cad67c28850c68e5cb5369251bf541ef54f596a5392ac15e723ec",
+        "entry_digest": "ece2feff9108e51584f34199e51a7cfce078742270ff8ffad58eac58cb95b50e",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Sources/tob/Tob.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "92177a0dcae92d5769ce90425e6b49f387b246066a947adabf56a0fd6d675cb8",
+        "entry_digest": "57ebe8b67a431e94cb6346043624ba5ee6de8d445c6672c6ad2fa049c552d042",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ComfyUITests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "94cc65e917509d52c9618ff1f9df3b5905956a606a9959b0b540daabdff3c9a3",
+        "entry_digest": "25fd91207b9cdb4bcf49f8dbf6547a1e79dabde6d02c1f3392320ec5e73ee6f7",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/TobCommandTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3a42a273bd3e3a675446b68a0a217996e662178dcd5e9de68696801f89c75b6a",
+        "entry_digest": "30bcdebb9efe581ff0c1c089439b506f5a5d4a84a0dd8489646e40466ff3469a",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-11-23-rel-031-release-notes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "b5821e8b8d1e244c73b59cf3a025ff2804986c84bcd40a0558bbfc00898545a9",
+        "entry_digest": "bed12feb30de288612d188018089d20fa25d4ccf091f163cda61e83d7f1d6555",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/core/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+        "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/core.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "cb441354588a31ded82d86c18b270c25807b0fddfce94735810e970fd3de4a2e",
+        "entry_digest": "e4db92a2f3103cb9042f5e87ce4593fc8d5e72b57f4b566c56debd60dc1fe5a9",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/release-0-3-1-prep.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+        "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ad8f8343094f535b479d098dfef2d3abcb36e0fc38fcce4f568ab2dca756d767",
+        "entry_digest": "1fe62126e388c3f09de39d4cd399076eef853b79bdb9c49b70d244634f9cb391",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+        "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "779b95f2580659b2033dfb486dfbada49dae77566269bf5270104563c120a548",
+        "entry_digest": "3799011ecee99346739728cd0b938f388066910325b00e97c949d8a4058faf76",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/image/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4e0a716f16d90f670d1cd517872ae3db1f2dbd4e293060fc444f3ec0ced4e49f",
+        "entry_digest": "cd0b6a25034cdef0ae2e4c37a5305621a108835e7ef515f69fd575aed5a80d20",
+        "owners": [
+          "image"
+        ]
+      },
+      {
+        "path": "specs/image/history/comfyui-backend-for-image-generate-plus-an-image-status-command.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "90d4a66b8d1a57117da575ad6a48ba49d8d32c0025f465fa7a8145d88239f297",
+        "entry_digest": "e764e5700ac690d6b549ceefea26eb0be62f22b391e4eee02a8830901425ef01",
+        "owners": [
+          "image"
+        ]
+      },
+      {
+        "path": "specs/image/history/fix-q1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "aea9cc68f8af0abd4546b1d570ec03325b79d6ab4ce5358ab9fd8a36f5836dfe",
+        "entry_digest": "a4a88ecf9cc4b16e9fe92467a49d2d40e0c17eca98546b68145a8f7dc1d61843",
+        "owners": [
+          "image"
+        ]
+      },
+      {
+        "path": "specs/image/history/release-0-3-1-prep.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+        "entry_digest": "c1864d12866373a30ba290dba2e929a0e64ea045923ee28c138b7179df00d486",
+        "owners": [
+          "image"
+        ]
+      },
+      {
+        "path": "specs/image/image.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fdeecc5cc2dfc701107ea2b1c8cd12890a372c03dc58d1492780a1d2bba4f128",
+        "entry_digest": "0e6d302617d2f3aa21146a6de6a6b5be48f1e376f650c2c2ab9ce49999c4c9b7",
+        "owners": [
+          "image"
+        ]
+      },
+      {
+        "path": "specs/image/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fcf79bdc9fff3bcc89cf01a9fdcb4b0fc016dba69188866b0ceef88f5770cc8b",
+        "entry_digest": "6414d4e1d114b2dc4e519fd411c5f6b1b0a19dca02380460c0db4bfa5e6e0770",
+        "owners": [
+          "image"
+        ]
+      },
+      {
+        "path": "specs/image/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ff0aa04f9d8996076685b33ac94ad561235e90f43b7c8dd61478600866270d1a",
+        "entry_digest": "9895da22ab974b789a643ea2693dad45557c816831cd73fabc01f5606b43bf6c",
+        "owners": [
+          "image"
+        ]
+      },
+      {
+        "path": "specs/image/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5755137303df081fe69a8dfb2eac30601f93a109952821bd4e5d029ad8a8a0cb",
+        "entry_digest": "1f8c3fc968c36a6433e1308c1bfd2e2e9483fa99fcc90bb7602f83ccbe4b9df7",
+        "owners": [
+          "image"
+        ]
+      },
+      {
+        "path": "specs/package/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5689648fb4e892e5edc0410c467cd3d2e0e7a1318aca27c23ef9c8c5ca8b2e32",
+        "entry_digest": "77af3a493378c4e4b06a5c4fb335afe0b8554a44d480558b93cc98f83db5778f",
+        "owners": [
+          "package"
+        ]
+      },
+      {
+        "path": "specs/package/history/release-0-3-1-prep.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+        "entry_digest": "5ba8d6e9f0dbdfe605576829cba563d7eb9c4ed54e16253ad08cee9c5d0def8b",
+        "owners": [
+          "package"
+        ]
+      },
+      {
+        "path": "specs/package/package.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "249d58df02840ff6f97fff8e39bb22e84eb37c2f5114e888e5c7b34d191060da",
+        "entry_digest": "63c8dc6213be5aeff62147f533602f0e0647cd8aab2eaf5ddd8af20925889e93",
+        "owners": [
+          "package"
+        ]
+      },
+      {
+        "path": "specs/package/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4bb1143710428610925c514c32e4517bb57d678bc6d6f1e5e5f9f78f0afc0a91",
+        "entry_digest": "7c367fe519b0bb2ac4ba8b9fb6ac0089d9731181a5f8f612313e53480f14cfa4",
+        "owners": [
+          "package"
+        ]
+      },
+      {
+        "path": "specs/package/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "41761a864c5494542d04258a9a47cb027fca1cfddb1223474690e53fdba970f3",
+        "entry_digest": "dd53561b04324c774e95f9e8c54a1846bbf301f1bd702a9fd53df2f65826ebca",
+        "owners": [
+          "package"
+        ]
+      },
+      {
+        "path": "specs/package/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "17f03cca6d50d0ad994c146220375b43441d35ad52197c6f08d24536b6150806",
+        "entry_digest": "238103fe3588d8f781991b6e73186034e71b9fc3061b9c3b3136694f51d05466",
+        "owners": [
+          "package"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core --spec image --spec package",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-core-1",
+    "REQ-image-9",
+    "REQ-package-5"
+  ]
+}
