@@ -46,9 +46,9 @@ swift run tob <subcommand> [options] [args]
 **`tob hc …`** — Forwards every argument to Herdr Core (`hc`). `tob hc ls` and
 `hc ls` are the same command. Flags go after `--`, as in `tob hc -- --help`.
 
-~~chough / specsync / hi~~ — **not forwarded.** Run `chough`, `specsync`, and `hi`
-directly. `status` and `doctor` still shell out to chough and specsync when they
-build the workspace dashboard.
+**chough, specsync and hi are not forwarded.** Run `chough`, `specsync`, and
+`hi` directly. `status` and `doctor` still shell out to chough and specsync
+when they build the workspace dashboard.
 **`tob vault <subcommand> …`** — The one agent vault: root `~/Vault` (override with
 `TOB_VAULT`), `agents/` holding the agent notes (its own git repo), and `people/<name>`
 holding human notes.
@@ -86,7 +86,7 @@ swift run tob context list-domains                      # list all memory domain
 (shell-out to `tools/image-gen.py`). Models: sd15, sdxl, sdxl-turbo, flux-schnell,
 flux-dev, qwen-image, qwen-image-2.1. The backend script is read from the `_tob` workspace,
 honoring the `TOB_WORKSPACE` environment variable (default `~/Development/_tob`).
-- All seven are downloaded on this Mac, in the Hugging Face cache (about 178 GB, diffusers format). `list-models` still says otherwise; that's being fixed in #22.
+- All seven are downloaded on this Mac, in the Hugging Face cache (about 178 GB, diffusers format); `list-models` prints `installed: yes/no` per model.
 - ComfyUI can use the same SD and SDXL files ([docs/COMFYUI.md](docs/COMFYUI.md)).
 - Two backends: `--backend diffusers` (default) shell-outs to `tools/image-gen.py`; `--backend
   comfyui` drives the local ComfyUI server for text-to-image (#19). Only sd15, sdxl and
@@ -167,6 +167,20 @@ swift run tob voice generate "hello" --kokoro-model models/voice/kokoro-v1_0.pth
     --kokoro-voice models/voice/af_heart.pt --speed 1.0 --out out.wav
 ```
 
+**`tob quest <new|side|sub|list|handoff|loop|log|done|sub-done>`** — Tob quests:
+one goal per quest, side quests beside it, and subquests that let one agent
+reset its context and resume. Each subquest can name its worker; `handoff`
+prints a quest's goal, status, open subquests and handoff note in one screen.
+
+```
+swift run tob quest new "Ship the vault sync fix"
+swift run tob quest sub q-1 "review the diff" --worker qwen
+swift run tob quest handoff q-1
+swift run tob quest list
+```
+
+See [docs/QUEST.md](docs/QUEST.md) for the full command list.
+
 **`tob projects [--root <path>]`** — List known local projects on this Mac that TOB can reach into (AppState, augur, chough, plugin-swift6, scribe-swift6, starling, _tob, Life/_notes). Shows kind (swift-package / rust / obsidian-vault) and tags (SPM, chough, specsync).
 
 **`tob status`** — Workspace dashboard: runs `chough status` and/or `specsync check` across known projects that have those records, so you can see the state of each project from one place.
@@ -229,7 +243,7 @@ Retired: Inkling-2-Mini and Inkling-2-Small (2026-11-21); Ollama, Nemotron and G
   - Agents and Pi use the oMLX **sub key** in Keychain `omlx-agents`, which can't reach the admin API.
   - The main key in Keychain `omlx` is for Leif, the dashboard, and `tob omlx status` usage.
   - See "API keys" in [docs/OMLX.md](docs/OMLX.md).
-- **Context windows:** measured per model in [docs/MODELS.md](docs/MODELS.md). The team goes down to three models after today's tests (#23).
+- **Context windows:** measured per model in [docs/MODELS.md](docs/MODELS.md). The team went down to three models after the 2026-11-21 tests (#23).
 
 ### `tob omlx status` — local oMLX server report
 
@@ -341,6 +355,9 @@ Sources/
     Shell.swift         (process runner)
     Chough.swift        (chough binary client, for status/doctor)
     SpecSync.swift      (specsync binary client, for status/doctor)
+    Quest.swift         (tob quests: goals, side quests, subquests, handoff notes)
+    ComfyUI.swift       (ComfyUI workflow client: image gen, image 3d, status)
+    Dashboard.swift     (the live HTML status page)
     HumanIntent.swift   (HI criterion file read/write)
     Vault.swift         (agent vault: init/add/new/find/ls/index/sync/push/path)
     Logging.swift       (Scribe-backed TobLogger)

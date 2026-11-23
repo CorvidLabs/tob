@@ -1,4 +1,43 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795459482,
+      "digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+      "note": "Approved by 0xLeif at the Chough gate \"Approve the scope of readme-accuracy\": \"Approve\" (pi chat t14z (CorvidLabs orchestrator session), 2026-11-23 about 05:30 UTC, after the one-screen summary of the README accuracy fixes). Relayed and recorded by pi-t14z at 2026-11-23T18:44:42Z through chough gate record ccfa83546d2c; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "readme-accuracy",
+        "title": "Readme accuracy",
+        "description": "readme accuracy",
+        "kind": "feature",
+        "affected_specs": [],
+        "affected_paths": [
+          "README.md"
+        ],
+        "no_spec_change": true,
+        "no_spec_change_rationale": "README-only accuracy fixes; docs/cli accuracy for the helper's own docs, no contract text changes",
+        "acceptance_criteria": [
+          "README.md has no struck-through text; every command, flag, default and version it names works as written (FLOW-18): list-models matches the closed #22 behavior, tob quest is documented like the other subcommands, and the project layout names the TobKit files that exist."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "none",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {},
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve",
+        "where": "pi chat t14z (CorvidLabs orchestrator session), 2026-11-23 about 05:30 UTC, after the one-screen summary of the README accuracy fixes",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ],
   "reopenings": []
 }
