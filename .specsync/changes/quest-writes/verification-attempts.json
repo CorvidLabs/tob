@@ -10,6 +10,44 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: no requirement evidence for REQ-core-18, REQ-core-23; add a row for each to the `## Requirement evidence` table in .specsync/changes/quest-writes/testing.md"
+    },
+    {
+      "timestamp": 1795409810,
+      "commit": "540eca413e123abce3cc835f4f4a57f6c6ba56e8",
+      "contract_digest": "5f7b36eae3cca00dbec74fd7f7d14ec6cc287427574362fd844e17742c577062",
+      "execution_digest": "44e1355cd25a21b5150d7b663b7c3461e6336f0ffa26a962c15799b6b8008150",
+      "workspace_digest": "650bc05ce30026dfd1b1d116986602493e72714fe55ff8e1bb3e9dc0856564e8",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18",
+        "REQ-core-23"
+      ]
+    },
+    {
+      "timestamp": 1795409813,
+      "commit": "540eca413e123abce3cc835f4f4a57f6c6ba56e8",
+      "contract_digest": "5f7b36eae3cca00dbec74fd7f7d14ec6cc287427574362fd844e17742c577062",
+      "execution_digest": "44e1355cd25a21b5150d7b663b7c3461e6336f0ffa26a962c15799b6b8008150",
+      "workspace_digest": "650bc05ce30026dfd1b1d116986602493e72714fe55ff8e1bb3e9dc0856564e8",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18",
+        "REQ-core-23"
+      ]
     }
   ]
 }
