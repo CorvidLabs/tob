@@ -1,0 +1,54 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795402796,
+      "digest": "5f7b36eae3cca00dbec74fd7f7d14ec6cc287427574362fd844e17742c577062",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-writes",
+        "title": "Quest-writes",
+        "description": "quest-writes",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "Sources/TobKit/Quest.swift",
+          "Tests/TobKitTests/QuestTests.swift",
+          "changelog.d/2026-11-23-quest-writes.md",
+          "specs/core/history/quest-writes.md",
+          "specs/core/requirements.md",
+          "specs/core/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Two agents can run 'tob quest log/sub/sub-done' against the same quest concurrently without losing either write: every write is a write-to-temp-then-atomic-rename, and multi-file operations take an exclusive lock on a lock file under TOB_QUESTS; the new 'tob quest loop --json' prints machine-parseable JSON (goal, side flag, status, open subquests with worker fields) without starting any process; 'tob quest sub' works on a side quest as well as a quest; a quest or subquest can carry status 'blocked' with a reason line, set via 'tob quest block <id> <reason>' and visible in handoff/loop/list output; existing quest records under ~/.tob/quests read unchanged by the new code (q-1 stays done, q-2..q-6 stay waiting); swift test passes with new tests covering concurrent writes, JSON output, side-quest subs, and blocked status"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "c97b792cd04287fdda2a8127e47a33af22df2373fb947cfe7070aed5c6f35730"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-18": "1d18de363e2a20945ec802743fb9188fbc19f25914f2c60f850e2aa138aa76d0"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Markdown + atomic rename; q-2 + small fixes (sub on side quests, blocked status, loop --json); you drive the lifecycle now; leave q-1..q-6 untouched",
+        "where": "Leif answering the orchestrator's structured interview (ask_user_question) in the q-1 orchestrator chat, 2026-11-23",
+        "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync"
+      }
+    }
+  ],
+  "reopenings": []
+}
