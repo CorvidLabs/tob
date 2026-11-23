@@ -5,7 +5,7 @@ aliases: [quest-writes]
 objective: Describe the current objective before beginning work.
 intent_scope: ""
 modules: []
-stage: build
+stage: test
 stage_status: active
 iteration: 1
 callers: []
@@ -63,4 +63,22 @@ Describe the current objective before beginning work.
   - native_change: quest-writes
   - gate: native:approved
   - revision: 6522c8437b02a7c4ff008ad15aa3465dbe224f01
+  - by: unknown agent (hc t14g)
+- 2026-11-23T04:57:19Z · direct-native-write · build → build · quest-writes's lifecycle records changed outside Chough: state.json changed, approvals.json changed, verification.json added, verification-attempts.json added; state approved → verifying ^t-161a2b
+  - native_change: quest-writes
+  - revision: efba3b828fc39555d0cb1abaeae1ad4383ede735
+  - direct_write:
+    - change: quest-writes
+    - files:
+      - state.json: changed
+      - approvals.json: changed
+      - verification.json: added
+      - verification-attempts.json: added
+    - before_state: approved
+    - after_state: verifying
+  - by: unknown agent (hc t14g)
+- 2026-11-23T04:57:19Z · advance · build → test · native:verifying ^t-74c394
+  - native_change: quest-writes
+  - gate: native:verifying
+  - revision: efba3b828fc39555d0cb1abaeae1ad4383ede735
   - by: unknown agent (hc t14g)
