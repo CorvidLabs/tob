@@ -17,7 +17,7 @@ quest-writes
 
 ## Acceptance Criteria
 
-- Two agents can run 'tob quest log/sub/sub-done' against the same quest concurrently without losing either write: every write is a write-to-temp-then-atomic-rename, and multi-file operations take an exclusive lock on a lock file under TOB_QUESTS; the new 'tob quest loop --json' prints machine-parseable JSON (goal, side flag, status, open subquests with worker fields) without starting any process; 'tob quest sub' works on a side quest as well as a quest; a quest or subquest can carry status 'blocked' with a reason line, set via 'tob quest block <id> <reason>' and visible in handoff/loop/list output; existing quest records under ~/.tob/quests read unchanged by the new code (q-1 stays done, q-2..q-6 stay waiting); swift test passes with new tests covering concurrent writes, JSON output, side-quest subs, and blocked status
+- Two agents can run 'tob quest log/sub/sub-done' against the same quest concurrently without losing either write: every write is write-to-temp-then-atomic-rename and multi-file operations take an exclusive flock on a lock file under TOB_QUESTS; 'tob quest loop <id> --json' prints machine-parseable JSON (id, kind, goal, status, open subquests with worker) without starting a process; 'tob quest sub' works on a side quest; 'tob quest block <id> <reason>' sets status blocked with a visible reason, cleared by done/sub-done; existing records under ~/.tob/quests read unchanged (no migration); swift test passes (133 tests, 0 failures) with new tests for the race, debris, blocked, side subs, JSON and back-compat
 
 ## No-spec Rationale
 
