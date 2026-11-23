@@ -177,6 +177,70 @@
         "where": "Leif in the q-1 orchestrator chat, 2026-11-23; re-approval after the REQ-package-5 heading rename and delta rewrite, recorded by the orchestrator at his standing instruction",
         "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795394282,
+      "digest": "c511f266652e9ae5b0044713bff4240bedf10598f53d5d6f7fcffb0f5fcc1cd3",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "release-0-3-1-prep",
+        "title": "Release 0.3.1 prep",
+        "description": "release 0.3.1 prep",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "image",
+          "package"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "Package.swift",
+          "README.md",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/ComfyUITests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "changelog.d/2026-11-23-rel-031-release-notes.md",
+          "specs/core/history/release-0-3-1-prep.md",
+          "specs/core/requirements.md",
+          "specs/core/testing.md",
+          "specs/image/history/release-0-3-1-prep.md",
+          "specs/image/image.spec.md",
+          "specs/image/requirements.md",
+          "specs/package/history/release-0-3-1-prep.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specsync check (unscoped) exits 0 — the duplicate ownership of Sources/TobKit/TobKit.swift and Sources/tob/Tob.swift between core and image is gone; tob image with a non-subcommand argument (e.g. 'tob image statsu') fails with an unknown-subcommand usage error (exit 64) and never starts a generation; tob --version prints 0.3.1 and tob env reports TobKit v0.3.1; CHANGELOG.md and README.md state 0.3.1; swift test passes (121 tests, 0 failures) including the new regression tests; the legacy package requirement heading REQ-pkg-5 is renamed to REQ-package-5 (ID only, content via the delta)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "9d7f36818b50c9028b23c5a7aac33adf2c7b94e6ef02ebe85a620739e969c3f5",
+        "image": "ae3e1b9072793db3a11cc6bfb4af0ad39f2c028a203ac2bba26ca37719238b3b",
+        "package": "b746fe35feb39e93c05f4aad9c98903497bdbf4825024e20538514bde3d1811d"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "166e2ed209d12957585d3f085cd99bf1873039e0f46b6b81989f7e7092339a82",
+        "package: REQUIREMENT REQ-package-5": "8371e72bd7f84ab8c37b482fd1c5628e69ea656e621c92bf5da1205866d3fa24"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "yes all yes",
+        "where": "Leif in the q-1 orchestrator chat, 2026-11-23; re-approval after adding the materialized spec files to scope, recorded by the orchestrator at his standing instruction",
+        "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync"
+      }
     }
   ],
   "reopenings": [],
@@ -204,6 +268,47 @@
       "cancelled_approvals": 2,
       "cancelled_review_attempts": 0,
       "canonical_applied": false
+    },
+    {
+      "schema_version": 1,
+      "change_id": "release-0-3-1-prep",
+      "actor": "0xLeif",
+      "reason": "add the materialized spec files specs/core/history/release-0-3-1-prep.md, specs/image/history/release-0-3-1-prep.md, specs/image/requirements.md and specs/package/history/release-0-3-1-prep.md to affected_paths; recorded by the orchestrator at Leif's standing instruction",
+      "timestamp": 1795394273,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 3,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-1",
+          "content": "`tob` SHALL be a Swift 6 executable named `tob`, version `0.3.1`, whose subcommands are\nexactly: `env`, `projects`, `status`, `doctor`, `vault`, `state`, `log`, `context`,\n`quest`, `guide`, `image`, `voice`, `hc`, `omlx`, `dashboard`. Satisfies TOB-1 (readable help) and\nTOB-7 (Swift first).\n\nAcceptance Criteria:\n- `tob --version` prints `0.3.1` (set in `CommandConfiguration`, `Sources/tob/Tob.swift`).\n- `tob --help` prints the abstract and one line per subcommand, each with its own `--help`.\n- The top-level discussion states that `tob hc` forwards to Herdr Core and that\n  `chough`, `specsync`, and `hi` are not forwarded.",
+          "previous_content": "`tob` SHALL be a Swift 6 executable named `tob`, version `0.3.0`, whose subcommands are\nexactly: `env`, `projects`, `status`, `doctor`, `vault`, `state`, `log`, `context`,\n`quest`, `guide`, `image`, `voice`, `hc`, `omlx`, `dashboard`. Satisfies TOB-1 (readable help) and\nTOB-7 (Swift first).\n\nAcceptance criteria:\n- `tob --version` prints `0.3.0` (set in `CommandConfiguration`, `Sources/tob/Tob.swift`).\n- `tob --help` prints the abstract and one line per subcommand, each with its own `--help`.\n- The top-level discussion states that `tob hc` forwards to Herdr Core and that\n  `chough`, `specsync`, and `hi` are not forwarded."
+        },
+        {
+          "module": "image",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-image-9",
+          "content": "`tob image` SHALL have no default subcommand: the `defaultSubcommand: GenerateImage.self`\nline is removed from its command configuration. Any invocation without an explicit\nsubcommand SHALL print the image command's help with an unknown-subcommand usage error\nand exit non-zero — `tob image statsu` can never start a generation with the prompt\n\"statsu\" again (the 0.3.0 agent-safety review finding). `tob image generate …` and all\nother explicit subcommands behave exactly as before; REQ-img-1…REQ-img-8 are unchanged.\n\nAcceptance Criteria:\n- `tob image statsu` (or any unknown word after `tob image`) prints a usage error and\n  exits non-zero without queueing anything; pinned by a test.\n- `tob image generate --backend comfyui …` is unchanged (live run still saves a PNG).\n  Satisfies TOB-2, TOB-6, TOB-9.\n\nThe image spec's `files:` frontmatter no longer claims `Sources/TobKit/TobKit.swift` and\n`Sources/tob/Tob.swift`: those files are owned by `specs/core` (they are the CLI and kit\nbackbone that predate the image module, and core features live in them too). The\nduplicate mapping made every unscoped `specsync check` fail with\n`Source file has duplicate spec ownership` for both files (quest q-5). The image module\nkeeps ownership of its own files: `tools/image-gen.py`, `Sources/TobKit/ComfyUI.swift`,\n`Sources/tob/Image3D.swift`. Image behaviour implemented inside `Tob.swift` (the command\nstructs) stays documented here; file ownership and documentation are separate concerns.\nFrontmatter edits are made directly at definition time, per the fix-19 precedent."
+        },
+        {
+          "module": "package",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-package-5",
+          "content": "The `tob` executable SHALL report version `0.3.1` (set in the command configuration,\n`Sources/tob/Tob.swift`), and the TobKit library's internal version SHALL be `0.3.1`.\nThe package manifest is version-agnostic: it carries no version field of its own, and\nrelease versioning follows the CLI version.\n\nAcceptance Criteria:\n- `tob --version` prints `0.3.1`.\n- `tob env` prints `TobKit v0.3.1`."
+        }
+      ],
+      "applied_modules": [
+        "core",
+        "image",
+        "package"
+      ]
     }
   ]
 }
