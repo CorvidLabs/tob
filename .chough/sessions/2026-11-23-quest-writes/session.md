@@ -22,6 +22,8 @@ observations:
   - 2026-11-23-tc-core-quest-side-does-not-replace-fc68b2
   - 2026-11-23-tc-core-quest-side-does-not-replace-f5181d
   - 2026-11-23-tc-core-quest-loop-does-not-start-90ad7c
+  - 2026-11-23-tc-core-quest-side-does-not-replace-c31693
+  - 2026-11-23-tc-core-quest-loop-does-not-start-5ec376
 bugs: []
 blockers: []
 waiting_on_human:
@@ -49,6 +51,8 @@ Describe the current objective before beginning work.
 - [Ran cargo test --locked --test QuestTests -- --exact testSideQuestDoesNotReplaceTheMainQuest for TC-core-quest-side-does-not-replace: not-run (exit 101, tests run 0).](evidence/2026-11-23-tc-core-quest-side-does-not-replace-fc68b2.md)
 - [Ran swift test --filter QuestTests --filter testSideQuestDoesNotReplaceTheMainQuest for TC-core-quest-side-does-not-replace: passed (exit 0).](evidence/2026-11-23-tc-core-quest-side-does-not-replace-f5181d.md)
 - [Ran swift test --filter QuestTests --filter testLoopPrintsGoalAndOpenSubquestWithoutStartingAnAgent for TC-core-quest-loop-does-not-start: passed (exit 0).](evidence/2026-11-23-tc-core-quest-loop-does-not-start-90ad7c.md)
+- [Ran swift test --filter QuestTests --filter testSideQuestDoesNotReplaceTheMainQuest for TC-core-quest-side-does-not-replace: passed (exit 0).](evidence/2026-11-23-tc-core-quest-side-does-not-replace-c31693.md)
+- [Ran swift test --filter QuestTests --filter testLoopPrintsGoalAndOpenSubquestWithoutStartingAnAgent for TC-core-quest-loop-does-not-start: passed (exit 0).](evidence/2026-11-23-tc-core-quest-loop-does-not-start-5ec376.md)
 
 ## Open threads
 

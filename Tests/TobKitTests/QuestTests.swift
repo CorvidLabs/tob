@@ -317,6 +317,32 @@ final class QuestTests: XCTestCase {
         XCTAssertEqual(quests.map { $0.id }, [quest.id])
     }
 
+    func testLockTimeSweepRemovesDebrisInsideQuestDirectories() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+
+        // Debris a killed process would leave: temp files sit next to their targets,
+        // i.e. inside the quest dir and its subquests dir — never at the top level.
+        let questDir = Quest.questFileURL(root: root, id: quest.id).deletingLastPathComponent()
+        let subquestsDir = questDir.appendingPathComponent("subquests", isDirectory: true)
+        try FileManager.default.createDirectory(at: subquestsDir, withIntermediateDirectories: true)
+        try Data("debris".utf8).write(to: questDir.appendingPathComponent("quest.md.tmp-999-DEADBEAF"))
+        try Data("debris".utf8).write(to: questDir.appendingPathComponent("handoff.md.tmp-999-DEADBEAF"))
+        let subDebris = subquestsDir.appendingPathComponent("q-1-1.md.tmp-999-DEADBEAF")
+        try Data("debris".utf8).write(to: subDebris)
+
+        // Any locked operation sweeps the stale temp files.
+        _ = try Quest.log(root: root, questId: quest.id, note: "sweep probe")
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: questDir.appendingPathComponent("quest.md.tmp-999-DEADBEAF").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: questDir.appendingPathComponent("handoff.md.tmp-999-DEADBEAF").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: subDebris.path))
+        // The real records survive the sweep.
+        _ = try Quest.loadQuest(root: root, id: quest.id)
+    }
+
     func testListQuestsSkipsDotfiles() throws {
         let root = try makeQuestRoot()
         defer { try? FileManager.default.removeItem(at: root) }
