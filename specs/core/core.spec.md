@@ -11,6 +11,7 @@ files:
   - Sources/TobKit/Chough.swift
   - Sources/TobKit/SpecSync.swift
   - Sources/TobKit/HumanIntent.swift
+  - Sources/TobKit/Quest.swift
 
 db_tables: []
 depends_on: []
