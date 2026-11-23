@@ -75,6 +75,15 @@ final class TobCommandTests: XCTestCase {
         let handoff = try Quest.handoff(root: root, questId: quest.id)
         XCTAssertEqual(handoff.quest.status, .blocked)
         XCTAssertEqual(handoff.blockedReason, "Waiting on Flint")
+
+        // The CLI renders the reason in list and handoff output (REQ-core-18).
+        var list = try QuestList.parseAsRoot([])
+        let listed = try captureStdout { try list.run() }
+        XCTAssertTrue(listed.contains("blocked: Waiting on Flint"), "list must render the reason, got: \(listed)")
+
+        var handoffCommand = try QuestHandoff.parseAsRoot([quest.id])
+        let printed = try captureStdout { try handoffCommand.run() }
+        XCTAssertTrue(printed.contains("blocked: Waiting on Flint"), "handoff must render the reason, got: \(printed)")
     }
 
     /// `tob quest loop <id> --json`: prints the loop snapshot JSON and nothing
@@ -127,20 +136,39 @@ final class TobCommandTests: XCTestCase {
     /// plain stdout the command prints, so the test can decode the JSON it produced.
     private func runQuestLoopCapture(_ arguments: [String]) throws -> String {
         var command = try QuestLoop.parseAsRoot(arguments)
+        return try captureStdout { try command.run() }
+    }
+
+    /// Run `body` with stdout redirected into a pipe and return what it printed.
+    /// Restores stdout and closes the pipe fds on every path, including throws.
+    private func captureStdout(_ body: () throws -> Void) throws -> String {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
         precondition(pipeResult == 0, "could not create the capture pipe")
         fflush(stdout)
         let savedStdout = dup(STDOUT_FILENO)
+        precondition(savedStdout >= 0, "could not save stdout")
+        defer {
+            dup2(savedStdout, STDOUT_FILENO)
+            close(savedStdout)
+            close(fds[1])
+            close(fds[0])
+        }
         let dupResult = dup2(fds[1], STDOUT_FILENO)
-        precondition(dupResult >= 0, "could not redirect stdout into the capture pipe: saved=\(savedStdout) new=\(dupResult) read=\(fds[0]) write=\(fds[1])")
-        try command.run()
-        fflush(stdout)
-        dup2(savedStdout, STDOUT_FILENO)
-        close(savedStdout)
-        close(fds[1])
-        let data = try FileHandle(fileDescriptor: fds[0]).readDataToEndOfFile()
-        close(fds[0])
-        return String(data: data, encoding: .utf8) ?? ""
+        precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
+        do {
+            try body()
+            fflush(stdout)
+            // readDataToEndOfFile only reaches EOF when every writer of the pipe
+            // is closed — and both fd 1 (dup2'd above) and fds[1] are writers in
+            // this very process. Restore the real stdout and close the write
+            // ends before reading, or the read blocks forever.
+            dup2(savedStdout, STDOUT_FILENO)
+            close(fds[1])
+            let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
+            return String(data: data, encoding: .utf8) ?? ""
+        } catch {
+            throw error
+        }
     }
 }
