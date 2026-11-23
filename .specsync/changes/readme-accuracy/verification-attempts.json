@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795459553,
+      "commit": "9c6b9a971b2eb40b8f28bf7ceb1249cce31f7a6b",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 5 open tasks in `.specsync/changes/readme-accuracy/tasks.md` (line 8: \"Remove the strikethrough under 'tob hc'; keep the not-forwarded instruction as p...\"; line 9: \"Fix the stale list-models/#22 claim.\"; line 10: \"Document 'tob quest' in the subcommands section, linking docs/QUEST.md.\"; line 11: \"Date the model-team sentence; add the missing TobKit files to the layout.\"; line 12: \"Run the docs checks and the change's check lane.\") and mark each one `[x]`, then re-run `specsync change check readme-accuracy --commit`"
+    }
+  ]
+}
