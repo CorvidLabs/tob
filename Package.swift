@@ -60,7 +60,7 @@ let package = Package(
         ),
         .testTarget(
             name: "TobKitTests",
-            dependencies: ["TobKit"],
+            dependencies: ["TobKit", "tob"],
             swiftSettings: [
                 .enableExperimentalFeature("StrictConcurrency")
             ]
