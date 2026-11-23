@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "fix-q1",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "55a2e27462631460fc74b587d69b3b882490d516",
+  "contract_digest": "cd225b01123c676cf9f3b805035650b861d191f53af9846d7bd94d634222cf7b",
+  "execution_digest": "51e3496bced6085ebcd3320acd0397ccb6681dbe7fe62721181d72c0f4deb76d",
+  "workspace_digest": "b52e3f40eb5752339029135be635721a4e4504fc63a5a4c7e534c8488a231b65",
+  "timestamp": 1795392007,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "i approve",
+    "where": "Leif in the q-1 orchestrator chat, 2026-11-22",
+    "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction"
+  }
+}
