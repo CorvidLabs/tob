@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795409761,
+      "commit": "6522c8437b02a7c4ff008ad15aa3465dbe224f01",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-18, REQ-core-23; add a row for each to the `## Requirement evidence` table in .specsync/changes/quest-writes/testing.md"
+    }
+  ]
+}

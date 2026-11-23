@@ -5,18 +5,23 @@ aliases: [quest-writes]
 objective: Describe the current objective before beginning work.
 intent_scope: ""
 modules: []
-stage: plan
+stage: build
 stage_status: active
 iteration: 1
 callers: []
-native_change: ""
+native_change: quest-writes
 pr: ""
 criteria: [TOB-8]
 requirements: []
 cases: []
 design: []
 files: []
-observations: []
+observations:
+  - 2026-11-23-tc-core-quest-side-does-not-replace
+  - 2026-11-23-tc-core-quest-loop-does-not-start
+  - 2026-11-23-tc-core-quest-side-does-not-replace-fc68b2
+  - 2026-11-23-tc-core-quest-side-does-not-replace-f5181d
+  - 2026-11-23-tc-core-quest-loop-does-not-start-90ad7c
 bugs: []
 blockers: []
 waiting_on_human: []
@@ -35,6 +40,12 @@ Describe the current objective before beginning work.
 
 ## What was verified
 
+- [Ran cargo test --locked --test QuestTests -- --exact testSideQuestDoesNotReplaceTheMainQuest for TC-core-quest-side-does-not-replace: not-run (exit 101, tests run 0).](evidence/2026-11-23-tc-core-quest-side-does-not-replace.md)
+- [Ran cargo test --locked --test QuestTests -- --exact testLoopPrintsGoalAndOpenSubquestWithoutStartingAnAgent for TC-core-quest-loop-does-not-start: not-run (exit 101, tests run 0).](evidence/2026-11-23-tc-core-quest-loop-does-not-start.md)
+- [Ran cargo test --locked --test QuestTests -- --exact testSideQuestDoesNotReplaceTheMainQuest for TC-core-quest-side-does-not-replace: not-run (exit 101, tests run 0).](evidence/2026-11-23-tc-core-quest-side-does-not-replace-fc68b2.md)
+- [Ran swift test --filter QuestTests --filter testSideQuestDoesNotReplaceTheMainQuest for TC-core-quest-side-does-not-replace: passed (exit 0).](evidence/2026-11-23-tc-core-quest-side-does-not-replace-f5181d.md)
+- [Ran swift test --filter QuestTests --filter testLoopPrintsGoalAndOpenSubquestWithoutStartingAnAgent for TC-core-quest-loop-does-not-start: passed (exit 0).](evidence/2026-11-23-tc-core-quest-loop-does-not-start-90ad7c.md)
+
 ## Open threads
 
 ## Timeline
@@ -47,4 +58,9 @@ Describe the current objective before beginning work.
   - by: unknown agent (hc t14g)
 - 2026-11-23T03:00:06Z · advance · design → plan ·  ^t-63c5ae
   - revision: 2e26b368359f5378bbbb570bbf38caa1d681f605
+  - by: unknown agent (hc t14g)
+- 2026-11-23T03:00:17Z · advance · plan → build · native:approved ^t-e9af4b
+  - native_change: quest-writes
+  - gate: native:approved
+  - revision: 6522c8437b02a7c4ff008ad15aa3465dbe224f01
   - by: unknown agent (hc t14g)
