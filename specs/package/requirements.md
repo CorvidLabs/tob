@@ -91,16 +91,16 @@ Acceptance criteria:
 - A change to a dependency tag that doesn't update `Package.resolved` in the same commit
   is a review finding: the lock and the manifest must move together.
 
-### REQ-pkg-5 — Version
+### REQ-package-5 — Version
 
-The `tob` executable reports version `0.3.0` (set in the command configuration,
-`Sources/tob/Tob.swift`); the TobKit library's internal version is `0.2.0`. The package
-manifest is version-agnostic: it carries no version field of its own, and release
-versioning follows the CLI version.
+The `tob` executable SHALL report version `0.3.1` (set in the command configuration,
+`Sources/tob/Tob.swift`), and the TobKit library's internal version SHALL be `0.3.1`.
+The package manifest is version-agnostic: it carries no version field of its own, and
+release versioning follows the CLI version.
 
-Acceptance criteria:
-- `tob --version` prints `0.3.0`.
-- `tob env` prints `TobKit v0.2.0`.
+Acceptance Criteria:
+- `tob --version` prints `0.3.1`.
+- `tob env` prints `TobKit v0.3.1`.
 
 ## Constraints
 
