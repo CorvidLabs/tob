@@ -28,7 +28,11 @@ observations:
   - 2026-11-23-tc-image-comfyui-status-live-shape
 bugs: []
 blockers: []
-waiting_on_human: []
+waiting_on_human:
+  - gate: Implementation review of release-0-3-1-prep
+    holds: accept
+    drives: review
+    opened: 2026-11-23T00:38:17Z
 run_consents: []
 next: Create the native change
 ---
@@ -109,4 +113,10 @@ Release 0.3.1: q-5 spec-ownership dedupe, drop the tob image default subcommand,
   - native_change: release-0-3-1-prep
   - gate: native:verifying
   - revision: 708d14ad4baa7d4c07a6db4191e3daea602325e5
+  - by: unknown agent (hc t14g)
+- 2026-11-23T00:38:17Z · gate-opened · accept → accept · Implementation review of release-0-3-1-prep ^t-cba658
+  - native_change: release-0-3-1-prep
+  - revision: 9fab12acba486b95dc867bf13e035132b90a0ec7
+  - holds: accept
+  - drives: review
   - by: unknown agent (hc t14g)
