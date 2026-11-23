@@ -140,6 +140,13 @@
         "where": "Leif in the q-1 orchestrator chat, 2026-11-22",
         "recorded_by": "0xLeif"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795392037,
+      "digest": "361edd4c477f8b42e630fd57aba18ab299d026cd6f97cd3b0934045768b55ab9",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],
