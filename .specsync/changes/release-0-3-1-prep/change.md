@@ -1,0 +1,26 @@
+---
+id: release-0-3-1-prep
+state: approved
+type: feature
+base_commit: 58e6083e48d0c214e3404136a33af3ca2304ebad
+---
+
+# Release 0.3.1 prep
+
+## Intent
+
+release 0.3.1 prep
+
+## Affected Canonical Specs
+
+- `core`
+- `image`
+- `package`
+
+## Acceptance Criteria
+
+- specsync check (unscoped) exits 0 — the duplicate ownership of Sources/TobKit/TobKit.swift and Sources/tob/Tob.swift between core and image is gone; tob image with a non-subcommand argument (e.g. 'tob image statsu') fails with an unknown-subcommand usage error and never starts a generation; tob --version prints 0.3.1 and tob env reports the matching TobKit version; CHANGELOG.md and README.md state 0.3.1; swift test passes with tests updated for the removed default subcommand
+
+## No-spec Rationale
+
+Not applicable
