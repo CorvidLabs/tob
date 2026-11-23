@@ -5,7 +5,7 @@ aliases: [quest-writes]
 objective: Describe the current objective before beginning work.
 intent_scope: ""
 modules: []
-stage: test
+stage: accept
 stage_status: active
 iteration: 1
 callers: []
@@ -24,7 +24,11 @@ observations:
   - 2026-11-23-tc-core-quest-loop-does-not-start-90ad7c
 bugs: []
 blockers: []
-waiting_on_human: []
+waiting_on_human:
+  - gate: Implementation review of quest-writes
+    holds: accept
+    drives: review
+    opened: 2026-11-23T05:09:33Z
 run_consents: []
 next: Read scoped intent and native status, then choose the next action within the authorized scope.
 ---
@@ -82,3 +86,14 @@ Describe the current objective before beginning work.
   - gate: native:verifying
   - revision: efba3b828fc39555d0cb1abaeae1ad4383ede735
   - by: unknown agent (hc t14g)
+- 2026-11-23T04:57:21Z · advance · test → accept · native:verifying ^t-593f8c
+  - native_change: quest-writes
+  - gate: native:verifying
+  - revision: 13cf2b57df1adefb9686ecd7e5e4bd96bb860bd2
+  - by: unknown agent (hc t14g)
+- 2026-11-23T05:09:33Z · gate-opened · accept → accept · Implementation review of quest-writes ^t-beb166
+  - native_change: quest-writes
+  - revision: 13cf2b57df1adefb9686ecd7e5e4bd96bb860bd2
+  - holds: accept
+  - drives: review
+  - by: unknown agent (hc t153)

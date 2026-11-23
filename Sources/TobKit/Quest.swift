@@ -458,37 +458,50 @@ public struct Quest: Sendable, Equatable {
     /// `tob quest block <id> <reason>`: set status `blocked` plus a `blocked_reason` on a
     /// quest or subquest. `done`/`sub-done` clear it.
     public static func block(root: URL, id: String, reason: String) throws {
-        if reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        let trimmedReason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedReason.isEmpty || trimmedReason.contains("\n") {
             throw QuestError.invalidBlockedReason(reason)
         }
-        if let quest = try? loadQuest(root: root, id: id) {
-            let blocked = Quest(
-                id: quest.id,
-                goal: quest.goal,
-                kind: quest.kind,
-                status: .blocked,
-                created: quest.created,
-                handoffNote: quest.handoffNote,
-                blockedReason: reason
-            )
-            try withQuestLock(root) {
-                try writeAtomically(questMarkdown(blocked), to: questFileURL(root: root, id: blocked.id))
-            }
-            return
-        }
-        for quest in try listQuests(root: root) {
-            let subs = try subs(of: quest.id, root: root)
-            if let sub = subs.first(where: { $0.id == id }) {
-                var blockedSub = sub
-                blockedSub.status = .blocked
-                blockedSub.blockedReason = reason
-                try withQuestLock(root) {
-                    try writeAtomically(subquestMarkdown(blockedSub), to: subquestFileURL(root: root, questId: quest.id, subId: blockedSub.id))
+        try withQuestLock(root) {
+            // One lock covers the lookup, the read and the write, so a concurrent done or
+            // sub-done cannot be clobbered by a stale snapshot. An unreadable quest file
+            // throws its real QuestError; an unknown quest id just means the id may name a
+            // subquest instead, so the sub search runs after it.
+            var quest: Quest?
+            do {
+                quest = try loadQuest(root: root, id: id)
+            } catch {
+                if let unknown = error as? QuestError, unknown == QuestError.unknownQuest(id) {
+                    quest = nil
+                } else {
+                    throw error
                 }
+            }
+            if let quest = quest {
+                let blocked = Quest(
+                    id: quest.id,
+                    goal: quest.goal,
+                    kind: quest.kind,
+                    status: .blocked,
+                    created: quest.created,
+                    handoffNote: quest.handoffNote,
+                    blockedReason: reason
+                )
+                try writeAtomically(questMarkdown(blocked), to: questFileURL(root: root, id: blocked.id))
                 return
             }
+            for quest in try listQuests(root: root) {
+                let subs = try subs(of: quest.id, root: root)
+                if let sub = subs.first(where: { $0.id == id }) {
+                    var blockedSub = sub
+                    blockedSub.status = .blocked
+                    blockedSub.blockedReason = reason
+                    try writeAtomically(subquestMarkdown(blockedSub), to: subquestFileURL(root: root, questId: quest.id, subId: blockedSub.id))
+                    return
+                }
+            }
+            throw QuestError.unknownQuest(id)
         }
-        throw QuestError.unknownQuest(id)
     }
 
     // MARK: - ids
@@ -572,6 +585,13 @@ public struct Quest: Sendable, Equatable {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
         }
         let tempURL = directory.appendingPathComponent("\(url.lastPathComponent).tmp-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)", isDirectory: false)
+        defer {
+            // The rename takes the temp file when it succeeds; on any failure before that the
+            // temp file is debris, so remove it before the error propagates.
+            if FileManager.default.fileExists(atPath: tempURL.path) {
+                try? FileManager.default.removeItem(at: tempURL)
+            }
+        }
         let data = content.data(using: .utf8) ?? Data()
         let fd = open(tempURL.path, O_WRONLY | O_CREAT | O_TRUNC, 0o644)
         if fd < 0 { throw QuestError.questWriteFailed(url.path) }
@@ -610,12 +630,30 @@ public struct Quest: Sendable, Equatable {
         close(fd)
     }
 
-    /// Run `body` holding the store's exclusive lock for the operation's duration.
+    /// Run `body` holding the store's exclusive lock for the operation's duration. The
+    /// lock is also the sweep point for stale temp debris left behind by killed processes.
     @discardableResult
     public static func withQuestLock<T>(_ root: URL, _ body: () throws -> T) throws -> T {
         let fd = try acquireQuestLock(root: root)
         defer { releaseQuestLock(fd) }
+        try sweepStaleTempFiles(in: root)
         return try body()
+    }
+
+    /// Remove stale `<name>.tmp-*` debris a killed process left behind. Runs at lock
+    /// acquisition, so it only ever runs while no other quest writer holds the store.
+    private static func sweepStaleTempFiles(in root: URL) throws {
+        guard FileManager.default.fileExists(atPath: root.path) else { return }
+        let entries = try FileManager.default.contentsOfDirectory(
+            at: root,
+            includingPropertiesForKeys: [.nameKey, .isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        )
+        for url in entries where url.lastPathComponent.contains(".tmp-") {
+            var isDir = ObjCBool(false)
+            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue { continue }
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     // MARK: - parsing
