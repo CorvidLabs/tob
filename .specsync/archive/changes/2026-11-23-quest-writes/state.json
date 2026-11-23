@@ -7,11 +7,11 @@
   "title": "Quest-writes",
   "description": "quest-writes",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "2e26b368359f5378bbbb570bbf38caa1d681f605",
   "created_at": 1795402108,
-  "updated_at": 1795460827,
+  "updated_at": 1795460842,
   "affected_specs": [
     "core"
   ],
