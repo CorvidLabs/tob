@@ -335,11 +335,17 @@ final class QuestTests: XCTestCase {
 
         let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
 
-        for _ in 0..<10 {
-            let first = try await appendHandoffLineViaTask(root: root, questId: quest.id, note: "concurrent-line-a")
-            let second = try await appendHandoffLineViaTask(root: root, questId: quest.id, note: "concurrent-line-b")
-            XCTAssertTrue(first.contains("concurrent-line-a"))
-            XCTAssertTrue(second.contains("concurrent-line-b"))
+        for _ in 0..<25 {
+            // Both writers start before either is awaited, so the append race is real.
+            try await withThrowingTaskGroup(of: String.self) { group in
+                group.addTask {
+                    try await Quest.log(root: root, questId: quest.id, note: "concurrent-line-a")
+                }
+                group.addTask {
+                    try await Quest.log(root: root, questId: quest.id, note: "concurrent-line-b")
+                }
+                try await group.waitForAll()
+            }
 
             let loaded = try Quest.loadQuest(root: root, id: quest.id)
             let note = loaded.handoffNote ?? ""
@@ -356,12 +362,22 @@ final class QuestTests: XCTestCase {
         let first = try Quest.addSubquest(root: root, questId: quest.id, goal: "Write the regression test", worker: "qwen")
         let second = try Quest.addSubquest(root: root, questId: quest.id, goal: "Wire the fix", worker: "flint")
 
-        try await markSubDoneViaTask(root: root, questId: quest.id, subId: first.id)
-        try await markSubDoneViaTask(root: root, questId: quest.id, subId: second.id)
+        for _ in 0..<25 {
+            // Both writers start before either is awaited, so the done race is real.
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    try await Quest.subDone(root: root, questId: quest.id, subId: first.id)
+                }
+                group.addTask {
+                    try await Quest.subDone(root: root, questId: quest.id, subId: second.id)
+                }
+                try await group.waitForAll()
+            }
 
-        let subs = try Quest.subs(of: quest.id, root: root)
-        XCTAssertEqual(subs.map { $0.id }, [first.id, second.id])
-        XCTAssertTrue(subs.allSatisfy { $0.status == .done })
+            let subs = try Quest.subs(of: quest.id, root: root)
+            XCTAssertEqual(subs.map { $0.id }, [first.id, second.id])
+            XCTAssertTrue(subs.allSatisfy { $0.status == .done })
+        }
 
         let handoff = try Quest.handoff(root: root, questId: quest.id)
         XCTAssertEqual(handoff.openSubquests, [])
@@ -422,6 +438,55 @@ final class QuestTests: XCTestCase {
         let clearedSub = try Quest.loadSub(questId: quest.id, subId: sub.id, root: root)
         XCTAssertEqual(clearedSub.status, .done)
         XCTAssertNil(clearedSub.blockedReason)
+    }
+
+    func testBlockRejectsReasonContainingNewlineAndKeepsRecord() throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        try Quest.block(root: root, id: quest.id, reason: "Waiting on Flint")
+
+        XCTAssertThrowsError(try Quest.block(root: root, id: quest.id, reason: "x\nstatus: done")) { error in
+            XCTAssertEqual(error as? QuestError, QuestError.invalidBlockedReason("x\nstatus: done"))
+        }
+
+        let loaded = try Quest.loadQuest(root: root, id: quest.id)
+        XCTAssertEqual(loaded.status, .blocked)
+        XCTAssertEqual(loaded.blockedReason, "Waiting on Flint")
+    }
+
+    func testBlockConcurrentWithSetQuestDoneKeepsFinalRecordCoherent() async throws {
+        let root = try makeQuestRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        try Quest.log(root: root, questId: quest.id, note: "Wrote the regression test")
+
+        for _ in 0..<10 {
+            let before = try Quest.loadQuest(root: root, id: quest.id)
+
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    try await Quest.setQuestDone(root: root, questId: quest.id)
+                }
+                group.addTask {
+                    try await Quest.block(root: root, id: quest.id, reason: "Reviewer is on it")
+                }
+                try await group.waitForAll()
+            }
+
+            let loaded = try Quest.loadQuest(root: root, id: quest.id)
+            XCTAssertTrue(loaded.status == .done || loaded.status == .blocked, "final status should be done or blocked, not torn: \(loaded.status.rawValue)")
+            XCTAssertEqual(loaded.goal, before.goal)
+            XCTAssertEqual(loaded.handoffNote, before.handoffNote)
+
+            if loaded.status == .done {
+                XCTAssertNil(loaded.blockedReason)
+            } else {
+                XCTAssertEqual(loaded.blockedReason, "Reviewer is on it")
+            }
+        }
     }
 
     func testSubOnSideQuestWorksAndLeavesSiblingUntouched() throws {
@@ -519,14 +584,4 @@ private func makeQuestRoot() throws -> URL {
         .appendingPathComponent("tob-quests-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url
-}
-
-private func appendHandoffLineViaTask(root: URL, questId: String, note: String) async throws -> String {
-    let task = Task { try Quest.log(root: root, questId: questId, note: note) }
-    return try await task.value
-}
-
-private func markSubDoneViaTask(root: URL, questId: String, subId: String) async throws {
-    let task = Task { try Quest.subDone(root: root, questId: questId, subId: subId) }
-    _ = try await task.value
 }
