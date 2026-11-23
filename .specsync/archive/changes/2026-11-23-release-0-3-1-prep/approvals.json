@@ -241,6 +241,13 @@
         "where": "Leif in the q-1 orchestrator chat, 2026-11-23; re-approval after adding the materialized spec files to scope, recorded by the orchestrator at his standing instruction",
         "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795400399,
+      "digest": "24000c03f38fd30a1eab8e20c626158707e2fa1839ba80b2d8748b46cf39294b",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],

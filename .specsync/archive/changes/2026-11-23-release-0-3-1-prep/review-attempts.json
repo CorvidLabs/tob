@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "release-0-3-1-prep",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "cdf0c4f2dbc3eced06caa8d0de8cebf98d4cebbe",
+      "contract_digest": "c511f266652e9ae5b0044713bff4240bedf10598f53d5d6f7fcffb0f5fcc1cd3",
+      "execution_digest": "d6d093b41805680b7d41a83c39acd5eb31710389b9c77aa33026950f428e2458",
+      "workspace_digest": "3deccefb2f145796fcc65d2f8b32d3870f6992983a7ffb3f266906002c0e4e2a",
+      "timestamp": 1795400330,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve",
+        "where": "Leif in the q-1 orchestrator chat, 2026-11-23",
+        "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync"
+      }
+    }
+  ]
+}
