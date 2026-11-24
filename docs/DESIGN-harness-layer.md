@@ -1,7 +1,9 @@
 # Design: the Swift Harness trait for tob
 
 - **Status:** design only — quest **q-13**, subquest **q-13-1** (tob issue **#35**); task prepared, no
-  product code in this change.
+  product code in this change. **Design fix round applied 2026-11-24** from the design-batch-1 council
+  findings: durable turn handle via `send`, detached supervisor ownership, protocol versioning,
+  DEFERRED PlainPTY and Swift rune embed (adopted sequencing).
 - **Companion:** [`DESIGN-rune-swift-port.md`](./DESIGN-rune-swift-port.md) — the rune side of the
   second backend named here.
 - **Alignment source:** [`tob/docs/ARCHITECTURE.md`](../../_tob/docs/ARCHITECTURE.md) at
@@ -29,7 +31,7 @@ flowchart TB
         P3["Cloud APIs (key-ref only)"]
     end
     subgraph harness["Harness layer (#35)"]
-        T["Harness trait<br/>spawn · read · wait · ls · kill"]
+        T["Harness trait<br/>spawn · send · read · wait · ls · kill"]
         HB["herdr backend<br/>(default here)"]
         RB["rune backend<br/>(Swift port, embedded)"]
     end
@@ -50,8 +52,9 @@ The trait as sketched for #35 and drawn in the architecture doc:
 
 ```text
 spawn(name, task, cwd, options) -> SessionID
-read(session) -> Transcript/status
-wait(session, timeout) -> Outcome
+send(session, text) -> TurnHandle
+read(session) -> Transcript
+wait(turn, timeout) -> Outcome
 ls() -> [SessionRef]
 kill(session)
 ```
@@ -60,15 +63,16 @@ kill(session)
 
 | Method | Question it answers | Design note |
 |---|---|---|
-| `spawn(name:task:cwd:options:) -> SessionID` | "give me a place that will run `task` in `cwd`" | Returns an opaque session id the conductor can hold, pass to `read`/`wait`/`kill`, and put in `ls`. The id is backend-shaped but opaque here: an hc terminal address (`t7`, a name, `machine/t7`) or a rune session id. |
+| `spawn(name:task:cwd:options:) -> SessionID` | "give me a place that will run `task` in `cwd`" | Returns an opaque session id the conductor can hold, pass to `send`/`read`/`wait`/`kill`, and put in `ls`. The id is backend-shaped but opaque here: an hc terminal address (`t7`, a name, `machine/t7`) or a rune session id. |
+| `send(session:, text:) -> TurnHandle` | "submit input and give me its outcome" | **Added** to the trait in the design fix round (F4, from the council round): the conductor submits input and receives a durable **turn handle** bound to that input. Retrying `wait` on the same handle never resends input; a new `send` starts a new turn. Refusals: in-flight, child exited, undelivered input, missing `text`. |
 | `read(session:) -> Transcript` | "what did it say / is it done" | Carries the structured status *and* the view the caller asked for. See §2.3. |
-| `wait(session:, timeout:) -> Outcome` | "when has this turn been answered" | Carries the settle outcome; `timeout` is the conductor's own bound (rune already bounds via `--settle-ms` / `--timeout-ms`). |
+| `wait(turn:, timeout:) -> Outcome` | "when has this turn been answered" | Takes the **turn handle** returned by `send`, not a bare session id (A2, F4). Carries the settle outcome *for that turn* — it reports done / blocked / error / message per turn (F4); `timeout` is the conductor's own bound (rune already bounds via `--settle-ms` / `--timeout-ms`). The **settle** decision (quiet for `settle_ms` after output past the send echo) is distinct from the turn's **done** outcome; rune's own HLD draws that distinction and the trait must preserve it (F4). |
 | `ls() -> [SessionRef]` | "what is alive / what exists" | Each ref carries identity + resolved state. |
 | `kill(session:)` | teardown | Idempotent; the backend decides between graceful and force paths. |
 
 `status` is deliberately *not* a separate trait method: it is the terminal state of a `read` on a live
-session and of the outcome of a `wait`. Folding it in keeps the surface at five operations, which is
-what a conductor actually drives.
+session and of the outcome of a `wait` on a turn. Folding it in keeps the surface at six operations —
+`spawn`, `send`, `read`, `wait`, `ls`, `kill` — which is what a conductor actually drives.
 
 ### 2.2 Session identity
 
@@ -87,14 +91,26 @@ SHA-256 prefix; two worktrees of one repo are two namespaces. hc is cwd-scoped b
 trait should let the conductor namespace sessions per quest / party / match so `ls()` cannot cross
 those boundaries by accident.
 
+**Ownership model — DETACHED SUPERVISOR (adopted, A3+F5).** `tob` is a one-shot CLI, so it cannot own
+an in-process supervisor that must outlive the call that spawned it. The ownership model is a
+**detached supervisor** process that owns the PTY / session and serves the backend's control surface;
+`spawn` launches it detached and the conductor talks to it through the backend. Teardown must verify
+ownership (PID **and** start time, to survive pid recycling) before signaling. The trait carries a
+**protocol version** that backends must speak; the conductor refuses to drive a backend it cannot.
+A **binary-upgrade skew** is a real state: a supervisor started by an older `tob` binary may serve an
+older protocol, and teardown must not assume otherwise.
+
 ### 2.3 Transcript model — raw stream vs rendered screen vs structured status
 
 One byte stream, three views, one transcript type:
 
-1. **Raw stream.** The ANSI-laden bytes. `clean_output` (stripped) vs `raw_output` (raw), both bounded
-   by `--max-output` / `--tail`, with the `[rune] ==== N bytes omitted by --max-output ====` marker;
-   `--separate-streams` adds `clean_stdout` / `clean_stderr`. Cursors are absolute byte offsets with
-   per-gap accounting; rotation writes a `truncated` event carrying `dropped_bytes`.
+1. **Raw stream.** The ANSI-laden bytes, for debugging and bounded capture. `clean_output` (stripped)
+   vs `raw_output` (raw), both bounded by `--max-output` / `--tail`, with the
+   `[rune] ==== N bytes omitted by --max-output ====` marker; `--separate-streams` adds
+   `clean_stdout` / `clean_stderr`. Rotation writes a `truncated` event carrying `dropped_bytes`.
+   The raw stream is a backend / debugging view, not the conductor's transcript: the
+   conductor-facing contract carries structured status plus the rendered screen, and raw byte
+   cursors are backend-internal detail, not part of the conductor contract (F4, adopted).
 2. **Rendered screen.** `--screen` runs the last 512 KB through `ScreenRenderer` at the rows/cols
    recorded in meta (default 40x120, clamp 300x1000, `screen_size_recorded` distinguishes recorded from
    fallback). Measured: a 361 KB repaint transcript rendered to a **1.1 KB screen**.
@@ -106,6 +122,10 @@ One byte stream, three views, one transcript type:
 Design rule: the conductor decides from **structured status** (is it done? did the regex match? did the
 child exit?), reads the **screen** when a human or an agent wants "what is actually on screen", and
 keeps the **raw stream** for debugging and bounded capture.
+
+**Transcripts are untrusted input** (adopted F12, harness): a raw view rendered into a human-facing or
+agent-facing surface is an escape-injection path (ANSI / control sequences), so raw views must be
+sanitised or escaped before being printed to a TTY.
 
 ### 2.4 Error taxonomy
 
@@ -124,6 +144,15 @@ this reason):
 - Every error carries a stable code and the prose, so `tob agent status` and the quest sub-runner can
   branch on code rather than string matching.
 
+### 2.5 Protocol versioning, binary-upgrade skew and teardown (design, adopted A3+F5)
+
+- The trait carries a **protocol version** that backends must speak; the conductor refuses to drive
+  a backend whose version it cannot speak (adopted A3/F5).
+- A **binary-upgrade skew** is a real, accepted state: a supervisor started by an older `tob` binary
+  may serve an older protocol, and teardown must not assume otherwise (adopted A3/F5).
+- **Teardown verifies PID + start time before signaling** — a bare pid is recycled, start time is not
+  identity; ownership is therefore pid-plus-start-time, checked before any signal (adopted A3/F5).
+
 ## 3. Backend mapping
 
 ### 3.1 HerdrHarness — thin shell-out to `hc`
@@ -135,8 +164,10 @@ The trait is implemented by shelling out to the `hc` (Herdr Core) CLI through th
 | Trait op | `hc` call |
 |---|---|
 | spawn | `hc run [--bg] [--name <N>] [--cwd <CWD>] [--on <M>] [--label k=v]… [--parent <P>] [--no-parent] [--no-notify] [--outlive-parent] [--rm] [--keep] [--timeout <T>] [--json] <cmd\|template> <task>` |
-| read | `hc read <t> [--lines <N>] [--json]` |
-| wait | `hc wait <t> [--output <X>] [--children]` |
+| send | `hc send <t> --text <text>` — submits input as a new turn; returns the turn handle / send outcome (`settled`, `refused`) |
+| read | `hc read <t> [--lines <N>] [--json]` — screen **and** history, rendered (line-based); not a raw byte stream with byte cursors (F4, adopted) |
+| wait | `hc wait <t> --turn <TURN> [--output <X>] [--children]` — reports done / blocked / error / message per turn (F4, adopted) |
+| interrupt | `hc interrupt <t>` — mapped onto the trait's interrupt path; teardown decides graceful vs force |
 | ls | `hc ls [--all] [--label k=v]… [--json]` |
 | kill | `hc kill <t>` |
 
@@ -151,22 +182,38 @@ Findings that shape the mapping:
 - `--bg` exists precisely for the "spawn and come back" shape the trait's `spawn`/`ls`/`kill` cover;
   without it `hc run` waits like a shell, which is the synchronous shape a `wait` would answer inline.
 
+**Prerequisite (F11, measured, adopted):** `Shell.run` waits for the child to exit before reading
+pipe output, so reads past roughly 64 KB of child output hang; `tob hc read --lines <N>` past 64 KB
+hangs today with no timeout. The fix round therefore specifies streaming pipe reads before exit plus
+a timeout; until that lands, outputs through this path must stay under the measured bound or be read
+by a streaming implementation.
+
 ### 3.2 RuneHarness — native embed of the Swift rune port
 
 The second backend implements the same trait by embedding the Swift port of rune (the `RuneKit` module
 designed in [`DESIGN-rune-swift-port.md`](./DESIGN-rune-swift-port.md)). Trait ops map to ported
-internals: spawn → in-process supervisor/PTY; read → transcript store / attach; wait → `PendingSend`
-settle; ls → store + liveness; kill → stop.
+internals: spawn → detached supervisor process owning the PTY; read → transcript store / attach; wait
+→ `PendingSend` settle; ls → store + liveness; kill → stop.
 
 This is the backend for **embedded sessions**: `tob` drives a driven agent without a human-visible
 terminal in the loop. On this Mac the default is **herdr** (visible terminals are its strength; `hc` is
 on PATH and `tob hc …` already forwards). The rune backend is for when the conductor wants
 agent-driving-agent without a visible pane.
 
-### 3.3 PlainPTY (later)
+**DEFERRED** (adopted sequencing): the embedded Swift rune backend is deferred. The adopted
+sequencing puts the second backend on the **shell out to the Ruby rune binary** first (COUNCIL-FINDINGS,
+adopted sequencing step 5); the Swift embed — and the Swift rune port itself — follow later (own repo,
+session-core only, then).
+
+### 3.3 PlainPTY (DEFERRED)
 
 A third backend with no external process at all — a Swift PTY — for platforms where neither `hc` nor an
 embedded rune is the right answer.
+
+**DEFERRED** (adopted sequencing): PlainPTY is deferred behind the detached-supervisor ownership
+model (§2.2) and the protocol-versioning work (§2.5); an in-process supervisor cannot own a session
+that must outlive the one-shot CLI that spawned it, which is why the detached supervisor is the
+adopted ownership model.
 
 ## 4. How tob commands consume the trait exclusively
 
@@ -175,8 +222,9 @@ No tob agent-facing command may import `HcClient` or the rune types directly; it
 - **`tob agent status`** — asks the Harness (`ls` + `read`/`status`) whether the agent's session is
   alive and what it is doing. It must not shell out.
 - **Quest subquests** — `tob quest sub q-<n> <goal> --worker <qwen|flint|none>` spawns a driving
-  session per sub through the trait, waits its settle outcome, reads its transcript, kills it on
-  block. The worker choice is an orchestrator seat, not a backend choice.
+  session per sub through the trait, waits its settle outcome, reads its transcript, and
+  **freezes / preserves** it on block; the human decides to kill it (adopted F12, harness). The worker
+  choice is an orchestrator seat, not a backend choice.
 - **Parties (planned)** — spawn/kill per member, `ls` filtered by labels.
 - **Future rook matches** — spawn judge + players, wait, read; `ls` to see who's alive.
 
@@ -198,13 +246,18 @@ harnesses = {
 - Default **herdr** on this Mac; **rune** for embedded sessions.
 - Feature detection like the provider layer (is `hc` present? is the embedded RuneKit present?) with
   graceful skip — the same shape the provider layer uses for ComfyUI / Kokoro / oMLX orchestra presence.
+- The harness profile lives in the user config (`~/.config/tob/`); per-project harness profile
+  selection from cloned repos is **forbidden** (adopted F12, harness) — a cloned repo must not be able
+  to choose which binary / harness `tob` runs (supply-chain risk).
 
 ## 6. Open questions / non-goals
 
 - Whether `wait` should take the settle knobs (`settle_ms`, `timeout_ms`, `wait_for_regex`, `no_wait`,
   `no_newline`) as trait options or as conductor-side policy. Rune already owns them; the trait may
   only forward.
-- Whether the harness profile lives in `~/.config/tob/` or per-project.
+- ~~Whether the harness profile lives in `~/.config/tob/` or per-project~~ — **decided**: the harness
+  profile lives in the user config (`~/.config/tob/`); per-project harness profile selection from
+  cloned repos is **forbidden** (adopted F12, harness; supply-chain risk).
 - Whether `read` should take a `view` parameter (`raw` | `screen` | `status`) or always return the full
   transcript plus accessors.
-- The PlainPTY backend's schedule.
+- The PlainPTY backend's schedule — **DEFERRED** (adopted sequencing; §3.3).

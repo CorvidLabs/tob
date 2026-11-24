@@ -125,9 +125,33 @@ api_key_ref = "omlx-agents"   # Keychain generic-password item; resolved with `s
 
 - Refuse unknown top-level or per-model keys; failures are loud and exit non-zero (TOB-6).
 - Refuse duplicate profile names.
-- Refuse a `base_url` without an `http(s)` scheme.
 - Refuse a profile whose `api_key_ref` names no Keychain item at resolve/test time (not at add
   time); the failure is a plain message naming the ref, not a silent skip (TOB-2, TOB-6).
+- Refuse a `base_url` without an `http(s)` scheme, or with a remote origin served over plain
+  `http://` (loopback origins — `127.0.0.1`, `localhost`, `::1` — excepted; adopted A1+F1).
+- Refuse an `api_key_ref` that is not origin-namespaced for the profile's origin (adopted A1+F1).
+
+### 3.3 Origin-bound keys and the fresh-Mac seat path (design, adopted council A1+F1 / A4)
+
+The design-batch-1 council round (Astra; Fable agreeing and extending) changed the provider design
+in four places, all adopted:
+
+- **Resolve `(origin, key)` as a pair** (A1; F1). Key and origin are resolved together, so a
+  credential cannot reach a host other than the one it was issued for.
+- **Bind stored keys to origin** (A1; F1). Keychain refs are origin-namespaced, and a ref is only
+  resolved for the origin it names.
+- **Defaults only on the built-in `omlx` profile** (A1; F1). The default base URL / key / provider
+  apply only while the selected profile is the built-in `omlx` profile; every other origin requires
+  an explicit profile.
+- **HTTPS off loopback** (F1). Remote origins require `https://`; `http://` is permitted only for
+  loopback origins.
+- **Drop the generic `TOB_API_KEY` from the key chain** (F1). It was a generalised OMLX leak; the
+  chain is per-origin / per-seat now.
+- **Key isolation is a convention, not a control** (F1; §9).
+- **Fresh-Mac path** (A4): from a fresh Mac's provider config to a first worker, one seat-to-command
+  mapping that works with `hc` absent — the mapping resolves the seat (agent runtime + model + the
+  origin-bound provider) locally and launches the runtime directly, with no Herdr / `hc` hop in the
+  path.
 
 ## 4. Precedence rules
 
@@ -138,8 +162,10 @@ global ranking across fields.
    (`[providers.<name>]` in `~/.config/tob/providers.toml`) > default (`omlx`).
 2. **Base URL** — flag (`--base-url <url>`) / `TOB_BASE_URL` > profile
    (`[providers.<name>].base_url`) > default (`http://127.0.0.1:8000/v1`).
-3. **Key** — `TOB_API_KEY` > profile (`[providers.<name>].api_key_ref`) > default ref
-   (`omlx-agents`); the legacy `OMLX_API_KEY` is scoped to the `omlx` profile only and never
+3. **Key** — per-origin / per-seat sources: flag > per-origin env (`TOB_<ORIGIN>_API_KEY`) >
+   profile (`[providers.<name>].api_key_ref`) > built-in default ref (`omlx-agents`, only while the
+   selected profile is the built-in `omlx` profile). The generic `TOB_API_KEY` is dropped from the
+   chain (adopted A1+F1); the legacy `OMLX_API_KEY` is scoped to the `omlx` profile only and never
    enters the generic key chain, so it is not resolved when another provider is selected.
 
 Within a field, the highest-ranked source that is set wins.
@@ -174,6 +200,23 @@ Mapping rules:
   approves, writes product code, or closes a gate; an empty final message is a failed review; the
   deep reviewer reviews only code the worker did not write.
 
+### 5.1 The Seat noun (design, adopted F2+F3)
+
+The council's F2 finding: the missing noun was the **seat**. A seat is the unit a role launches —
+which agent runtime, which model, which provider profile — and it is the noun both layers consume.
+
+- The provider layer and the harness layer both consume the same seat object. The provider half is
+  the profile in `~/.config/tob/providers.toml`; the runtime half is the Herdr template (or embedded
+  runtime); the seat joins the two.
+- A seat binds its provider **explicitly** (F3, against the amended TOB-5, commit `7aa2dc3`): the
+  amended TOB-5 (local-first, cloud only as explicit per-seat profiles, never a silent default) is
+  the recorded decision, and a seat names its provider — there is no global "providers use" that
+  silently re-routes every seat.
+- `spawn(name, task, cwd, options)` therefore carries the seat (or the seat's template plus task); it
+  does not silently pick a model or an endpoint.
+- Open design point (F2): generate Pi's `~/.pi/agent/models.json` provider entries from
+  `providers.toml`, or drop the separate registry idea. Decision for the implementation slice.
+
 ## 6. Local-rich features: feature detection with graceful skips
 
 Design rule: every local-rich feature checks its own precondition before use and skips with
@@ -182,13 +225,20 @@ was promised.
 
 | Feature | Precondition probe | Skip behaviour (current, to be preserved) |
 |---|---|---|
-| oMLX | design: `GET /health` then `GET /v1/models/status` with the resolved key (for `tob providers test`) | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
+| oMLX | design: `GET /health` then the generic OpenAI-compatible `GET <base>/models` probe with the resolved key (for `tob providers test`) | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
 | ComfyUI | `GET /system_stats` | `ComfyUI isn't running at <url>; start it in the comfyui terminal`; exit 1 |
 | Kokoro | venv + helper script + weights exist | plain `🔊 …` message; design adds an explicit non-zero exit where output was requested (TOB-6) |
 
 The provider layer adds `tob providers test <name>`, which probes the selected profile the
-same way (oMLX: `GET /health` then `GET /v1/models/status` with the resolved key) and reports
-reachability, auth and model availability.
+same way (oMLX: `GET /health` then the generic `GET <base>/models` probe with the resolved key) and
+reports reachability, auth and model availability.
+
+Council F12 (provider), adopted: the probe is the **generic OpenAI-compatible `/models` probe
+without double-prefix** — `base_url` already carries the version prefix (`http://127.0.0.1:8000/v1`),
+so appending `/v1/models` would double-prefix; the oMLX-specific `/v1/models/status` is not the
+generic probe. Keys are held **off argv** (Keychain ref / per-seat env, never a literal argument); on
+a `401` the response body may echo a masked key, which is treated as confidential-adjacent and is
+never logged or printed.
 
 ## 7. `tob providers` subcommand spec
 
@@ -242,7 +292,7 @@ struct ProvidersTest: AsyncParsableCommand {
     @Argument(help: "Provider profile name.") var name: String
     mutating func run() async throws {
         let profile = try await ProviderRegistry.resolve(name: name)
-        // GET <base>/health ; GET <base>/v1/models/status with Bearer <resolved key>
+        // GET <base>/health ; GET <base>/models with Bearer <resolved key>
         // print ok / unreachable / auth-error ; throw ExitCode(1) on failure
     }
 }
@@ -281,8 +331,8 @@ api_key_ref = "openai-agents"
 ```
 
 - Key-ref only; no literal keys anywhere.
-- The key lives in the Keychain item named by the ref (`openai-agents`), or in the per-session
-  env (`TOB_API_KEY`). Model entries are added per model id with their context windows when a
+- The key lives in the Keychain item named by the ref (`openai-agents`), or in the per-origin
+  env (`TOB_<ORIGIN>_API_KEY`). Model entries are added per model id with their context windows when a
   concrete cloud model is chosen.
 - Ref existence is checked at resolve/test time rather than at add time; a ref naming no
   Keychain item fails loudly there (TOB-2, TOB-6), not silently.
@@ -300,6 +350,10 @@ api_key_ref = "openai-agents"
 - Refs resolve via the macOS Keychain (`security find-generic-password -s <ref> -w`).
 - Never print a key; `--redact` proposed for records in the implementation slice; never call
   `/admin/api/*`; agents use sub keys and cannot read the main key.
+- **Key isolation is a convention, not a control** (adopted F1): agents use sub keys and cannot read
+  the main key is an operational convention (the same human can call
+  `security find-generic-password` directly), enforced via Keychain access control and origin-bound
+  refs — not a technical boundary. Design accordingly; do not cite it as one.
 - Surface split: model-facing orchestration resolves through the selected provider profile
   (agents' sub key); `tob omlx status` does not — it is a human machine-status tool that keeps
   the main-key (`$OMLX_API_KEY` / Keychain `omlx`) admin surface, explicitly out of provider
@@ -316,7 +370,7 @@ api_key_ref = "openai-agents"
 - **Open:** which cloud providers are in scope for the implementation slice (design is
   endpoint-agnostic: any OpenAI-compatible base URL).
 - **Open:** secret resolution is macOS Keychain in this slice; extension point: pluggable secret
-  backend (Keychain | libsecret | TOB_API_KEY-only mode) or a `secret_backend` profile field, so
+  backend (Keychain | libsecret | keyless/local-endpoint mode) or a `secret_backend` profile field, so
   the public-tob path has a seam.
 
 ## 11. Handoff summary
@@ -333,3 +387,9 @@ Swift-first sketches, including a worked oMLX example (`base_url http://127.0.0.
 **Next slice:** implement the provider registry and the `tob providers` commands in Swift
 (`Sources/` / `Sources/tob/`), reusing the existing oMLX client shape; no product code in this
 change.
+
+**Fix round (2026-11-24, design batch 1 council):** the provider design was corrected from the
+council findings — origin-bound `(origin, key)` resolution (A1+F1), the fresh-Mac seat-to-command
+path (A4), the seat noun with explicit provider binding (F2+F3, citing the amended TOB-5 / `7aa2dc3`),
+and the generic `/models` probe, off-argv keys and 401 masked-key caution (F12). No product code
+changed.
