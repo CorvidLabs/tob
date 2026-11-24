@@ -8,7 +8,7 @@ kind: knowledge
 tags: [model:glm53, family:zhipu, role:lead, needs-review]
 sources: [~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md]
 agent_review: {by: omlx/Qwen3.8-27B-oQ6e-mtp (qwen38-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (6 findings), fixed in a089321 + 4e529eb; pass on re-check}
-human_review: pending
+human_review: approved (Leif, 2026-11-24, "I approve")
 ---
 
 # Put the verdict in the final message
