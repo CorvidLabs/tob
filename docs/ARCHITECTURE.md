@@ -32,12 +32,12 @@ flowchart TB
     subgraph harness["Harness layer (#35)"]
         T["Harness trait<br/>spawn · send · read · wait · ls · kill"]
         HB["herdr backend<br/>(default here)"]
-        RB["rune backend<br/>(Swift port, embedded)"]
+        RB["rune-shell backend<br/>(Ruby rune binary)"]
     end
 
     subgraph backends["Real machines"]
         HC["herdr-core<br/>visible terminals"]
-        RS["rune-swift<br/>send-and-settle · screen render"]
+        RS["rune (Ruby)\nsend-and-settle · screen render"]
         OMLX["oMLX server<br/>127.0.0.1:8000"]
     end
 
@@ -85,12 +85,13 @@ flowchart LR
     RK --> T
     T --> HERDR
     T --> RUNE
+    T --> RUNEE
     T --> PTY
 ```
 
 ### Why rune matters for the public story
 
-| Need | herdr | rune (Swift) |
+| Need | herdr | rune-shell (Ruby binary; Swift embed later) |
 |---|---|---|
 | Visible terminals for humans | ✅ its strength | ❌ |
 | Agent drives an agent, synchronously | turn-based reads | ✅ send-and-settle |

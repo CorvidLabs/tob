@@ -42,7 +42,7 @@ window.
    `qwen38-checker` → `omlx/Qwen3.8-27B-oQ6e-mtp`, `flint-worker` → `omlx/flint-oQ4e`, and so on.
 
 The provider layer therefore answers: *any OpenAI-compatible AI endpoint as a provider
-profile* — oMLX, Ollama, llama.cpp, cloud — represented uniformly, selected predictably, and
+profile* — oMLX, Ollama, llama.cpp, cloud — represented uniformly, bound per seat, and
 mapped onto the existing orchestra seats.
 
 This change delivers the design only. It does not add the registry, the CLI, or the tests.
@@ -126,7 +126,9 @@ api_key_ref = "tob.127.0.0.1:8000/omlx"   # Keychain item (origin-namespaced §3
 - Refuse unknown top-level or per-model keys; failures are loud and exit non-zero (TOB-6).
 - Refuse duplicate profile names.
 - Refuse a profile whose `api_key_ref` names no Keychain item at resolve/test time (not at add
-  time); the failure is a plain message naming the ref, not a silent skip (TOB-2, TOB-6).
+  time); the failure is a plain message naming the ref, not a silent skip (TOB-2, TOB-6). A
+  **keyless profile** (no `api_key_ref` at all) is valid and passes resolution with "no auth" —
+  the refusal applies only to a profile that *declares* a ref the Keychain cannot resolve.
 - Refuse a `base_url` without an `http(s)` scheme, or with a remote origin served over plain
   `http://` (loopback origins — `127.0.0.1`, `localhost`, `::1` — excepted; adopted A1+F1).
 - Refuse an `api_key_ref` that is not origin-namespaced for the profile's origin (adopted A1+F1).
@@ -147,8 +149,9 @@ in four places, all adopted:
   resolved for the origin it names.
 - **Defaults only on the built-in `omlx` profile** (A1; F1). The default base URL
   (`http://127.0.0.1:8000/v1`), the default ref (`tob.127.0.0.1:8000/omlx`, created by the
-  one-time migration from the legacy `omlx-agents` item) and the legacy `OMLX_API_KEY` apply
-  only to the built-in `omlx` profile; every other profile must state its `base_url`
+  one-time migration from the legacy `omlx-agents` item) and the legacy `OMLX_API_KEY` (status
+  surface only — the provider layer never consults it as a key holder) apply only to the
+  built-in `omlx` profile; every other profile must state its `base_url`
   explicitly, and carries `api_key_ref` only if it authenticates (a keyless profile states
   `base_url` and omits `api_key_ref`).
 - **HTTPS off loopback** (F1). Remote origins require `https://`; `http://` is permitted only for
@@ -263,7 +266,11 @@ which agent runtime, which model, which provider profile — and it is the noun 
   #      which every seat on the Mac shares and concurrent seats would race on)
   #   3. launch detached: rune-shell spawns pi with PI_CODING_AGENT_DIR set to the
   #      session directory (a path, not a secret — Pi 1.6.0 has no models-file flag; its
-  #      config dir comes from PI_CODING_AGENT_DIR, default ~/.pi/agent):
+  #      config dir comes from PI_CODING_AGENT_DIR, default ~/.pi/agent; the env var
+  #      moves Pi's WHOLE agent dir — settings.json, auth.json, AGENTS.md, extensions/,
+  #      mcp.json — so tob seeds the session dir with models.json plus read-only
+  #      symlinks to the shared entries; which entries get symlinks vs copies is a
+  #      design decision for the implementation slice):
   #      `PI_CODING_AGENT_DIR=~/.local/share/tob/sessions/<id> pi --model openai/gpt-6.2
   #      "review PR #36 delta 2"` — the task rides the command line of the detached
   #      process; tob records PID + start time + the launch TurnHandle
@@ -361,7 +368,11 @@ struct ProvidersKey: ParsableCommand {
         abstract: "Store the named profile's API key in its origin-namespaced Keychain item.")
     @Argument(help: "Provider profile name.") var name: String
     mutating func run() throws {
-        let profile = try await ProviderRegistry.resolve(name: name)
+        // Load the profile from providers.toml directly (base_url validation only) —
+        // NOT ProviderRegistry.resolve, which refuses an api_key_ref whose Keychain
+        // item is absent; this command is what creates that item on first run, so
+        // calling resolve here would be circular (Astra delta round 4).
+        let profile = try ProviderRegistry.loadFromFile(name: name)
         // Read the secret from stdin (no echo), never argv; derive the expected
         // item name tob.<host>:<port>/<profile> from profile.base_url; write via
         // `security add-generic-password`; refuse if the name doesn't match §3.2.
@@ -438,7 +449,7 @@ api_key_ref = "tob.api.openai.com:443/openai"
 ## 9. Security rules (design)
 
 - `providers.toml` holds `api_key_ref` values only; literal keys never enter the file, docs or
-  repo (TOB-4). Missing or unresolvable refs fail loudly.
+  repo (TOB-4). A declared ref that the Keychain cannot resolve fails loudly; a keyless profile (no `api_key_ref`) is valid (§3.2).
 - Refs resolve via the macOS Keychain (`security find-generic-password -s <ref> -w`).
 - Never print a key; `--redact` proposed for records in the implementation slice; never call
   `/admin/api/*`; agents use sub keys and cannot read the main key.
@@ -446,7 +457,7 @@ api_key_ref = "tob.api.openai.com:443/openai"
   the main key is an operational convention (the same human can call
   `security find-generic-password` directly), enforced via Keychain access control and origin-bound
   refs — not a technical boundary. Design accordingly; do not cite it as one.
-- Surface split: model-facing orchestration resolves through the selected provider profile
+- Surface split: model-facing orchestration resolves through the seat's bound provider profile
   (agents' sub key); `tob omlx status` does not — it is a human machine-status tool that keeps
   the main-key (`$OMLX_API_KEY` / Keychain `omlx`) admin surface, explicitly out of provider
   resolution; it is a machine-status tool, not a model client, and agents are not expected to

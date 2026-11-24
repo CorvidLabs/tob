@@ -39,8 +39,10 @@ organises the Ruby modules, plus two structural additions the task names:
     `PromptScanner`.
   - `parsers` — `TextSanitizer`, `ScreenRenderer`/`Screen`, `PromptDetector`, `TableParser`,
     `KeyValueParser`, `CharacterWidth`.
+  - **In scope besides the above:** `result.rb` → Swift `Result` (the envelope harness §2.3
+    consumes).
   - **Out of scope for the trait-side port** (Fable delta round 2): `cli` (`CLI`, `Command`,
-    `Result`, `Renderer`, `Help`, version command) and `watch` (`PTYWatcher`, `WatchCommand`, NDJSON
+    `Renderer`, `Help`, version command) and `watch` (`PTYWatcher`, `WatchCommand`, NDJSON
     events, raw passthrough) stay Ruby-only; the trait consumes the session core through its Swift
     API, not through a ported CLI or watcher.
 - **`AppState`** — where session/process/agent state lives. In the Ruby port this is the supervisor's
@@ -68,7 +70,7 @@ supervisor that outlives the CLI call that started it is a process-level concept
 | **run** | `pty_runner.rb` `PTYRunner`, `run_command.rb` `RunCommand`, `script.rb` `Script`, `exec_argv.rb`, `signal_handler.rb`, `utf8_stream_decoder.rb`, `output_limiter.rb` | Swift `PTYRunner`, `RunCommand`, `Script`, `SignalHandler`, `UTF8StreamDecoder`, `OutputLimiter`, `ExecArgv` | mechanism: named (PTYRunner, RunCommand, Script, SignalHandler, UTF8StreamDecoder, OutputLimiter, ExecArgv) |
 | PTY spawn | `PTY.spawn(env, *ExecArgv.for_spawn(...))`, `Timeout.timeout`, traps via `SignalHandler.with_traps` | Swift `Process` + PTY (no stdlib PTY today; RuneKit must provide one); `Timeout`/`Process` equivalents | mechanism: OPEN DESIGN (Process + PTY; measured: no controlling terminal; fork() unavailable in Swift 6.4.2) |
 | argv fidelity | single-element array with `argv: true` becomes `[cmd, cmd]` so it never routes through `/bin/sh` | same rule in Swift (`Process` exec) | mechanism: named (ExecArgv argv-fidelity) |
-| ANSI strip | `TextSanitizer::ANSI_REGEX` — full ECMA-48 CSI/OSC/DCS/charset/two-byte grammar | byte-oriented equivalent of the Ruby grammar (Swift `NSRegularExpression` over an ASCII-validated byte view; patterns hand-translated, verified against the Ruby fixture corpus, not assumed identical) | mechanism: named (TextSanitizer + translated patterns, fixture-verified) |
+| ANSI strip | `TextSanitizer::ANSI_REGEX` — full ECMA-48 CSI/OSC/DCS/charset/two-byte grammar | byte-oriented equivalent of the Ruby grammar (scrub-then-strip, byte offsets; patterns hand-translated, verified against the Ruby fixture corpus, not assumed identical) | mechanism: named (TextSanitizer + translated patterns, fixture-verified) |
 | Pager disable | env `PAGER=cat`, `GIT_PAGER=cat` | `Process` env | mechanism: named (env passthrough) |
 | Duration | `CLOCK_MONOTONIC`, `duration_ms` rounded to 2 | monotonic clock | mechanism: named (monotonic clock) |
 | Prompt detection | `PromptDetector` + `PromptScanner` (last non-blank line; positive-only patterns; shell-PS1 shapes; agent REPLs mostly not matched, so advisory) | same algorithms, mechanism: named (PromptDetector + PromptScanner) |
@@ -105,14 +107,17 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
 
 - **Byte offsets, not UTF-16.** `NSRegularExpression` (Swift) reports `NSRange` in UTF-16 code
   units while the Ruby originals use byte/character offsets over binary strings; every screen-table
-  and sanitizer index the port carries must be defined over **bytes** (data-as-[UInt8]) with the
-  regex run over an ASCII-validated view, so wrap/truncate math cannot drift between Ruby and Swift
-  (Fable delta residual F6). The validation rule: the Ruby regex bodies span
-  **any byte** (`[^\e]*` for OSC, `[^\e]*` for DCS/SOS/PM/APC), so a title like
-  `\e]0;✳ task` is stripped whole, bytes ≥ 0x80 included; the Swift equivalent must reproduce
-  that (string bodies over bytes, with the constraint that a match may not start or end
-  mid-UTF-8-sequence). The Ruby sanitizer is a plain `gsub` with no invalid-byte handling — no
-  validation step exists to mirror; the Swift side should behave identically (pass invalid bytes
+  and sanitizer index the port carries must be defined over **bytes** (data-as-[UInt8]) with
+  wrap/truncate math over byte positions, so it cannot drift between Ruby and Swift (Fable delta
+  residual F6). The parity rule, checked against `text_sanitizer.rb`: the Ruby regex bodies span
+  **any byte** (`[^\a\e]*` for OSC, `[^\e]*` for DCS/SOS/PM/APC) — a title like
+  `\e]0;✳ task\a` is stripped whole, bytes ≥ 0x80 included, and on
+  `\e]0;title\a hello \a world` the real OSC class leaves ` hello \a world`
+  (the misquoted `[^\e]*` would leave only ` world`). A match may not start or end
+  mid-UTF-8-sequence. The Ruby sanitizer itself is a plain `gsub` — on invalid UTF-8 it
+  **raises** `ArgumentError`, which rune avoids by scrubbing upstream
+  (`UTF8StreamDecoder#scrub`, then `Transcript`). The Swift port must therefore be
+  **scrub-then-strip**, byte-for-byte like Ruby, not "pass invalid bytes through untouched".
   through untouched).
 - **`ProcessKit`** owns process spawn/kill/reap; it must keep the bounded-wait semantics (SIGKILL → bounded
   reap with PTY drain, because a SIGKILLed PTY child with unread output wedges permanently on macOS).
@@ -166,8 +171,9 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
 
 ## 6. Open questions / non-goals
 
-- Whether the port starts from the library surface or from the CLI surface (the trait needs library
-  surface; the parity gate is at the library boundary).
+- ~~Whether the port starts from the library surface or from the CLI surface~~ — **decided**
+  (Astra delta round 4): the library surface only. The trait needs library surface; the CLI stays
+  Ruby-only and serves as the parity capture surface; the parity gate is at the library boundary.
 - Whether `ScreenRenderer`/`Screen` port verbatim or gets a Swift-native rewrite (xterm reference
   fidelity notes live in `docs/HLD.md` §12 and the known limitations).
 - ~~Whether the control protocol moves over a UNIX socket in Swift or becomes an in-proc actor

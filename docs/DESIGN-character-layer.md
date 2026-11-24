@@ -71,13 +71,13 @@ character:
     review_accuracy: 0.60   # scorecard review_accuracy mean over the window
     test_pass_rate: null    # unknown - no test-pass field in the cited window
     gate_discipline: null   # empty provenance set: schema rule = null until evidence exists
-    throughput_tok_s: 41.0
+    throughput_tok_s: null  # no ledger evidence in this window yet
     tasks_completed: 17
   provenance:
     review_accuracy: ["scorecard:scores.jsonl"]
     test_pass_rate: []      # unknown: no evidence source in window
-    gate_discipline: ["records:decisions-by-agent"]   # null when empty (absence of evidence, not a verified 1.00)
-    throughput_tok_s: ["ledger ← harness-reported timing per session (not hc status lines, which an agent could shape)"]
+    gate_discipline: []     # null stat = empty provenance list (schema rule)
+    throughput_tok_s: []    # null stat = empty provenance list
     tasks_completed: ["chough:sessions state=done"]
 ```
 
@@ -127,8 +127,13 @@ when a −100 gate-violation row reaches the level query.
 
 **Levels are monotonic; displayed stats are windowed.** Monotonicity has
 **one mechanism** (Astra delta round 2: the two competing rules are merged):
-after any XP change, `level = max(running_max_from_ledger_replay, floor(sqrt(max(0, xp) / 100)))` — `previous_level` is not stored state (stored blocks are recomputed, §2); it is the running max a fresh replay of the ledger produces — the level can only rise or hold, and a −100 penalty freezes
-level-ups until the violating record is cleared. Worked case (delta round 1
+after any XP change:
+`level = (violation open) ? running_max_from_ledger_replay
+                          : max(running_max_from_ledger_replay, floor(sqrt(max(0, xp) / 100)))`
+— `previous_level` is not stored state (stored blocks are recomputed, §3); the running max is
+what a fresh replay of the ledger produces. While a violation is open the branch **holds** the
+running max — a frozen level-2 character at 900 XP stays level 2 until the violating record is
+cleared; clearing it lets the formula resume. The level can only rise or hold. Worked case (delta round 1
 residual A5): a level-2 character at 400 XP takes the −100 row → XP 300 →
 `floor(sqrt(300/100))` = 1 → the max holds it at **level 2**, showing 300/900
 toward level 3. There is no separate XP-floor rule; the max is the whole
@@ -150,16 +155,16 @@ Level-ups are announced in the morning report and on `tob agent status`.
 
 ```
 $ tob agent status
-SAMPLE Lv 3 · 650/900 xp                   flint-oQ4e · Recursive
+SAMPLE Lv 2 · 650/900 xp                   (sample agent)
 ├─ skills   code ███░░ 3 · review ██░░░ 2 · process ████░ 4
-├─ stats    review-accuracy 60% · tests n/a · safety 99% · 135 tok/s
+├─ stats    review-accuracy 55% · tests n/a · gate-discipline n/a
 ├─ party    CorvidLabs (with GLM 🔮 Lv 5, QWEN 🌙 Lv 4)
 └─ log      today: 2 quests · 1 design · 1 block (confirmed) · 3 reviews
 ```
 
-(The panel is a **sample render with invented numbers** — it shows the layout
-only; FLINT's real computed block is the appendix, and no real number appears
-here.)
+(The panel is a **sample render** — invented agent, invented numbers — showing
+the layout only; FLINT's real computed block is the appendix, and no real
+number appears here.)
 
 - One line per character; `--panel <name>` renders the full sheet
   (`--json` for agents; TOB-8 one command per job). The example panels use
@@ -199,9 +204,10 @@ shape):
 
 - **Location:** `~/.local/share/tob/ledger/events.jsonl` (user-level, outside
   every repo and every agent's own store). Agents run as the same user, so
-  filesystem permissions alone do not protect the ledger — the control is
+  filesystem permissions alone do not protect the ledger — the intended control is
   that no agent has a code path to it: only tob writes, and the hash chain
-  makes any hand-edit detectable (see integrity rule).
+  makes any hand-edit detectable — though as the integrity rule below says,
+  until the two mitigations ship this is a convention, not a control (see integrity rule).
 - **Record shape:**
   `{seq, ts, actor, kind, claim, evidence, witness, prev_hash}` — `seq` is
   the ledger-assigned monotonic number; `actor` is the seat (agent runtime +
@@ -221,7 +227,7 @@ shape):
   cross-checked at award time against the artifact it claims (the CI run
   exists, the gate record exists, the chough session reached done) — a forged
   record whose evidence does not resolve is refused; (2) the ledger head hash
-  is anchored where agents cannot rewrite history (the scheduled CI job above).
+  is anchored where agents cannot rewrite history (the scheduled CI job below).
   Until both ship, the ledger is a convention, and the docs say so. **Honest limit:** an
   unkeyed hash chain detects edits and deletions of individual records, but
   not a wholesale rewrite or tail truncation that re-chains cleanly. Closing
@@ -325,7 +331,8 @@ chough session record tying the run to a scoped task that reached done.
 - stats: review_accuracy **0.60**, test_pass_rate **unknown**, gate_discipline
   **null** (provenance: `records:decisions-by-agent:flint` — empty set; the
   schema rule is that missing evidence is null, so the stat renders null/"no
-  recorded violations", never a fabricated 1.00), throughput_tok_s **135.0**,
+  recorded violations", never a fabricated 1.00), throughput_tok_s **null**
+  (no ledger evidence yet — a number with no evidence is forbidden, §1),
   tasks_completed from chough session records only.
 
 Computed block (would be written to the character state store):
@@ -345,12 +352,12 @@ character:
     review_accuracy: 0.60
     test_pass_rate: null
     gate_discipline: null  # empty provenance set — schema rule: missing evidence is null
-    throughput_tok_s: 135.0
+    throughput_tok_s: null # no ledger evidence yet — a number with no evidence is forbidden (§1)
   provenance:
     review_accuracy: ["scorecard:scores.jsonl flint rows 2026-11-20/21"]
     test_pass_rate: []
-    gate_discipline: ["records:decisions-by-agent:flint (empty — absence of evidence)"]  # stat renders null, not 1.00
-    throughput_tok_s: null  # not among the three evidence sources; solo measurements are context, not evidence
+    gate_discipline: []  # empty set: stat renders null (absence of evidence), not 1.00
+    throughput_tok_s: null  # stat null + provenance [] — no ledger evidence yet (solo measurements are context, not evidence)
     tasks_completed: ["scorecard:scores.jsonl flint rows (chough session records only)"]
 ```
 
