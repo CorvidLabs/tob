@@ -126,30 +126,23 @@ api_key_ref = "omlx-agents"   # Keychain generic-password item; resolved with `s
 - Refuse unknown top-level or per-model keys; failures are loud and exit non-zero (TOB-6).
 - Refuse duplicate profile names.
 - Refuse a `base_url` without an `http(s)` scheme.
-- Refuse a profile whose `api_key_ref` names no Keychain item; the failure is a plain message
-  naming the ref, not a silent skip (TOB-2, TOB-6).
+- Refuse a profile whose `api_key_ref` names no Keychain item at resolve/test time (not at add
+  time); the failure is a plain message naming the ref, not a silent skip (TOB-2, TOB-6).
 
 ## 4. Precedence rules
 
-Resolution order for a model-facing tob command:
+Resolution order for a model-facing tob command, one total order per field; there is no single
+global ranking across fields.
 
-1. **Explicit selection** — `--provider <name>` or the subcommand's own argument
-   (`tob omlx status --provider omlx`, `tob providers use <name>`). Highest.
-2. **Provider profile** — `~/.config/tob/providers.toml`, `[providers.<name>]`. This is the
-   standing, reviewed configuration and therefore beats the built-in default (the task's
-   precedence rule: provider profile over default; the environment is a per-session override).
-3. **Environment** — `TOB_PROVIDER`, `TOB_BASE_URL`, `TOB_API_KEY` (deliberate per-session
-   overrides that WIN when set).
-4. **Built-in default** — provider `omlx`, base_url `http://127.0.0.1:8000/v1`, api_key_ref
-   `omlx-agents`.
+1. **Provider name** — flag (`--provider <name>`) > `TOB_PROVIDER` > file
+   (`[providers.<name>]` in `~/.config/tob/providers.toml`) > default (`omlx`).
+2. **Base URL** — flag (`--base-url <url>`) / `TOB_BASE_URL` > profile
+   (`[providers.<name>].base_url`) > default (`http://127.0.0.1:8000/v1`).
+3. **Key** — `TOB_API_KEY` > profile (`[providers.<name>].api_key_ref`) > default ref
+   (`omlx-agents`); the legacy `OMLX_API_KEY` is scoped to the `omlx` profile only and never
+   enters the generic key chain, so it is not resolved when another provider is selected.
 
-Selection precedence: explicit selection > provider profile > environment > built-in default.
-
-Key resolution within a selected provider, in the same direction as the selection order and
-with the override carve-out: provider `api_key_ref` → explicit env (`TOB_API_KEY`, legacy
-`OMLX_API_KEY`) → built-in default ref; a set `TOB_API_KEY` or `TOB_BASE_URL` overrides the
-profile for that session (deliberate per-session override). Base URL follows the same chain:
-profile `base_url` → `TOB_BASE_URL` → built-in default base_url.
+Within a field, the highest-ranked source that is set wins.
 
 Design consequence: the file is the standing source of truth for Leif's machine; env and
 flags are per-session escapes.
@@ -163,8 +156,8 @@ flags are per-session escapes.
 | Primary reviewer / everyday chat / checker | `qwen38-reviewer`, `qwen38-checker` | `omlx/Qwen3.8-27B-oQ6e-mtp` | `omlx` | `Qwen3.8-27B-oQ6e-mtp` |
 | Worker | `flint-worker` | `omlx/flint-oQ4e` | `omlx` | `flint-oQ4e` |
 | Deep reviewer | `flint-reviewer` | `omlx/flint-oQ4e` | `omlx` | `flint-oQ4e` |
-| Writer / agent-docs | `flint-writer`, `qwen38-writer` | `omlx/<model>` | `omlx` | `<model>` |
-| Lead / orchestration | `glm53-lead` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
+| Writer / agent-docs | `flint-writer`, `qwen38-writer` | `omlx/flint-oQ4e`, `omlx/Qwen3.8-27B-oQ6e-mtp` | `omlx` | `flint-oQ4e`, `Qwen3.8-27B-oQ6e-mtp` |
+| Orchestration lead | `glm53-lead` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
 
 Mapping rules:
 
@@ -178,7 +171,8 @@ Mapping rules:
   implementation slice).
 - Orchestration invariants are unchanged and live outside the provider layer: GLM serves best
   with one request at a time; the checker runs before every human gate; the orchestrator never
-  approves, writes product code, or closes a gate; an empty final message is a failed review.
+  approves, writes product code, or closes a gate; an empty final message is a failed review; the
+  deep reviewer reviews only code the worker did not write.
 
 ## 6. Local-rich features: feature detection with graceful skips
 
@@ -210,19 +204,19 @@ Swift-first sketches (design sketches only, not compiled here):
 
 ```swift
 // TobKit: ProviderRegistry
-public actor ProviderRegistry {
+public enum ProviderRegistry {
     public static func profiles() async throws -> [ProviderProfile]   // reads ~/.config/tob/providers.toml
-    public static func resolve(name: String?) async throws -> ProviderProfile  // explicit > file > env > default
+    public static func resolve(name: String?) async throws -> ProviderProfile  // explicit > TOB_PROVIDER > file > default
 }
 
-public struct ProviderProfile: Codable, @unchecked Sendable {
+public struct ProviderProfile: Codable, Sendable {
     public let name: String
     public let baseURL: URL
     public let apiKeyRef: String?
     public let models: [String: ProviderModel]   // id -> context_window / max_tokens
 }
 
-public struct ProviderModel: Codable, @unchecked Sendable {
+public struct ProviderModel: Codable, Sendable {
     public let contextWindow: Int
     public let maxTokens: Int
 }
@@ -230,7 +224,7 @@ public struct ProviderModel: Codable, @unchecked Sendable {
 
 ```swift
 // tob: Providers (argument-parser sketch)
-struct Providers: AsyncParsingCommand {
+struct Providers: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "providers",
         abstract: "Manage OpenAI-compatible model provider profiles.",
@@ -246,7 +240,7 @@ struct Providers: AsyncParsingCommand {
 struct ProvidersTest: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "test", abstract: "Test a provider profile.")
     @Argument(help: "Provider profile name.") var name: String
-    mutating func run() throws {
+    mutating func run() async throws {
         let profile = try await ProviderRegistry.resolve(name: name)
         // GET <base>/health ; GET <base>/v1/models/status with Bearer <resolved key>
         // print ok / unreachable / auth-error ; throw ExitCode(1) on failure
@@ -321,12 +315,15 @@ api_key_ref = "openai-agents"
 - **Open:** whether context-window variants become first-class profiles or stay Pi-level.
 - **Open:** which cloud providers are in scope for the implementation slice (design is
   endpoint-agnostic: any OpenAI-compatible base URL).
+- **Open:** secret resolution is macOS Keychain in this slice; extension point: pluggable secret
+  backend (Keychain | libsecret | TOB_API_KEY-only mode) or a `secret_backend` profile field, so
+  the public-tob path has a seam.
 
 ## 11. Handoff summary
 
 Design delivered at `docs/DESIGN-provider-layer.md` for quest **q-11** subquest **q-11-1**
 (tob issue 34). It specifies the `providers.toml` schema (`name`, `base_url`, `api_key_ref`,
-per-model context windows), the precedence rules (provider profile over default; env as a
+per-model context windows), the precedence rules (one total order per field; env as a
 deliberate per-session override), the
 oMLX orchestra seat → provider profile mapping, local-rich feature detection with graceful
 skips (oMLX, ComfyUI, Kokoro), and the `tob providers list/add/test/use` subcommand spec with
