@@ -1,6 +1,6 @@
 ---
 id: readme-user-guide
-state: draft
+state: implementing
 type: feature
 base_commit: 4a75b4fd31657d48620c256983c521aa549ff463
 ---
@@ -17,7 +17,7 @@ README becomes the user guide: install, setup and daily use with the tob binary;
 
 ## Acceptance Criteria
 
-- README is user-first with zero swift run invocations; developers/agents material lives in docs/DEVELOPERS.md and docs/AGENTS.md; all README links resolve; no code changes; swift build green
+- README is user-first with zero swift run invocations; developers/agents material lives in docs/DEVELOPERS.md and docs/AGENTS.md; all README links resolve; curl installer + release workflow added; CI fully on the Mac runner; no code changes; swift build green
 
 ## No-spec Rationale
 
