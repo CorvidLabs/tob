@@ -1,6 +1,12 @@
-COUNCIL FINDINGS — design batch 1 fix round (Astra/codex + Fable/claude, 2026-11-24)
+# Council findings — design batch 1
 
-ADOPTED DECISIONS (recorded):
+> **RESOLVED (2026-11-24, delta round 9):** both cloud advisors verified every
+> finding below resolved at the branch HEAD — Fable: "No blocking contradiction
+> remains from F1–F12" (DELTA VERDICT: pass, checked against hc 0.1.22, rune 0.9.0,
+> pi 1.6.0 and the scorecard); Astra: DELTA VERDICT: pass. Eight fix rounds total;
+> each residual was applied line-by-line and re-reviewed. Tool-claim facts in the
+> docs were checked against the installed binaries by both advisors.
+
 - TOB-5 amended (Leif, 7aa2dc3): local-first, cloud only as explicit per-seat profiles, never silent default.
 - Sequencing adopted: (1) TOB-5 amendment [done] (2) Seat definitions + Harness protocol with send/typed-outcomes/durable session ids, HERDR-ONLY backend, fix Shell.run (3) minimal provider registry with ORIGIN-BOUND keys wired into spawn (4) evidence ledger from day one (5) second backend = shell out to Ruby rune binary (6) read-only tob agent status. DEFERRED: Swift rune port (own repo, session-core only, later), PlainPTY, XP/levels/parties/guilds/rook hooks, computed blocks in tracked profile.md, extra cloud providers, non-Keychain secret backends.
 
