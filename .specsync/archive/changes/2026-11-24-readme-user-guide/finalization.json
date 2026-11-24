@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "readme-user-guide",
+  "implementation_commit": "c411db6e54f8e8ade51012cef9e1cf8aea1dad93",
+  "implementation_tree": "a12da9658e8692a6aa5b72e40c9c605ff9b70ba8",
+  "contract_digest": "4ae7fa72ef828dba9d69e04f5d3a6cadc50d301efb20d1a6af6a3c43a2a6f08b",
+  "workspace_digest": "100419a3c74d6ce33116ce9f5f795a513d72c91147d79988c3cc943321fce993",
+  "closing_digest": "a4d053169c34fd1734f5e40621a26fb664df9d3eed5c58cfcfe17fdde350300a",
+  "review_digest": "b8b9aeb01b9f7ae575aa8b2815397daa0238d42ec47d5d8d7aca379d9b570bc3",
+  "finalization_digest": "2b19ae3897b0a7b62864092f042b892b866d9c3462ca12a988ebfd7c2e35cc4a",
+  "timestamp": 1795532845
+}

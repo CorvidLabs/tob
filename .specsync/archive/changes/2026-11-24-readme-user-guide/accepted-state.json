@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "readme-user-guide",
+  "slug": "readme-becomes-the-user-guide-install-setup-and-daily-use-with-the-tob-binary-developer-and-agent-material-moves-to",
+  "title": "README becomes the user guide: install, setup and daily use with the tob binary; developer and agent material moves to docs/DEVELOPERS.md and docs/AGENTS.md",
+  "description": "README becomes the user guide: install, setup and daily use with the tob binary; developer and agent material moves to docs/DEVELOPERS.md and docs/AGENTS.md",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "4a75b4fd31657d48620c256983c521aa549ff463",
+  "created_at": 1795531974,
+  "updated_at": 1795532845,
+  "affected_specs": [],
+  "affected_paths": [
+    "README.md",
+    "docs/DEVELOPERS.md",
+    "docs/AGENTS.md",
+    "scripts/install.sh",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    ".specsync/changes/readme-user-guide"
+  ],
+  "no_spec_change": true,
+  "no_spec_change_rationale": "Docs-only restructure: README.md, docs/DEVELOPERS.md and docs/AGENTS.md are not owned by any canonical spec (specs/ cover core, dashboard, image, omlx, package, pi, vault code modules); no requirement text changes",
+  "acceptance_criteria": [
+    "README is user-first with zero swift run invocations; developers/agents material lives in docs/DEVELOPERS.md and docs/AGENTS.md; all README links resolve; curl installer + release workflow added; CI fully on the Mac runner; no code changes; swift build green"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "constraints": "none",
+    "public_contract": "no"
+  }
+}

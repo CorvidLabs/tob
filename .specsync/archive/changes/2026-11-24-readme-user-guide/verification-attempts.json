@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795532831,
+      "commit": "576334a9f86bc9b9e844ec63f00c222b28108e9d",
+      "contract_digest": "4ae7fa72ef828dba9d69e04f5d3a6cadc50d301efb20d1a6af6a3c43a2a6f08b",
+      "execution_digest": "4792864639ccc09d3c5e2fca7666cc725ba6e9b65b6f333c4ff20bf973f46bbb",
+      "workspace_digest": "100419a3c74d6ce33116ce9f5f795a513d72c91147d79988c3cc943321fce993",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795532832,
+      "commit": "b528f0fa956fac03726067d4db37f8695c500b25",
+      "contract_digest": "4ae7fa72ef828dba9d69e04f5d3a6cadc50d301efb20d1a6af6a3c43a2a6f08b",
+      "execution_digest": "4792864639ccc09d3c5e2fca7666cc725ba6e9b65b6f333c4ff20bf973f46bbb",
+      "workspace_digest": "100419a3c74d6ce33116ce9f5f795a513d72c91147d79988c3cc943321fce993",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795532832,
+      "commit": "c411db6e54f8e8ade51012cef9e1cf8aea1dad93",
+      "contract_digest": "4ae7fa72ef828dba9d69e04f5d3a6cadc50d301efb20d1a6af6a3c43a2a6f08b",
+      "execution_digest": "4792864639ccc09d3c5e2fca7666cc725ba6e9b65b6f333c4ff20bf973f46bbb",
+      "workspace_digest": "100419a3c74d6ce33116ce9f5f795a513d72c91147d79988c3cc943321fce993",
+      "acceptance_input_digest": "07c1fdce351ef7578c2d1c910eeb0ffd667af9895e376184b6c5520540a16bec",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": ".github/workflows/ci.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "071a339fc00972bdc16c8ab8ffb05e584f9580aca330b6df348bf94859a67f8e",
+            "entry_digest": "8a9c0f1111c5a53696e5e6d49b1afc778c41e9052adaa5ab2e26c7e6c6c70718",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".github/workflows/release.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "41e4fb4ee811623189a1dd3bcb2a76c316cfde78ea00ab7597eb9d3ded0835d9",
+            "entry_digest": "ad7a42242de5f8f637c1d4b7218599912def1af10ca8a7e869ba5a41cf95688e",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "README.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "71c7e0e02f3940a30b35873d9dca365f35d2a5ac2dc5dbfa34709b1c027351df",
+            "entry_digest": "356fe35da6c230aeca7357e9d5f2020448945b810e87fc37a84b8cf9b3f44e5b",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/AGENTS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "a96f47d1e1cc1b18d310277183e07f3bafd469821b68b283611c7ada6b4363c6",
+            "entry_digest": "e0d987ca3f68ecb3751aef739426b845c95dbff64e062b3c6523ab9a6e87eed0",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DEVELOPERS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "3e02045277580c555d962e3ea3ce3812137b23ac8f0d0c51b0f461b0af75164c",
+            "entry_digest": "66f793aee78e9a4e168e6a1886cf97e1ee561f161b722c876530d53829096c40",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "scripts/install.sh",
+            "kind": "file",
+            "mode": 33261,
+            "payload_digest": "2ba7e13c42fdd7d12da6e1aaea3c28a7ee9c43620c46cc25ad6a9dc77bbc0215",
+            "entry_digest": "bb3f077aaf0cd3bd25d79e977a1114a1b787063634ca70f5c36b5694b8650efc",
+            "owners": [
+              "@exact:delivery"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    }
+  ]
+}
