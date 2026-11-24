@@ -133,11 +133,13 @@ after any XP change:
 — `previous_level` is not stored state (stored blocks are recomputed, §3); the running max is
 what a fresh replay of the ledger produces. While a violation is open the branch **holds** the
 running max — a frozen level-2 character at 900 XP stays level 2 until the violating record is
-cleared; clearing it lets the formula resume. The level can only rise or hold. Worked case (delta round 1
-residual A5): a level-2 character at 400 XP takes the −100 row → XP 300 →
-`floor(sqrt(300/100))` = 1 → the max holds it at **level 2**, showing 300/900
-toward level 3. There is no separate XP-floor rule; the max is the whole
-rule. Only the displayed stats roll.
+cleared; clearing it lets the formula resume — the **branch is the whole
+rule** (there is no separate XP-floor rule). Worked case (delta round 1
+residual A5, no violation open): a level-2 character at 400 XP takes the
+−100 row → XP 300 → `floor(sqrt(300/100))` = 1 → the max holds it at
+**level 2**, showing 300/900 toward level 3. With a violation open, the same
+character at 900 XP holds level 2 despite qualifying for level 3 (the branch,
+not the max). Only the displayed stats roll.
 
 **Skill levels (0–5)** map a skill's evidence mean to bands: 0 = no rows, 1 = <50,
 2 = 50–64, 3 = 65–74, 4 = 75–89, 5 = ≥90. A skill only reaches its band through the
