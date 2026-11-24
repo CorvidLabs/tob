@@ -1,0 +1,39 @@
+# Release: build tob in release mode on this Mac's self-hosted runner and
+# attach a tar.gz per architecture as a GitHub release asset. Keeps every
+# CI minute on this Mac (no cloud Actions usage).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: self-hosted
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout tob
+        uses: actions/checkout@v4
+
+      - name: Configure git to fetch GitHub over SSH
+        run: git config --global url."ssh://git@github.com/".insteadOf "https://github.com/"
+
+      - name: Build (release)
+        run: swift build -c release
+
+      - name: Package
+        id: pkg
+        run: |
+          triple="$(uname -m | sed 's/arm64/aarch64/')-apple-darwin"
+          name="tob-${triple}"
+          stage="$(mktemp -d)"
+          cp .build/release/tob "$stage/tob"
+          tar -czf "$stage/${name}.tar.gz" -C "$stage" tob
+          echo "asset=$stage/${name}.tar.gz" >> "$GITHUB_OUTPUT"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" "${{ steps.pkg.outputs.asset }}" --clobber
