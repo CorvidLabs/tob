@@ -162,6 +162,7 @@ See [docs/AGENTS.md](docs/AGENTS.md) for the agent-side details.
 
 | Doc | Contents |
 |---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The stack, harness/provider/character layers, rook and CorvidLabs diagrams |
 | [docs/VAULT.md](docs/VAULT.md) | Vault layout, the agent rule, git scope |
 | [docs/QUEST.md](docs/QUEST.md) | Quest concepts and commands |
 | [docs/COMFYUI.md](docs/COMFYUI.md) | ComfyUI workflows: image, image→3D, restyle |
