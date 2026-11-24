@@ -8,7 +8,7 @@ kind: knowledge
 tags: [model:glm53, family:zhipu, role:lead, needs-review]
 sources: [~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md]
 agent_review: {by: omlx/Qwen3.8-27B-oQ6e-mtp (qwen38-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (6 findings), fixed in a089321 + 4e529eb; pass on re-check}
-human_review: pending
+human_review: approved (Leif, 2026-11-24, "I approve")
 ---
 
 # A task is never an approval
