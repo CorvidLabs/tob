@@ -17,7 +17,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-2**  A local agent that runs tob from a shell gets stable output, never an interactive prompt, and a non-zero exit when something fails.
 - **TOB-3**  Inside Pi I can reach tob through `/tob`, with Tab completion generated from tob's own help, and through `/image` and `/voice` with pickers.
 - **TOB-4**  tob never prints a secret: API keys, the oMLX `secret_key` and tokens never reach its output, its logs or the files it writes.
-- **TOB-5**  tob runs locally: it never uses a cloud model and never sends my data to an outside service.
+- **TOB-5**  tob runs locally first: the default and every default-configured seat is a local model, and no data leaves the machine by default. Cloud model endpoints are allowed only as explicitly configured per-seat provider profiles (never a silent default), and no data goes to an outside service beyond the endpoint a seat is explicitly bound to. (Amended 2026-11-24 by Leif, recorded from his words "Amend TOB-5" answering the TOB-5 conflict raised by the design council — the original 2026-11-21 wording was "tob runs locally: it never uses a cloud model and never sends my data to an outside service.")
 - **TOB-6**  Every failure exits non-zero with a plain message that says what to do next; nothing fails silently.
 - **TOB-7**  tob is written Swift first: Swift, then Rust, then shell glue, and Python or TypeScript only where the ecosystem requires it, such as diffusers or Pi extensions.
 - **TOB-8**  Each job is one tob command, such as `tob vault` or `tob image 3d`, not a separate script.
