@@ -30,14 +30,14 @@ flowchart TB
     end
 
     subgraph harness["Harness layer (#35)"]
-        T["Harness trait<br/>spawn · read · wait · ls · kill"]
+        T["Harness trait<br/>spawn · send · read · wait · ls · kill"]
         HB["herdr backend<br/>(default here)"]
-        RB["rune backend<br/>(Swift port, embedded)"]
+        RB["rune-shell backend<br/>(Ruby rune binary)"]
     end
 
     subgraph backends["Real machines"]
         HC["herdr-core<br/>visible terminals"]
-        RS["rune-swift<br/>send-and-settle · screen render"]
+        RS["rune (Ruby)<br/>send-and-settle · screen render"]
         OMLX["oMLX server<br/>127.0.0.1:8000"]
     end
 
@@ -69,12 +69,13 @@ flowchart LR
         RK["rook matches (future)"]
     end
 
-    T["protocol Harness<br/>spawn(name, task, cwd, opts)<br/>read(session) -> Transcript<br/>wait(session, timeout)<br/>ls() · kill(session)"]
+    T["protocol Harness<br/>spawn(name, task, cwd, opts) -> (SessionID, TurnHandle)<br/>send(session, text) -> TurnHandle<br/>read(session) -> Transcript<br/>wait(turn, timeout) -> Outcome<br/>ls() · kill(session)"]
 
     subgraph impls["backends"]
         direction TB
         HERDR["HerdrHarness<br/>(shell-out to hc)"]
-        RUNE["RuneHarness<br/>(embeds RuneKit)"]
+        RUNE["RuneShellHarness<br/>(shell-out to Ruby rune)"]
+        RUNEE["RuneHarness (Swift embed, later)"]
         PTY["PlainPTY (later)"]
     end
 
@@ -84,18 +85,19 @@ flowchart LR
     RK --> T
     T --> HERDR
     T --> RUNE
+    T --> RUNEE
     T --> PTY
 ```
 
 ### Why rune matters for the public story
 
-| Need | herdr | rune (Swift) |
+| Need | herdr | rune-shell (Ruby binary; Swift embed later) |
 |---|---|---|
 | Visible terminals for humans | ✅ its strength | ❌ |
 | Agent drives an agent, synchronously | turn-based reads | ✅ send-and-settle |
 | Clean transcripts (no repaint noise) | raw stream | ✅ `--screen` (361 KB → 1.1 KB measured) |
 | Human attach / take over | ✅ live terminal | ✅ attach + Ctrl-] |
-| Install without herdr | ❌ requires hc | ✅ embedded in tob |
+| Install without herdr | ❌ requires hc | ✅ rune-shell (Ruby rune binary); Swift embed later |
 
 ## Character layer (#33, quest q-10)
 
@@ -140,7 +142,7 @@ flowchart LR
     subgraph cfg["~/.config/tob/providers.toml"]
         PR["name · base_url<br/>api_key_ref (Keychain)<br/>models + context windows"]
     end
-    SEL["selection:<br/>profile > env > default"]
+    SEL["selection:<br/>seat-bound profiles only<br/>(no env override, no global use)"]
     subgraph ai["AI endpoints"]
         OMLX["oMLX local"]
         OLL["Ollama / llama.cpp"]
