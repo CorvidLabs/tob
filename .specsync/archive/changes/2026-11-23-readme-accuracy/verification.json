@@ -1,0 +1,32 @@
+{
+  "timestamp": 1795460861,
+  "commit": "75d5fdcda10e641847666a73c4b6521bd61a4100",
+  "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+  "execution_digest": "42ab0ec016cceb8ebc441371d6001edfa941c9feb704d7493d9fa450ba678927",
+  "workspace_digest": "247a992f7252810e059a7037184976287a81ab19d37e104eaca8befc4d130dcb",
+  "acceptance_input_digest": "a90d6f55f84fad0e254ee069c7b5c98abcf6daa732e189e24adb41f9a7e0c16f",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "README.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "577780b23ffb96f9cff5747cc361543676a44d72634c898581c1362bfe51f7d9",
+        "entry_digest": "338305f4313f33f34ab4943a38c732bc0b985c0af891b88b3fc9b74e302c3a62",
+        "owners": [
+          "@exact:delivery"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check (no spec in scope)",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": []
+}
