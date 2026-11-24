@@ -1,0 +1,60 @@
+{
+  "providers": {
+    "omlx": {
+      "baseUrl": "http://127.0.0.1:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "!security find-generic-password -s omlx-agents -w",
+      "models": [
+        {
+          "id": "Qwen3.8-27B-oQ6e-mtp",
+          "name": "Qwen3.8 27B (oMLX, oQ6e, 256k)",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": "low",
+            "low": "low",
+            "medium": "medium",
+            "high": "xhigh",
+            "xhigh": "xhigh"
+          },
+          "input": [
+            "text",
+            "image"
+          ]
+        },
+        {
+          "id": "flint-oQ4e",
+          "name": "flint 40B (oMLX, oQ4e, 256k)",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 65536,
+          "input": [
+            "text",
+            "image"
+          ]
+        },
+        {
+          "id": "GLM-5.3-Flash-oQ4e-mtp",
+          "name": "GLM 5.3 Flash (oMLX, oQ4e, 256k)",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 65536,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high"
+          },
+          "input": [
+            "text",
+            "image"
+          ]
+        }
+      ],
+      "name": "oMLX (default context per model)"
+    }
+  }
+}
