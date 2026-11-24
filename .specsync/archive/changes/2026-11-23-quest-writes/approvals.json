@@ -102,6 +102,13 @@
         "where": "Leif answering the orchestrator's structured interview (ask_user_question) in the q-1 orchestrator chat, 2026-11-23; re-approval after extending affected_paths to the files the workers actually touched, recorded by the orchestrator at his standing instruction",
         "recorded_by": "tob-quest-orchestrator (pi), recording at Leif's explicit instruction that chough drives specsync"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795460840,
+      "digest": "279db3960a279e7da3c71fb40466a9ad1b1300a1834bbac971150d54c8020504",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],

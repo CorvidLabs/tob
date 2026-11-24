@@ -1,0 +1,175 @@
+{
+  "timestamp": 1795460826,
+  "commit": "bd98322bc4b44bcf0170434e7f312cd86c3991bc",
+  "contract_digest": "f5b545acfb6ca55378887b547359632bd4c54cb5b0d91f8e4ea390234ccb671d",
+  "execution_digest": "10102bc7b5444422a0a8c270e74023136ac4a989aa185296f840ecfe2daec659",
+  "workspace_digest": "96e8c50e5a042abc8c5b71baee4bbdaf71c417f47c3dd0f7f53465439c4bf96b",
+  "acceptance_input_digest": "45939c9688b6e4e345eca8b206edeee93e31dccea88dd17a5d0025e29529dc78",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": ".chough/cases/core.quest.cases.toml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2a61f953e71b48d4c5670393ce0455f0a43448fa7e3eb7417c2c8bc38a77e63d",
+        "entry_digest": "37787533f43a057a67bf5f67efb17a22e8b3e0632b988091eacc5d5dd4f6b047",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3f06d229a8aa1357da6824656a71a38ec260e21b0b66dff615a0ed23e319ffb3",
+        "entry_digest": "7552cce2288157c2a8c2d096ce3fea481b3947a14fcd470fd39a8a2079abfb37",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "Sources/TobKit/Quest.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "dbf784645d9319df82fa4b72576a94c320dd790e54e0e5e0da12bc88bed408e9",
+        "entry_digest": "6859535ea9ed294837890a241e588457c54c6e1b166a1f2a1287344e440906ec",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Sources/tob/Tob.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "6fcf7fd6cc5191127c1e6991d754bb5e628fd0161c19fd0b756161c339ef6dcf",
+        "entry_digest": "aede83b06adceb6ea5eb477caabe4ea35f8afa50992e81a0c3dd3f9af19708d3",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/QuestTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "866dfa54cdc4aeabb9e2289854007a390b3d8247234aee1f3d38ac1b369f9d66",
+        "entry_digest": "362f9fa73b3be164f9da7df58bcd457eba17055d41bb45a28c27bdb27704f053",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/TobCommandTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "58f11cc9f379a7c20c85f0c2583f42a06fe745ad5be683c4121cd9799468c4a4",
+        "entry_digest": "829ae1baaa1cebde404f801915b42d95d8f52bc9e7fc1d6f7959f914d534fef0",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-11-23-quest-writes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "6d2ec117c92778899ded9778f9e1ca98bc9cd4a3a809325f4ce358306828a01a",
+        "entry_digest": "fcc343ac6330749fae1946ee2944b0d4ef12c9c3476b23d8dfcb21fa52e4794c",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "docs/QUEST.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f131541c4b00210d2ea70a3f75d11cbefae92a6a2b5259630d0da35f8bd30faf",
+        "entry_digest": "a9bf01fe7486db8cd09bd9a59b4e533e180443b7c1e6ff1ac71a42481f81a85d",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/core/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+        "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/core.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "46043591918cf60ebd6ca2aab111ef34e21525cf7affa9c3201525507848c1ed",
+        "entry_digest": "127b3df7efabe97f3b27eed5ca74a7c0d3c248e5463d2322c97e96e817e4acf0",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/quest-writes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+        "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/release-0-3-1-prep.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+        "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "94b6bfdbfb0a440949ba8cbe4380575293605df2444e2f4e799962e9457ac400",
+        "entry_digest": "ccbaec844be3995201dc24bff87a0a0d0e1f260df3a2806afc1638f81e3a5d70",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+        "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "779b95f2580659b2033dfb486dfbada49dae77566269bf5270104563c120a548",
+        "entry_digest": "3799011ecee99346739728cd0b938f388066910325b00e97c949d8a4058faf76",
+        "owners": [
+          "core"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-core-18",
+    "REQ-core-23"
+  ]
+}
