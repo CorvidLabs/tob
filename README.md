@@ -24,6 +24,18 @@ swift build -c release
 install -m 755 .build/release/tob ~/.local/bin/tob
 ```
 
+### One-line install (releases)
+
+Release tags attach a ready-made binary; once a release is published:
+
+```sh
+curl -fLSs https://raw.githubusercontent.com/CorvidLabs/tob/main/scripts/install.sh | bash
+```
+
+> The repo is private today, so the curl line works once tob goes public
+> (or set `TOB_REPO` to a fork you can read). Until then use `fledge run
+> install` or the build-by-hand steps above — they always work.
+
 Make sure `~/.local/bin` is on your `PATH`. Then:
 
 ```sh
