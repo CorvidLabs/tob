@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "quest-writes",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "bd98322bc4b44bcf0170434e7f312cd86c3991bc",
+  "contract_digest": "f5b545acfb6ca55378887b547359632bd4c54cb5b0d91f8e4ea390234ccb671d",
+  "execution_digest": "10102bc7b5444422a0a8c270e74023136ac4a989aa185296f840ecfe2daec659",
+  "workspace_digest": "96e8c50e5a042abc8c5b71baee4bbdaf71c417f47c3dd0f7f53465439c4bf96b",
+  "timestamp": 1795460836,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "I approve",
+    "where": "pi chat t14z (CorvidLabs orchestrator session), 2026-11-23 about 06:05 UTC, after the one-screen summary, the code-clean reviewer verdict, and my offer to ship on his chat approval; his second 'I approve' chose that option",
+    "recorded_by": "pi-t14z"
+  }
+}

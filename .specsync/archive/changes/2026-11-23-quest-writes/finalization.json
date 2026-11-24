@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "quest-writes",
+  "implementation_commit": "bd98322bc4b44bcf0170434e7f312cd86c3991bc",
+  "implementation_tree": "52480c70b9dc9176c424a5b9065d6f3834fa40ec",
+  "contract_digest": "f5b545acfb6ca55378887b547359632bd4c54cb5b0d91f8e4ea390234ccb671d",
+  "workspace_digest": "96e8c50e5a042abc8c5b71baee4bbdaf71c417f47c3dd0f7f53465439c4bf96b",
+  "closing_digest": "279db3960a279e7da3c71fb40466a9ad1b1300a1834bbac971150d54c8020504",
+  "review_digest": "afe63b62d9d57fc725860afb776d76f168813ac7241d382248d53de51b6692f2",
+  "finalization_digest": "4fe46b794e0e9c6dfa2cef47c7722fabaa4003139d0c42e862f0d2aa6933a20a",
+  "timestamp": 1795460840
+}

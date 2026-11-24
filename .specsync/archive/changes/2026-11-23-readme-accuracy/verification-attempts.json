@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795459553,
+      "commit": "9c6b9a971b2eb40b8f28bf7ceb1249cce31f7a6b",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 5 open tasks in `.specsync/changes/readme-accuracy/tasks.md` (line 8: \"Remove the strikethrough under 'tob hc'; keep the not-forwarded instruction as p...\"; line 9: \"Fix the stale list-models/#22 claim.\"; line 10: \"Document 'tob quest' in the subcommands section, linking docs/QUEST.md.\"; line 11: \"Date the model-team sentence; add the missing TobKit files to the layout.\"; line 12: \"Run the docs checks and the change's check lane.\") and mark each one `[x]`, then re-run `specsync change check readme-accuracy --commit`"
+    },
+    {
+      "timestamp": 1795459557,
+      "commit": "b41163cb153940d0286e464304b358eda10f46cb",
+      "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+      "execution_digest": "8f3e8f58d43d9ff24b6e96ad67c08e0d5558036b8c26503667eb1e9980569f42",
+      "workspace_digest": "23bcddd15408227747335f8405a0658f25f638236bd492df5f61cd8709a3556d",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795459558,
+      "commit": "a038c8b7737478eb6d5ec399c2c2645bf94bf208",
+      "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+      "execution_digest": "8f3e8f58d43d9ff24b6e96ad67c08e0d5558036b8c26503667eb1e9980569f42",
+      "workspace_digest": "23bcddd15408227747335f8405a0658f25f638236bd492df5f61cd8709a3556d",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795459898,
+      "commit": "0c3b2a88432ba64a7d8fc2344a6578cb03fe87c4",
+      "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+      "execution_digest": "42ab0ec016cceb8ebc441371d6001edfa941c9feb704d7493d9fa450ba678927",
+      "workspace_digest": "96e8c50e5a042abc8c5b71baee4bbdaf71c417f47c3dd0f7f53465439c4bf96b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795459899,
+      "commit": "037c1ffd9c00a78c3dbcf4c7430dffe8537709cd",
+      "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+      "execution_digest": "42ab0ec016cceb8ebc441371d6001edfa941c9feb704d7493d9fa450ba678927",
+      "workspace_digest": "96e8c50e5a042abc8c5b71baee4bbdaf71c417f47c3dd0f7f53465439c4bf96b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795460860,
+      "commit": "c29dc41a0dfa85cf921c67bb45724ed94d615572",
+      "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+      "execution_digest": "42ab0ec016cceb8ebc441371d6001edfa941c9feb704d7493d9fa450ba678927",
+      "workspace_digest": "247a992f7252810e059a7037184976287a81ab19d37e104eaca8befc4d130dcb",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795460861,
+      "commit": "7b440f009a4d42ecccdb97959a2528914169748b",
+      "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+      "execution_digest": "42ab0ec016cceb8ebc441371d6001edfa941c9feb704d7493d9fa450ba678927",
+      "workspace_digest": "247a992f7252810e059a7037184976287a81ab19d37e104eaca8befc4d130dcb",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795460861,
+      "commit": "75d5fdcda10e641847666a73c4b6521bd61a4100",
+      "contract_digest": "6890f1a6c95fc3fd1f6742b65ea2202335f35bf0e4578057d34e2b4c3fdb91c8",
+      "execution_digest": "42ab0ec016cceb8ebc441371d6001edfa941c9feb704d7493d9fa450ba678927",
+      "workspace_digest": "247a992f7252810e059a7037184976287a81ab19d37e104eaca8befc4d130dcb",
+      "acceptance_input_digest": "a90d6f55f84fad0e254ee069c7b5c98abcf6daa732e189e24adb41f9a7e0c16f",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "README.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "577780b23ffb96f9cff5747cc361543676a44d72634c898581c1362bfe51f7d9",
+            "entry_digest": "338305f4313f33f34ab4943a38c732bc0b985c0af891b88b3fc9b74e302c3a62",
+            "owners": [
+              "@exact:delivery"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    }
+  ]
+}
