@@ -66,7 +66,7 @@ supervisor that outlives the CLI call that started it is a process-level concept
 | **run** | `pty_runner.rb` `PTYRunner`, `run_command.rb` `RunCommand`, `script.rb` `Script`, `exec_argv.rb`, `signal_handler.rb`, `utf8_stream_decoder.rb`, `output_limiter.rb` | Swift `PTYRunner`, `RunCommand`, `Script`, `SignalHandler`, `UTF8StreamDecoder`, `OutputLimiter`, `ExecArgv` | mechanism: named (PTYRunner, RunCommand, Script, SignalHandler, UTF8StreamDecoder, OutputLimiter, ExecArgv) |
 | PTY spawn | `PTY.spawn(env, *ExecArgv.for_spawn(...))`, `Timeout.timeout`, traps via `SignalHandler.with_traps` | Swift `Process` + PTY (no stdlib PTY today; RuneKit must provide one); `Timeout`/`Process` equivalents | mechanism: OPEN DESIGN (Process + PTY; measured: no controlling terminal; fork() unavailable in Swift 6.4.2) |
 | argv fidelity | single-element array with `argv: true` becomes `[cmd, cmd]` so it never routes through `/bin/sh` | same rule in Swift (`Process` exec) | mechanism: named (ExecArgv argv-fidelity) |
-| ANSI strip | `TextSanitizer::ANSI_REGEX` — full ECMA-48 CSI/OSC/DCS/charset/two-byte grammar | `NSRegularExpression` with the same patterns | mechanism: named (TextSanitizer + NSRegularExpression) |
+| ANSI strip | `TextSanitizer::ANSI_REGEX` — full ECMA-48 CSI/OSC/DCS/charset/two-byte grammar | byte-oriented equivalent of the Ruby grammar (Swift `NSRegularExpression` over an ASCII-validated byte view; patterns hand-translated, verified against the Ruby fixture corpus, not assumed identical) | mechanism: named (TextSanitizer + translated patterns, fixture-verified) |
 | Pager disable | env `PAGER=cat`, `GIT_PAGER=cat` | `Process` env | mechanism: named (env passthrough) |
 | Duration | `CLOCK_MONOTONIC`, `duration_ms` rounded to 2 | monotonic clock | mechanism: named (monotonic clock) |
 | Prompt detection | `PromptDetector` + `PromptScanner` (last non-blank line; positive-only patterns; shell-PS1 shapes; agent REPLs mostly not matched, so advisory) | same algorithms, mechanism: named (PromptDetector + PromptScanner) |
@@ -79,7 +79,7 @@ supervisor that outlives the CLI call that started it is a process-level concept
 | watch raw passthrough | raw-mode input thread, `wait_readable(0.2)`, window-size sync, `--log`, `--timeout`, `--idle-timeout`, agent mode → stderr, EPIPE → kill | Swift | mechanism: named (raw passthrough) |
 | **session** | `supervisor.rb`, `pending_send.rb`, `transcript.rb`, `store.rb`, `client.rb`, `attachment.rb`, `prompt_scanner.rb` | Swift `Supervisor`, `PendingSend`, `Transcript`, `Store`, `Client`, `Attachment` | mechanism: named (Supervisor + PendingSend + transcript/store/client/attachment) |
 | send-and-settle | cursor at send; Enter = `\r` as a separate delayed write (`SUBMIT_DELAY` 0.25 s); never settle before the CR; echo is not an answer; `--wait-for-regex` bounded to 256 KB window / 32 KB scan span, 0.25 s match budget; settle = quiet for `settle_ms` (800) after output past the echo; `--no-wait` → `{sent, waited:false, cursor}` | mechanism: named (PendingSend settle) |
-| session ops | control protocol: `send`, `status`, `attach`, `resize`, `stop`, unknown op; one JSON request line in / one reply out; 2 s read timeout, 1 MB request cap; idle-client reap; outbox 4 MB; attach backlog 64 KB; reply drain 2 s; stop 3 s + 3 s | Swift over UNIX socket / in-proc | mechanism: named (ops replies) |
+| session ops | control protocol: `send`, `status`, `attach`, `resize`, `stop`, unknown op; one JSON request line in / one reply out; 2 s read timeout, 1 MB request cap; idle-client reap; outbox 4 MB; attach backlog 64 KB; reply drain 2 s; stop 3 s + 3 s | Swift over **UNIX socket — cross-process only** (see below) | mechanism: named (ops replies) |
 | bounded transcripts | `MAX_LOG_BYTES` 32 MB rotate to `LOG_KEEP_BYTES` 8 MB; `HARD_LOG_CEILING` 64 MB; torn writes (`TORN_MARKER`); `truncated` gaps; cursors through gaps; `--since`; grep | Swift file store | mechanism: named (transcript bounds) |
 | stop / archive | kill process group, bounded waits, meta states, archive moves dir | Swift | mechanism: named (stop/archive) |
 | **Result / Renderer / CLI** | `result.rb`, `renderer.rb`, `cli.rb`, `command.rb`, `help.rb` | same | mechanism: named (Result, Renderer, CLI) |
@@ -94,13 +94,25 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
   send, settle facts, liveness — is actor state; anything crossing the boundary (client replies, output
   arrival) must be `Sendable`.
 - **The event loop** becomes the actor's execute loop; PTY reads and control replies stay off-thread
-  via the actor's executor, preserving the ordering invariants (outbox per peer, ordered writes).
+  via the actor's executor. The ordering invariants (outbox per peer, ordered writes) survive actor
+  **reentrancy** — the Ruby finding — because every `await` point in the execute loop is bounded to
+  sections that hold no partially-emitted reply: replies are built into a local buffer and enqueued
+  in one synchronous step after the last `await`, so a reentrant tick can never interleave a second
+  reply into a half-written one (Fable delta residual F6).
+
+- **Byte offsets, not UTF-16.** `NSRegularExpression` (Swift) reports `NSRange` in UTF-16 code
+  units while the Ruby originals use byte/character offsets over binary strings; every screen-table
+  and sanitizer index the port carries must be defined over **bytes** (data-as-[UInt8]) with the
+  regex run over an ASCII-validated view, so wrap/truncate math cannot drift between Ruby and Swift
+  (Fable delta residual F6).
 - **`ProcessKit`** owns process spawn/kill/reap; it must keep the bounded-wait semantics (SIGKILL → bounded
   reap with PTY drain, because a SIGKILLed PTY child with unread output wedges permanently on macOS).
 - **Send and settle** stays a pure decision procedure (`PendingSend`) handed facts by the loop; it must
   remain IO-free and actor-independent so it can be unit-tested without a process.
 - **Apple PTY APIs.** Swift has no stdlib PTY today; RuneKit provides the PTY (via `Process` plus a PTY
-  bridge, or the platform primitives). CI runs on `[self-hosted, macOS]` (this repository's
+  bridge, or the platform primitives). CI for the port runs in **the rune repository** (its own
+`[self-hosted, macOS]` runner) — not tob's CI, since the port is deferred to its own repo (Fable
+delta residual F7).
   `.github/workflows/ci.yml` pins it), so the port is not constrained to Linux in its PTY construction.
 - **Signals.** `SIGINT`/`SIGTERM` forwarding with burst window, abort-after-two, grace, SIGKILL, bounded
   reap with drain — mechanism: named (Swift signal layer).
@@ -118,18 +130,24 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
 - **Parity via the RSpec suite.** The ~584 RSpec examples plus the `PendingSend` tick traces are the
   real parity asset, not hand-written fixtures.
 - **Observable behaviors kept in the parity checklist:** concurrent same-name starts (one owner),
-  socket path length, attach JSON-ack-to-raw-stream handshake, partial escape-sequence withholding;
-  real CLI processes, not fake children.
-- **Parity matrix:** `run` (clean_output, raw_output, exit_code, duration_ms, prompt_detected,
-  bounding fields), parsers (sanitizer/screen/prompt/table/keyvalue), script, watch (NDJSON event
-  sequence), session (ops replies, settle outcomes, transcript bounds).
+  socket path length, attach JSON-ack-to-raw-stream handshake, partial escape-sequence withholding,
+  **`SessionCommand` reply shapes (send/status/attach/resize/stop/unknown)** and **resize applied to
+  the attached stream after the JSON ack** (Astra delta residual A7); real CLI processes, not fake
+  children.
+- **Parity matrix (in-scope rows only):** `run` (clean_output, raw_output, exit_code, duration_ms,
+  prompt_detected, bounding fields), parsers (sanitizer/screen/prompt/table/keyvalue), script,
+  `SessionCommand` ops replies + settle outcomes + transcript bounds. `watch` is out of scope (the
+  deferred session core does not depend on it — the migration order below no longer routes through
+  watch).
 - **Golden test:** same input bytes → same Swift result/status/screen as the recorded Ruby result.
 - **Real-path testing:** run the Ruby CLI for real, capture; run the Swift implementation, compare.
-  Pure logic (sanitizer, limiter, `PendingSend`, `Echo`) is tested with fakes; the PTY-spawning command
-  is tested with a fake object standing in for the process, and the handler is exercised the way the CLI
-  calls it.
-- **Migration order:** parsers → result/renderer → pty_runner → watch → session → CLI, each gated by
-  its parity fixture before the next lands.
+  Pure logic (sanitizer, limiter, `PendingSend`, `Echo`) is tested with fakes. For the PTY-spawning
+  command, parity is captured against the **real Ruby CLI process**; the Swift side's unit tests may
+  use a fake process object only for the handler's own logic, and the handler is exercised the way
+  the CLI calls it (the fake never replaces the real-process parity comparison — Astra delta
+  residual A7).
+- **Migration order:** parsers → result/renderer → pty_runner → session-core (send/status/attach/
+  resize/stop over the UNIX socket) → CLI, each gated by its parity fixture before the next lands.
 
 ## 6. Open questions / non-goals
 
@@ -137,10 +155,15 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
   surface; the parity gate is at the library boundary).
 - Whether `ScreenRenderer`/`Screen` port verbatim or gets a Swift-native rewrite (xterm reference
   fidelity notes live in `docs/HLD.md` §12 and the known limitations).
-- Whether the control protocol moves over a UNIX socket in Swift (it already is one) or becomes an
-  in-proc actor boundary.
+- ~~Whether the control protocol moves over a UNIX socket in Swift or becomes an in-proc actor
+  boundary~~ — **decided** (Astra delta residual A3): it stays a **UNIX socket**, cross-process.
+  The detached supervisor outlives the tob invocation that started it (the harness design's
+  ownership model), so a *second* tob invocation must be able to reach it — `wait(turn:)` on a
+  launch turn, reconnect, teardown. An in-proc actor boundary cannot serve another process; the
+  actor is the supervisor's internal state holder behind the socket endpoint, not an alternative
+  to it.
 - **Open:** coexistence with the Ruby rune (shared `RUNE_HOME` / socket protocol) — undecided.
-- **Open:** re-scope to the rune repository's own port and schedule it later (deferred per the adopted
+- **Adopted, not open:** the port belongs to the rune repository, scheduled later (deferred per the adopted
   sequencing).
 - **Open:** the PTY spawn primitive (see §2).
 - Non-goals: no new features, no behaviour drift, no provider-layer work (#34), no Chough/quest
@@ -152,4 +175,5 @@ Re-scoped to the rune repository's own port and deferred to a later change; the 
 session core plus the screen renderer; the PTY spawn primitive is an open design; parity is via the
 ~584 RSpec examples plus `PendingSend` tick traces, with the observable behaviors kept in the parity
 checklist; coexistence with the Ruby rune is open; every "ported" claim now reads "mechanism: <named or
-open>". Human decision still owed: the deferred port and the coexistence call.
+open>". The deferral itself is adopted (council sequencing, Leif's "yes continue"); the coexistence
+call is the remaining human decision.

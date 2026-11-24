@@ -140,7 +140,7 @@ flowchart LR
     subgraph cfg["~/.config/tob/providers.toml"]
         PR["name · base_url<br/>api_key_ref (Keychain)<br/>models + context windows"]
     end
-    SEL["selection:<br/>profile > env > default"]
+    SEL["selection:<br/>seat-bound profiles only<br/>(no env override, no global use)"]
     subgraph ai["AI endpoints"]
         OMLX["oMLX local"]
         OLL["Ollama / llama.cpp"]

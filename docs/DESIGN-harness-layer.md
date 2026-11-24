@@ -51,7 +51,7 @@ two backend mappings, and how the tob command surface consumes the trait.
 The trait as sketched for #35 and drawn in the architecture doc:
 
 ```text
-spawn(name, task, cwd, options) -> SessionID
+spawn(name, task, cwd, options) -> (SessionID, TurnHandle)
 send(session, text) -> TurnHandle
 read(session) -> Transcript
 wait(turn, timeout) -> Outcome
@@ -63,10 +63,10 @@ kill(session)
 
 | Method | Question it answers | Design note |
 |---|---|---|
-| `spawn(name:task:cwd:options:) -> SessionID` | "give me a place that will run `task` in `cwd`" | Returns an opaque session id the conductor can hold, pass to `send`/`read`/`wait`/`kill`, and put in `ls`. The id is backend-shaped but opaque here: an hc terminal address (`t7`, a name, `machine/t7`) or a rune session id. |
-| `send(session:, text:) -> TurnHandle` | "submit input and give me its outcome" | **Added** to the trait in the design fix round (F4, from the council round): the conductor submits input and receives a durable **turn handle** bound to that input. Retrying `wait` on the same handle never resends input; a new `send` starts a new turn. Refusals: in-flight, child exited, undelivered input, missing `text`. |
+| `spawn(name:task:cwd:options:) -> (SessionID, TurnHandle)` | "give me a place that will run `task` in `cwd`, and the handle for that launch turn" | Returns an opaque session id **plus the TurnHandle for the launch turn** (Astra delta residual A2: the initial task is itself a turn — it must have a recoverable handle and a recorded outcome like any later send, or the conductor cannot wait for a worker's first result). The id is backend-shaped but opaque here: an hc terminal address (`t7`, a name, `machine/t7`) or a rune session id. |
+| `send(session:, text:) -> TurnHandle` | "submit input and give me its outcome" | **Added** in the design fix round (F4). The **herdr mapping**: `hc send <address> <text>` — text is **positional** (there is no `--text` flag, checked against installed hc 0.1.22); its result carries `turn`, `status`, `started`, `wait`, and `--wait` blocks for the settle outcome in one call. The trait's TurnHandle wraps that returned `turn` number + the session identity; it is durable (persisted in the session record) and retrying `wait` on it never resends input. Refusals: in-flight, child exited, undelivered input, missing text. |
 | `read(session:) -> Transcript` | "what did it say / is it done" | Carries the structured status *and* the view the caller asked for. See §2.3. |
-| `wait(turn:, timeout:) -> Outcome` | "when has this turn been answered" | Takes the **turn handle** returned by `send`, not a bare session id (A2, F4). Carries the settle outcome *for that turn* — it reports done / blocked / error / message per turn (F4); `timeout` is the conductor's own bound (rune already bounds via `--settle-ms` / `--timeout-ms`). The **settle** decision (quiet for `settle_ms` after output past the send echo) is distinct from the turn's **done** outcome; rune's own HLD draws that distinction and the trait must preserve it (F4). |
+| `wait(turn:, timeout:) -> Outcome` | "when has this turn been answered" | Takes the **turn handle** from `send`/`spawn` (A2). The **herdr mapping** (checked against hc 0.1.22): `hc wait` has **no `--turn` option** — per-turn outcomes come from `hc send --wait` (send-and-wait in one call) or by reading the turn field recorded in the session's turn history on a later `hc wait`/`hc read`. The trait therefore records each turn's outcome in the session record at the time the backend observes it; `wait(turn:)` returns the **recorded outcome for that exact turn** — done / blocked / error / message — even after the terminal has advanced to later turns (that is the 1.0 gate's reconnect case: a second tob invocation asks about a past turn and gets the recorded result, not the terminal's current state). `timeout` is the conductor's own bound. The **settle** decision (quiet for `settle_ms` after output past the send echo) is distinct from the turn's **done** outcome; rune's own HLD draws that distinction and the trait preserves it (F4). |
 | `ls() -> [SessionRef]` | "what is alive / what exists" | Each ref carries identity + resolved state. |
 | `kill(session:)` | teardown | Idempotent; the backend decides between graceful and force paths. |
 
@@ -173,8 +173,12 @@ The trait is implemented by shelling out to the `hc` (Herdr Core) CLI through th
 
 Findings that shape the mapping:
 
-- The substrate already exists: `HcClient` is a thin shell-out wrapper, so the trait's "shell-out to
-  `hc run/read/ls/kill`" is mostly typed-operation mapping on top of it, not new plumbing.
+- The substrate already exists: `HcClient` is a thin shell-out wrapper, so the trait's typed
+  operations map onto `hc run/read/ls/kill/send/wait`. **One prerequisite fix is new plumbing, and
+  it is measured:** `Shell.run` waits for process exit before reading the pipes and hangs at
+  roughly 64–70 KB of child output (60 KB returns, 70 KB hangs; `tob hc read --lines N` past 64 KB
+  hangs today with no timeout). The herdr backend requires streaming pipe reads (read while the
+  child runs) with an explicit timeout before any trait method is trusted (Fable, measured).
 - `hc`'s CLI surface is already richer than the trait in places (`send`, `keys`, `interrupt`, `attach`,
   `put`, `exec`, `file`, `events`, `templates`, `server`, `update`, `machine`, `connect`, `schema`). The
   trait is the stable front door and deliberately does not mirror all of those; the ones the conductor
@@ -232,7 +236,9 @@ The trait is what makes "the orchestrator reads a worker's screen" testable with
 
 ## 5. Selection: harness as a profile
 
-Mirrors the AI provider selection (profile > env > default):
+Mirrors the AI provider resolution's **seat-binding model** (no env override, no global pointer):
+the harness profile is bound per seat, like the provider profile (provider doc §5.1). A seat is
+the noun both layers consume: agent runtime + model + provider profile + harness profile.
 
 ```text
 default = "herdr"        # on this Mac
@@ -242,7 +248,9 @@ harnesses = {
 }
 ```
 
-- Explicit choice (per command / config) > environment > default.
+- Harness selection is per seat, in the same `~/.config/tob/` config as the seat's provider
+  binding; there is no environment override and no per-project selection (a cloned repo cannot
+  choose which binary tob runs — supply-chain rule).
 - Default **herdr** on this Mac; **rune** for embedded sessions.
 - Feature detection like the provider layer (is `hc` present? is the embedded RuneKit present?) with
   graceful skip — the same shape the provider layer uses for ComfyUI / Kokoro / oMLX orchestra presence.
