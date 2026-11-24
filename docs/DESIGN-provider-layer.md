@@ -89,7 +89,7 @@ plus the context-window variants `omlx-128k`, `omlx-256k`, `omlx-512k`, `omlx-1m
 
 | Feature | Transport | Default | Detection today | Graceful skip today |
 |---|---|---|---|---|
-| oMLX | OpenAI-compatible (`/v1/*`, `/api/status`) | `http://127.0.0.1:8000/v1` | `GET /health` | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
+| oMLX | OpenAI-compatible (`/v1/*`, `/api/status`) | `http://127.0.0.1:8000/v1` | no dedicated probe today; first call is `GET /api/status` (Omlx.swift `fetchStatus`) | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
 | ComfyUI | custom (`/system_stats`, `/prompt`, `/history/<id>`, `/view`, `/upload/image`) | `http://127.0.0.1:8188` | `GET /system_stats` | `ComfyUI isn't running at <url>; start it in the comfyui terminal`; exit 1 |
 | Kokoro | local Python venv + weights | `~/venvs/kokoro`, `tools/voice-kokoro.py`, `models/voice/kokoro-v1_0.pth` + `af_heart.pt` | file-existence checks | `🔊 voice generate — Kokoro venv not found at …`; helper/model missing → same style |
 
@@ -119,7 +119,7 @@ api_key_ref = "omlx-agents"   # Keychain generic-password item; resolved with `s
 | `name` | Profile identifier; the slug used by `tob providers use`, `--provider`, and env `TOB_PROVIDER`. | yes |
 | `base_url` | OpenAI-compatible root, e.g. `http://127.0.0.1:8000/v1` (oMLX), `https://api.openai.com/v1` (cloud), `http://127.0.0.1:8080/v1` (llama.cpp). | for authenticated or non-default endpoints; `omlx` defaults to `http://127.0.0.1:8000/v1` |
 | `api_key_ref` | Keychain generic-password item name that holds the key; resolved via `security find-generic-password -s <ref> -w`. Never a literal key. May be absent for keyless local servers. | for authenticated endpoints |
-| `models` | Map of model id → `{ context_window, max_tokens, reasoning?, input? }`. `context_window` is the per-model context window in tokens; `max_tokens` the output cap. | optional (empty map = selectable profile with no models yet) |
+| `models` | Map of model id → `{ context_window, max_tokens }`. `context_window` is the per-model context window in tokens; `max_tokens` the output cap. | optional (empty map = selectable profile with no models yet) |
 
 ### 3.2 Validation rules (design)
 
@@ -136,14 +136,20 @@ Resolution order for a model-facing tob command:
 1. **Explicit selection** — `--provider <name>` or the subcommand's own argument
    (`tob omlx status --provider omlx`, `tob providers use <name>`). Highest.
 2. **Provider profile** — `~/.config/tob/providers.toml`, `[providers.<name>]`. This is the
-   standing, reviewed configuration and therefore **beats the environment and the default**
-   (the task's precedence rule: provider profile over env over default).
-3. **Environment** — `TOB_PROVIDER`, `TOB_BASE_URL`, `TOB_API_KEY` (per-session overrides).
+   standing, reviewed configuration and therefore beats the built-in default (the task's
+   precedence rule: provider profile over default; the environment is a per-session override).
+3. **Environment** — `TOB_PROVIDER`, `TOB_BASE_URL`, `TOB_API_KEY` (deliberate per-session
+   overrides that WIN when set).
 4. **Built-in default** — provider `omlx`, base_url `http://127.0.0.1:8000/v1`, api_key_ref
    `omlx-agents`.
 
-Key resolution within a selected provider: explicit env (`TOB_API_KEY`, legacy `OMLX_API_KEY`)
-→ provider `api_key_ref` → built-in default ref.
+Selection precedence: explicit selection > provider profile > environment > built-in default.
+
+Key resolution within a selected provider, in the same direction as the selection order and
+with the override carve-out: provider `api_key_ref` → explicit env (`TOB_API_KEY`, legacy
+`OMLX_API_KEY`) → built-in default ref; a set `TOB_API_KEY` or `TOB_BASE_URL` overrides the
+profile for that session (deliberate per-session override). Base URL follows the same chain:
+profile `base_url` → `TOB_BASE_URL` → built-in default base_url.
 
 Design consequence: the file is the standing source of truth for Leif's machine; env and
 flags are per-session escapes.
@@ -156,6 +162,9 @@ flags are per-session escapes.
 | Second reviewer (other family) | `glm53-reviewer` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
 | Primary reviewer / everyday chat / checker | `qwen38-reviewer`, `qwen38-checker` | `omlx/Qwen3.8-27B-oQ6e-mtp` | `omlx` | `Qwen3.8-27B-oQ6e-mtp` |
 | Worker | `flint-worker` | `omlx/flint-oQ4e` | `omlx` | `flint-oQ4e` |
+| Deep reviewer | `flint-reviewer` | `omlx/flint-oQ4e` | `omlx` | `flint-oQ4e` |
+| Writer / agent-docs | `flint-writer`, `qwen38-writer` | `omlx/<model>` | `omlx` | `<model>` |
+| Lead / orchestration | `glm53-lead` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
 
 Mapping rules:
 
@@ -179,7 +188,7 @@ was promised.
 
 | Feature | Precondition probe | Skip behaviour (current, to be preserved) |
 |---|---|---|
-| oMLX | `GET /health` (no key) | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
+| oMLX | design: `GET /health` then `GET /v1/models/status` with the resolved key (for `tob providers test`) | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
 | ComfyUI | `GET /system_stats` | `ComfyUI isn't running at <url>; start it in the comfyui terminal`; exit 1 |
 | Kokoro | venv + helper script + weights exist | plain `🔊 …` message; design adds an explicit non-zero exit where output was requested (TOB-6) |
 
@@ -266,7 +275,7 @@ api_key_ref = "omlx-agents"
 - Orchestra seats map: `glm53-orchestrator` / `glm53-reviewer` → `omlx` / `GLM-5.3-Flash-oQ4e-mtp`;
   `qwen38-checker` / `qwen38-reviewer` → `omlx` / `Qwen3.8-27B-oQ6e-mtp`; `flint-worker` /
   `flint-reviewer` → `omlx` / `flint-oQ4e`.
-- `tob omlx status` already implements the oMLX client surface; the profile reuses it.
+- `tob omlx status` already implements the oMLX client surface; the omlx profile's client reuses the `OmlxClient` implementation — but the status surface stays OUT of provider resolution: it is a human machine-status tool that keeps the `$OMLX_API_KEY` / Keychain `omlx` (main key) surface and its `/admin/api/usage` call; it is not a model-facing client, and agents are not expected to run it.
 
 ### 8.2 Cloud — worked example
 
@@ -281,6 +290,8 @@ api_key_ref = "openai-agents"
 - The key lives in the Keychain item named by the ref (`openai-agents`), or in the per-session
   env (`TOB_API_KEY`). Model entries are added per model id with their context windows when a
   concrete cloud model is chosen.
+- Ref existence is checked at resolve/test time rather than at add time; a ref naming no
+  Keychain item fails loudly there (TOB-2, TOB-6), not silently.
 
 ### 8.3 Other OpenAI-compatible endpoints (design only)
 
@@ -293,8 +304,13 @@ api_key_ref = "openai-agents"
 - `providers.toml` holds `api_key_ref` values only; literal keys never enter the file, docs or
   repo (TOB-4). Missing or unresolvable refs fail loudly.
 - Refs resolve via the macOS Keychain (`security find-generic-password -s <ref> -w`).
-- Never print a key; `--redact` for records; never call `/admin/api/*`; agents use sub keys and
-  cannot read the main key.
+- Never print a key; `--redact` proposed for records in the implementation slice; never call
+  `/admin/api/*`; agents use sub keys and cannot read the main key.
+- Surface split: model-facing orchestration resolves through the selected provider profile
+  (agents' sub key); `tob omlx status` does not — it is a human machine-status tool that keeps
+  the main-key (`$OMLX_API_KEY` / Keychain `omlx`) admin surface, explicitly out of provider
+  resolution; it is a machine-status tool, not a model client, and agents are not expected to
+  run it.
 
 ## 10. Open questions and rejected choices
 
@@ -310,7 +326,8 @@ api_key_ref = "openai-agents"
 
 Design delivered at `docs/DESIGN-provider-layer.md` for quest **q-11** subquest **q-11-1**
 (tob issue 34). It specifies the `providers.toml` schema (`name`, `base_url`, `api_key_ref`,
-per-model context windows), the precedence rules (provider profile over env over default), the
+per-model context windows), the precedence rules (provider profile over default; env as a
+deliberate per-session override), the
 oMLX orchestra seat → provider profile mapping, local-rich feature detection with graceful
 skips (oMLX, ComfyUI, Kokoro), and the `tob providers list/add/test/use` subcommand spec with
 Swift-first sketches, including a worked oMLX example (`base_url http://127.0.0.1:8000/v1`,
