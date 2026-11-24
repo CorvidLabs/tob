@@ -4,9 +4,9 @@ date: 2026-11-24
 author_model: orchestrator (pi-t14z / GLM + Qwen team direction by Leif)
 kind: design
 tags: [character-layer, rpg, profiles, quest-q-10, tob-issue-33]
-sources: [quest q-10, tob issue 33, docs/ARCHITECTURE.md, docs/AGENTS.md, agents/INDEX.md, ~/local-ai-bakeoff/onboarding-2026-11-21/scores.jsonl, docs/QUEST.md]
-agent_review: pending
-human_review: pending
+sources: [quest q-10, tob issue 33, docs/ARCHITECTURE.md, docs/AGENTS.md, agents/INDEX.md, docs/evidence/flint-scores.jsonl (redacted extract of ~/local-ai-bakeoff/onboarding-2026-11-21/scores.jsonl), docs/QUEST.md]
+agent_review: pass  # council delta round 9 (Astra + Fable)
+human_review: approved  # Leif, pi chat, 2026-11-24: 'I approve'
 ---
 
 # Design: tob's character layer — agents as characters, stats from evidence
@@ -280,13 +280,14 @@ offline: history is independent of live harness availability.
 
 Design at `docs/DESIGN-character-layer.md`; worked example (flint from round-1
 scorecard data) in the implementation slice — the scorecard JSONL schema in
-`~/local-ai-bakeoff/onboarding-2026-11-21/SCORECARD.md` is the adapter
+The bake-off scorecard (the source of the committed extract) is the adapter
 contract. Review lane: qwen38-reviewer → glm53-reviewer → Leif's gate.
 ## Appendix: worked example — FLINT's character block from real data
 
-Sources: `~/local-ai-bakeoff/onboarding-2026-11-21/scores.jsonl` (9 Flint rows,
-2026-11-20/21) + chough session records from the 2026-11-24 fix round
-(fix-435…fix-440 implemented by flint-worker; reviews by others).
+Sources: [`docs/evidence/flint-scores.jsonl`](./evidence/flint-scores.jsonl) (the 9 Flint rows,
+2026-11-20/21, redacted extract committed) + chough session records from the
+2026-11-24 fix round (fix-435…fix-440 implemented by flint-worker; reviews by
+others).
 
 ### Honest recompute of the skill means
 
@@ -309,8 +310,10 @@ chough session record tying the run to a scoped task that reached done.
 
 ### Honest XP
 
-- No XP for designs with `human_review` pending — this design doc's own front
-  matter carries `human_review: pending`.
+- No XP for designs with `human_review` pending — this design doc carried
+  `human_review: pending` through the whole council loop (its design award of
+  60 was therefore withheld in the worked example below); it flipped to
+  `approved` only at Leif's design gate, after the example was computed.
 - Level = `floor(sqrt(max(0, xp) / 100))`; the `max(0, …)` clamp is the
   formula's domain guard (no NaN), and the monotonic max above is what holds
   a level — level-ups frozen by the violating record, not by the clamp.
@@ -325,7 +328,8 @@ chough session record tying the run to a scoped task that reached done.
   only two Flint rows carry a chough score at all (10 = the LEFT UNCOMMITTED
   row, which earns nothing, and 60). So: 1 worker completion × 40 = 40 (the
   chough-tied row) + 3 reviewer verdicts × 15 = 45 — **total 85, level 0**,
-  xp_next 100. No design award (60 withheld, `human_review: pending`); no
+  xp_next 100. No design award (60 withheld — the front matter read
+  `human_review: pending` when the example was computed); no
   writer award (`chough: null`); no confirmation awards (none independently
   dispositioned); the other 4 worker rows earn 0 pending chough records. The
   earlier 625/685/380/125 all carried awards the cited evidence cannot

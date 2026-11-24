@@ -1,5 +1,8 @@
 # Design: the rune Ruby → Swift port
 
+agent_review: pass  # council delta round 9 (Astra + Fable)
+human_review: approved  # Leif, pi chat, 2026-11-24: 'I approve'
+
 - **Status:** design only — quest **q-13**, subquest **q-13-1** (tob issue **#35**); task prepared, no
   product code in this change. **Re-scoped:** the port is re-scoped to the rune repository's own port
   and is **later** (deferred per the adopted sequencing).

@@ -1,12 +1,15 @@
 # Design: the Swift Harness trait for tob
 
+agent_review: pass  # council delta round 9 (Astra + Fable)
+human_review: approved  # Leif, pi chat, 2026-11-24: 'I approve'
+
 - **Status:** design only — quest **q-13**, subquest **q-13-1** (tob issue **#35**); task prepared, no
   product code in this change. **Design fix round applied 2026-11-24** from the design-batch-1 council
   findings: durable turn handle via `send`, detached supervisor ownership, protocol versioning,
   DEFERRED PlainPTY and Swift rune embed (adopted sequencing).
 - **Companion:** [`DESIGN-rune-swift-port.md`](./DESIGN-rune-swift-port.md) — the rune side of the
   second backend named here.
-- **Alignment source:** [`tob/docs/ARCHITECTURE.md`](../../_tob/docs/ARCHITECTURE.md) at
+- **Alignment source:** [`tob/docs/ARCHITECTURE.md`](./ARCHITECTURE.md) at
   `f98c408` (`main`), the mermaid diagrams of the intended stack, the harness-trait diagram and the
   rune-port role. This document is written to be implemented *from*, not to restate: where the two
   disagree, the code and the task wording below win and the open-questions list records the residue.

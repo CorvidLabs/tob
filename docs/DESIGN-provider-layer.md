@@ -6,9 +6,9 @@ family: Recursive
 role: worker / designer
 kind: design
 tags: [provider-layer, omlx, design, quest-q-11, tob-issue-34]
-sources: [quest q-11, subquest q-11-1, tob issue 34, docs/OMLX.md, docs/MODELS.md, docs/ORCHESTRATION.md, docs/COMFYUI.md, ~/.pi/agent/models.json, Sources/TobKit/Omlx.swift, Sources/tob/Tob.swift]
-agent_review: pending
-human_review: pending
+sources: [quest q-11, subquest q-11-1, tob issue 34, docs/OMLX.md, docs/MODELS.md, docs/ORCHESTRATION.md, docs/COMFYUI.md, docs/evidence/pi-models-redacted.json (redacted extract of ~/.pi/agent/models.json), Sources/TobKit/Omlx.swift, Sources/tob/Tob.swift]
+agent_review: pass  # council delta round 9 (Astra + Fable)
+human_review: approved  # Leif, pi chat, 2026-11-24: 'I approve'
 ---
 
 # Design: tob's provider layer — any OpenAI-compatible AI endpoint as a provider profile
