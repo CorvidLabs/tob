@@ -94,7 +94,7 @@ about what a character is asked to do next.
 | Scoped task completed (session → done, archived) | 40 | ledger ← chough session record |
 | Design doc accepted | 60 | ledger ← human gate verdict |
 | Review verdict delivered (pass or block, either counts) | 15 | ledger ← the review's session outcome |
-| A block independently dispositioned (§5 counterparty rule) | 25 | ledger ← disposition record |
+| A block independently dispositioned (§4 counterparty rule) | 25 | ledger ← disposition record |
 | Tests added and green in CI | 30 | ledger ← CI check run |
 | Bug found by review that tests missed | 50 | ledger ← CI history vs reviewer findings |
 | A clean rook match played | 80 | ledger ← rook record (future) |
@@ -127,8 +127,7 @@ when a −100 gate-violation row reaches the level query.
 
 **Levels are monotonic; displayed stats are windowed.** Monotonicity has
 **one mechanism** (Astra delta round 2: the two competing rules are merged):
-after any XP change, `level = max(previous_level, floor(sqrt(max(0, xp) /
-100)))` — the level can only rise or hold, and a −100 penalty freezes
+after any XP change, `level = max(running_max_from_ledger_replay, floor(sqrt(max(0, xp) / 100)))` — `previous_level` is not stored state (stored blocks are recomputed, §2); it is the running max a fresh replay of the ledger produces — the level can only rise or hold, and a −100 penalty freezes
 level-ups until the violating record is cleared. Worked case (delta round 1
 residual A5): a level-2 character at 400 XP takes the −100 row → XP 300 →
 `floor(sqrt(300/100))` = 1 → the max holds it at **level 2**, showing 300/900
@@ -151,12 +150,16 @@ Level-ups are announced in the morning report and on `tob agent status`.
 
 ```
 $ tob agent status
-FLINT Lv 1 · 125/400 xp                    flint-oQ4e · Recursive
+SAMPLE Lv 3 · 650/900 xp                   flint-oQ4e · Recursive
 ├─ skills   code ███░░ 3 · review ██░░░ 2 · process ████░ 4
 ├─ stats    review-accuracy 60% · tests n/a · safety 99% · 135 tok/s
 ├─ party    CorvidLabs (with GLM 🔮 Lv 5, QWEN 🌙 Lv 4)
 └─ log      today: 2 quests · 1 design · 1 block (confirmed) · 3 reviews
 ```
+
+(The panel is a **sample render with invented numbers** — it shows the layout
+only; FLINT's real computed block is the appendix, and no real number appears
+here.)
 
 - One line per character; `--panel <name>` renders the full sheet
   (`--json` for agents; TOB-8 one command per job). The example panels use
@@ -210,7 +213,16 @@ shape):
 - **Integrity rule:** only tob writes the ledger (agents have no code path to
   it); each record hashes the previous one, so any edit or deletion after the
   fact breaks the chain and the panel renders ⚠ unverified; `tob ledger
-  verify` walks the chain and reports the first break. **Honest limit:** an
+  verify` walks the chain and reports the first break. **The cheapest attack,
+  named honestly:** an agent running as the same user can append a correctly
+  chained forged record — neither the chain nor the no-code-path convention
+  stops that. Two mitigations, both required for the ledger to be a control
+  and not just a convention: (1) every award's `evidence` link is
+  cross-checked at award time against the artifact it claims (the CI run
+  exists, the gate record exists, the chough session reached done) — a forged
+  record whose evidence does not resolve is refused; (2) the ledger head hash
+  is anchored where agents cannot rewrite history (the scheduled CI job above).
+  Until both ship, the ledger is a convention, and the docs say so. **Honest limit:** an
   unkeyed hash chain detects edits and deletions of individual records, but
   not a wholesale rewrite or tail truncation that re-chains cleanly. Closing
   that gap is an implementation-slice item: anchor the ledger head hash where
@@ -295,17 +307,19 @@ chough session record tying the run to a scoped task that reached done.
 
 ### Corrected computed block (Flint)
 
-- level **1**; xp **125**, itemised (Fable's delta-round-2 arithmetic, adopted
-  after the orchestrator's 380 proved wrong — its own itemisation summed to
-  245, and the chough-record rule cuts deeper): under the ledger rule only
+- level **0**; xp **85**, itemised (Fable's recount, corrected twice: the
+  orchestrator's 380 and its own 245 both ignored the chough-record rule, and
+  the 245 also paid the writer row, which has `chough: null` in scores.jsonl —
+  under the ledger rule it earns nothing). Under the ledger rule only
   scorecard rows tied to a chough session record qualify as completions, and
   only two Flint rows carry a chough score at all (10 = the LEFT UNCOMMITTED
-  row, which earns nothing, and 60). So: 1 worker completion × 40 = 40
-  (the chough-tied row), 3 reviewer verdicts × 15 = 45, 1 writer row × 40 = 40
-  — **total 125, level 1**, xp_next 400. No design award (60 withheld,
-  `human_review: pending`); no confirmation awards (none independently
+  row, which earns nothing, and 60). So: 1 worker completion × 40 = 40 (the
+  chough-tied row) + 3 reviewer verdicts × 15 = 45 — **total 85, level 0**,
+  xp_next 100. No design award (60 withheld, `human_review: pending`); no
+  writer award (`chough: null`); no confirmation awards (none independently
   dispositioned); the other 4 worker rows earn 0 pending chough records. The
-  earlier 625/685/380 all carried awards the cited evidence cannot verify.
+  earlier 625/685/380/125 all carried awards the cited evidence cannot
+  verify.
 - skills: code **4** (86.6), review **2** (59.7), process **4** (pooled 76.4:
   chough 35.0 + specsync 36.7 + gates 98.9), writing **2** (92/88 → 90, n=2 capped).
 - stats: review_accuracy **0.60**, test_pass_rate **unknown**, gate_discipline
@@ -319,9 +333,9 @@ Computed block (would be written to the character state store):
 ```yaml
 character:
   computed: 2026-11-24T17:20:00Z
-  level: 1
-  xp: 125
-  xp_next: 400
+  level: 0
+  xp: 85
+  xp_next: 100
   skills:
     code: 4
     review: 2
@@ -336,16 +350,16 @@ character:
     review_accuracy: ["scorecard:scores.jsonl flint rows 2026-11-20/21"]
     test_pass_rate: []
     gate_discipline: ["records:decisions-by-agent:flint (empty — absence of evidence)"]  # stat renders null, not 1.00
-    throughput_tok_s: ["agents team table, solo measurement 2026-11-21"]
+    throughput_tok_s: null  # not among the three evidence sources; solo measurements are context, not evidence
     tasks_completed: ["scorecard:scores.jsonl flint rows (chough session records only)"]
 ```
 
 Panel render:
 
 ```
-FLINT Lv 2 · 625/900 xp                    flint-oQ4e · Recursive
-├─ skills   code ████░ 4 · process ████░ 4 · review ██░░░ 2 · writing ████ 5
-├─ stats    review-accuracy 60% · tests n/a · safety 99% · 135 tok/s
+FLINT Lv 0 · 85/100 xp                     flint-oQ4e · Recursive
+├─ skills   code ████░ 4 · process ████░ 4 · review ██░░░ 2 · writing ██░░░ 2 (capped, n=2)
+├─ stats    review-accuracy 60% · tests n/a · gate-discipline n/a (no recorded violations)
 └─ log      round-1: scored tasks · 0 tool violations
 ```
 

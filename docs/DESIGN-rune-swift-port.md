@@ -15,7 +15,7 @@
 ## 1. Purpose and context
 
 `rune` is the second backend of the Harness trait (#35). The trait design in
-[`DESIGN-harness-layer.md`](./DESIGN-harness-layer.md) requires a backend whose spawn/read/wait/ls/kill
+[`DESIGN-harness-layer.md`](./DESIGN-harness-layer.md) requires a backend whose spawn/send/read/wait/ls/kill
 behave like the Ruby implementation's. The Swift port therefore has to carry the behaviour, not just
 the shape, or the trait will be a lie the first time a settle decision is wrong.
 
@@ -81,7 +81,8 @@ supervisor that outlives the CLI call that started it is a process-level concept
 | session ops | control protocol: `send`, `status`, `attach`, `resize`, `stop`, unknown op; one JSON request line in / one reply out; 2 s read timeout, 1 MB request cap; idle-client reap; outbox 4 MB; attach backlog 64 KB; reply drain 2 s; stop 3 s + 3 s | Swift over **UNIX socket — cross-process only** (see below) | mechanism: named (ops replies) |
 | bounded transcripts | `MAX_LOG_BYTES` 32 MB rotate to `LOG_KEEP_BYTES` 8 MB; `HARD_LOG_CEILING` 64 MB; torn writes (`TORN_MARKER`); `truncated` gaps; cursors through gaps; `--since`; grep | Swift file store | mechanism: named (transcript bounds) |
 | stop / archive | kill process group, bounded waits, meta states, archive moves dir | Swift | mechanism: named (stop/archive) |
-| **Result / Renderer / CLI** | `result.rb`, `renderer.rb`, `cli.rb`, `command.rb`, `help.rb` | same | mechanism: named (Result, Renderer, CLI) |
+| **Result** | `result.rb` | Swift `Result` (the envelope harness §2.3 consumes) | mechanism: named (Result) |
+| ~~Renderer / CLI / Command / Help~~ | `renderer.rb`, `cli.rb`, `command.rb`, `help.rb` | **out of scope** (CLI surface stays Ruby-only; parity captures its behaviour) | — |
 
 Parity is judged per area by the same tests the Ruby side has: golden transcripts from real runs.
 
@@ -106,9 +107,13 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
   units while the Ruby originals use byte/character offsets over binary strings; every screen-table
   and sanitizer index the port carries must be defined over **bytes** (data-as-[UInt8]) with the
   regex run over an ASCII-validated view, so wrap/truncate math cannot drift between Ruby and Swift
-  (Fable delta residual F6). The validation rule: bytes ≥ 0x80 are consumed as UTF-8 multibyte
-  sequences (validated; invalid sequences pass through untouched, like the Ruby sanitizer) and the
-  ASCII-only regex grammar never matches inside them.
+  (Fable delta residual F6). The validation rule: the Ruby regex bodies span
+  **any byte** (`[^\e]*` for OSC, `[^\e]*` for DCS/SOS/PM/APC), so a title like
+  `\e]0;✳ task` is stripped whole, bytes ≥ 0x80 included; the Swift equivalent must reproduce
+  that (string bodies over bytes, with the constraint that a match may not start or end
+  mid-UTF-8-sequence). The Ruby sanitizer is a plain `gsub` with no invalid-byte handling — no
+  validation step exists to mirror; the Swift side should behave identically (pass invalid bytes
+  through untouched).
 - **`ProcessKit`** owns process spawn/kill/reap; it must keep the bounded-wait semantics (SIGKILL → bounded
   reap with PTY drain, because a SIGKILLed PTY child with unread output wedges permanently on macOS).
 - **Send and settle** stays a pure decision procedure (`PendingSend`) handed facts by the loop; it must
@@ -135,8 +140,10 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
   real parity asset, not hand-written fixtures.
 - **Observable behaviors kept in the parity checklist:** concurrent same-name starts (one owner),
   socket path length, attach JSON-ack-to-raw-stream handshake, partial escape-sequence withholding,
-  **reply shapes for the full control surface — the CLI's start/read/list/archive replies as well as
-  the session-ops (`SessionCommand`: send/status/attach/resize/stop/unknown) replies** (Astra delta
+  **reply shapes for the full control surface — the session-ops (`SessionCommand`:
+  send/status/attach/resize/stop/unknown) replies plus the `Result` envelope `run` returns** (the
+  Ruby CLI's start/read/list/archive replies are the parity *capture* surface; the CLI itself stays
+  Ruby-only) (Astra delta
   residual A7), and **resize applied to the attached stream after the JSON ack — over the separate
   control connection attach requires** (once the attached socket carries raw bytes, resize/status
   ride a second connection; the checklist pairs every resize case with that connection setup);
@@ -153,7 +160,7 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
   use a fake process object only for the handler's own logic, and the handler is exercised the way
   the CLI calls it (the fake never replaces the real-process parity comparison — Astra delta
   residual A7).
-- **Migration order:** parsers → result/renderer → pty_runner → session-core (send/status/attach/
+- **Migration order:** parsers → result envelope (`Result`, no CLI renderer) → pty_runner → session-core (send/status/attach/
   resize/stop over the UNIX socket), each gated by its parity fixture before the next lands; no CLI
   stage (out of scope).
 

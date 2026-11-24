@@ -74,7 +74,8 @@ flowchart LR
     subgraph impls["backends"]
         direction TB
         HERDR["HerdrHarness<br/>(shell-out to hc)"]
-        RUNE["RuneHarness<br/>(embeds RuneKit)"]
+        RUNE["RuneShellHarness<br/>(shell-out to Ruby rune)"]
+        RUNEE["RuneHarness (Swift embed, later)"]
         PTY["PlainPTY (later)"]
     end
 
@@ -95,7 +96,7 @@ flowchart LR
 | Agent drives an agent, synchronously | turn-based reads | ✅ send-and-settle |
 | Clean transcripts (no repaint noise) | raw stream | ✅ `--screen` (361 KB → 1.1 KB measured) |
 | Human attach / take over | ✅ live terminal | ✅ attach + Ctrl-] |
-| Install without herdr | ❌ requires hc | ✅ embedded in tob |
+| Install without herdr | ❌ requires hc | ✅ rune-shell (Ruby rune binary); Swift embed later |
 
 ## Character layer (#33, quest q-10)
 

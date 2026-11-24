@@ -104,7 +104,7 @@ only, never literals).
 [providers.omlx]
 name = "omlx"
 base_url = "http://127.0.0.1:8000/v1"
-api_key_ref = "tob.127.0.0.1:8000/omlx"   # Keychain item (origin-namespaced §3.2); maps to the existing omlx-agents secret
+api_key_ref = "tob.127.0.0.1:8000/omlx"   # Keychain item (origin-namespaced §3.2); created once by copying the legacy omlx-agents secret on first resolution
 
 [providers.omlx.models]
 "GLM-5.3-Flash-oQ4e-mtp" = { context_window = 262144, max_tokens = 65536 }
@@ -146,9 +146,11 @@ in four places, all adopted:
 - **Bind stored keys to origin** (A1; F1). Keychain refs are origin-namespaced, and a ref is only
   resolved for the origin it names.
 - **Defaults only on the built-in `omlx` profile** (A1; F1). The default base URL
-  (`http://127.0.0.1:8000/v1`), the default ref (`omlx-agents`) and the legacy `OMLX_API_KEY`
-  apply only to the built-in `omlx` profile; every other profile must state its `base_url` and
-  `api_key_ref` explicitly (a keyless profile states neither).
+  (`http://127.0.0.1:8000/v1`), the default ref (`tob.127.0.0.1:8000/omlx`, created by the
+  one-time migration from the legacy `omlx-agents` item) and the legacy `OMLX_API_KEY` apply
+  only to the built-in `omlx` profile; every other profile must state its `base_url`
+  explicitly, and carries `api_key_ref` only if it authenticates (a keyless profile states
+  `base_url` and omits `api_key_ref`).
 - **HTTPS off loopback** (F1). Remote origins require `https://`; `http://` is permitted only for
   loopback origins.
 - **Drop the generic `TOB_API_KEY` from the key chain** (F1). It was a generalised OMLX leak; the
@@ -156,7 +158,8 @@ in four places, all adopted:
 - **Key isolation is a convention, not a control** (F1; §9).
 - **Fresh-Mac path** (A4): from a fresh Mac's provider config to a first worker, one seat-to-command
   mapping that works with `hc` absent — the mapping resolves the seat (agent runtime + model + the
-  origin-bound provider) locally and launches the runtime directly, with no Herdr / `hc` hop in the
+  origin-bound provider) locally and launches the runtime through the seat's bound backend
+  (`rune-shell` here — the Ruby rune binary; harness doc §3.2), with no Herdr / `hc` hop in the
   path.
 
 ## 4. Resolution: one model — the profile is the unit
@@ -171,7 +174,8 @@ provider profile**, and the profile is an indivisible `(origin, key_ref)` pair:
    `TOB_API_KEY` and a global `tob providers use` do not exist in this design (F3 residual:
    the amended TOB-5 forbids a global selection that silently re-routes every seat).
 2. **Default**: a seat with no binding resolves the built-in `omlx` profile, and only that
-   profile may carry the built-in default (`http://127.0.0.1:8000/v1` + `omlx-agents`).
+   profile may carry the built-in default (`http://127.0.0.1:8000/v1` +
+   `tob.127.0.0.1:8000/omlx`).
 3. **Legacy namespacing**: `OMLX_API_KEY` remains the omlx client's legacy env for the
    built-in `omlx` profile's *status surface only*; it is never consulted by the provider
    layer for any other profile.
@@ -240,7 +244,7 @@ which agent runtime, which model, which provider profile — and it is the noun 
   model    = "openai/gpt-6.2"           # a model the provider actually serves
   provider = "openai"                   # explicit seat binding -> [providers.openai]
   harness  = "rune-shell"               # the adopted second backend: shell-out to the Ruby
-                                        # rune binary (harness doc §3.1); no herdr in the path
+                                        # rune binary (harness doc §3.2); no herdr in the path
 
   # ~/.config/tob/providers.toml
   [providers.openai]
@@ -250,27 +254,32 @@ which agent runtime, which model, which provider profile — and it is the noun 
 
   # $ tob seat run cloud-reviewer --cwd ~/Development/_tob "review PR #36 delta 2"
   #   1. resolve the seat -> provider profile (the pair): origin api.openai.com:443,
-  #      key = Keychain item tob.api.openai.com:443/openai (resolved into the child's
-  #      environment at spawn time — never written to a shared config file; the child
-  #      receives it as an env var it reads once, or Pi's `!security …` ref form is
-  #      passed instead so no secret is materialised at all)
-  #   2. ephemeral per-session runtime config in ~/.local/share/tob/sessions/<id>/ —
-  #      a session-scoped file pointing at api.openai.com with the `!security` ref (TOB-4:
-  #      no literal key on disk; never Pi's shared ~/.pi/agent/models.json, which every
-  #      seat on the Mac shares and concurrent seats would race on)
-  #   3. launch detached: rune-shell spawns `pi --model openai/gpt-6.2 "review PR #36
-  #      delta 2"` (the task rides the command line of the detached process), records
-  #      PID + start time + the launch TurnHandle in ~/.local/share/tob/sessions/
+  #      key ref = tob.api.openai.com:443/openai (Keychain item; the ref form is what
+  #      travels — no key is materialised)
+  #   2. write the session-scoped runtime config in ~/.local/share/tob/sessions/<id>/ —
+  #      a Pi models.json for this session pointing at api.openai.com with the
+  #      `!security find-generic-password -s tob.api.openai.com:443/openai -w` ref form
+  #      (TOB-4: no literal key on disk; never Pi's shared ~/.pi/agent/models.json,
+  #      which every seat on the Mac shares and concurrent seats would race on)
+  #   3. launch detached: rune-shell spawns pi with PI_CODING_AGENT_DIR set to the
+  #      session directory (a path, not a secret — Pi 1.6.0 has no models-file flag; its
+  #      config dir comes from PI_CODING_AGENT_DIR, default ~/.pi/agent):
+  #      `PI_CODING_AGENT_DIR=~/.local/share/tob/sessions/<id> pi --model openai/gpt-6.2
+  #      "review PR #36 delta 2"` — the task rides the command line of the detached
+  #      process; tob records PID + start time + the launch TurnHandle
   ```
 
-  The chain is: seat name → seat table → provider profile (the pair) → resolved key (or ref) →
-  session-scoped runtime config → detached process. No step consults an environment variable or a
-  global pointer, so the same mapping works identically on a fresh Mac (A4) and cannot fall back to
-  the `omlx` defaults (the built-in profile's base URL and ref apply only to `omlx`, §3.3).
+  The chain is: seat name → seat table → provider profile (the pair) → key ref → session-scoped
+  runtime config → detached process. No environment variable selects a provider or carries a key —
+  the only env var in the path is `PI_CODING_AGENT_DIR`, which points at the session directory (a
+  path). No global pointer exists, so the same mapping works identically on a fresh Mac (A4) and
+  cannot fall back to the `omlx` defaults (the built-in profile's base URL and ref apply only to
+  `omlx`, §3.3).
 
-- Open design point (F2): generate Pi's `~/.pi/agent/models.json` provider entries from
-  `providers.toml` (the mapping above assumes yes), or drop the separate registry idea. Decision
-  for the implementation slice.
+- Open design point (F2): the mapping above writes a **session-scoped** models.json (never the
+  shared `~/.pi/agent/models.json`). Whether Pi-level convenience entries are also generated into
+  the shared registry from `providers.toml` is a separate, optional nicety — decision for the
+  implementation slice.
 
 ## 6. Local-rich features: feature detection with graceful skips
 
@@ -302,6 +311,8 @@ Commands (one command per job, TOB-8):
 - `tob providers list` — print configured profiles from `~/.config/tob/providers.toml`.
 - `tob providers add <name> --base-url <url> --api-key-ref <ref> --model <id> --context-window <n> --max-tokens <n>` — create/update a profile and its models.
 - `tob providers test <name>` — probe; exit 0 ok / 1 unreachable or unauthenticated.
+- `tob providers key <name>` — store the profile's key in its origin-namespaced Keychain item,
+  reading the secret from stdin (no echo); the key never touches argv, env or a config file.
 - ~~`tob providers use <name>`~~ — **removed** (council F3, amended TOB-5): a global active-profile
   pointer would re-route every unbound seat at once. Seats bind profiles explicitly; there is no
   session-wide or machine-wide selection.
@@ -350,7 +361,7 @@ struct ProvidersKey: ParsableCommand {
         abstract: "Store the named profile's API key in its origin-namespaced Keychain item.")
     @Argument(help: "Provider profile name.") var name: String
     mutating func run() throws {
-        let profile = try ProviderRegistry.load(name: name)
+        let profile = try await ProviderRegistry.resolve(name: name)
         // Read the secret from stdin (no echo), never argv; derive the expected
         // item name tob.<host>:<port>/<profile> from profile.base_url; write via
         // `security add-generic-password`; refuse if the name doesn't match §3.2.
