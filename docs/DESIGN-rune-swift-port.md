@@ -1,13 +1,16 @@
 # Design: the rune Ruby → Swift port
 
 - **Status:** design only — quest **q-13**, subquest **q-13-1** (tob issue **#35**); task prepared, no
-  product code in this change.
+  product code in this change. **Re-scoped:** the port is re-scoped to the rune repository's own port
+  and is **later** (deferred per the adopted sequencing).
 - **Companion:** [`DESIGN-harness-layer.md`](./DESIGN-harness-layer.md) — the trait this port must let
   the `RuneHarness` backend satisfy.
-- **Grounding:** the Ruby implementation in [`lib/rune/`](../lib/rune/) and the design record
-  [`docs/HLD.md`](./HLD.md). Where this port and the HLD disagree, the HLD is descriptive of the Ruby
-  source and wins until the Swift port is written; the parity table below is the authoritative
-  translation checklist.
+- **Grounding:** the Ruby implementation in the **rune** repository (`lib/rune/`, `docs/HLD.md` there —
+  this repository does not hold them) and the design record `docs/HLD.md` of that repository. The
+  port is **re-scoped to the rune repository's own port** and is **later** (deferred per the adopted
+  sequencing). Where this port and the HLD disagree, the HLD is descriptive of the Ruby source and
+  wins until the Swift port is written; the parity table below is the authoritative translation
+  checklist.
 
 ## 1. Purpose and context
 
@@ -16,12 +19,17 @@
 behave like the Ruby implementation's. The Swift port therefore has to carry the behaviour, not just
 the shape, or the trait will be a lie the first time a settle decision is wrong.
 
+**Scope note (re-scoped):** the trait the port must satisfy needs only the **session core** (spawn,
+read, wait, ls, kill, session ops, send-and-settle, bounded transcripts, stop/archive) plus the
+**screen renderer** — not the whole rune surface. Everything else the Ruby CLI does is out of scope
+for the trait-side port.
+
 The port is a port of behaviour that was measured against real agent CLIs and hardened over many
 review rounds. That is the constraint: parity is not cosmetic.
 
 ## 2. Module layout
 
-Proposed Swift layout — a `RuneKit` module that holds the ported library, organised the way the HLD
+Proposed Swift layout — a `RuneKit` module that holds the port, organised the way the HLD
 organises the Ruby modules, plus two structural additions the task names:
 
 - **`RuneKit`** — the port. Mirrors the HLD module table:
@@ -37,9 +45,15 @@ organises the Ruby modules, plus two structural additions the task names:
   in-memory state plus the on-disk store; in Swift it is modelled as an actor (or a set of actors) so
   the event-loop single-threadedness of the Ruby design can be expressed without threads. The
   conductor-facing state (transcript cursor, pending send, settle facts, liveness) lives here.
-- **`Fork`** — where process handling needs it. Process spawn/kill/reap logic (the PTY master, the
+- **`ProcessKit`** — where process handling needs it. Process spawn/kill/reap logic (the PTY master, the
   process group, the bounded waits) is a distinct concern from session state, so it gets its own type
-  rather than being spread through the state actor.
+  rather than being spread through the state actor. Named `ProcessKit`, not `Fork` — the
+  async-parallelize package called `Fork` (0xLeif) is not process spawning, and the component name
+  would collide.
+
+  **PTY spawn primitive — OPEN DESIGN.** Measured so far: Swift `Process` + PTY yields no
+  controlling terminal (`tty ?? …` fails, `/dev/tty` fails) and `fork()` is unavailable in Swift
+  6.4.2, so the spawn primitive is undecided.
 
 The `_supervise` pattern — a detached supervisor process that owns the PTY and serves the control
 socket — maps to a dedicated child-process supervisor (process, not thread, in Swift), because a
@@ -49,26 +63,26 @@ supervisor that outlives the CLI call that started it is a process-level concept
 
 | Area | Ruby implementation | Swift translation | Status of the port |
 |---|---|---|---|
-| **run** | `pty_runner.rb` `PTYRunner`, `run_command.rb` `RunCommand`, `script.rb` `Script`, `exec_argv.rb`, `signal_handler.rb`, `utf8_stream_decoder.rb`, `output_limiter.rb` | Swift `PTYRunner`, `RunCommand`, `Script`, `SignalHandler`, `UTF8StreamDecoder`, `OutputLimiter`, `ExecArgv` | ported as designed |
-| PTY spawn | `PTY.spawn(env, *ExecArgv.for_spawn(...))`, `Timeout.timeout`, traps via `SignalHandler.with_traps` | Swift `Process` + PTY (no stdlib PTY today; RuneKit must provide one); `Timeout`/`Process` equivalents | ported |
-| argv fidelity | single-element array with `argv: true` becomes `[cmd, cmd]` so it never routes through `/bin/sh` | same rule in Swift (`Process` exec) | ported |
-| ANSI strip | `TextSanitizer::ANSI_REGEX` — full ECMA-48 CSI/OSC/DCS/charset/two-byte grammar | `NSRegularExpression` with the same patterns | ported |
-| Pager disable | env `PAGER=cat`, `GIT_PAGER=cat` | `Process` env | ported |
-| Duration | `CLOCK_MONOTONIC`, `duration_ms` rounded to 2 | monotonic clock | ported |
-| Prompt detection | `PromptDetector` + `PromptScanner` (last non-blank line; positive-only patterns; shell-PS1 shapes; agent REPLs mostly not matched, so advisory) | same, ported | ported |
-| `--max-output` / `--tail` | `OutputLimiter.truncate_middle` (head+tail, elision marker, multibyte-safe, escape-resync window 512) / `tail_lines` (CR/LF/CRLF-aware) | same algorithms in Swift | ported |
-| `--separate-streams` | stdout PTY + stderr pipe, multiplexed with `IO.select` | Swift multiplexing | ported |
-| **parsers** | `text_sanitizer`, `screen_renderer`+`screen`, `prompt_detector`, `table_parser`, `key_value_parser`, `character_width` | same modules ported | ported |
-| **script DSL** | `Script` steps: `wait_for`, `send_keys`, `pause` | Swift `Script` | ported |
-| **watch** | `pty_watcher.rb` `PTYWatcher`, `watch_command.rb` `WatchCommand` | Swift `PTYWatcher`, `WatchCommand` | ported |
-| watch NDJSON events | `start`, `output`, `timeout`, `idle_timeout`, `interrupted`, `exit` | same event names in Swift | ported |
-| watch raw passthrough | raw-mode input thread, `wait_readable(0.2)`, window-size sync, `--log`, `--timeout`, `--idle-timeout`, agent mode → stderr, EPIPE → kill | Swift | ported |
-| **session** | `supervisor.rb`, `pending_send.rb`, `transcript.rb`, `store.rb`, `client.rb`, `attachment.rb`, `prompt_scanner.rb` | Swift `Supervisor`, `PendingSend`, `Transcript`, `Store`, `Client`, `Attachment` | ported |
-| send-and-settle | cursor at send; Enter = `\r` as a separate delayed write (`SUBMIT_DELAY` 0.25 s); never settle before the CR; echo is not an answer; `--wait-for-regex` bounded to 256 KB window / 32 KB scan span, 0.25 s match budget; settle = quiet for `settle_ms` (800) after output past the echo; `--no-wait` → `{sent, waited:false, cursor}` | ported |
-| session ops | control protocol: `send`, `status`, `attach`, `resize`, `stop`, unknown op; one JSON request line in / one reply out; 2 s read timeout, 1 MB request cap; idle-client reap; outbox 4 MB; attach backlog 64 KB; reply drain 2 s; stop 3 s + 3 s | Swift over UNIX socket / in-proc | ported |
-| bounded transcripts | `MAX_LOG_BYTES` 32 MB rotate to `LOG_KEEP_BYTES` 8 MB; `HARD_LOG_CEILING` 64 MB; torn writes (`TORN_MARKER`); `truncated` gaps; cursors through gaps; `--since`; grep | Swift file store | ported |
-| stop / archive | kill process group, bounded waits, meta states, archive moves dir | Swift | ported |
-| **Result / Renderer / CLI** | `result.rb`, `renderer.rb`, `cli.rb`, `command.rb`, `help.rb` | same | ported |
+| **run** | `pty_runner.rb` `PTYRunner`, `run_command.rb` `RunCommand`, `script.rb` `Script`, `exec_argv.rb`, `signal_handler.rb`, `utf8_stream_decoder.rb`, `output_limiter.rb` | Swift `PTYRunner`, `RunCommand`, `Script`, `SignalHandler`, `UTF8StreamDecoder`, `OutputLimiter`, `ExecArgv` | mechanism: named (PTYRunner, RunCommand, Script, SignalHandler, UTF8StreamDecoder, OutputLimiter, ExecArgv) |
+| PTY spawn | `PTY.spawn(env, *ExecArgv.for_spawn(...))`, `Timeout.timeout`, traps via `SignalHandler.with_traps` | Swift `Process` + PTY (no stdlib PTY today; RuneKit must provide one); `Timeout`/`Process` equivalents | mechanism: OPEN DESIGN (Process + PTY; measured: no controlling terminal; fork() unavailable in Swift 6.4.2) |
+| argv fidelity | single-element array with `argv: true` becomes `[cmd, cmd]` so it never routes through `/bin/sh` | same rule in Swift (`Process` exec) | mechanism: named (ExecArgv argv-fidelity) |
+| ANSI strip | `TextSanitizer::ANSI_REGEX` — full ECMA-48 CSI/OSC/DCS/charset/two-byte grammar | `NSRegularExpression` with the same patterns | mechanism: named (TextSanitizer + NSRegularExpression) |
+| Pager disable | env `PAGER=cat`, `GIT_PAGER=cat` | `Process` env | mechanism: named (env passthrough) |
+| Duration | `CLOCK_MONOTONIC`, `duration_ms` rounded to 2 | monotonic clock | mechanism: named (monotonic clock) |
+| Prompt detection | `PromptDetector` + `PromptScanner` (last non-blank line; positive-only patterns; shell-PS1 shapes; agent REPLs mostly not matched, so advisory) | same algorithms, mechanism: named (PromptDetector + PromptScanner) |
+| `--max-output` / `--tail` | `OutputLimiter.truncate_middle` (head+tail, elision marker, multibyte-safe, escape-resync window 512) / `tail_lines` (CR/LF/CRLF-aware) | same algorithms in Swift | mechanism: named (OutputLimiter + tail_lines) |
+| `--separate-streams` | stdout PTY + stderr pipe, multiplexed with `IO.select` | Swift multiplexing | mechanism: named (multiplex stdout PTY + stderr) |
+| **parsers** | `text_sanitizer`, `screen_renderer`+`screen`, `prompt_detector`, `table_parser`, `key_value_parser`, `character_width` | same modules, mechanism: named (sanitizer/screen/prompt/table/keyvalue) |
+| **script DSL** | `Script` steps: `wait_for`, `send_keys`, `pause` | Swift `Script` | mechanism: named (Script DSL) |
+| **watch** | `pty_watcher.rb` `PTYWatcher`, `watch_command.rb` `WatchCommand` | Swift `PTYWatcher`, `WatchCommand` | mechanism: named (PTYWatcher + WatchCommand) |
+| watch NDJSON events | `start`, `output`, `timeout`, `idle_timeout`, `interrupted`, `exit` | same event names in Swift | mechanism: named (NDJSON event names) |
+| watch raw passthrough | raw-mode input thread, `wait_readable(0.2)`, window-size sync, `--log`, `--timeout`, `--idle-timeout`, agent mode → stderr, EPIPE → kill | Swift | mechanism: named (raw passthrough) |
+| **session** | `supervisor.rb`, `pending_send.rb`, `transcript.rb`, `store.rb`, `client.rb`, `attachment.rb`, `prompt_scanner.rb` | Swift `Supervisor`, `PendingSend`, `Transcript`, `Store`, `Client`, `Attachment` | mechanism: named (Supervisor + PendingSend + transcript/store/client/attachment) |
+| send-and-settle | cursor at send; Enter = `\r` as a separate delayed write (`SUBMIT_DELAY` 0.25 s); never settle before the CR; echo is not an answer; `--wait-for-regex` bounded to 256 KB window / 32 KB scan span, 0.25 s match budget; settle = quiet for `settle_ms` (800) after output past the echo; `--no-wait` → `{sent, waited:false, cursor}` | mechanism: named (PendingSend settle) |
+| session ops | control protocol: `send`, `status`, `attach`, `resize`, `stop`, unknown op; one JSON request line in / one reply out; 2 s read timeout, 1 MB request cap; idle-client reap; outbox 4 MB; attach backlog 64 KB; reply drain 2 s; stop 3 s + 3 s | Swift over UNIX socket / in-proc | mechanism: named (ops replies) |
+| bounded transcripts | `MAX_LOG_BYTES` 32 MB rotate to `LOG_KEEP_BYTES` 8 MB; `HARD_LOG_CEILING` 64 MB; torn writes (`TORN_MARKER`); `truncated` gaps; cursors through gaps; `--since`; grep | Swift file store | mechanism: named (transcript bounds) |
+| stop / archive | kill process group, bounded waits, meta states, archive moves dir | Swift | mechanism: named (stop/archive) |
+| **Result / Renderer / CLI** | `result.rb`, `renderer.rb`, `cli.rb`, `command.rb`, `help.rb` | same | mechanism: named (Result, Renderer, CLI) |
 
 Parity is judged per area by the same tests the Ruby side has: golden transcripts from real runs.
 
@@ -81,15 +95,15 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
   arrival) must be `Sendable`.
 - **The event loop** becomes the actor's execute loop; PTY reads and control replies stay off-thread
   via the actor's executor, preserving the ordering invariants (outbox per peer, ordered writes).
-- **`Fork`** owns process spawn/kill/reap; it must keep the bounded-wait semantics (SIGKILL → bounded
+- **`ProcessKit`** owns process spawn/kill/reap; it must keep the bounded-wait semantics (SIGKILL → bounded
   reap with PTY drain, because a SIGKILLed PTY child with unread output wedges permanently on macOS).
 - **Send and settle** stays a pure decision procedure (`PendingSend`) handed facts by the loop; it must
   remain IO-free and actor-independent so it can be unit-tested without a process.
 - **Apple PTY APIs.** Swift has no stdlib PTY today; RuneKit provides the PTY (via `Process` plus a PTY
-  bridge, or the platform primitives). CI runs on Ubuntu, so the port must not be macOS-only in its PTY
-  construction.
+  bridge, or the platform primitives). CI runs on `[self-hosted, macOS]` (this repository's
+  `.github/workflows/ci.yml` pins it), so the port is not constrained to Linux in its PTY construction.
 - **Signals.** `SIGINT`/`SIGTERM` forwarding with burst window, abort-after-two, grace, SIGKILL, bounded
-  reap with drain — ported as a Swift signal layer.
+  reap with drain — mechanism: named (Swift signal layer).
 - **Bounded waits everywhere** — timeouts, idle, settle, reply drain, stop, rotation retries; no
   unbounded blocking on the critical path.
 
@@ -97,7 +111,15 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
 
 - **Golden transcripts from the Ruby implementation.** Capture real runs (the repo's own dogfooding
   harnesses under `harnesses/` — `transcript_gaps.rb`, `renderer_gaps.rb`, `whole_record_sweep.rb`,
-  `wrap_reassembly.rb`, …) and store golden NDJSON transcripts / transcript bytes as fixtures.
+  `wrap_reassembly.rb`, …) and store golden NDJSON transcripts / transcript bytes as fixtures. The
+  golden transcripts must not copy bugs: a fixture captured from a Ruby build that carried a defect
+  (the measured `--separate-streams` case routed a single-element argv through `sh` and exited 0
+  instead of 127) would enshrine the defect.
+- **Parity via the RSpec suite.** The ~584 RSpec examples plus the `PendingSend` tick traces are the
+  real parity asset, not hand-written fixtures.
+- **Observable behaviors kept in the parity checklist:** concurrent same-name starts (one owner),
+  socket path length, attach JSON-ack-to-raw-stream handshake, partial escape-sequence withholding;
+  real CLI processes, not fake children.
 - **Parity matrix:** `run` (clean_output, raw_output, exit_code, duration_ms, prompt_detected,
   bounding fields), parsers (sanitizer/screen/prompt/table/keyvalue), script, watch (NDJSON event
   sequence), session (ops replies, settle outcomes, transcript bounds).
@@ -117,5 +139,17 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
   fidelity notes live in `docs/HLD.md` §12 and the known limitations).
 - Whether the control protocol moves over a UNIX socket in Swift (it already is one) or becomes an
   in-proc actor boundary.
+- **Open:** coexistence with the Ruby rune (shared `RUNE_HOME` / socket protocol) — undecided.
+- **Open:** re-scope to the rune repository's own port and schedule it later (deferred per the adopted
+  sequencing).
+- **Open:** the PTY spawn primitive (see §2).
 - Non-goals: no new features, no behaviour drift, no provider-layer work (#34), no Chough/quest
   lifecycle changes in this change.
+
+## Handoff
+
+Re-scoped to the rune repository's own port and deferred to a later change; the trait needs only the
+session core plus the screen renderer; the PTY spawn primitive is an open design; parity is via the
+~584 RSpec examples plus `PendingSend` tick traces, with the observable behaviors kept in the parity
+checklist; coexistence with the Ruby rune is open; every "ported" claim now reads "mechanism: <named or
+open>". Human decision still owed: the deferred port and the coexistence call.
