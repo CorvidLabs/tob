@@ -8,7 +8,7 @@ kind: knowledge
 tags: [model:inkling2, family:thinking-machines, role:second-reviewer, needs-review]
 sources: [~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md, ~/Agents/vault/inbox/2026-11-15-agents-must-run-chough-before-any-edit.md, ~/local-ai-bakeoff/onboarding-2026-11-21/ROUND-1-PLAN.md, ~/Development/tob-round1-inkling2/Sources/tob/main.swift, ~/Development/tob-round1-inkling2/Sources/TobKit/TobKit.swift]
 agent_review: {by: omlx/flint-oQ4e (flint-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (GPU-cap wording), fixed in 6297039; pass on re-check; specsync finding discounted, no specs/ expected here}
-human_review: pending
+human_review: approved (Leif, 2026-11-24, "I approve")
 ---
 
 # Chough, SpecSync and tob
