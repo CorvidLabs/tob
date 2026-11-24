@@ -1,0 +1,94 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795532813,
+      "digest": "4ae7fa72ef828dba9d69e04f5d3a6cadc50d301efb20d1a6af6a3c43a2a6f08b",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "readme-user-guide",
+        "title": "README becomes the user guide: install, setup and daily use with the tob binary; developer and agent material moves to docs/DEVELOPERS.md and docs/AGENTS.md",
+        "description": "README becomes the user guide: install, setup and daily use with the tob binary; developer and agent material moves to docs/DEVELOPERS.md and docs/AGENTS.md",
+        "kind": "feature",
+        "affected_specs": [],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          ".specsync/changes/readme-user-guide",
+          "README.md",
+          "docs/AGENTS.md",
+          "docs/DEVELOPERS.md",
+          "scripts/install.sh"
+        ],
+        "no_spec_change": true,
+        "no_spec_change_rationale": "Docs-only restructure: README.md, docs/DEVELOPERS.md and docs/AGENTS.md are not owned by any canonical spec (specs/ cover core, dashboard, image, omlx, package, pi, vault code modules); no requirement text changes",
+        "acceptance_criteria": [
+          "README is user-first with zero swift run invocations; developers/agents material lives in docs/DEVELOPERS.md and docs/AGENTS.md; all README links resolve; curl installer + release workflow added; CI fully on the Mac runner; no code changes; swift build green"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "none",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {},
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795532826,
+      "digest": "4ae7fa72ef828dba9d69e04f5d3a6cadc50d301efb20d1a6af6a3c43a2a6f08b",
+      "note": "Approved by 0xLeif at the Chough gate \"Scope approval of readme-user-guide\": \"maybe a one line curl install too? maybe we made a private closed source beta where people install it or something or maybe we move this to public in the future.. but yes nice... everything should be on the mac runner?\" (pi chat t14z (CorvidLabs coordination session), 2026-11-24 about 14:58 UTC, directing the readme work: curl one-line install, private-beta/public path, everything on the Mac runner; the two implementation-review gates above it are stale duplicates from the doubled session and will be withdrawn and re-held fresh; relayed by pi-t14z — a relayed claim, not authenticated). Relayed and recorded by pi-t14z at 2026-11-24T15:07:05Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "readme-user-guide",
+        "title": "README becomes the user guide: install, setup and daily use with the tob binary; developer and agent material moves to docs/DEVELOPERS.md and docs/AGENTS.md",
+        "description": "README becomes the user guide: install, setup and daily use with the tob binary; developer and agent material moves to docs/DEVELOPERS.md and docs/AGENTS.md",
+        "kind": "feature",
+        "affected_specs": [],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          ".specsync/changes/readme-user-guide",
+          "README.md",
+          "docs/AGENTS.md",
+          "docs/DEVELOPERS.md",
+          "scripts/install.sh"
+        ],
+        "no_spec_change": true,
+        "no_spec_change_rationale": "Docs-only restructure: README.md, docs/DEVELOPERS.md and docs/AGENTS.md are not owned by any canonical spec (specs/ cover core, dashboard, image, omlx, package, pi, vault code modules); no requirement text changes",
+        "acceptance_criteria": [
+          "README is user-first with zero swift run invocations; developers/agents material lives in docs/DEVELOPERS.md and docs/AGENTS.md; all README links resolve; curl installer + release workflow added; CI fully on the Mac runner; no code changes; swift build green"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "none",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {},
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "maybe a one line curl install too? maybe we made a private closed source beta where people install it or something or maybe we move this to public in the future.. but yes nice... everything should be on the mac runner?",
+        "where": "pi chat t14z (CorvidLabs coordination session), 2026-11-24 about 14:58 UTC, directing the readme work: curl one-line install, private-beta/public path, everything on the Mac runner; the two implementation-review gates above it are stale duplicates from the doubled session and will be withdrawn and re-held fresh; relayed by pi-t14z — a relayed claim, not authenticated",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795532845,
+      "digest": "a4d053169c34fd1734f5e40621a26fb664df9d3eed5c58cfcfe17fdde350300a",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
