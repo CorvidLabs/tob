@@ -271,9 +271,12 @@ which agent runtime, which model, which provider profile — and it is the noun 
   #      mcp.json — so tob seeds the session dir with models.json plus read-only
   #      symlinks to the shared entries; which entries get symlinks vs copies is a
   #      design decision for the implementation slice):
-  #      `PI_CODING_AGENT_DIR=~/.local/share/tob/sessions/<id> pi --model openai/gpt-6.2
-  #      "review PR #36 delta 2"` — the task rides the command line of the detached
-  #      process; tob records PID + start time + the launch TurnHandle
+  #      `rune session start --name <N> -- env PI_CODING_AGENT_DIR=… pi --model
+  #      openai/gpt-6.2` — **the task is NOT on argv** (harness doc §3.2: the launch
+  #      turn is the session's first send); after the agent's readiness marker, tob
+  #      issues `rune session send <N> "review PR #36 delta 2"` as the first send;
+  #      the launch TurnHandle is that send's settle reply; tob records PID + start
+  #      time + the handle
   ```
 
   The chain is: seat name → seat table → provider profile (the pair) → key ref → session-scoped
@@ -331,6 +334,7 @@ Swift-first sketches (design sketches only, not compiled here):
 public enum ProviderRegistry {
     public static func profiles() async throws -> [ProviderProfile]   // reads ~/.config/tob/providers.toml
     public static func resolve(name: String) async throws -> ProviderProfile  // by explicit seat binding only; no env or global pointer
+  public static func loadFromFile(name: String) throws -> ProviderProfile  // file validation only (base_url, schema); no Keychain check — used by `providers key` before the item exists
 }
 
 public struct ProviderProfile: Codable, Sendable {

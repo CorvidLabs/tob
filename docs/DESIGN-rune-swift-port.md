@@ -117,8 +117,7 @@ Parity is judged per area by the same tests the Ruby side has: golden transcript
   mid-UTF-8-sequence. The Ruby sanitizer itself is a plain `gsub` — on invalid UTF-8 it
   **raises** `ArgumentError`, which rune avoids by scrubbing upstream
   (`UTF8StreamDecoder#scrub`, then `Transcript`). The Swift port must therefore be
-  **scrub-then-strip**, byte-for-byte like Ruby, not "pass invalid bytes through untouched".
-  through untouched).
+  **scrub-then-strip**, byte-for-byte like Ruby.
 - **`ProcessKit`** owns process spawn/kill/reap; it must keep the bounded-wait semantics (SIGKILL → bounded
   reap with PTY drain, because a SIGKILLed PTY child with unread output wedges permanently on macOS).
 - **Send and settle** stays a pure decision procedure (`PendingSend`) handed facts by the loop; it must

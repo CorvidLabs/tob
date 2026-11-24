@@ -37,7 +37,7 @@ flowchart TB
 
     subgraph backends["Real machines"]
         HC["herdr-core<br/>visible terminals"]
-        RS["rune (Ruby)\nsend-and-settle · screen render"]
+        RS["rune (Ruby)<br/>send-and-settle · screen render"]
         OMLX["oMLX server<br/>127.0.0.1:8000"]
     end
 

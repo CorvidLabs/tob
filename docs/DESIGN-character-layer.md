@@ -357,7 +357,7 @@ character:
     review_accuracy: ["scorecard:scores.jsonl flint rows 2026-11-20/21"]
     test_pass_rate: []
     gate_discipline: []  # empty set: stat renders null (absence of evidence), not 1.00
-    throughput_tok_s: null  # stat null + provenance [] — no ledger evidence yet (solo measurements are context, not evidence)
+    throughput_tok_s: []    # empty provenance list — no ledger evidence yet (solo measurements are context, not evidence)
     tasks_completed: ["scorecard:scores.jsonl flint rows (chough session records only)"]
 ```
 
@@ -371,6 +371,6 @@ FLINT Lv 0 · 85/100 xp                     flint-oQ4e · Recursive
 ```
 
 The honest read: Flint is the party's smith — the best coder (86.6) and the
-fastest (135 tok/s), with review as its weakness stat (59.7) and writing at its
+a strong review-accuracy stat (60) per the scorecard, review as its weakness stat (59.7) and writing at its
 mean (90, n=2, capped at level 2 pending a third row). That matches the AGENTS.md rule "never on Flint's own code" — the
 game now *shows* the reason.

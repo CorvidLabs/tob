@@ -63,10 +63,10 @@ kill(session)
 
 | Method | Question it answers | Design note |
 |---|---|---|
-| `spawn(name:task:cwd:options:) -> (SessionID, TurnHandle)` | "give me a place that will run `task` in `cwd`, and the handle for that launch turn" | Returns an opaque session id **plus the TurnHandle for the launch turn** (Astra delta residual A2: the initial task is itself a turn — it must have a recoverable handle and a recorded outcome like any later send, or the conductor cannot wait for a worker's first result). The id is backend-shaped but opaque here: an hc terminal address (`t7`, a name, `machine/t7`) or a rune session id. |
+| `spawn(name:task:cwd:options:) -> (SessionID, TurnHandle)` | "give me a place that will run `task` in `cwd`, and the handle for that launch turn" | Returns an opaque session id **plus the TurnHandle for the launch turn** (Astra delta residual A2: the initial task is itself a turn — it must have a recoverable handle and a recorded outcome like any later send, or the conductor cannot wait for a worker's first result). **Template-run backends** get the launch handle from the backend's own result (`hc run --json` → `first_message.turn`). **Backends whose launch has no turn** (a plain command run — nothing was asked of it) return a launch handle carrying the typed outcome `.no_turn`: `wait` on it returns immediately with that outcome, and the conductor uses the first real `send` for anything it wants to wait on. The id is backend-shaped but opaque here: an hc terminal address (`t7`, a name, `machine/t7`) or a rune session id. |
 | `send(session:, text:) -> TurnHandle` | "submit input and give me its outcome" | **Added** in the design fix round (F4). The **herdr mapping**: `hc send <address> <text>` — text is **positional** (there is no `--text` flag, checked against installed hc 0.1.22); its result carries `turn`, `status`, `started`, `wait`, and `--wait` blocks for the settle outcome in one call. The trait's TurnHandle wraps that returned `turn` number + the session identity; it is durable (persisted in the session record) and retrying `wait` on it never resends input. Refusals: in-flight, child exited, undelivered input, missing text. |
 | `read(session:) -> Transcript` | "what did it say / is it done" | Carries the structured status *and* the view the caller asked for. See §2.3. |
-| `wait(turn:, timeout:) -> Outcome` | "when has this turn been answered" | Takes the **turn handle** from `send`/`spawn` (A2). The **herdr mapping** (checked against hc 0.1.22): `hc wait` has **no `--turn` option** — per-turn outcomes come from `hc send --wait` (send-and-wait in one call) or from the outcome tob itself recorded in its session record when it observed the turn (the launch turn's handle comes from `hc run --json` → `first_message.turn`; that field is populated for template runs — plain command runs report it only when the run produced a first message). The trait therefore records each turn's outcome in the session record at the time the backend observes it; **a turn no tob process waited on is `.unobserved`** — the typed outcome says so instead of guessing; `wait(turn:)` returns the **recorded outcome for that exact turn** — done / blocked / error / message — even after the terminal has advanced to later turns (that is the 1.0 gate's reconnect case: a second tob invocation asks about a past turn and gets the recorded result, not the terminal's current state). `timeout` is the conductor's own bound. The **settle** decision (quiet for `settle_ms` after output past the send echo) is distinct from the turn's **done** outcome; rune's own HLD draws that distinction and the trait preserves it (F4). |
+| `wait(turn:, timeout:) -> Outcome` | "when has this turn been answered" | Takes the **turn handle** from `send`/`spawn` (A2). The **herdr mapping** (checked against hc 0.1.22): `hc wait` has **no `--turn` option** — per-turn outcomes come from `hc send --wait` (send-and-wait in one call) or from the outcome tob itself recorded in its session record when it observed the turn (the launch turn's handle comes from `hc run --json` → `first_message.turn`; per `hc schema`, `first_message` is populated for template runs and null otherwise — a plain command run has no launch turn to wait on, which is fine: nothing was asked of it. When `first_message.sent == false`, `turn` is null and `reason` carries why — the backend records the launch as refused with that reason). The trait therefore records each turn's outcome in the session record at the time the backend observes it; **a turn no tob process waited on is `.unobserved`** — the typed outcome says so instead of guessing; `wait(turn:)` returns the **recorded outcome for that exact turn** — done / blocked / error / message — even after the terminal has advanced to later turns (that is the 1.0 gate's reconnect case: a second tob invocation asks about a past turn and gets the recorded result, not the terminal's current state). `timeout` is the conductor's own bound. The **settle** decision (quiet for `settle_ms` after output past the send echo) is distinct from the turn's **done** outcome; rune's own HLD draws that distinction and the trait preserves it (F4). |
 | `ls() -> [SessionRef]` | "what is alive / what exists" | Each ref carries identity + resolved state. |
 | `kill(session:)` | teardown | Idempotent; the backend decides between graceful and force paths. |
 
@@ -199,8 +199,8 @@ binary's CLI (checked against rune 0.9.0):
 
 | Trait op | rune invocation |
 |---|---|
-| spawn | `rune session start --name <N>` — launches the detached supervisor owning the PTY; its control socket is **per session** (`<session_dir>/control.sock`), not a daemon |
-| send | the `send` op over the session's control socket (or `rune session send`) — the reply **is** the settle outcome (rune has no separate wait verb) |
+| spawn | `rune session start [--name=NAME] -- <runtime argv>` (rune 0.9.0 refuses a start without `-- <command>`; the argv after `--` is the runtime, never the task; spawn runs from the seat's `cwd` — rune has no `--cwd` flag) — launches the detached supervisor owning the PTY; its control socket is **per session** (`<session_dir>/control.sock`), not a daemon |
+| send | `rune session send <name> <text>` (CLI; shell-out) — the reply **is** the settle outcome (rune has no separate wait verb). Speaking the control socket directly from Swift is **not adopted** pending the coexistence question (rune port doc, open questions) |
 | read | `rune session read` — loads the transcript from the store (not a socket op) |
 | wait | the recorded settle outcome of the send that created the turn (see the `wait` trait row — rune reports settle in the send reply) |
 | ls | `rune session list` |
@@ -209,7 +209,11 @@ binary's CLI (checked against rune 0.9.0):
 **Launch turn on rune-shell:** rune has no turn numbers, and a task passed on argv at `start`
 gets no settle reply. The backend therefore does not pass the task on argv: `spawn` runs
 `rune session start`, then immediately issues the task as the session's **first `send`** — the
-launch TurnHandle is that first send's settle reply. This is the path Astra's 1.0 gate runs on,
+launch TurnHandle is that first send's settle reply. **Readiness condition:** `rune session
+start` returning means the supervisor is serving its socket, not that the child agent accepts
+input — hc's skill notes a send to a booting agent can be dropped — so the backend waits for the
+agent's readiness marker (its first prompt/render observed on the transcript, per rune's
+send-and-settle contract) before the first send. This is the path Astra's 1.0 gate runs on,
 so it is specified, not assumed. Feature detection: the `rune` binary on PATH alone (socket
 liveness is per-session and cannot be probed before the first spawn). This is the backend the
 provider doc's fresh-Mac mapping binds (`harness = "rune-shell"`).
@@ -271,7 +275,7 @@ harnesses = {
   binding; there is no environment override and no per-project selection (a cloned repo cannot
   choose which binary tob runs — supply-chain rule).
 - Default **herdr** on this Mac; **rune-shell** for the no-herdr path; **rune** (native embed) deferred.
-- Feature detection like the provider layer (is `hc` present? is the `rune` binary on PATH and its socket alive? is the embedded RuneKit present?) with
+- Feature detection like the provider layer (is `hc` present? is the `rune` binary on PATH? (socket liveness is per-session — §3.2 — and cannot be probed before the first spawn) is the embedded RuneKit present?) with
   graceful skip — the same shape the provider layer uses for ComfyUI / Kokoro / oMLX orchestra presence.
 - The harness profile lives in the user config (`~/.config/tob/tob.toml`); per-project harness profile
   selection from cloned repos is **forbidden** (adopted F12, harness) — a cloned repo must not be able
