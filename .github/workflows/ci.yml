@@ -16,7 +16,7 @@ jobs:
   # change or an open Chough session does not build until both are archived.
   archive:
     name: Archive
-    runs-on: self-hosted
+    runs-on: [self-hosted, macOS]
     timeout-minutes: 5
     steps:
       - name: Check out the pull request head
@@ -53,7 +53,7 @@ jobs:
 
   build:
     needs: archive
-    runs-on: self-hosted
+    runs-on: [self-hosted, macOS]
     timeout-minutes: 30
     steps:
       - name: Checkout tob
