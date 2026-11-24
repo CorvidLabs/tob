@@ -7,11 +7,11 @@
   "title": "README becomes the user guide: install, setup and daily use with the tob binary; developer and agent material moves to docs/DEVELOPERS.md and docs/AGENTS.md",
   "description": "README becomes the user guide: install, setup and daily use with the tob binary; developer and agent material moves to docs/DEVELOPERS.md and docs/AGENTS.md",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "4a75b4fd31657d48620c256983c521aa549ff463",
   "created_at": 1795531974,
-  "updated_at": 1795532832,
+  "updated_at": 1795532845,
   "affected_specs": [],
   "affected_paths": [
     "README.md",
