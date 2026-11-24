@@ -274,7 +274,7 @@ which agent runtime, which model, which provider profile — and it is the noun 
   #      `rune session start --name <N> -- env PI_CODING_AGENT_DIR=… pi --model
   #      openai/gpt-6.2` — **the task is NOT on argv** (harness doc §3.2: the launch
   #      turn is the session's first send); after the agent's readiness marker, tob
-  #      issues `rune session send <N> "review PR #36 delta 2"` as the first send;
+  #      issues `rune session send --name=<N> -- "review PR #36 delta 2"` as the first send;
   #      the launch TurnHandle is that send's settle reply; tob records PID + start
   #      time + the handle
   ```

@@ -200,7 +200,7 @@ binary's CLI (checked against rune 0.9.0):
 | Trait op | rune invocation |
 |---|---|
 | spawn | `rune session start [--name=NAME] -- <runtime argv>` (rune 0.9.0 refuses a start without `-- <command>`; the argv after `--` is the runtime, never the task; spawn runs from the seat's `cwd` — rune has no `--cwd` flag) — launches the detached supervisor owning the PTY; its control socket is **per session** (`<session_dir>/control.sock`), not a daemon |
-| send | `rune session send <name> <text>` (CLI; shell-out) — the reply **is** the settle outcome (rune has no separate wait verb). Speaking the control socket directly from Swift is **not adopted** pending the coexistence question (rune port doc, open questions) |
+| send | `rune session send --name=<N> -- <text>` (CLI; shell-out; rune 0.9.0 takes the name only from `--name` and joins positionals into the text, so `--` also guards a task that starts with `--`) — the reply **is** the settle outcome (rune has no separate wait verb). Speaking the control socket directly from Swift is **not adopted** pending the coexistence question (rune port doc, open questions) |
 | read | `rune session read` — loads the transcript from the store (not a socket op) |
 | wait | the recorded settle outcome of the send that created the turn (see the `wait` trait row — rune reports settle in the send reply) |
 | ls | `rune session list` |
@@ -208,7 +208,7 @@ binary's CLI (checked against rune 0.9.0):
 
 **Launch turn on rune-shell:** rune has no turn numbers, and a task passed on argv at `start`
 gets no settle reply. The backend therefore does not pass the task on argv: `spawn` runs
-`rune session start`, then immediately issues the task as the session's **first `send`** — the
+`rune session start`, then immediately issues the task as the session's **first `send`** once the readiness condition below holds — the
 launch TurnHandle is that first send's settle reply. **Readiness condition:** `rune session
 start` returning means the supervisor is serving its socket, not that the child agent accepts
 input — hc's skill notes a send to a booting agent can be dropped — so the backend waits for the
