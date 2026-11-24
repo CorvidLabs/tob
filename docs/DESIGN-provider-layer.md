@@ -119,7 +119,7 @@ api_key_ref = "tob.127.0.0.1:8000/omlx"   # Keychain item (origin-namespaced §3
 | `name` | Profile identifier; the slug a seat binds to (§5.1). No global selection exists. | yes |
 | `base_url` | OpenAI-compatible root, e.g. `http://127.0.0.1:8000/v1` (oMLX), `https://api.openai.com/v1` (cloud), `http://127.0.0.1:8080/v1` (llama.cpp). | for authenticated or non-default endpoints; `omlx` defaults to `http://127.0.0.1:8000/v1` |
 | `api_key_ref` | Keychain generic-password item name that holds the key; resolved via `security find-generic-password -s <ref> -w`. Never a literal key. May be absent for keyless local servers. | for authenticated endpoints |
-| `models` | Map of model id → `{ context_window, max_tokens }`. `context_window` is the per-model context window in tokens; `max_tokens` the output cap. | optional (empty map = selectable profile with no models yet) |
+| `models` | Map of model id → `{ context_window, max_tokens }`. `context_window` is the per-model context window in tokens; `max_tokens` the output cap. | optional (empty map = a bindable profile with no models yet) |
 
 ### 3.2 Validation rules (design)
 
@@ -177,9 +177,10 @@ provider profile**, and the profile is an indivisible `(origin, key_ref)` pair:
    layer for any other profile.
 
 **Key resolution inside the pair:** the profile's `api_key_ref` names a Keychain item in the
-`tob.<profile>` namespace (see §3.2). The origin and the key are stored and validated
-together: adding or re-pointing a profile's `base_url` invalidates a stored key binding, and
-a keyless profile (no `api_key_ref`) resolves no key at all — there is no fallthrough to any
+origin namespace `tob.<host>:<port>/<profile>` (§3.2). The origin and the key are stored and
+validated together: adding or re-pointing a profile's `base_url` invalidates a stored key
+binding, and a keyless profile (no `api_key_ref`) still states its `base_url` (every profile
+needs an endpoint) but resolves no key at all — there is no fallthrough to any
 other ref (A1+F1 residual fix: the previous per-field orders allowed URL override and key
 resolution to diverge; they cannot, because they are one table row).
 
@@ -201,7 +202,7 @@ origin its explicitly bound profile names, with that profile's key.
 Mapping rules:
 
 - The Herdr template stays the human-facing seat key; the pinned model id
-  (`omlx/<model>`) resolves through the selected provider profile to a concrete endpoint and
+  (`omlx/<model>`) resolves through the seat's explicitly bound provider profile to a concrete endpoint and
   context window. A seat never invents an endpoint.
 - The Pi provider namespace (`omlx`, `omlx-128k`, `omlx-256k`, `omlx-512k`, `omlx-1m`) maps onto
   provider profiles: the default variant is the profile's per-model context window; the
@@ -232,31 +233,40 @@ which agent runtime, which model, which provider profile — and it is the noun 
   zero Herdr in the path:
 
   ```text
-  # ~/.config/tob/ config (the one registry both layers read)
-  [seats.writer-flint]
-  runtime  = "pi"                       # agent runtime
-  template = "flint-worker"
-  model    = "flint-oQ4e"
-  provider = "openai"                   # explicit seat binding -> providers.toml [providers.openai]
-  harness  = "direct"                   # no herdr; tob supervises the process itself
+  # ~/.config/tob/tob.toml — the one user config both layers read (seats + harnesses);
+  # provider profiles live in ~/.config/tob/providers.toml (the one provider registry).
+  [seats.cloud-reviewer]
+  runtime  = "pi"                       # agent runtime binary
+  model    = "openai/gpt-6.2"           # a model the provider actually serves
+  provider = "openai"                   # explicit seat binding -> [providers.openai]
+  harness  = "rune-shell"               # the adopted second backend: shell-out to the Ruby
+                                        # rune binary (harness doc §3.1); no herdr in the path
 
+  # ~/.config/tob/providers.toml
   [providers.openai]
+  name        = "openai"
   base_url    = "https://api.openai.com/v1"
   api_key_ref = "tob.api.openai.com:443/openai"
 
-  # $ tob seat run writer-flint --cwd ~/Development/_tob "fix issue #18"
-  #   resolves the seat -> provider profile (origin + key from the Keychain ref)
-  #   writes the runtime's ephemeral config (e.g. ~/.pi/agent/models.json entry
-  #   for this seat's model, pointing at api.openai.com with the resolved key)
-  #   launches, detached: <runtime-binary> --template flint-worker --model flint-oQ4e
-  #   with the resolved env; records the PID + start time + TurnHandle for the
-  #   launch turn in ~/.local/share/tob/sessions/
+  # $ tob seat run cloud-reviewer --cwd ~/Development/_tob "review PR #36 delta 2"
+  #   1. resolve the seat -> provider profile (the pair): origin api.openai.com:443,
+  #      key = Keychain item tob.api.openai.com:443/openai (resolved into the child's
+  #      environment at spawn time — never written to a shared config file; the child
+  #      receives it as an env var it reads once, or Pi's `!security …` ref form is
+  #      passed instead so no secret is materialised at all)
+  #   2. ephemeral per-session runtime config in ~/.local/share/tob/sessions/<id>/ —
+  #      a session-scoped file pointing at api.openai.com with the `!security` ref (TOB-4:
+  #      no literal key on disk; never Pi's shared ~/.pi/agent/models.json, which every
+  #      seat on the Mac shares and concurrent seats would race on)
+  #   3. launch detached: rune-shell spawns `pi --model openai/gpt-6.2 "review PR #36
+  #      delta 2"` (the task rides the command line of the detached process), records
+  #      PID + start time + the launch TurnHandle in ~/.local/share/tob/sessions/
   ```
 
-  The chain is: seat name → seat table → provider profile (the pair) → resolved key → ephemeral
-  runtime config → detached process. No step consults an environment variable or a global
-  pointer, so the same mapping works identically on a fresh Mac (A4) and cannot fall back to the
-  `omlx` defaults (the built-in profile's base URL and ref apply only to `omlx`, §3.3).
+  The chain is: seat name → seat table → provider profile (the pair) → resolved key (or ref) →
+  session-scoped runtime config → detached process. No step consults an environment variable or a
+  global pointer, so the same mapping works identically on a fresh Mac (A4) and cannot fall back to
+  the `omlx` defaults (the built-in profile's base URL and ref apply only to `omlx`, §3.3).
 
 - Open design point (F2): generate Pi's `~/.pi/agent/models.json` provider entries from
   `providers.toml` (the mapping above assumes yes), or drop the separate registry idea. Decision
@@ -281,7 +291,7 @@ it reports reachability, auth and model availability.
 Council F12 (provider), adopted: the probe is the **generic OpenAI-compatible `/models` probe
 without double-prefix** — `base_url` already carries the version prefix (`http://127.0.0.1:8000/v1`),
 so appending `/v1/models` would double-prefix; the oMLX-specific `/v1/models/status` is not the
-generic probe. Keys are held **off argv** (Keychain ref / per-seat env, never a literal argument); on
+generic probe. Keys are held **off argv** (Keychain ref only — there is no env key holder in the provider layer and no literal argument; `tob providers key <name>` reads from stdin); on
 a `401` the response body may echo a masked key, which is treated as confidential-adjacent and is
 never logged or printed.
 
@@ -325,9 +335,26 @@ struct Providers: AsyncParsableCommand {
         commandName: "providers",
         abstract: "Manage OpenAI-compatible model provider profiles.",
         subcommands: [
-            ProvidersList.self, ProvidersAdd.self, ProvidersTest.self, ProvidersUse.self
+            ProvidersList.self, ProvidersAdd.self, ProvidersTest.self, ProvidersKey.self
         ]
     )
+}
+```
+
+```swift
+// `tob providers key <name>` — store the profile's key WITHOUT it ever touching argv
+// (F12 residual: there must be a command to store a key off argv).
+struct ProvidersKey: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "key",
+        abstract: "Store the named profile's API key in its origin-namespaced Keychain item.")
+    @Argument(help: "Provider profile name.") var name: String
+    mutating func run() throws {
+        let profile = try ProviderRegistry.load(name: name)
+        // Read the secret from stdin (no echo), never argv; derive the expected
+        // item name tob.<host>:<port>/<profile> from profile.base_url; write via
+        // `security add-generic-password`; refuse if the name doesn't match §3.2.
+    }
 }
 ```
 
@@ -353,7 +380,7 @@ struct ProvidersTest: AsyncParsableCommand {
 [providers.omlx]
 name = "omlx"
 base_url = "http://127.0.0.1:8000/v1"
-api_key_ref = "omlx-agents"
+api_key_ref = "tob.127.0.0.1:8000/omlx"   # origin-namespaced (§3.2)
 
 [providers.omlx.models]
 "GLM-5.3-Flash-oQ4e-mtp" = { context_window = 262144, max_tokens = 65536 }
@@ -361,7 +388,12 @@ api_key_ref = "omlx-agents"
 "flint-oQ4e" = { context_window = 262144, max_tokens = 65536 }
 ```
 
-- `base_url = http://127.0.0.1:8000/v1`, `api_key_ref = omlx-agents` — the agents' sub key.
+- `base_url = http://127.0.0.1:8000/v1`, `api_key_ref = tob.127.0.0.1:8000/omlx` — the agents'
+  sub key, stored under the namespaced item. **Migration mechanism:** on first resolution, if the
+  namespaced item does not exist but the legacy `omlx-agents` item does, tob creates the namespaced
+  item by copying the legacy secret once and reports the copy; after that the ref resolves by its
+  own name like any other. There is no permanent alias — the resolver looks up the ref's literal
+  name (Fable delta round 2).
 - No literal keys anywhere in the repo, docs or config.
 - Orchestra seats map: `glm53-orchestrator` / `glm53-reviewer` → `omlx` / `GLM-5.3-Flash-oQ4e-mtp`;
   `qwen38-checker` / `qwen38-reviewer` → `omlx` / `Qwen3.8-27B-oQ6e-mtp`; `flint-worker` /
@@ -427,12 +459,12 @@ api_key_ref = "tob.api.openai.com:443/openai"
 
 Design delivered at `docs/DESIGN-provider-layer.md` for quest **q-11** subquest **q-11-1**
 (tob issue 34). It specifies the `providers.toml` schema (`name`, `base_url`, `api_key_ref`,
-per-model context windows), the precedence rules (one total order per field; env as a
-deliberate per-session override), the
+per-model context windows), the seat-binding resolution model (§4 — the profile as an
+indivisible `(origin, key_ref)` pair; no env override, no global selection), the
 oMLX orchestra seat → provider profile mapping, local-rich feature detection with graceful
-skips (oMLX, ComfyUI, Kokoro), and the `tob providers list/add/test/use` subcommand spec with
+skips (oMLX, ComfyUI, Kokoro), and the `tob providers list/add/test/key` subcommand spec with
 Swift-first sketches, including a worked oMLX example (`base_url http://127.0.0.1:8000/v1`,
-`api_key_ref omlx-agents`) and a cloud example (key-ref only, no literal keys).
+`api_key_ref tob.127.0.0.1:8000/omlx`) and a cloud example (key-ref only, no literal keys).
 
 **Next slice:** implement the provider registry and the `tob providers` commands in Swift
 (`Sources/` / `Sources/tob/`), reusing the existing oMLX client shape; no product code in this

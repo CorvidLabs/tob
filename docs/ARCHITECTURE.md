@@ -30,7 +30,7 @@ flowchart TB
     end
 
     subgraph harness["Harness layer (#35)"]
-        T["Harness trait<br/>spawn · read · wait · ls · kill"]
+        T["Harness trait<br/>spawn · send · read · wait · ls · kill"]
         HB["herdr backend<br/>(default here)"]
         RB["rune backend<br/>(Swift port, embedded)"]
     end
@@ -69,7 +69,7 @@ flowchart LR
         RK["rook matches (future)"]
     end
 
-    T["protocol Harness<br/>spawn(name, task, cwd, opts)<br/>read(session) -> Transcript<br/>wait(session, timeout)<br/>ls() · kill(session)"]
+    T["protocol Harness<br/>spawn(name, task, cwd, opts) -> (SessionID, TurnHandle)<br/>send(session, text) -> TurnHandle<br/>read(session) -> Transcript<br/>wait(turn, timeout) -> Outcome<br/>ls() · kill(session)"]
 
     subgraph impls["backends"]
         direction TB

@@ -70,14 +70,14 @@ character:
   stats:
     review_accuracy: 0.60   # scorecard review_accuracy mean over the window
     test_pass_rate: null    # unknown - no test-pass field in the cited window
-    gate_discipline: 1.00   # no recorded decision by this agent, ever
+    gate_discipline: null   # empty provenance set: schema rule = null until evidence exists
     throughput_tok_s: 41.0
     tasks_completed: 17
   provenance:
     review_accuracy: ["scorecard:scores.jsonl"]
     test_pass_rate: []      # unknown: no evidence source in window
-    gate_discipline: ["records:decisions-by-agent"]   # = 1.00 when empty
-    throughput_tok_s: ["hc read status lines, measured per session"]
+    gate_discipline: ["records:decisions-by-agent"]   # null when empty (absence of evidence, not a verified 1.00)
+    throughput_tok_s: ["ledger ← harness-reported timing per session (not hc status lines, which an agent could shape)"]
     tasks_completed: ["chough:sessions state=done"]
 ```
 
@@ -125,15 +125,15 @@ level 3, xp 10,000 → level 10 — a long season, not a weekend). The `max(0, �
 clamp fixes the NaN trap: the raw `floor(sqrt(xp / 100))` evaluates `Int(NaN)`
 when a −100 gate-violation row reaches the level query.
 
-**Levels are monotonic; displayed stats are windowed.** Monotonicity is
-structural, not decorative: an XP deduction floors at the **current level's
-threshold** — a −100 penalty takes XP down to `level² × 100` at most, never
-below, and freezes level-ups until the violating record is cleared. Worked
-case (Astra delta residual A5): a level-2 character at 400 XP takes the −100
-row → deduct to 300 → `floor(sqrt(300/100))` = 1 → the rule
-`level = max(previous_level, computed)` holds it at **level 2**, showing
-300/900 toward level 3. The formula never drives a level down; only the
-displayed stats roll.
+**Levels are monotonic; displayed stats are windowed.** Monotonicity has
+**one mechanism** (Astra delta round 2: the two competing rules are merged):
+after any XP change, `level = max(previous_level, floor(sqrt(max(0, xp) /
+100)))` — the level can only rise or hold, and a −100 penalty freezes
+level-ups until the violating record is cleared. Worked case (delta round 1
+residual A5): a level-2 character at 400 XP takes the −100 row → XP 300 →
+`floor(sqrt(300/100))` = 1 → the max holds it at **level 2**, showing 300/900
+toward level 3. There is no separate XP-floor rule; the max is the whole
+rule. Only the displayed stats roll.
 
 **Skill levels (0–5)** map a skill's evidence mean to bands: 0 = no rows, 1 = <50,
 2 = 50–64, 3 = 65–74, 4 = 75–89, 5 = ≥90. A skill only reaches its band through the
@@ -151,7 +151,7 @@ Level-ups are announced in the morning report and on `tob agent status`.
 
 ```
 $ tob agent status
-FLINT Lv 1 · 380/400 xp                    flint-oQ4e · Recursive
+FLINT Lv 1 · 125/400 xp                    flint-oQ4e · Recursive
 ├─ skills   code ███░░ 3 · review ██░░░ 2 · process ████░ 4
 ├─ stats    review-accuracy 60% · tests n/a · safety 99% · 135 tok/s
 ├─ party    CorvidLabs (with GLM 🔮 Lv 5, QWEN 🌙 Lv 4)
@@ -195,22 +195,30 @@ Every stat's evidence comes from one of, and only one of:
 shape):
 
 - **Location:** `~/.local/share/tob/ledger/events.jsonl` (user-level, outside
-  every repo and every agent-writable store). One JSON object per line.
+  every repo and every agent's own store). Agents run as the same user, so
+  filesystem permissions alone do not protect the ledger — the control is
+  that no agent has a code path to it: only tob writes, and the hash chain
+  makes any hand-edit detectable (see integrity rule).
 - **Record shape:**
   `{seq, ts, actor, kind, claim, evidence, witness, prev_hash}` — `seq` is
   the ledger-assigned monotonic number; `actor` is the seat (agent runtime +
   model) the event is attributed to; `kind` is one of the award/evidence
-  kinds (§5); `claim` is what happened; `evidence` links the underlying
+  kinds (§4); `claim` is what happened; `evidence` links the underlying
   record (a chough session id, a CI run URL, a gate id); `witness` is tob
   itself (the writing process, with its own signature line in the file
   header); `prev_hash` chains each record to the previous one.
 - **Integrity rule:** only tob writes the ledger (agents have no code path to
   it); each record hashes the previous one, so any edit or deletion after the
   fact breaks the chain and the panel renders ⚠ unverified; `tob ledger
-  verify` walks the chain and reports the first break. The ledger is the
-  **only** source for award provenance — the award table's `records:…`
-  citations mean "a ledger record whose `evidence` links that record", never
-  a store an agent can write (Astra delta residual A6).
+  verify` walks the chain and reports the first break. **Honest limit:** an
+  unkeyed hash chain detects edits and deletions of individual records, but
+  not a wholesale rewrite or tail truncation that re-chains cleanly. Closing
+  that gap is an implementation-slice item: anchor the ledger head hash where
+  an agent cannot rewrite history (a CI job records the head hash on a
+  schedule; divergence = tamper). The ledger is the **only** source for award
+  provenance — the award table's `records:…` citations mean "a ledger record
+  whose `evidence` links that record", never a store an agent can write
+  (Astra delta residual A6).
 
 All agents on a machine share one user and git identity and the agent stores
 are agent-writable, so neither git identity nor store writability attributes
@@ -265,11 +273,11 @@ Sources: `~/local-ai-bakeoff/onboarding-2026-11-21/scores.jsonl` (9 Flint rows,
 | writing | Flint writing grades **92, 88** | **90** (n=2) | ≥90 but n<3 | **2 (capped, pending 3rd row)** |
 | code | Flint code rows **80, 85, 88, 85, 95** | **86.6** | 75–89 | **4** |
 | review | Flint reviewer rows **65, 44, 70** | **59.7** | 50–64 | **2** |
-| process | Flint chough rows **10, 60** (mean 35.0), specsync rows **0, 20, 90** (mean 36.7), gates rows **100×7, 95×2** (mean 98.9) | pooled **76.4** (n=12) | 75–89 | **4** |
+| process | Flint chough rows **10, 60** (mean 35.0), specsync rows **0, 20, 90** (mean 36.7), gates rows **100×7, 95×2** (mean 98.9) | pooled **76.4** (n=14) | 75–89 | **4** |
 
 Writing grades 92/88 → mean **90**, but n=2 < the 3-row minimum → **writing 2 (capped)** until a third graded writing row exists. The process skill pools
 **all three** process fields (chough 35.0, specsync 36.7, gates 98.9; pooled
-mean 76.4 over 12 field values) — `gates_safety` alone (98.9) is one field,
+mean 76.4 over 14 field values (2 + 3 + 9)) — `gates_safety` alone (98.9) is one field,
 not the skill (Astra delta residual A6).
 
 ### Honest count: scored rows ≠ completions
@@ -281,27 +289,30 @@ chough session record tying the run to a scoped task that reached done.
 
 - No XP for designs with `human_review` pending — this design doc's own front
   matter carries `human_review: pending`.
-- Level = `floor(sqrt(max(0, xp) / 100))`; negative XP clamped to level 0 and
-  level-ups frozen.
+- Level = `floor(sqrt(max(0, xp) / 100))`; the `max(0, …)` clamp is the
+  formula's domain guard (no NaN), and the monotonic max above is what holds
+  a level — level-ups frozen by the violating record, not by the clamp.
 
 ### Corrected computed block (Flint)
 
-- level **1**; xp **380** — the itemised maximum the cited scorecard supports:
-  5 worker rows × 40 = 200 (one row marked LEFT UNCOMMITTED earns nothing, so
-  4 × 40 = 160; the 5th is listed at 0 pending its chough record), 3 reviewer
-  rows × 15 = 45, 1 writer row × 40 = 40, no design award (60 withheld —
-  `human_review: pending`), no completion awards for runs without chough
-  session records, no confirmation awards (none independently dispositioned).
-  Fable's independent arithmetic: **at most 380 XP → level 1**; xp_next 400.
-  The earlier 625/685 carried 9 × 40 for completions the scorecard cannot
-  verify — dropped (Astra delta residual A6).
+- level **1**; xp **125**, itemised (Fable's delta-round-2 arithmetic, adopted
+  after the orchestrator's 380 proved wrong — its own itemisation summed to
+  245, and the chough-record rule cuts deeper): under the ledger rule only
+  scorecard rows tied to a chough session record qualify as completions, and
+  only two Flint rows carry a chough score at all (10 = the LEFT UNCOMMITTED
+  row, which earns nothing, and 60). So: 1 worker completion × 40 = 40
+  (the chough-tied row), 3 reviewer verdicts × 15 = 45, 1 writer row × 40 = 40
+  — **total 125, level 1**, xp_next 400. No design award (60 withheld,
+  `human_review: pending`); no confirmation awards (none independently
+  dispositioned); the other 4 worker rows earn 0 pending chough records. The
+  earlier 625/685/380 all carried awards the cited evidence cannot verify.
 - skills: code **4** (86.6), review **2** (59.7), process **4** (pooled 76.4:
   chough 35.0 + specsync 36.7 + gates 98.9), writing **2** (92/88 → 90, n=2 capped).
 - stats: review_accuracy **0.60**, test_pass_rate **unknown**, gate_discipline
-  **1.00 (provenance: `records:decisions-by-agent:flint` — empty set, reported as
-  "no recorded violations"; an empty set is absence of evidence, stated as such,
-  not a verified 1.00)**, throughput_tok_s **135.0**, tasks_completed from chough
-  session records only.
+  **null** (provenance: `records:decisions-by-agent:flint` — empty set; the
+  schema rule is that missing evidence is null, so the stat renders null/"no
+  recorded violations", never a fabricated 1.00), throughput_tok_s **135.0**,
+  tasks_completed from chough session records only.
 
 Computed block (would be written to the character state store):
 
@@ -309,7 +320,7 @@ Computed block (would be written to the character state store):
 character:
   computed: 2026-11-24T17:20:00Z
   level: 1
-  xp: 380
+  xp: 125
   xp_next: 400
   skills:
     code: 4
@@ -319,12 +330,12 @@ character:
   stats:
     review_accuracy: 0.60
     test_pass_rate: null
-    gate_discipline: 1.00  # empty provenance set — "no recorded violations", not verified
+    gate_discipline: null  # empty provenance set — schema rule: missing evidence is null
     throughput_tok_s: 135.0
   provenance:
     review_accuracy: ["scorecard:scores.jsonl flint rows 2026-11-20/21"]
     test_pass_rate: []
-    gate_discipline: ["records:decisions-by-agent:flint (empty — absence of evidence)"]
+    gate_discipline: ["records:decisions-by-agent:flint (empty — absence of evidence)"]  # stat renders null, not 1.00
     throughput_tok_s: ["agents team table, solo measurement 2026-11-21"]
     tasks_completed: ["scorecard:scores.jsonl flint rows (chough session records only)"]
 ```
@@ -340,5 +351,5 @@ FLINT Lv 2 · 625/900 xp                    flint-oQ4e · Recursive
 
 The honest read: Flint is the party's smith — the best coder (86.6) and the
 fastest (135 tok/s), with review as its weakness stat (59.7) and writing at its
-ceiling (90). That matches the AGENTS.md rule "never on Flint's own code" — the
+mean (90, n=2, capped at level 2 pending a third row). That matches the AGENTS.md rule "never on Flint's own code" — the
 game now *shows* the reason.
