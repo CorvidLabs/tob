@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "readme-accuracy",
+  "slug": "readme-accuracy",
+  "title": "Readme accuracy",
+  "description": "readme accuracy",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "8cbf0443badffa3356fd850e45c6da4fd8c5d30a",
+  "created_at": 1795459279,
+  "updated_at": 1795460868,
+  "affected_specs": [],
+  "affected_paths": [
+    "README.md"
+  ],
+  "no_spec_change": true,
+  "no_spec_change_rationale": "README-only accuracy fixes; docs/cli accuracy for the helper's own docs, no contract text changes",
+  "acceptance_criteria": [
+    "README.md has no struck-through text; every command, flag, default and version it names works as written (FLOW-18): list-models matches the closed #22 behavior, tob quest is documented like the other subcommands, and the project layout names the TobKit files that exist."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "constraints": "none",
+    "public_contract": "no"
+  }
+}
