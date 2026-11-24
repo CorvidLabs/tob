@@ -1,0 +1,101 @@
+# Developing tob
+
+Everything a contributor needs to build, test and ship `tob`.
+
+## Build and test
+
+```sh
+swift build            # debug build
+swift test             # XCTest suite (TobKitTests)
+swift build -c release # release build (what fledge run install ships)
+```
+
+`fledge` tasks (see `fledge.toml`):
+
+```sh
+fledge run build           # swift build
+fledge run build-release   # swift build -c release
+fledge run install         # release build + install -m 755 to ~/.local/bin
+fledge run test-pi         # node --test pi-extensions/tob.test.ts
+fledge run doctor          # workspace checks
+fledge run bench           # model benchmarks (tools/bench_*.py)
+```
+
+`install` uses `install -m 755` on purpose: overwriting a binary in place on
+macOS makes the kernel kill it on launch (exit 137).
+
+## Dependencies
+
+Every Swift dependency is fetched by `git@github.com:` SSH URL at an **exact
+tag**, never by a local path or a version range:
+
+| Tool | Source | How it's used |
+|---|---|---|
+| **AppState** | `git@github.com:0xLeif/AppState.git` (exact 3.1.0) | Linked into `TobKit` (state/property-wrapper library) |
+| **Scribe** | `git@github.com:0xLeif/Scribe.git` (exact 3.1.0) | Leveled logging via `TobLogger` |
+| **Plugin** | `git@github.com:0xLeif/Plugin.git` (exact 3.0.0) | Linked into `TobKit` |
+| **swift-argument-parser** | 1.8.2 | The CLI |
+| **swift-log**, **Cache** | via Scribe and AppState | Transitive |
+
+Non-Swift pieces `tob` shells out to: `chough` and `specsync` binaries (for
+`status`/`doctor`), `hc` (forwarded unchanged), `tools/image-gen.py`
+(Python/diffusers), `tools/voice-kokoro.py` (Kokoro-82M), and the `gh`/`git`
+CLIs (dashboard).
+
+## Project layout
+
+```
+Package.swift
+README.md, CHANGELOG.md
+fledge.toml                    (build, install, doctor, bench tasks)
+.github/workflows/ci.yml       (Archive gate on GitHub's runner; build on the self-hosted Mac)
+Sources/
+  TobKit/
+    TobKit.swift        (machine info, paths, binary locations)
+    Shell.swift         (process runner)
+    Chough.swift        (chough binary client, for status/doctor)
+    SpecSync.swift      (specsync binary client, for status/doctor)
+    Quest.swift         (tob quests: goals, side quests, subquests, handoff notes)
+    ComfyUI.swift       (ComfyUI workflow client: image gen, image 3d, status)
+    Dashboard.swift     (the live HTML status page)
+    HumanIntent.swift   (HI criterion file read/write)
+    Vault.swift         (agent vault: init/add/new/find/ls/index/sync/push/path)
+    Logging.swift       (Scribe-backed TobLogger)
+    Hc.swift            (Herdr Core forwarding)
+    Omlx.swift          (oMLX status client: server, memory, models, usage, SSD cache)
+  tob/
+    main.swift          (argument-parser CLI with subcommands)
+Tests/
+  TobKitTests/          (XCTest: oMLX status parsing and formatting)
+tools/
+  image-gen.py          (Python/diffusers image generation backend)
+  voice-kokoro.py       (Kokoro-82M speech)
+  bench_*.py            (model benchmarks; still Ollama-only, #18)
+pi-extensions/          (Pi extensions installed by fledge run install)
+herdr-templates/        (copies of the Herdr Core agent templates)
+agents/                 (each local model's profile, blog and knowledge; see agents/INDEX.md)
+docs/                   (these docs, images/, research notes)
+```
+
+## CI
+
+`.github/workflows/ci.yml` has two jobs:
+
+1. **Archive** — GitHub's Ubuntu runner. Runs the Chough session gate
+   (`.chough/sessions/*/session.md` must not exist) and the SpecSync archive
+   gate (nothing open under `.specsync/changes/`). An unarchived change or an
+   open session does not build.
+2. **build** — the self-hosted Mac runner (Swift 6.4.2, Xcode 27.2):
+   `swift build` + `swift test`.
+
+Register the self-hosted runner in the repo settings (Actions → Runners) with
+the `self-hosted` label.
+
+## House rules
+
+- **Chough first:** this repo adopts Chough + SpecSync. Every edit of code,
+  tests or docs goes through a change: `chough change new …`, verify, then
+  human gates. Never edit requirement text by hand.
+- **No secrets in code or logs.** `tob omlx status` and the dashboard read the
+  oMLX sub key from the Keychain and never print it.
+- **English only** in docs, commits and records.
