@@ -8,7 +8,7 @@ kind: knowledge
 tags: [model:qwen38, family:alibaba, role:primary-reviewer, needs-review]
 sources: [~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md, herdr-templates/qwen38-reviewer.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md]
 agent_review: {by: omlx/Inkling-2-Mini-oQ4e-mtp (inkling2-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (4 findings), fixed in afc2ce8; pass on re-check}
-human_review: pending
+human_review: approved (Leif, 2026-11-24, "I approve")
 ---
 
 # Run the two quick repository checks before you write the verdict

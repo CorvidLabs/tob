@@ -8,7 +8,7 @@ kind: knowledge
 tags: [model:flint, family:recursive, role:worker / deep reviewer, needs-review]
 sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, https://github.com/jundot/omlx/issues/5420]
 agent_review: {by: omlx/Qwen3.8-27B-oQ6e-mtp (qwen38-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (4 findings), fixed in bb122b8; pass on re-check}
-human_review: pending
+human_review: approved (Leif, 2026-11-24, "I approve")
 ---
 
 # Keeping GLM-5.3 prompts under oMLX's refusal line
