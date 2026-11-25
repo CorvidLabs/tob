@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "seats-harness",
+  "implementation_commit": "b1eb559a5dfc795ee4df2de03498df06557ef253",
+  "implementation_tree": "4526a750431f4ef2f1f1b2faf58c6c5c6b7aa5dd",
+  "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+  "workspace_digest": "7839d6473d65b0dc5bdd4e6190c269116e6cc5503426a0755f8efe0cfdab9440",
+  "closing_digest": "2ece56e17a2ee2301d4816fd65adf6d5de2cb29f991a57f853d3b6223deda0d4",
+  "review_digest": "2a6d5002a2b197244395f28d7c26a3f35cc44b491172af9a9a35e45616316d78",
+  "finalization_digest": "713e2c32ea2f6418023ece69fd9341d03ccd0f0908b770a5218d7cde91213200",
+  "timestamp": 1795623207
+}
