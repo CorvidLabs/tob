@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the",
+  "implementation_commit": "b996985e45db59fb85fadd2a22cbd3a5095ae101",
+  "implementation_tree": "0700758a0c62e337ff7265ece1432246052c5559",
+  "contract_digest": "79aec91710586b06dafcbaca69145869bd160dedf5a027708689b778d135e418",
+  "workspace_digest": "5116344b8dc9e8ab1ec0b388b23d87862c05e6e503ff01102068f8b38941319e",
+  "closing_digest": "67d591ac5477665290698bb34215270de4c05235324f0208fe8ae08a5005b38b",
+  "review_digest": "f03c72c95450ebcf2d8e8328a1f4b19dd0087f1a9e1d64b9d85aac71633411db",
+  "finalization_digest": "c9824a2b3d38119bbdec5a686da3536499cf4026c7e48d051bea03c47e1eeffa",
+  "timestamp": 1795640231
+}
