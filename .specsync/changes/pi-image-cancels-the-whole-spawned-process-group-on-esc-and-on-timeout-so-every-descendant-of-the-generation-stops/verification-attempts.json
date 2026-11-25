@@ -18,6 +18,24 @@
       "requirement_ids": [
         "REQ-pi-8"
       ]
+    },
+    {
+      "timestamp": 1795647982,
+      "commit": "e6b5fd1d94846a64791217e49857508a049fae06",
+      "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "execution_digest": "a5dbba960d7809f9a885cd8e60e264dae95194929181750ee6bf867ba714b5d7",
+      "workspace_digest": "1324b8db32ad7773ce067471e5306090b42e2e2f43e684f098608e1b0de8ac8f",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-pi-8"
+      ]
     }
   ]
 }
