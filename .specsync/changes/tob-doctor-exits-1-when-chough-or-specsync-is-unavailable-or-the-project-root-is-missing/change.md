@@ -1,6 +1,6 @@
 ---
 id: tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing
-state: draft
+state: approved
 type: feature
 base_commit: a0124161d4f81c5df42feb75492947f152b468e6
 ---

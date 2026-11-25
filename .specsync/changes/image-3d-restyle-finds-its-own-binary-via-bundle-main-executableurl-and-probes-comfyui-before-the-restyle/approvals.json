@@ -1,4 +1,41 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635901,
+      "digest": "8f89a6ef208fb829c07b3b833ea1b3c155796711ad32a5294749aa41bece9e3c",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' to the numbering-collision question covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "image-3d-restyle-finds-its-own-binary-via-bundle-main-executableurl-and-probes-comfyui-before-the-restyle",
+        "title": "Image 3d --restyle finds its own binary via Bundle.main.executableURL and probes ComfyUI before the restyle",
+        "description": "image 3d --restyle finds its own binary via Bundle.main.executableURL and probes ComfyUI before the restyle",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/Image3D.swift",
+          "Tests/TobKitTests/Image3DTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "With --restyle and ComfyUI down: 'tob image 3d <img> --restyle <desc>' exits 1 with the 'ComfyUI isn't running' line BEFORE any restyle render starts — no 'image generate' subprocess spawned, no tob-restyle-* temp dir created (real-path test on the command handler). The restyle subprocess runs this binary's own executable as resolved by Bundle.main.executableURL, not CommandLine.arguments[0] (unit test on the executable-resolution helper the command uses). Runs without --restyle and a live-server run are unchanged (existing behaviour kept green)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "bf419871fc8781130ae640094ac81fa9cba5baf7db29513e53e6c9d0bc0f99a3"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
   "reopenings": []
 }

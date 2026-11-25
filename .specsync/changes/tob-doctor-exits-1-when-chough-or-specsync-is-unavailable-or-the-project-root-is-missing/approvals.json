@@ -1,4 +1,43 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635903,
+      "digest": "f2ed3064602d47d3406a3de4aaeb4abe7f9abb8e4ef8c976dc1244b1101605ea",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' to the numbering-collision question covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing",
+        "title": "Tob doctor exits 1 when chough or specsync is unavailable or the project root is missing",
+        "description": "tob doctor exits 1 when chough or specsync is unavailable or the project root is missing",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "a) Doctor with a missing root ('-r <no-such-dir>') exits 1 with a plain 'no such project root' line BEFORE any child is launched. b) Doctor with a non-launchable chough or specsync executable (injected clients pointing at missing paths, real command handler) completes the report but exits 1, keeping the existing '(chough unavailable: …)'/'(specsync unavailable: …)' annotations and adding a '✗' failure line per missing binary. c) Old input still passes: with both children succeeding the command still exits 0 and prints '═══ doctor complete ═══' (pinned with fake zero-exit children); a child that reports failure still exits 1 as today. Satisfies TOB-6."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "ea88ebbf0e9baa07bf5dedaa4bbe8d7aab8f9f38d0f1f5b437ccd56101a9d8b1"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-5": "f79ec8ad2902c4d86f8987e139675cbbc9acb1626a2da14aa0afe49e343f09c6"
+      }
+    }
+  ],
   "reopenings": []
 }

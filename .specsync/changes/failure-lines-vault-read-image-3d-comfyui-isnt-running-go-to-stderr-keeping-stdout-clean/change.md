@@ -1,6 +1,6 @@
 ---
 id: failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean
-state: draft
+state: approved
 type: feature
 base_commit: 2af7bbe75c80cdad601ad409a68d63edac4d7939
 ---

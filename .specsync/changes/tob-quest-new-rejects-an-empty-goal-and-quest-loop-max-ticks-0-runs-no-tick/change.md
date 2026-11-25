@@ -1,6 +1,6 @@
 ---
 id: tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick
-state: draft
+state: approved
 type: feature
 base_commit: f2d5f04ca76cae6bcfd4d6a946e6cc8ba8cd9aa3
 ---

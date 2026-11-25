@@ -7,10 +7,10 @@
   "title": "Tob quest new rejects an empty goal and quest loop --max-ticks 0 runs no tick",
   "description": "tob quest new rejects an empty goal and quest loop --max-ticks 0 runs no tick",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "f2d5f04ca76cae6bcfd4d6a946e6cc8ba8cd9aa3",
   "created_at": 1795632736,
-  "updated_at": 1795632780,
+  "updated_at": 1795635904,
   "affected_specs": [
     "core"
   ],
