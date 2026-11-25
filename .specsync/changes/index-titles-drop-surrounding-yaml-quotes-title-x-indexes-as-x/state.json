@@ -7,10 +7,11 @@
   "title": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
   "description": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "f56ceba0a253588dc6e68e96f4d3349b9589f132",
   "created_at": 1795633121,
-  "updated_at": 1795637235,
+  "updated_at": 1795641202,
   "affected_specs": [
     "vault"
   ],
