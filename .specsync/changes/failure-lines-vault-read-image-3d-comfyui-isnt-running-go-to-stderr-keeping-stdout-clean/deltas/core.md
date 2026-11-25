@@ -6,7 +6,7 @@ with message text and exit codes unchanged.
 
 ## Added
 
-### REQUIREMENT REQ-core-27
+### REQUIREMENT REQ-core-29
 
 `tob` command failure lines SHALL go to the terminal's stderr so stdout
 carries data only. `tob vault read` SHALL write its `✗` failure line (note
