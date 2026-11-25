@@ -23,11 +23,40 @@ final class HarnessRealPathTests: XCTestCase {
 
     private var harness: HerdrHarness!
 
+    /// Resolve the real hc binary: TOB_HC env, then PATH, then ~/.local/bin.
+    /// Skips when absent on a dev box; fails when CI is set (AC3 must prove the
+    /// real path in CI, not silently skip there).
+    private static func resolveHc() -> String? {
+        let env = ProcessInfo.processInfo.environment
+        let fm = FileManager.default
+        func usable(_ p: String) -> Bool {
+            var isDir: ObjCBool = false
+            return fm.isExecutableFile(atPath: p) && fm.fileExists(atPath: p, isDirectory: &isDir)
+                && !isDir.boolValue
+        }
+        if let p = env["TOB_HC"], usable(p) { return p }
+        var dirs = (env["PATH"] ?? "").split(separator: ":").map { String($0) }
+        dirs.append("\(NSHomeDirectory())/.local/bin")
+        for d in dirs {
+            let p = "\(d)/hc"
+            if usable(p) { return p }
+        }
+        return nil
+    }
+
     override func setUpWithError() throws {
+        guard let hc = Self.resolveHc() else {
+            if ProcessInfo.processInfo.environment["CI"] != nil {
+                XCTFail("hc not found in CI (set TOB_HC or PATH); AC3's real-path tests must run there")
+            } else {
+                throw XCTSkip("hc not found (set TOB_HC or put hc on PATH)")
+            }
+            return
+        }
         let env = ProcessInfo.processInfo.environment
         var isolated = env
         isolated["HC_SESSION"] = "rp-\(UUID().uuidString.prefix(4))"
-        harness = HerdrHarness(client: HcClient(executable: "/Users/tob/.local/bin/hc"), environment: isolated)
+        harness = HerdrHarness(client: HcClient(executable: hc), environment: isolated)
     }
 
     override func tearDownWithError() throws {
