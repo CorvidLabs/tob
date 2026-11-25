@@ -24,6 +24,6 @@ R4 (no behaviour loss): reading a regular note inside `agents/`, with or
 without the leading `agents/` component, is unchanged; the existing tests
 for present, missing and `people` paths pass against the new API.
 
-Canonical requirements: REQ-core-26 is added (core module, the vault read
+Canonical requirements: REQ-core-28 is added (core module, the vault read
 command contract — see `deltas/core.md`) and REQ-vault-5 is modified (vault
 module, the people/ enforcement list — see `deltas/vault.md`).

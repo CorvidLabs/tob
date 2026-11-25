@@ -2101,12 +2101,18 @@ struct VaultRead: AsyncParsableCommand {
     mutating func run() throws {
         let kit = TobKit()
         let root = Vault.resolvedRoot(Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory))
-        guard let contents = TobKit.readVaultNote(relativePath: path, root: root) else {
+        switch TobKit.readVaultNote(relativePath: path, root: root) {
+        case let .contents(contents):
+            print(contents)
+        case .refused:
+            let failure = TobFailure(failed: "note read", subject: path, nextAction: "refused — the path resolves outside the agent vault's agents/ directory (agent notes only)")
+            print("✗ \(failure.message)")
+            throw ExitCode(1)
+        case .missing:
             let failure = TobFailure(failed: "note read", subject: path, nextAction: "run 'tob vault new <folder> \"<title>\"' to create the note")
             print("✗ \(failure.message)")
             throw ExitCode(1)
         }
-        print(contents)
     }
 }
 
