@@ -1,6 +1,6 @@
 ---
 id: seats-harness
-state: verifying
+state: archived
 type: feature
 base_commit: 960c1022432b6da6a2100f9d6233e4ad3107ef09
 ---

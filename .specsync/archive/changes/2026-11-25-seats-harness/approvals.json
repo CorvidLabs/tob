@@ -92,6 +92,13 @@
       "approved_delta_bases": {
         "core: REQUIREMENT REQ-core-14": "d000983284cfadaadd898fb00d692a89da058a822810b1fb907313147739395d"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795623207,
+      "digest": "2ece56e17a2ee2301d4816fd65adf6d5de2cb29f991a57f853d3b6223deda0d4",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
