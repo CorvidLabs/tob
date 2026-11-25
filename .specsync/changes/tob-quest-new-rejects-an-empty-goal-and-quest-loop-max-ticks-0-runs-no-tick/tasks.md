@@ -5,15 +5,16 @@ artifact: tasks
 
 # Tasks
 
-- [ ] T1: `Sources/tob/Tob.swift` — `QuestNew` empty-goal guard;
+- [x] T1: `Sources/tob/Tob.swift` — `QuestNew` empty-goal guard;
       `QuestLoop` negative `--max-ticks` validation and zero-tick early
       return.
-- [ ] T2: `Tests/TobKitTests/TobCommandTests.swift` — empty-goal,
+- [x] T2: `Tests/TobKitTests/TobCommandTests.swift` — empty-goal,
       whitespace-goal, zero-tick, negative-tick and one-tick regression
       tests.
-- [ ] T3: `swift build && swift test` green; `fledge run fmt`, `fledge run
-      test`, `fledge run lint`.
-- [ ] T4: changelog entry `changelog.d/2026-11-25-<change-id>.md`; docs pass
+- [x] T3: `swift build && swift test` green (148/0); this project's fledge
+      defines no fmt/test/lint lanes (`fledge run fmt` -> Unknown task; the
+      answer, not a failure).
+- [x] T4: changelog entry `changelog.d/2026-11-25-<change-id>.md`; docs pass
       per docs.md.
 
 Human gates (plain text, not tasks):

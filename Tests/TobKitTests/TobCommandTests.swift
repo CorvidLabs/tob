@@ -133,6 +133,91 @@ final class TobCommandTests: XCTestCase {
         }
     }
 
+    // MARK: - `tob quest` goal and max-ticks contract (quest q-6-4)
+
+    /// `tob quest new ""` and a whitespace-only goal must be a plain usage
+    /// error and must create no quest record (pre-fix: both created a quest
+    /// with an empty goal).
+    func testQuestNewRejectsEmptyGoal() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-new-empty-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        for goal in ["", "   "] {
+            var command = try QuestNew.parseAsRoot([goal])
+            do {
+                try command.run()
+                XCTFail("`tob quest new` with an empty goal (\"\(goal)\") must fail, but it succeeded")
+            } catch {
+                // A usage error (ValidationError) or any non-zero throw is the contract.
+            }
+            let entries = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+            XCTAssertTrue(entries.isEmpty,
+                          "no quest record or debris may exist after an empty-goal rejection; found \(entries)")
+        }
+    }
+
+    /// `--max-ticks 0` runs zero ticks: nothing printed, exit 0, the quest is
+    /// still waiting (pre-fix: one tick line was printed).
+    func testQuestLoopMaxTicksZeroRunsNoTick() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-zero-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try Quest.newQuest(root: root, goal: "Zero tick quest")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        let output = try runQuestLoopCapture(["q-1", "--max-ticks", "0", "--interval", "0"])
+        XCTAssertEqual(output, "", "zero ticks must print nothing; got: \(output)")
+        let quest = try Quest.loadQuest(root: root, id: "q-1")
+        XCTAssertEqual(quest.status, .waiting, "zero ticks must leave the quest waiting")
+    }
+
+    /// `--max-ticks -1` is a plain usage error and the quest is untouched.
+    func testQuestLoopRejectsNegativeMaxTicks() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-negative-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try Quest.newQuest(root: root, goal: "Negative tick quest")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        do {
+            _ = try runQuestLoopCapture(["q-1", "--max-ticks", "-1"])
+            XCTFail("`tob quest loop q-1 --max-ticks -1` must fail, but it succeeded")
+        } catch {
+            // A usage error is the contract.
+        }
+        let quest = try Quest.loadQuest(root: root, id: "q-1")
+        XCTAssertEqual(quest.status, .waiting, "the rejected run must leave the quest waiting")
+    }
+
+    /// Old input pinned: `--max-ticks 1` on a waiting quest prints exactly one
+    /// tick line and the quest is still waiting (the zero-tick change must not
+    /// break N ≥ 1).
+    func testQuestLoopMaxTicksOneStillPrintsOneTick() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-one-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try Quest.newQuest(root: root, goal: "One tick quest")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        let output = try runQuestLoopCapture(["q-1", "--max-ticks", "1", "--interval", "0"])
+        let lines = output.split(whereSeparator: { $0 == "\n" }).map(String.init)
+        XCTAssertEqual(lines.count, 1, "exactly one tick line; got: \(output)")
+        XCTAssertTrue(lines.first?.hasPrefix("GOAL q-1 One tick quest") ?? false,
+                      "the tick line must carry the goal; got: \(output)")
+        let quest = try Quest.loadQuest(root: root, id: "q-1")
+        XCTAssertEqual(quest.status, .waiting, "one tick on an open quest must leave it waiting")
+    }
+
     // MARK: - `tob doctor` exit contract
 
     /// A missing project root must fail fast: exit 1 with one plain line naming
