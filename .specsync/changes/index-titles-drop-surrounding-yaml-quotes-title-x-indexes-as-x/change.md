@@ -1,6 +1,6 @@
 ---
 id: index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x
-state: draft
+state: approved
 type: feature
 base_commit: f56ceba0a253588dc6e68e96f4d3349b9589f132
 ---
