@@ -4,7 +4,7 @@ date: 2026-11-25
 author_model: omlx/Qwen3.8-27B-oQ6e-mtp (design author, pi via hc t17y; quest q-15)
 kind: design
 tags: [party-layer, roles, parties, casting, quests, guild, review-independence, quest-q-15, tob-1-0]
-sources: [quest q-15 (Leif's 2026-11-25 dispatch: five layers, ownership, resolution, missions, casting, review levels, degenerate cases; same-day addition: the tob agent surface and party-as-council), docs/DESIGN-character-layer.md (approved 2026-11-24), docs/DESIGN-harness-layer.md (approved 2026-11-24), docs/DESIGN-provider-layer.md (approved 2026-11-24), docs/AGENTS.md, docs/MODELS.md, docs/QUEST.md, docs/COUNCIL-FINDINGS.md, docs/ARCHITECTURE.md]
+sources: ["quest q-15 (Leif's 2026-11-25 dispatch: five layers, ownership, resolution, missions, casting, review levels, degenerate cases; same-day addition: the tob agent surface and party-as-council; same-day revision round: the resolution-order fix — project most specific, git-config precedent — and the quest board as a first-class artifact: claims, side-quest scopes, rewards)", docs/DESIGN-character-layer.md (approved 2026-11-24), docs/DESIGN-harness-layer.md (approved 2026-11-24), docs/DESIGN-provider-layer.md (approved 2026-11-24), docs/AGENTS.md, docs/MODELS.md, docs/QUEST.md, docs/COUNCIL-FINDINGS.md, docs/ARCHITECTURE.md]
 agent_review: pending
 human_review: pending
 ---
@@ -35,7 +35,8 @@ This design fixes that layer for 1.0:
   render into the template a spawned agent actually reads (§2);
 - who owns and stores what, on the principle that **tob is the single surface** (§3);
 - how shipped, guild, project and global values resolve together (§4);
-- parties sized to the machine, quest assignment and the quest board (§5);
+- parties sized to the machine, quest assignment, and the quest board as a real artifact
+  agents read and claim on: scope tags, side quests, rewards (§5);
 - the casting algorithm behind `tob party cast` (§6);
 - review independence levels, recorded on every review (§7);
 - degenerate machines: one model, cloud-only, mixed (§8);
@@ -311,23 +312,32 @@ and "project overrides global for what it defines" both hold.
 ### 4.1 Rule keys (constraints)
 
 The constraint keys: minimum review independence per risk class, extra rules, egress rules,
-required formations, budget adjustments. Four layers, least to most specific:
+required formations, budget adjustments. Four layers, least to most specific — the
+git-config precedent (system → global → local): the narrower the context, the more specific
+the layer. **The project is most specific and wins over the user's global** (Leif's stated
+intent, 2026-11-25; was OQ-1, now resolved):
 
 ```text
-shipped floor  <-  guild (.tob/guild.toml)  <-  project (.tob/party.toml)  <-  global (user store)
+shipped floor  <-  guild (.tob/guild.toml)  <-  global (user store)  <-  project (.tob/party.toml)
 ```
 
 - **Most specific wins per key:** the effective value of a key is the value set by the most
-  specific layer that sets it.
+  specific layer that sets it — the project wins over the global, the global wins over the
+  guild, and the guild wins over the shipped floor.
+- **The guild stays closest to the floor.** Guild policy is repo policy: it travels with the
+  repo, tightens for everyone working in it, and sits directly above the shipped floor. A
+  user's global and a project file may never loosen a guild rule either.
 - **Rules only tighten downward:** a layer may set a key only to a value at least as tight as
-  every layer below it — a minimum may only rise, an allowance may only shrink, egress may only
-  narrow. A loosening edit is refused at load (TOB-6); it is never applied.
+  every layer below it — a minimum may only rise, an allowance may only shrink, egress may
+  only narrow. A project can never loosen the guild or the user's global; it can only add
+  specificity. A loosening edit is refused at load (TOB-6); it is never applied.
 
 Worked example: the shipped floor says `min_independence(risk: code) = 2`. The guild adds a
 risk class `security-critical` at level 1 with a frontier model (§7) and leaves `code` at 2.
-The project file says `min_independence(risk: code) = 1` → **refused at load** (it would loosen
-the floor), with a message naming both layers. The user's global file says
-`min_independence(risk: code) = 3` on this machine → **applies** (it tightens).
+The user's global file says `min_independence(risk: code) = 3` on this machine → applies (it
+tightens the floor). The project file says `min_independence(risk: code) = 1` → **refused at
+load** (it would loosen the floor and the user's global), with a message naming both layers;
+the same project file says `= 4` → applies (most specific, and it tightens).
 
 ### 4.2 Composition keys (parties)
 
@@ -353,38 +363,133 @@ context = "Chough-managed repo: run chough next before the first edit; never edi
 ### 4.3 What a load does
 
 Any `tob party` / `tob agent` / `tob quest` command run inside a repo resolves in order:
-shipped values (the binary) → the repo's `.tob/guild.toml` and `.tob/party.toml` (if present)
-→ the global user store. Conflicts follow §4.1 or §4.2 by key kind. Every refusal is reported
-with the layer that set the value and the layer it would have loosened.
+shipped values (the binary) → the repo's `.tob/guild.toml` (if present) → the global user
+store → the repo's `.tob/party.toml` (if present). Conflicts follow §4.1 or §4.2 by key kind.
+Every refusal is reported with the layer that set the value and the layer it would have
+loosened.
 
 ## 5. Party missions and the quest board
 
-**Parties sized to the machine.** A machine holds multiple named parties, and their sizes come
-from a machine fact — the **concurrency budget**: how many agents this machine can actually run
-at once, measured by tob and enforced by it. Leif's vision (2026-11-25 dispatch): a machine
-with a budget of 7 holds parties of 5, 3 and 4. On this Mac today the measured usable limit is
-about **4 agents at once** (docs/AGENTS.md, measured on this Mac; GLM is best at one request at
-a time) — so this machine's budget is smaller and its parties are sized accordingly. The 5/3/4
-and 7 in the vision are examples; the per-machine measurement is the design input. Neither
-number is a constant in this design.
+### 5.1 Parties sized to the machine
 
-**Quest assignment by size.** One big quest → the largest party that fits (the 5-party in the
-vision example). Two independent quests → two smaller parties in parallel within the budget
-(the 3- and 4-parties: 3 + 4 = 7, within the 7 budget of the example). tob never starts work
-that exceeds the budget: it queues, or refuses loudly with what is missing (TOB-6).
+A machine holds multiple named parties, and their sizes come from a machine fact — the
+**concurrency budget**: how many agents this machine can actually run at once, measured by tob
+and enforced by it. Leif's vision (2026-11-25 dispatch): a machine with a budget of 7 holds
+parties of 5, 3 and 4. On this Mac today the measured usable limit is about **4 agents at
+once** (docs/AGENTS.md, measured on this Mac; GLM is best at one request at a time) — so this
+machine's budget is smaller and its parties are sized accordingly. The 5/3/4 and 7 in the
+vision are examples; the per-machine measurement is the design input. Neither number is a
+constant in this design.
 
-**The quest marketplace.** Quests (big goals) and side quests (smaller, faster, easier) already
-exist in `tob quest` (docs/QUEST.md: `new`, `side`, `sub`, `block`, `log`, records under
-`TOB_QUESTS`). The board — `tob quest board` — is the advertising surface over those existing
-records: id, goal, kind, size, state, blocked reason.
+### 5.2 Quest assignment by size
 
-- **Big goals, big XP — through the approved table.** A completed quest produces the ledger
-  records that pay the awards the character layer already defines (e.g. 40 per scoped task
-  completed, 15 per review verdict — character layer §4). This doc adds **no new XP numbers**;
-  "big XP" is a composition effect: a big quest completes more award-qualifying work items.
-- **Picking and bidding.** A quest declares the roles it needs (e.g. worker + primary-reviewer);
-  a party's seats must cover them within the budget. The party's **lead/orchestrator picks or
-  bids** on quests that fit its formation shape; the pick is recorded as a quest log entry.
+One big quest → the largest party that fits (the 5-party in the vision example). Two
+independent quests → two smaller parties in parallel within the budget (the 3- and 4-parties:
+3 + 4 = 7, within the 7 budget of the example). tob never starts work that exceeds the budget:
+it queues, or refuses loudly with what is missing (TOB-6).
+
+### 5.3 The board is a real artifact agents read
+
+`tob quest board` is the surface every agent — and the human — reads to see what is open. It
+is a **read over the existing quest records** (docs/QUEST.md: `TOB_QUESTS`, the one authority —
+no parallel ledger): every quest and side quest with its goal, kind, size, **scope tags**
+(§5.5), state, **claim** (§5.4) and **reward class** (§5.6). The existing `tob quest list`
+stays the plain listing; `board` is the same records rendered as the market — open first,
+claims visible, blocked quests with their reason.
+
+Board listing (illustrative — not a run; ids and state are examples):
+
+```
+$ tob quest board
+OPEN
+  q-20   quest   repo:0xLeif/tob risk:code                    unclaimed              reward: big
+         "the party/team/role layer for tob 1.0"
+  q-21   quest   repo:0xLeif/tob path:Sources/TobKit/ risk:code  claimed: party main-three 2h  reward: big
+         "port the oMLX status surface to the provider-profile shape"
+  q-21-1 side    repo:0xLeif/tob module:TobKit risk:docs       claimed: qwen 40m        reward: small
+         "add --json to tob model list"
+BLOCKED
+  q-18   quest   repo:CorvidLabs/raven risk:security-critical  unclaimed              reward: big
+         blocked: human gate pending — scope approval
+DONE (recent)
+  q-11   quest   done 2026-11-24
+  q-10   quest   done 2026-11-24
+```
+
+The marketplace loop, end to end:
+
+```mermaid
+flowchart LR
+    B["tob quest board / board --here: open quests + side quests, scope tags, claims, status, reward class"] --> F["Filter: where I am (scope tags) + what I am good at (skill evidence vs the quest's role needs and risk class)"]
+    F --> P["Pick a quest that fits the formation — a party, or a single character for a side quest"]
+    P --> C["Claim: tob quest claim — exclusive per quest unless parallel seats declared; recorded on the quest record"]
+    C --> K["Cast seats within the concurrency budget (or: a single character, no cast)"]
+    K --> E["Execute; progress through the existing paths: log, sub-done, handoff, morning report"]
+    E --> D["Done: tob quest done — or block with a reason; stale claims return to the board"]
+```
+
+### 5.4 Claiming — self-assignment on the existing quest record
+
+An agent or a party **claims** a quest by assigning itself to it: `tob quest claim <id>` (a
+1.0 extension of the existing `tob quest` family — the claim is a field on the quest record:
+claimant, time, TTL; not a new store). Once taken, **the quest is the claimant's and other
+agents do not worry about it** — the board shows the claim, and the quest's own `loop` /
+`handoff` / `log` records (docs/QUEST.md) are the only work surface for it.
+
+- **Exclusive per quest, unless the quest declares parallel seats.** A quest that needs N
+  workers at once (§5.1) declares parallel seats; then one party holds the quest and
+  additional claims attach as *seats on the quest* under that party's lead. Without the
+  declaration, one claimant per quest, full stop.
+- **Releasing.** `tob quest unclaim <id>` (same extension) returns the claim to the board
+  with a `log` line saying why. A stalled or expired claim returns the same way (§5.7).
+- **The rest uses the existing verbs.** Completion is the existing `done` / `sub-done`;
+  stalling is the existing `block <id> <reason>`; audit is the existing `log`. The claim
+  vocabulary extends the quest system; it does not invent a parallel ledger — tob's quest
+  records are the one authority.
+
+### 5.5 Side quests and scope
+
+Side quests (the existing `tob quest side`) are **smaller and scoped**: one domain, one
+project, one folder, one module, or one risk class. Scope is a **tag on the quest record** —
+set at creation (1.0 extension: `tob quest new` / `side` take scope flags):
+
+| Tag | Shape | Meaning |
+|---|---|---|
+| `repo:` | a repo name | the quest lives in that repo |
+| `path:` | a path glob | the quest touches files under that glob |
+| `module:` | a module name | the quest is about one module |
+| `risk:` | a risk class (§7) | the quest's risk class — a class, not a place |
+
+**The board answers "what's in my area".** Standing in a repo, `tob quest board --here` shows
+the open quests and side quests whose scope tags match that repo (repo tag, paths under the
+checkout, or the module of the current directory) — the local market for the work at hand.
+Agents and parties filter by **where they are** (the `--here` tags) and by **what they are
+good at** (the character's skill evidence against the quest's role needs and risk class).
+Display-only XP still never enters anything that decides dispatch (§6 step 3).
+
+**Side quests are small enough for one.** A side quest is doable by a **single character or a
+small party without a full cast**: smaller, faster, easier, and it needs no 5-party formation.
+Big quests — the ones that need a full party and a human scope gate (§9.5) — and side quests —
+the ones a character can claim and clear alone — are the two sizes the board advertises.
+
+### 5.6 Rewards
+
+Quests are big goals, **big XP**; side quests are smaller, **smaller XP**. "XP" here means the
+ledger records the completed work produces, paid through the approved character layer's award
+table (e.g. 40 per scoped task completed, 15 per review verdict — character layer §4): a big
+quest simply completes more award-qualifying work items than a side quest. This doc adds **no
+new XP numbers**, and XP stays **display-only** (character layer §4): it is shown on the
+panel and the board, and it never enters a casting score or a claim.
+
+### 5.7 Claim lifecycle (proposed default; OQ-10)
+
+Proposed default: **claims carry a TTL, and a stale claim returns to the board.** A claim
+whose TTL expires while the quest shows no recorded progress (no `log` line, no `sub-done`)
+is stale: the board marks it, and the claim returns unclaimed with a `log` line recording the
+expiry, so another party can take it. A claimant that is genuinely working keeps its claim by
+the record's own freshness — **the quest log is the heartbeat**, not a separate watchdog. What
+remains undecided: the TTL values per quest size, exactly what counts as progress, and
+whether a party may transfer a claim instead of releasing it — open question OQ-10.
 
 ## 6. Casting — `tob party cast`
 
@@ -522,7 +627,9 @@ live session (the trait's `ls`). A name with no seat is a plain error (TOB-6).
 
 ### 9.3 Party as council — `tob agent party <party> "<message>"`
 
-Convene the party. The protocol, specified:
+Convene the party. The council reads the **quest board** first: the lead frames the work
+against the open quests and side quests in the party's area (§5.3–5.5), and the round decides
+which quest — or side quest — fits the formation. The protocol, specified:
 
 - **Who speaks, in what order.** The **lead/orchestrator receives the message** and speaks
   first: it frames the work. Then the **reviewers** each flag risks. Then the **workers** each
@@ -561,8 +668,9 @@ flowchart LR
 1. **Cast within the budget.** The party casts its own seats for this quest (§6). A cast that
    does not fit the concurrency budget refuses loudly with what is missing; nothing spawns over
    budget.
-2. **Claim on the board.** The quest's assignment is recorded as a quest log entry and the
-   quest's state moves to the party in the existing quest records — no new store.
+2. **Claim on the board.** The party **claims** the quest (`tob quest claim`, §5.4) — the
+   claim is the assignment, recorded on the existing quest record with a log line naming the
+   party. No new store.
 3. **Report through the existing paths.** Progress goes to the quest log, the morning report,
    and the `hc` report to the dispatcher of the record. No new reporting surface.
 
@@ -606,12 +714,13 @@ contradiction; see OQ-1's companion note in the open questions.
 
 ## 12. Open questions (for Leif)
 
-- **OQ-1 (precedence).** Confirm the two-mechanism reading of the dispatch's precedence
-  chain: rule keys follow the tightening stack shipped ← guild ← project ← global (most
-  specific wins, tighten only), while composition keys follow "the project party overrides the
-  global character for what it defines; global fills the rest". Related: the character layer's
-  "parties are quests with 2+ assigned workers" reads as the live-crew view this doc keeps
-  alongside the durable formation.
+- **OQ-1 (precedence) — RESOLVED 2026-11-25 by Leif's stated intent in chat.** The rule-key
+  chain is shipped ← guild ← global ← project: **the project is most specific and wins over
+  the user's global**, on the git-config precedent (system → global → local); the guild stays
+  closest to the floor (repo policy, travels with the repo, tightens for everyone); rules
+  still only tighten downward — a project can never loosen the guild or the global (§4.1).
+  Note kept: the character layer's "parties are quests with 2+ assigned workers" reads as the
+  live-crew view this doc keeps alongside the durable formation.
 - **OQ-2 (hand-editing).** Machine-store party files are tob-only; the project
   `.tob/party.toml` is hand-committed through the repo's normal review process. Confirm both
   halves.
@@ -631,6 +740,10 @@ contradiction; see OQ-1's companion note in the open questions.
   once rendered templates ship?
 - **OQ-9 (rule bundle updates).** The update mechanism for the shipped rule bundle: drafted in
   the repo, versioned, human-approved at each release, shipped in the binary.
+- **OQ-10 (claim lifecycle).** Proposed default (§5.7): claims carry a TTL; a stale claim (TTL
+  expired with no quest-log progress) returns to the board unclaimed, with a log line. Open:
+  the TTL values per quest size, exactly what counts as progress, and whether a party may
+  transfer a claim (re-claim) rather than release it.
 
 ## 13. Non-goals
 
