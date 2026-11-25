@@ -5,13 +5,13 @@ artifact: tasks
 
 # Tasks
 
-- [ ] T1 Typed read result (contents / missing / refused) + symlink containment in `readVaultNote`
-- [ ] T2 Vault read handler: refusal message vs missing-note next action
-- [ ] T3 Adapt the three existing read tests to the new result (same inputs)
-- [ ] T4 New symlink-escape refusal tests (escaping note, symlinked parent folder)
-- [ ] T5 `swift build && swift test` green, plus the repository checks
-- [ ] T6 Real-path check: built binary + scratch vault + escaping symlink (testing.md)
-- [ ] T7 `docs/VAULT.md` code-enforcement paragraph + changelog entry under `changelog.d/`
+- [x] T1 Typed read result (contents / missing / refused) + symlink containment in `readVaultNote`
+- [x] T2 Vault read handler: refusal message vs missing-note next action
+- [x] T3 Adapt the three existing read tests to the new result (same inputs)
+- [x] T4 New symlink-escape refusal tests (escaping note, symlinked parent folder)
+- [x] T5 `swift build && swift test` green, plus the repository checks
+- [x] T6 Real-path check: built binary + scratch vault + escaping symlink (testing.md)
+- [x] T7 `docs/VAULT.md` code-enforcement paragraph + changelog entry under `changelog.d/`
 
 Plain text, not checkboxes (they would block `change check`):
 

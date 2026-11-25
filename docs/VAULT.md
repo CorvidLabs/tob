@@ -33,8 +33,11 @@ Agents never read `people/`. `tob vault find '<regex>'` searches `agents/` only 
 `--all` is passed; `--all` is for humans.
 
 The rule is code-enforced, not only documented: `tob vault new <folder> "<title>"` refuses
-any folder containing a `people` or `..` component, and `tob vault find <regex>` searches
-`agents/` only unless `--all` is passed (the human escape hatch).
+any folder containing a `people` or `..` component, `tob vault find <regex>` searches
+`agents/` only unless `--all` is passed (the human escape hatch), and `tob vault read
+<path>` resolves symlinks and refuses any path outside the resolved `agents/` directory
+— its refusal says the path was refused (agent notes only) rather than suggesting a new
+note.
 
 ## Adding a personal vault
 

@@ -7,10 +7,11 @@
   "title": "ReadVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
   "description": "readVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
   "created_at": 1795631834,
-  "updated_at": 1795635910,
+  "updated_at": 1795639384,
   "affected_specs": [
     "vault",
     "core"
