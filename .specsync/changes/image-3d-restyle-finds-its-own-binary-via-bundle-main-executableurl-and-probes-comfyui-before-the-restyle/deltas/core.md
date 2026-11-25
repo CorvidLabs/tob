@@ -8,7 +8,7 @@ module-ownership question is flagged for the approver (gate note).
 
 ## Added
 
-### REQUIREMENT REQ-core-26
+### REQUIREMENT REQ-core-28
 
 `tob image 3d <img> --restyle "<desc>"` SHALL probe the ComfyUI server
 (`GET /system_stats`, honouring `--server`) before starting the restyle
