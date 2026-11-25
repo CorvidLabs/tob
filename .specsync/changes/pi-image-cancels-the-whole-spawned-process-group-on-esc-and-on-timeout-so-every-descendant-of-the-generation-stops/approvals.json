@@ -1,4 +1,41 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635917,
+      "digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "pi-image-cancels-the-whole-spawned-process-group-on-esc-and-on-timeout-so-every-descendant-of-the-generation-stops",
+        "title": "Pi /image cancels the whole spawned process group on Esc and on timeout, so every descendant of the generation stops",
+        "description": "Pi /image cancels the whole spawned process group on Esc and on timeout, so every descendant of the generation stops",
+        "kind": "feature",
+        "affected_specs": [
+          "pi"
+        ],
+        "affected_paths": [
+          "pi-extensions/<redacted:host-name>.test.ts",
+          "pi-extensions/<redacted:host-name>.ts"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "On Esc (the abort signal) or the 20-minute timeout, the /image extension signals the whole process group of the spawned 'tob image generate' — not just the direct child — so every descendant (the Python generation child, any nested helper subprocess) stops and the GPU work stops with it. The command resolves with the killed flag (timeout: code 124) and the UI still notifies 'Image cancelled'; a child that exits 0 on its own is unchanged (no signal sent, code 0, killed false); if the group is already gone (ESRCH) the kill falls back to the single child instead of throwing; on platforms where group signalling is unavailable the single-child kill keeps working. The extension test (node --test) spawns a fake command whose own child keeps running, fires abort and separately the timeout, and asserts both the direct child and its grandchild are dead, plus a normal-exit case that sends no signal."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "pi": "d2077c3875c6efb8401dec97bf0d96198e4ea2518677947bb69c19ab896c4aaf"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
   "reopenings": []
 }

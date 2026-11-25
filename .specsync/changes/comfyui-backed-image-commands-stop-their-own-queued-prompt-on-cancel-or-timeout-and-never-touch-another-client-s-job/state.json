@@ -7,10 +7,10 @@
   "title": "ComfyUI-backed image commands stop their own queued prompt on cancel or timeout, and never touch another client's job",
   "description": "ComfyUI-backed image commands stop their own queued prompt on cancel or timeout, and never touch another client's job",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
   "created_at": 1795633162,
-  "updated_at": 1795633602,
+  "updated_at": 1795635916,
   "affected_specs": [
     "core",
     "image"

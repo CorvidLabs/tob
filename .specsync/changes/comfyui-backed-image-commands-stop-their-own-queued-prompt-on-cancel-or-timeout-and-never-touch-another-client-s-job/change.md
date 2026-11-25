@@ -1,6 +1,6 @@
 ---
 id: comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job
-state: draft
+state: approved
 type: feature
 base_commit: 4f2dfd76e7467ee80cf91269dd49c39b3c554d4c
 ---

@@ -7,10 +7,10 @@
   "title": "Image generate forwards SIGTERM/SIGINT to its Python child so a cancelled generation stops",
   "description": "image generate forwards SIGTERM/SIGINT to its Python child so a cancelled generation stops",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
   "created_at": 1795631516,
-  "updated_at": 1795631588,
+  "updated_at": 1795635916,
   "affected_specs": [
     "core"
   ],
