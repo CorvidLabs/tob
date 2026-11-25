@@ -80,3 +80,23 @@ expected = ["exactly one tick line", "quest still waiting"]
 adapter = "command"
 argv = ["swift", "test", "--filter", "testQuestLoopMaxTicksOneStillPrintsOneTick"]
 expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-quest-loop-json-max-ticks-negative"
+title = "quest loop --json --max-ticks -1 is a usage error even on the json path"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2"]
+requirements = ["REQ-core-18"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the json negative-tick test"]
+expected = ["usage error", "no JSON printed", "quest untouched"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testQuestLoopJSONRejectsNegativeMaxTicks"]
+expect_output = ["Executed 1 test, with 0 failures"]
