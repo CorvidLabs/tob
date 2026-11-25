@@ -36,6 +36,24 @@
       "requirement_ids": [
         "REQ-vault-12"
       ]
+    },
+    {
+      "timestamp": 1795640653,
+      "commit": "483ff4ae527bc07427dfffb840e175f230aa3fda",
+      "contract_digest": "3ec2f4a4fa5d88e132d7af3e3796daa8170a7dd2208e992f88f6a68dea41af98",
+      "execution_digest": "69a07b332af9094f13217ecec42b4bd50f505113db9375eba4bc95ad4fb3fb81",
+      "workspace_digest": "f7ca28ee3ede44b2448536e694c0ab64364a8346adff1dcce2dd66b7c476369a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-vault-12"
+      ]
     }
   ]
 }
