@@ -45,6 +45,53 @@
       "approved_delta_bases": {
         "core: REQUIREMENT REQ-core-14": "d000983284cfadaadd898fb00d692a89da058a822810b1fb907313147739395d"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795623151,
+      "digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "note": "relayed=pi chat; decided-by=leif; words=Renew scope (Recommended); where=pi chat t14z interview, 2026-11-25T16:15Z (question: seats-harness scope renewal... Renew?); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "seats-harness",
+        "title": "Seats-harness",
+        "description": "seats-harness",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/Hc.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/Shell.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/ShellStreamingTests.swift",
+          "docs/DESIGN-harness-layer.md",
+          "herdr-templates/qwen38-worker.md",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1-AC4 as written in change.md: no-hang hc read over 64KB, six-op Harness trait with herdr backend per the corrected hc 0.1.22 mapping, real-path tests (real hc session + 200KB streaming child), seat bindings resolved by explicit config only with plain non-zero refusals"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "0cff20a3990ae59b8e6facf17607d6cc967f95d563a1f57f5b207df8e1b1ae64"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-14": "d000983284cfadaadd898fb00d692a89da058a822810b1fb907313147739395d"
+      }
     }
   ],
   "reopenings": []

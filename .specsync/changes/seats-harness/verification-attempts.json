@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795623155,
+      "commit": "07c7afcba2c57319b774b85ca3e2dc3c5d5d3b35",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 7 open tasks in `.specsync/changes/seats-harness/tasks.md` (line 7: \"T1 Shell.run streaming + timeout, unit test (200 KB child)\"; line 8: \"T2 Harness protocol + outcome types\"; line 9: \"T3 HerdrHarness over hc 0.1.22 (JSON decoding, positional send)\"; line 10: \"T4 Seat + tob.toml resolution + refusals\"; line 11: \"T5 tob harness/seat commands (minimal surface)\"; and 2 more) and mark each one `[x]`, then re-run `specsync change check seats-harness --commit`"
+    }
+  ]
+}
