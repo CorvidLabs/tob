@@ -5,11 +5,11 @@ artifact: tasks
 
 # Tasks
 
-- [ ] T1 One-pair quote stripping in `frontMatterTitle` (double or single, matching only)
-- [ ] T2 Tests in `Tests/TobKitTests/VaultTests.swift`: double-quoted, single-quoted, unquoted, unbalanced
-- [ ] T3 `swift build && swift test` green, plus the repository checks
-- [ ] T4 Real-path check: built binary + scratch vault + `title: "X"` note (testing.md)
-- [ ] T5 `docs/VAULT.md` index bullet (after the q-4-2 edit) + changelog entry under `changelog.d/`
+- [x] T1 One-pair quote stripping in `frontMatterTitle` (double or single, matching only)
+- [x] T2 Tests in `Tests/TobKitTests/VaultTests.swift`: double-quoted, single-quoted, unquoted, unbalanced
+- [x] T3 `swift build && swift test` green, plus the repository checks
+- [x] T4 Real-path check: built binary + scratch vault + `title: "X"` note (testing.md)
+- [x] T5 `docs/VAULT.md` index bullet (after the q-4-2 edit) + changelog entry under `changelog.d/`
 
 Plain text, not checkboxes (they would block `change check`):
 

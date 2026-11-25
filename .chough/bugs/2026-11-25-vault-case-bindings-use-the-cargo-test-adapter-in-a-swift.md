@@ -23,6 +23,9 @@ evidence:
   - 2026-11-25-q-4-1/2026-11-25-tc-vault-ls-b31135
   - 2026-11-25-q-4-2/2026-11-25-tc-vault-index
   - 2026-11-25-q-4-2/2026-11-25-tc-vault-index-efc748
+  - 2026-11-25-q-4-3/2026-11-25-tc-vault-index-592b10
+  - 2026-11-25-q-4-3/2026-11-25-tc-vault-index-601e4f
+  - 2026-11-25-q-4-3/2026-11-25-tc-vault-index-25f6f7
 receipts: []
 environment: local-macos-arm64
 revision: 4dcd89a338950553767f8df826b32cf94db3dbee
@@ -32,7 +35,7 @@ actor:
   - terminal: t194
 related: []
 created: 2026-11-25T20:34:43Z
-updated: 2026-11-25T21:04:00Z
+updated: 2026-11-25T21:13:42Z
 ---
 # vault case bindings use the cargo-test adapter in a swift package
 
@@ -55,3 +58,6 @@ Actual: the cargo-test adapter shells out to 'cargo test --locked --test VaultTe
 - 2026-11-25T20:52:24Z · evidence: [2026-11-25-tc-vault-init-idempotence-8753a7](../sessions/2026-11-25-q-4-1/evidence/2026-11-25-tc-vault-init-idempotence-8753a7.md), [2026-11-25-tc-vault-add-create-already-exists-1eeac3](../sessions/2026-11-25-q-4-1/evidence/2026-11-25-tc-vault-add-create-already-exists-1eeac3.md), [2026-11-25-tc-vault-add-link-000379](../sessions/2026-11-25-q-4-1/evidence/2026-11-25-tc-vault-add-link-000379.md), [2026-11-25-tc-vault-new-refusal-cf01f5](../sessions/2026-11-25-q-4-1/evidence/2026-11-25-tc-vault-new-refusal-cf01f5.md), [2026-11-25-tc-vault-ls-b31135](../sessions/2026-11-25-q-4-1/evidence/2026-11-25-tc-vault-ls-b31135.md). rerun after the delta materialized into specs/ (runs not current); same adapter mismatch · by unknown agent (hc t194)
 - 2026-11-25T21:03:30Z · evidence: [2026-11-25-tc-vault-index](../sessions/2026-11-25-q-4-2/evidence/2026-11-25-tc-vault-index.md). TC-vault-index hit the same adapter mismatch in session q-4-2; bound test run directly and passing · by pi-t194 (Qwen3.8-27B-oQ6e-mtp, hc t194)
 - 2026-11-25T21:04:00Z · evidence: [2026-11-25-tc-vault-index-efc748](../sessions/2026-11-25-q-4-2/evidence/2026-11-25-tc-vault-index-efc748.md). rerun after the delta materialized into specs/ (runs not current) · by pi-t194 (Qwen3.8-27B-oQ6e-mtp, hc t194)
+- 2026-11-25T21:08:55Z · evidence: [2026-11-25-tc-vault-index-592b10](../sessions/2026-11-25-q-4-3/evidence/2026-11-25-tc-vault-index-592b10.md). same adapter mismatch in session q-4-3; bound test run directly · by unknown agent (hc t194)
+- 2026-11-25T21:10:07Z · evidence: [2026-11-25-tc-vault-index-601e4f](../sessions/2026-11-25-q-4-3/evidence/2026-11-25-tc-vault-index-601e4f.md). rerun after the delta materialized into specs/ (runs not current) · by pi-t194 (Qwen3.8-27B-oQ6e-mtp, hc t194)
+- 2026-11-25T21:13:42Z · evidence: [2026-11-25-tc-vault-index-25f6f7](../sessions/2026-11-25-q-4-3/evidence/2026-11-25-tc-vault-index-25f6f7.md). rerun after the rebased delta materialized into specs/ (runs not current) · by pi-t194 (Qwen3.8-27B-oQ6e-mtp, hc t194)
