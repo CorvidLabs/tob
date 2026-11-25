@@ -20,11 +20,12 @@
     "Sources/TobKit/Harness.swift",
     "Sources/TobKit/HerdrHarness.swift",
     "Sources/TobKit/Seat.swift",
-    "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+    "Sources/tob/Tob.swift",
     "Tests/TobKitTests/ShellStreamingTests.swift",
     "Tests/TobKitTests/HarnessRealPathTests.swift",
     "docs/DESIGN-harness-layer.md",
-    "herdr-templates/qwen38-worker.md"
+    "herdr-templates/qwen38-worker.md",
+    "specs/core/core.spec.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,

@@ -29,6 +29,8 @@ struct Tob: AsyncParsableCommand {
             Image.self,
             Voice.self,
             Hc.self,
+            Harness.self,
+            SeatCommand.self,
             Omlx.self,
             Dashboard.self
         ]
@@ -1399,6 +1401,166 @@ struct Hc: AsyncParsableCommand {
     }
 }
 
+
+// MARK: - harness
+
+/** 
+ Drive agent harnesses through the conductor-facing `Harness` trait.
+
+ The `herdr` backend shells out to Herdr Core (`hc`); this is the herdr-only
+ backend slice (docs/DESIGN-harness-layer.md §3.1, REQ-core-24).
+ */
+struct Harness: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "harness",
+        abstract: "Drive agent harnesses through the conductor-facing harness trait (Herdr Core backend here).",
+        discussion: """
+        The conductor-facing trait (`Harness`) has six operations — spawn, send,
+        read, wait, ls, kill — implemented here by the `herdr` backend, which
+        shells out to Herdr Core (`hc`).
+        """,
+        subcommands: [
+            HarnessRun.self
+        ]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct HarnessRun: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr).")
+
+    @Argument(help: "Seat name, e.g. flint-worker.")
+    var seat: String
+
+    @Argument(help: "Task text.")
+    var task: String
+
+    @Option(name: .long, help: "Project working directory for the terminal (default: the current directory).")
+    var cwd: String?
+
+    @Option(name: .long, help: "Bound on the wait after the launch (seconds).")
+    var timeout: Double?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let home = SeatConfig.homeDirectory
+        let resolved: Seat
+        do {
+            resolved = try SeatConfig.resolve(name: seat, inHome: home)
+        } catch let error as SeatError {
+            FileHandle.standardError.write(Data("harness run: seat \(seat) refused: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("harness run: seat resolution failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        guard resolved.harness == "herdr" else {
+            FileHandle.standardError.write(Data("harness run: seat \(resolved.name) binds harness \(resolved.harness), which is not implemented in this slice (herdr only)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+        let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let (sessionID, turn) = try harness.spawn(
+            name: resolved.template ?? resolved.name,
+            task: task,
+            cwd: cwdURL,
+            options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+        )
+        let outcome = try harness.wait(turn, timeout: timeout)
+        switch outcome {
+        case .done:
+            print("\(sessionID) done")
+        case .blocked:
+            print("\(sessionID) blocked")
+            throw ExitCode(9)
+        case .error(let reason):
+            print("harness run: \(sessionID) error: \(reason)")
+            throw ExitCode(1)
+        case .message(let text):
+            print("\(sessionID) message: \(text)")
+        case .noTurn:
+            print("\(sessionID) no turn")
+        case .unobserved:
+            print("\(sessionID) unobserved")
+        }
+    }
+}
+
+// MARK: - seat
+
+/**
+ Seats: the conductor-facing seat noun — agent runtime + model + provider +
+ harness binding, resolved from the user config by explicit binding only.
+ */
+struct SeatCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "seat",
+        abstract: "Seats: agent runtime + model + provider + harness bindings from the user config.",
+        discussion: """
+        A seat lives in `~/.config/tob/tob.toml` under `[seats.<name>]` with the
+        fields `runtime`, `model`, `provider` and `harness`. Resolution is by
+        explicit binding only — no environment variable and no global pointer.
+        Unknown seat, harness or provider names refuse with a plain non-zero
+        message.
+        """,
+        subcommands: [
+            SeatList.self,
+            SeatShow.self
+        ]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct SeatList: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "list", abstract: "List configured seats, or a plain empty-state line.")
+
+    mutating func run() throws {
+        let home = SeatConfig.homeDirectory
+        let seats: [Seat]
+        do {
+            seats = try SeatConfig.seats(inHome: home)
+        } catch {
+            seats = []
+        }
+        if seats.isEmpty {
+            print("no seats configured at \(home.path)/tob.toml")
+            return
+        }
+        for seat in seats {
+            print("\(seat.name)  runtime: \(seat.runtime)  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider)  harness: \(seat.harness)")
+        }
+    }
+}
+
+struct SeatShow: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "show", abstract: "Resolve one seat by name; refuse unknown or incomplete seats plainly.")
+
+    @Argument(help: "Seat name, e.g. flint-worker.")
+    var name: String
+
+    mutating func run() throws {
+        let home = SeatConfig.homeDirectory
+        let seat: Seat
+        do {
+            seat = try SeatConfig.resolve(name: name, inHome: home)
+        } catch let error as SeatError {
+            FileHandle.standardError.write(Data("seat show: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("seat show: seat resolution failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        print("\(seat.name)  runtime: \(seat.runtime)  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider)  harness: \(seat.harness)")
+    }
+}
 
 
 // MARK: - dashboard
