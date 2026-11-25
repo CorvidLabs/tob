@@ -1,0 +1,376 @@
+import Foundation
+
+/**
+ * The `herdr` backend for the conductor-facing `Harness` trait — shells out to
+ * the native `hc` (Herdr Core) binary, per the approved design's corrected hc
+ * 0.1.22 mapping (docs/DESIGN-harness-layer.md §3.1, REQ-core-24).
+ *
+ * Verified against the installed `hc` 0.1.22 on this machine (2026-11-25):
+ * - `hc run [--bg] [--name <N>] [--cwd <CWD>] [--json] <cmd|template> <task>` —
+ *   `run` times out after 180 s by default (`--timeout S`), prints
+ *   `[hc] still running as t3` and exits 124 while keeping the program alive.
+ * - `hc send <t> <text> --wait [--timeout S]` — text is **positional**, there is
+ *   no `--text` flag; `--wait` blocks for the settle outcome in the same call.
+ * - `hc read <t> --json` → `{complete, how, text, why}`.
+ * - `hc wait <t> [--timeout S]` — **no `--turn` option**; per-turn outcomes come
+ *   from `send --wait` or from what the backend observed.
+ * - `hc ls --json` → `{hidden_finished, machines, terminals}`.
+ * - `hc kill <t> --json` → `{stopped}`.
+ * - Errors: `{error: {kind, message, hint}}` on stderr; exit codes include 3
+ *   `not_found`, 7 `needs_target`, 9 `blocked`, 10 `status_mismatch`, 11 `finished`.
+ */
+public enum HarnessError: Error, Equatable, CustomStringConvertible {
+    case hcExitedNonZero(executable: String, exitCode: Int32, output: String)
+    case decodingFailed(executable: String, arguments: [String], output: String)
+
+    public var description: String {
+        switch self {
+        case .hcExitedNonZero(let executable, let exitCode, let output):
+            return "harness: hc \(executable) exited \(exitCode): \(output)"
+        case .decodingFailed(let executable, let arguments, let output):
+            return "harness: could not decode hc \(executable) \(arguments.joined(separator: " ")) output: \(output)"
+        }
+    }
+}
+
+/// The `herdr` backend: a `Harness` that shells out through the `HcClient`.
+public final class HerdrHarness: Harness, @unchecked Sendable {
+    public let client: HcClient
+    public let environment: [String: String]
+    public let sendTimeout: TimeInterval?
+
+    private let queue = DispatchQueue(label: "tob.herdrharness")
+
+    /// Launch outcome per session address (a launch handle whose turn is nil).
+    private var launchOutcomes: [String: Outcome] = [:]
+    /// Send-turn outcome per session address, keyed by turn number.
+    private var turnOutcomes: [String: [Int: Outcome]] = [:]
+
+    public init(client: HcClient, environment: [String: String] = ProcessInfo.processInfo.environment, sendTimeout: TimeInterval? = nil) {
+        self.client = client
+        self.environment = environment
+        self.sendTimeout = sendTimeout
+    }
+
+    public typealias SessionID = String
+    public typealias TurnHandle = HarnessTurn
+    public typealias Transcript = HarnessTranscript
+    public typealias SpawnOptions = HarnessSpawnOptions
+
+    // MARK: - spawn
+
+    public func spawn(name: String?, task: String, cwd: URL?, options: SpawnOptions?) throws -> (SessionID, TurnHandle) {
+        let opts = options ?? HarnessSpawnOptions()
+        var args: [String] = ["run"]
+        if opts.background { args.append("--bg") }
+        args.append("--json")
+        if let cwd { args += ["--cwd", cwd.path] }
+        if let name, !name.isEmpty { args += ["--name", name] }
+        if let template = opts.template, !template.isEmpty { args += [template, task] } else { args += [task] }
+
+        let result = try client.run(args, cwd: cwd, environment: environment, timeout: opts.timeout)
+        guard result.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
+
+        let decoded = try JSONDecoder().decode(HarnessRunResult.self, from: Data(result.standardOutput.utf8))
+        guard let sessionID = decoded.address else {
+            throw HarnessError.decodingFailed(executable: client.executable, arguments: args, output: result.standardOutput)
+        }
+
+        let plan = Self.launchPlan(from: decoded)
+        let outcome = plan.outcome
+
+        queue.sync { () -> Void in
+            if let outcome { self.launchOutcomes[sessionID] = outcome }
+        }
+
+        return (sessionID, HarnessTurn(session: sessionID, turn: plan.turn))
+    }
+
+    // MARK: - send
+
+    public func send(_ session: SessionID, text: String) throws -> TurnHandle {
+        var args: [String] = ["send", session, text, "--wait"]
+        if let sendTimeout { args += ["--timeout", "\(Int(sendTimeout))"] }
+        let result = try client.run(args, environment: environment, timeout: sendTimeout)
+        guard result.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
+        let decoded: HarnessSendResult
+        do {
+            decoded = try JSONDecoder().decode(HarnessSendResult.self, from: Data(result.standardOutput.utf8))
+        } catch {
+            throw HarnessError.decodingFailed(executable: client.executable, arguments: args, output: result.standardOutput)
+        }
+        let turn = decoded.turn
+        var outcome: Outcome = .unobserved
+        if let waitResult = decoded.wait {
+            outcome = Self.outcome(from: waitResult, turn: turn)
+        }
+        queue.sync { () -> Void in
+            if turnOutcomes[session] == nil { turnOutcomes[session] = [:] }
+            turnOutcomes[session]?[turn] = outcome
+        }
+        return HarnessTurn(session: session, turn: turn)
+    }
+
+    // MARK: - read
+
+    public func read(_ session: SessionID) throws -> Transcript {
+        let readResult = try client.run(["read", session, "--json"], environment: environment)
+        guard readResult.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: readResult.exitCode, output: readResult.standardOutput + readResult.standardError)
+        }
+        let decoded = try JSONDecoder().decode(HarnessReadResult.self, from: Data(readResult.standardOutput.utf8))
+
+        let getResult = try client.run(["get", session, "--json"], environment: environment)
+        var status: HarnessStatus? = nil
+        if getResult.exitCode == 0 {
+            if let terminal = try? JSONDecoder().decode(HarnessTerminal.self, from: Data(getResult.standardOutput.utf8)) {
+                status = Self.status(from: terminal.status?.state)
+            }
+        }
+
+        return HarnessTranscript(
+            sessionID: session,
+            status: status,
+            text: decoded.text,
+            complete: decoded.complete,
+            how: decoded.how,
+            why: decoded.why
+        )
+    }
+
+    // MARK: - wait
+
+    public func wait(_ turn: TurnHandle, timeout: TimeInterval?) throws -> Outcome {
+        if turn.turn == nil {
+            let recorded = queue.sync { () -> Outcome? in
+                return launchOutcomes[turn.session]
+            }
+            return recorded ?? .noTurn
+        }
+        let existing: Outcome? = queue.sync { () -> Outcome? in
+            return turnOutcomes[turn.session]?[turn.turn!]
+        }
+        if let existing = existing { return existing }
+
+        do {
+            var args: [String] = ["wait", turn.session]
+            if let timeout { args += ["--timeout", "\(Int(timeout))"] }
+            let result = try client.run(args, environment: environment, timeout: timeout)
+            let waitResult = try JSONDecoder().decode(HarnessWaitResult.self, from: Data(result.standardOutput.utf8))
+            // Attribute the settled outcome to the turn that actually settled;
+            // `hc wait` reports the terminal's current turn, so a re-wait may name
+            // a different turn than the one the caller asked about.
+            let settledTurn = waitResult.turn ?? turn.turn
+            let outcome = Self.outcome(from: waitResult, turn: settledTurn)
+            queue.sync { () -> Void in
+                if turnOutcomes[turn.session] == nil { turnOutcomes[turn.session] = [:] }
+                if let settledTurn { turnOutcomes[turn.session]?[settledTurn] = outcome }
+            }
+            return outcome
+        } catch {
+            return .error("hc wait failed on \(turn.session): \(error)")
+        }
+    }
+
+    // MARK: - ls
+
+    public func ls() throws -> [SessionRef] {
+        let result = try client.run(["ls", "--json"], environment: environment)
+        guard result.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
+        let decoded = try JSONDecoder().decode(HarnessListResult.self, from: Data(result.standardOutput.utf8))
+        return (decoded.terminals ?? []).compactMap { terminal -> SessionRef? in
+            guard let address = terminal.address, let state = terminal.state else { return nil }
+            return SessionRef(address: address, state: state)
+        }
+    }
+
+    // MARK: - kill
+
+    public func kill(_ session: SessionID) throws {
+        let result = try client.run(["kill", session, "--json"], environment: environment)
+        guard result.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
+    }
+
+    // MARK: - mapping helpers
+
+    /// Map a decoded `hc run --json` onto the launch handle and the outcome to
+    /// record for it (design §2.1): a refused launch (`first_message.sent == false`)
+    /// settles the launch handle as an error outcome carrying the refusal reason;
+    /// a launched turn comes back with its turn number and no recorded launch
+    /// outcome (the first send that starts work settles that turn); a plain
+    /// command run has no launch turn and settles `.noTurn`.
+    static func launchPlan(from decoded: HarnessRunResult) -> (turn: Int?, outcome: Outcome?) {
+        var turn: Int? = nil
+        var outcome: Outcome? = nil
+        if let firstMessage = decoded.firstMessage {
+            if firstMessage.sent == false {
+                // A refused launch: turn is null, reason carries why.
+                outcome = .error(firstMessage.reason ?? "the launch was refused")
+            } else if let turnNumber = firstMessage.turn {
+                turn = Int(turnNumber)
+            }
+        }
+        if outcome == nil, turn == nil {
+            outcome = .noTurn
+        }
+        return (turn, outcome)
+    }
+
+    private static func status(from raw: String?) -> HarnessStatus? {
+        guard let raw else { return nil }
+        return HarnessStatus(rawValue: raw)
+    }
+
+    static func outcome(from waitResult: HarnessWaitResult, turn: Int?) -> Outcome {
+        if waitResult.ended == false { return .error("timed out waiting for turn \(turn.map(String.init) ?? "?")") }
+        if let reason = waitResult.reason {
+            switch reason {
+            case "exit":
+                // A turn whose child exited: a non-zero child exit is a failure,
+                // not a settled done.
+                if let code = waitResult.exitCode, code != 0 {
+                    return .error("turn exited with code \(code)")
+                }
+                return .done
+            case "status":
+                if let status = waitResult.status {
+                    switch status {
+                    case "done": return .done
+                    case "blocked": return .blocked
+                    case "error": return .error("the turn reported error: \(status)")
+                    case "working", "idle": return .unobserved
+                    default: return .message(status)
+                    }
+                }
+                return .done
+            case "not_started":
+                // A send that has not begun; read before deciding.
+                return .unobserved
+            case "output":
+                // The wait is still after the send echo; not settled yet.
+                return .unobserved
+            default:
+                return .error("hc wait ended with reason \(reason)")
+            }
+        }
+        return .done
+    }
+}
+
+// MARK: - hc JSON payloads
+
+struct HarnessRunResult: Codable {
+    struct FirstMessage: Codable {
+        let sent: Bool
+        let started: Bool?
+        let turn: Int?
+        let reason: String?
+
+        enum CodingKeys: String, CodingKey {
+            case sent
+            case started
+            case turn
+            case reason
+        }
+    }
+
+    let address: String?
+    let state: String?
+    let exitCode: Int?
+    let firstMessage: FirstMessage?
+
+    enum CodingKeys: String, CodingKey {
+        case address
+        case state
+        case exitCode = "exit_code"
+        case firstMessage = "first_message"
+    }
+}
+
+struct HarnessSendResult: Codable {
+    let started: Bool?
+    let status: String?
+    let turn: Int
+    let wait: HarnessWaitResult?
+
+    enum CodingKeys: String, CodingKey {
+        case started
+        case status
+        case turn
+        case wait
+    }
+}
+
+struct HarnessWaitResult: Codable {
+    let ended: Bool?
+    let exitCode: Int?
+    let reason: String?
+    let status: String?
+    let turn: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case ended
+        case exitCode = "exit_code"
+        case reason
+        case status
+        case turn
+    }
+}
+
+struct HarnessReadResult: Codable {
+    let complete: Bool
+    let how: String
+    let text: String
+    let why: String?
+
+    enum CodingKeys: String, CodingKey {
+        case complete
+        case how
+        case text
+        case why
+    }
+}
+
+struct HarnessTerminal: Codable {
+    let address: String?
+    let state: String?
+    let status: HarnessStatusPayload?
+    let name: String?
+    let template: String?
+    let turn: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case address
+        case state
+        case status
+        case name
+        case template
+        case turn
+    }
+}
+
+struct HarnessStatusPayload: Codable {
+    let state: String?
+
+    enum CodingKeys: String, CodingKey {
+        case state
+    }
+}
+
+struct HarnessListResult: Codable {
+    let terminals: [HarnessTerminal]?
+    let hiddenFinished: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case terminals
+        case hiddenFinished = "hidden_finished"
+    }
+}

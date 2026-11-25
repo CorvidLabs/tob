@@ -9,6 +9,9 @@ files:
   - Sources/TobKit/Shell.swift
   - Sources/TobKit/Hc.swift
   - Sources/TobKit/Chough.swift
+  - Sources/TobKit/Harness.swift
+  - Sources/TobKit/HerdrHarness.swift
+  - Sources/TobKit/Seat.swift
   - Sources/TobKit/SpecSync.swift
   - Sources/TobKit/HumanIntent.swift
   - Sources/TobKit/Quest.swift
