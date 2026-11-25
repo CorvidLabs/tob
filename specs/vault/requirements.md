@@ -138,12 +138,17 @@ Acceptance Criteria:
 
 ### REQ-vault-12 — `tob vault index`
 
-`tob vault index` SHALL rebuild `agents/index.md` from the agent notes' front-matter
-titles (falling back to file names) and print `wrote <path>`.
+`tob vault index` SHALL rebuild `agents/index.md` from the agent notes'
+front-matter titles, falling back to the file name without its trailing
+`.md` extension (never the file name truncated by one character), and
+SHALL print `wrote <path>`.
 
 Acceptance Criteria:
 
 - After adding a titled note, `index` lists that note in `agents/index.md`.
+- A note without a front-matter `title:` is listed by its file name
+  without the `.md` extension: `inbox/2026-11-25-hello-world.md` appears
+  as `2026-11-25-hello-world`, never as `2026-11-25-hello-world.m`.
 - Satisfies TOB-2, TOB-8.
 
 ### REQ-vault-13 — `tob vault sync`
