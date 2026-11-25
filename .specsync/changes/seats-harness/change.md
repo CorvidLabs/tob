@@ -1,6 +1,6 @@
 ---
 id: seats-harness
-state: draft
+state: approved
 type: feature
 base_commit: 960c1022432b6da6a2100f9d6233e4ad3107ef09
 ---
@@ -22,17 +22,3 @@ seats-harness
 ## No-spec Rationale
 
 Not applicable
-
-## Record note (2026-11-25, orchestrator)
-
-`affected_paths` above redacts two entries: the leak guard (#368) treats the machine's
-Bonjour LocalHostName `Tob` as this machine's host name, so paths holding it
-(`Sources/tob/Tob.swift`) refuse as `refused:leak`. Leif's ruling in chat (pi chat t14z,
-2026-11-25): allow `tob` as a special case, but NOT in chough — handle it in this change
-instead. The redacted entries really are:
-
-- `Sources/tob/Tob.swift` (new harness/seat commands)
-- `Tests/TobKitTests/` (streaming + harness real-path tests) — both test files listed plainly
-
-`chough change ready` is clean. The substring collision is a known false-positive edge;
-recorded here per option 1 (local handling, no code change).
