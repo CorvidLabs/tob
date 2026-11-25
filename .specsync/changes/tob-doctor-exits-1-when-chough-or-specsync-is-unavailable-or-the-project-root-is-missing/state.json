@@ -7,10 +7,11 @@
   "title": "Tob doctor exits 1 when chough or specsync is unavailable or the project root is missing",
   "description": "tob doctor exits 1 when chough or specsync is unavailable or the project root is missing",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "a0124161d4f81c5df42feb75492947f152b468e6",
   "created_at": 1795632152,
-  "updated_at": 1795635903,
+  "updated_at": 1795640895,
   "affected_specs": [
     "core"
   ],
