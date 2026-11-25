@@ -1,6 +1,6 @@
 ---
 id: vault-index-title-fallback-drops-the-md-extension-not-one-character
-state: draft
+state: approved
 type: feature
 base_commit: c439d774990d1b45c75cbc2e3f60ef5c162b0db6
 ---

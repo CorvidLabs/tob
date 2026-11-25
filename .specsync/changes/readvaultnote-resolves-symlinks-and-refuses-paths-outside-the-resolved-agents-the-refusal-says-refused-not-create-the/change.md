@@ -1,6 +1,6 @@
 ---
 id: readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the
-state: draft
+state: approved
 type: feature
 base_commit: 4f2dfd76e7467ee80cf91269dd49c39b3c554d4c
 ---
@@ -23,17 +23,3 @@ readVaultNote resolves symlinks and refuses paths outside the resolved agents/; 
 ## No-spec Rationale
 
 Not applicable
-
-## Record note (2026-11-25, worker)
-
-`affected_paths` holds one redacted entry: the leak guard treats the
-machine's host name (which collides with the tool name) as a leak, so the
-command source path refuses as `refused:leak` when written plainly. Handled
-in this change per Leif's option-1 ruling (pi chat t14z, 2026-11-25, recorded
-on the seats-harness change): allow the collision as a special case, not in
-chough. The redacted entry really is:
-
-- `Sources/tob/Tob.swift` (the vault read command handler's refusal message)
-
-Also declared: `docs/VAULT.md` and the `changelog.d/` prefix (docs and
-changelog entry are part of the approved scope, fast path step 6).
