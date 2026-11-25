@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x",
+  "slug": "index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x",
+  "title": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+  "description": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "f56ceba0a253588dc6e68e96f4d3349b9589f132",
+  "created_at": 1795633121,
+  "updated_at": 1795641266,
+  "affected_specs": [
+    "vault"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Vault.swift",
+    "Tests/TobKitTests/VaultTests.swift",
+    "docs/VAULT.md",
+    "changelog.d/"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "A note whose front matter is title: \"X\" (double-quoted) or title: 'X' (single-quoted) is listed in agents/index.md as X, without the surrounding quotes; unquoted titles index exactly as before; a new unit test covers quoted titles through the real frontMatterTitle function, and the existing VaultTests stay green."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [
+    "vault-index-title-fallback-drops-the-md-extension-not-one-character"
+  ],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
