@@ -1070,6 +1070,11 @@ struct GenerateImage: AsyncParsableCommand {
             throw ExitCode(1)
         }
         let saveNodeId = try ComfyUIWorkflow.saveNodeId(ofClassType: "SaveImage", in: nodes)
+        // Arm the signal watch around the queue+wait: a SIGTERM/SIGINT on the command is
+        // recorded (and, for the child, forwarded) so the wait can stop the own job and exit
+        // 128+signum (REQ-core-28). Disarmed on every exit path.
+        let watchToken = SignalWatch.arm()
+        defer { watchToken.disarm() }
         let queue = try await client.queuePrompt(workflow: nodes, clientId: "tob")
         if let nodeErrors = queue.nodeErrors, !nodeErrors.isEmpty {
             for (nodeId, error) in nodeErrors.sorted(by: { $0.key < $1.key }) {
@@ -1089,19 +1094,31 @@ struct GenerateImage: AsyncParsableCommand {
                 timeoutSeconds: max(timeout ?? 1800, 1),
                 onProgress: { elapsed in
                     print("[tob image] waiting for ComfyUI… \(Int(elapsed.rounded(.toNearestOrAwayFromZero)))s elapsed")
-                }
+                },
+                clientId: "tob",
+                shouldStop: { watchToken.current() != 0 }
             )
         } catch let error as ComfyUIClient.ComfyUIClientError {
-            // One plain line naming the next action, then exit 1 (TOB-6); never a bare ArgumentParser error.
+            // One plain line naming the next action, then exit; never a bare ArgumentParser error.
             switch error {
-            case .timedOut:
-                FileHandle.standardError.write(Data("[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI.\n".utf8))
+            case .cancelled(_, let note):
+                // The command was signalled: one plain line naming the signal and the stop
+                // outcome, then 128+signum (130 for SIGINT, 143 for SIGTERM).
+                let signum = watchToken.current()
+                FileHandle.standardError.write(Data("[tob image] cancelled by \(Shell.signalName(signum)); \(note ?? "ComfyUI job \(promptId) stop unknown")\n".utf8))
+                throw ExitCode(Int32(128 + signum))
+            case .timedOut(_, let note):
+                // The existing line, extended with the stop outcome; still exit 1.
+                let line = "[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI" + (note.map { "; \($0)" } ?? "")
+                FileHandle.standardError.write(Data("\(line).\n".utf8))
+                throw ExitCode(1)
             case .unreachable(let url):
                 FileHandle.standardError.write(Data("ComfyUI isn't running at \(url); start it in the comfyui terminal\n".utf8))
+                throw ExitCode(1)
             case .httpError(let code, let body):
                 FileHandle.standardError.write(Data("ComfyUI returned HTTP \(code): \(body)\n".utf8))
+                throw ExitCode(1)
             }
-            throw ExitCode(1)
         } catch {
             FileHandle.standardError.write(Data("[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI.\n".utf8))
             throw ExitCode(1)

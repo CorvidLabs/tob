@@ -219,6 +219,81 @@ extension Shell {
     }
 }
 
+// MARK: - Signal watch (REQ-core-27)
+
+/// The first signum the watch recorded since arming; 0 when no signal arrived. A plain word
+/// because the C handler writes it and other threads read it; no locks are possible in a handler.
+private nonisolated(unsafe) var signalWatchSignum: Int32 = 0
+
+/// The child pid the watch handler forwards signals to; 0 when none is registered.
+private nonisolated(unsafe) var signalWatchChildPid: Int32 = 0
+
+/// The dispositions saved when the watch armed, restored on disarm (`signal(3)`'s return value
+/// is a nil pointer for the default disposition, so the saved state comes from `sigaction`).
+private nonisolated(unsafe) var signalWatchSavedTerm = sigaction()
+private nonisolated(unsafe) var signalWatchSavedInt = sigaction()
+
+/// The C handler body: record the first signum (a later signal does not overwrite it) and
+/// signal the registered child; nothing else — printing or exiting would not be
+/// async-signal-safe.
+private func signalWatchHandler(_ signum: Int32) {
+    if signalWatchSignum == 0 {
+        signalWatchSignum = signum
+    }
+    if signalWatchChildPid > 0 {
+        kill(signalWatchChildPid, signum)
+    }
+}
+
+/// A signal-watch: while armed, SIGTERM and SIGINT are recorded (first one wins) and forwarded
+/// to a registered child pid, so a command that is waiting on a child can both notice the cancel
+/// and make sure the child (the work) stops as well.
+///
+/// The dispositions are process-wide, so only one watch can be armed at a time; the commands
+/// that use it arm it for one run and disarm it on every exit path. Disarming restores the
+/// saved dispositions and forgets the recorded signum, so a later run starts clean.
+public struct SignalWatch {
+    /// The handle to an armed watch. A plain marker: the watch's state is process-wide.
+    public struct Token: @unchecked Sendable {
+        init() {}
+    }
+
+    /// Arm the watch and return its token. The previous SIGTERM/SIGINT dispositions are saved
+    /// and are restored by `Token.disarm()`.
+    public static func arm() -> Token {
+        signalWatchSignum = 0
+        signalWatchChildPid = 0
+        sigaction(SIGTERM, nil, &signalWatchSavedTerm)
+        sigaction(SIGINT, nil, &signalWatchSavedInt)
+        signal(SIGTERM, signalWatchHandler)
+        signal(SIGINT, signalWatchHandler)
+        return Token()
+    }
+}
+
+extension SignalWatch.Token {
+    /// The first signum received since arming (2 = SIGINT, 15 = SIGTERM), 0 when none. Readable
+    /// from any thread; the 128-plus-signum exit convention (130/143) applies to a signalled run.
+    public func current() -> Int32 {
+        signalWatchSignum
+    }
+
+    /// Register the child pid the handler also signals while the watch is armed, or pass nil to
+    /// clear it (e.g. when the child has exited).
+    public func forward(to pid: Int32?) {
+        signalWatchChildPid = pid ?? 0
+    }
+
+    /// Disarm the watch: stop forwarding, restore the saved dispositions, and forget the
+    /// recorded signum. The process is left exactly as it was before arming.
+    public func disarm() {
+        signalWatchChildPid = 0
+        sigaction(SIGTERM, &signalWatchSavedTerm, nil)
+        sigaction(SIGINT, &signalWatchSavedInt, nil)
+        signalWatchSignum = 0
+    }
+}
+
 /// Resolve an executable name through PATH (so activated venvs are honored).
 private func resolveExecutableInPath(_ name: String) -> String? {
     guard let pathEnv = ProcessInfo.processInfo.environment["PATH"] else { return nil }

@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job",
   "slug": "comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job",
   "title": "ComfyUI-backed image commands stop their own queued prompt on cancel or timeout, and never touch another client's job",
   "description": "ComfyUI-backed image commands stop their own queued prompt on cancel or timeout, and never touch another client's job",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
   "created_at": 1795633162,
-  "updated_at": 1795635916,
+  "updated_at": 1795644761,
   "affected_specs": [
     "core",
     "image"

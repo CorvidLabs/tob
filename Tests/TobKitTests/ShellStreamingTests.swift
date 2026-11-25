@@ -1,6 +1,10 @@
 import XCTest
 @testable import TobKit
 
+/// File scope so it can be used as a C signal handler (no `self` capture).
+private nonisolated(unsafe) var signalWatchMarkerRan = false
+private func signalWatchMarker(_ signum: Int32) { signalWatchMarkerRan = true }
+
 final class ShellStreamingTests: XCTestCase {
     /// REQ-core-14: a child producing 200 KB must complete (the measured 64 KB
     /// pipe-buffer hang). The child writes 200 KB to stdout, then 100 KB to stderr.
@@ -126,6 +130,40 @@ final class ShellStreamingTests: XCTestCase {
         XCTAssertEqual(run.process.terminationReason, .exit)
         XCTAssertEqual(run.process.terminationStatus, 3)
         XCTAssertEqual(run.forwardedSignum, 0)
+    }
+
+    /// REQ-core-27: while armed, SIGTERM is recorded (first wins) and a later SIGINT does
+    /// not overwrite it; disarming restores the previous disposition. Real signals to the
+    /// test process; a marker handler stands in for "the previous disposition" so the restore
+    /// is observable.
+    func testSignalWatchRecordsTheFirstSignumAndRestoresDispositions() throws {
+        // Save the current disposition so the test leaves the process as it found it.
+        var saved = sigaction()
+        sigaction(SIGTERM, nil, &saved)
+        defer { sigaction(SIGTERM, &saved, nil) }
+        // Install a marker handler as "the previous disposition" the watch must restore
+        // (installed with signal(), the same API the production code installs with).
+        signal(SIGTERM, signalWatchMarker)
+        signalWatchMarkerRan = false
+
+        let token = SignalWatch.arm()
+        defer { token.disarm() }
+
+        // A real SIGTERM to the test process; the armed handler records it.
+        kill(getpid(), SIGTERM)
+        XCTAssertEqual(token.current(), SIGTERM, "the armed watch must record the first signum")
+
+        // A later SIGINT must not overwrite the first signum.
+        kill(getpid(), SIGINT)
+        XCTAssertEqual(token.current(), SIGTERM, "a later signal must not overwrite the first")
+
+        // Disarm restores the previous disposition: the marker handler runs on the next SIGTERM,
+        // and the watch no longer records it.
+        token.disarm()
+        signalWatchMarkerRan = false
+        kill(getpid(), SIGTERM)
+        XCTAssertTrue(signalWatchMarkerRan, "disarm must restore the previous disposition")
+        XCTAssertEqual(token.current(), 0, "a disarmed watch must not record signals")
     }
 
     /// The signal names for the plain failure line.

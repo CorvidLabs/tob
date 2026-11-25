@@ -713,6 +713,243 @@ final class ComfyUITests: XCTestCase {
         }
     }
 
+    // MARK: - Stop path (q-3-2): the stop names only the own prompt_id
+
+    /// The request body of one recorded request: URLSession hands the protocol a body
+    /// stream even for small bodies, so read the stream when `httpBody` is nil.
+    private func bodyData(_ request: URLRequest?) throws -> Data {
+        guard let request else { return Data() }
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        let bufferSize = 4096
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+        defer { buffer.deallocate() }
+        while stream.hasBytesAvailable {
+            let read = stream.read(buffer, maxLength: bufferSize)
+            if read <= 0 { break }
+            data.append(buffer, count: read)
+        }
+        return data
+    }
+
+    /// Decode the JSON body of one recorded request, for body assertions.
+    private func bodyJSON(_ request: URLRequest?) throws -> [String: Any] {
+        let body = try bodyData(request)
+        guard !body.isEmpty else { return [:] }
+        return try JSONSerialization.jsonObject(with: body) as? [String: Any] ?? [:]
+    }
+
+    func testQueueDecoderReadsPromptIdsOfRunningAndPendingEntries() throws {
+        let queue = try JSONDecoder().decode(ComfyUIQueueInfo.self, from: Data(ComfyUIFixtures.queueWithForeignJobs.utf8))
+        XCTAssertEqual(queue.queueRunning.map { $0.promptId }, ["foreign-1", "own-running"])
+        XCTAssertEqual(queue.queuePending.map { $0.promptId }, ["foreign-2", "own-pending"])
+    }
+
+    func testStopPromptPrimaryPathNamesOnlyTheOwnPromptId() async throws {
+        var requests: [URLRequest] = []
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            requests.append(request)
+            // The v0.46 jobs endpoint: the reply says whether the server cancelled the job.
+            return (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data("{\"cancelled\": true}".utf8)
+            )
+        })
+        let report = try await client.stopPrompt(promptId: "own-1", clientId: "tob")
+        XCTAssertTrue(report.cancelled)
+        XCTAssertEqual(requests.count, 1, "the primary path sends exactly one request, got: \(requests.map { $0.url?.absoluteString ?? "" })")
+        XCTAssertEqual(requests[0].httpMethod, "POST")
+        XCTAssertEqual(requests[0].url?.path, "/api/jobs/own-1/cancel")
+        // The fixture queue holds a foreign running and pending job; neither may be named.
+        for request in requests {
+            let url = request.url?.absoluteString ?? ""
+            XCTAssertFalse(url.contains("foreign-1"), "no request may name the foreign running job: \(url)")
+            XCTAssertFalse(url.contains("foreign-2"), "no request may name the foreign pending job: \(url)")
+        }
+    }
+
+    func testStopPrompt404FallbackInterruptsTheRunningOwnJob() async throws {
+        var requests: [URLRequest] = []
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            requests.append(request)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            switch request.url?.path {
+            case "/api/jobs/own-running/cancel":
+                // A server without the v0.46 jobs API.
+                return (HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!, Data("{}".utf8))
+            case "/queue":
+                return (response, Data(ComfyUIFixtures.queueWithForeignJobs.utf8))
+            case "/interrupt":
+                return (response, Data("{}".utf8))
+            default:
+                return (response, Data("{}".utf8))
+            }
+        })
+        let report = try await client.stopPrompt(promptId: "own-running", clientId: "tob")
+        XCTAssertTrue(report.cancelled)
+        // Exactly: the cancel attempt, the queue snapshot, and the targeted interrupt.
+        XCTAssertEqual(requests.map { $0.url?.path }, ["/api/jobs/own-running/cancel", "/queue", "/interrupt"])
+        // The interrupt body carries the own prompt_id — the targeted form, never the global one.
+        let interruptBody = try bodyJSON(requests[2])
+        XCTAssertEqual(interruptBody["prompt_id"] as? String, "own-running")
+        for request in requests {
+            let haystack = (request.url?.absoluteString ?? "") + (String(data: request.httpBody ?? Data(), encoding: .utf8) ?? "")
+            XCTAssertFalse(haystack.contains("foreign-1"), "no request may name the foreign running job")
+            XCTAssertFalse(haystack.contains("foreign-2"), "no request may name the foreign pending job")
+        }
+    }
+
+    func testStopPrompt404FallbackLeavesAPendingOwnJobWithoutDeleting() async throws {
+        var requests: [URLRequest] = []
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            requests.append(request)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            switch request.url?.path {
+            case "/api/jobs/own-pending/cancel":
+                return (HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!, Data("{}".utf8))
+            default:
+                return (response, Data(ComfyUIFixtures.queueWithOwnPendingOnly.utf8))
+            }
+        })
+        let report = try await client.stopPrompt(promptId: "own-pending", clientId: "tob")
+        XCTAssertFalse(report.cancelled, "a pending job is not cancelled, it is left in place")
+        XCTAssertEqual(requests.map { $0.url?.path }, ["/api/jobs/own-pending/cancel", "/queue"], "no interrupt or delete may be sent for a pending job")
+        let note = try XCTUnwrap(report.note)
+        XCTAssertTrue(note.contains("own-pending"), "the plain notice names the pending job: \(note)")
+        for request in requests {
+            XCTAssertFalse((request.url?.absoluteString ?? "").contains("foreign-"), "no request may name a foreign job")
+        }
+    }
+
+    func testStopPrompt404FallbackIsANoOpWhenTheJobIsGone() async throws {
+        var requests: [URLRequest] = []
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            requests.append(request)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            switch request.url?.path {
+            case "/api/jobs/own-gone/cancel":
+                return (HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!, Data("{}".utf8))
+            default:
+                return (response, Data(ComfyUIFixtures.queueWithOnlyForeignJobs.utf8))
+            }
+        })
+        let report = try await client.stopPrompt(promptId: "own-gone", clientId: "tob")
+        XCTAssertFalse(report.cancelled)
+        XCTAssertNil(report.note)
+        XCTAssertEqual(requests.map { $0.url?.path }, ["/api/jobs/own-gone/cancel", "/queue"], "a gone job sends no further request")
+    }
+
+    func testStopPromptThrowsOnATransportFailureOtherThanThe404Fallback() async throws {
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            (
+                HTTPURLResponse(url: request.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!,
+                Data("boom".utf8)
+            )
+        })
+        do {
+            _ = try await client.stopPrompt(promptId: "own-1", clientId: "tob")
+            XCTFail("a non-2xx answer other than the 404 fallback trigger must throw")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+            if case .httpError(let code, let body) = clientError {
+                XCTAssertEqual(code, 500)
+                XCTAssertTrue(body.contains("boom"))
+            } else {
+                return XCTFail("expected an httpError, got \(clientError)")
+            }
+        }
+    }
+
+    func testWaitForPromptStopsBeforeThrowingOnTimeout() async throws {
+        var requests: [URLRequest] = []
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            requests.append(request)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            switch request.url?.path {
+            case "/api/jobs/own-1/cancel":
+                return (response, Data("{\"cancelled\": true}".utf8))
+            default:
+                // The job never finishes: history stays empty.
+                return (response, Data("{}".utf8))
+            }
+        })
+        do {
+            _ = try await client.waitForPrompt(promptId: "own-1", timeoutSeconds: 1, clientId: "tob")
+            XCTFail("the wait should time out within a one second budget")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError, case .timedOut(_, let note) = clientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+            XCTAssertTrue((note ?? "").contains("own-1") && (note ?? "").contains("stopped"), "the timeout note carries the stop outcome: \(note ?? "nil")")
+        }
+        // The stop request went out before the throw, addressed to the own job only.
+        let stopPaths = requests.filter { $0.url?.path == "/api/jobs/own-1/cancel" }.map { $0.url?.absoluteString ?? "" }
+        XCTAssertEqual(stopPaths.count, 1, "exactly one stop request, sent before throwing")
+        for request in requests {
+            XCTAssertFalse((request.url?.absoluteString ?? "").contains("foreign-"), "no request may name a foreign job")
+        }
+    }
+
+    /// A mutable counter a @Sendable closure can share.
+    private final class PollCounter: @unchecked Sendable {
+        var polls = 0
+    }
+
+    func testWaitForPromptStopsBeforeThrowingOnShouldStop() async throws {
+        var requests: [URLRequest] = []
+        let counter = PollCounter()
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            requests.append(request)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            switch request.url?.path {
+            case "/api/jobs/own-1/cancel":
+                return (response, Data("{\"cancelled\": true}".utf8))
+            default:
+                return (response, Data("{}".utf8))
+            }
+        })
+        do {
+            _ = try await client.waitForPrompt(
+                promptId: "own-1",
+                timeoutSeconds: 300,
+                clientId: "tob",
+                shouldStop: { () -> Bool in
+                    counter.polls += 1
+                    // The predicate flips after the first poll: the next iteration cancels.
+                    return counter.polls >= 2
+                }
+            )
+            XCTFail("the wait should throw the cancelled error once the stop predicate flips")
+        } catch {
+            guard let clientError = error as? ComfyUIClient.ComfyUIClientError, case .cancelled(_, let note) = clientError else {
+                return XCTFail("unexpected error \(error)")
+            }
+            XCTAssertTrue((note ?? "").contains("own-1") && (note ?? "").contains("stopped"), "the cancelled note carries the stop outcome: \(note ?? "nil")")
+        }
+        XCTAssertEqual(requests.filter { $0.url?.path == "/api/jobs/own-1/cancel" }.count, 1, "the stop goes out before the throw")
+    }
+
+    func testWaitForPromptSendsNoStopWhenTheJobComposesNormally() async throws {
+        var requests: [URLRequest] = []
+        let client = await makeComfyUIClient(baseURL: URL(string: "http://127.0.0.1:8188")!, handler: { request in
+            requests.append(request)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, Data(
+                """
+                {"own-1": {"status": {"status_str": "success", "messages": []}, "outputs": {"6": {"0": [{"filename": "tob_image_00001.png", "subfolder": "tob/image", "type": "output"}]}}}}
+                """.utf8)
+            )
+        })
+        let entry = try await client.waitForPrompt(promptId: "own-1", timeoutSeconds: 30, clientId: "tob")
+        XCTAssertEqual(comfyHistoryState(for: entry), .success)
+        XCTAssertEqual(requests.map { $0.url?.path }, ["/history/own-1"], "a normal completion sends no stop request")
+    }
+
     // MARK: - Helpers
 
     private func comfyLink(_ inputs: [String: Any], _ key: String) -> [Any]? {
