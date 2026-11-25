@@ -1965,7 +1965,8 @@ public actor ComfyUIClient {
                 return "ComfyUI job \(promptId) stopped"
             }
             if let note = report.note {
-                return "ComfyUI job \(promptId) \(note)"
+                // The note already names the job (e.g. the left-pending notice).
+                return note
             }
             return "ComfyUI job \(promptId) no longer in the queue"
         } catch {

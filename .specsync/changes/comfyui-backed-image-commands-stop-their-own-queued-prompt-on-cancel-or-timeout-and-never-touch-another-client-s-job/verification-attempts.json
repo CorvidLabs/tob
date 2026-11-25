@@ -50,6 +50,26 @@
         "REQ-core-28",
         "REQ-image-10"
       ]
+    },
+    {
+      "timestamp": 1795645977,
+      "commit": "187a346a1c0bb6ccf1bf16b88a082e434c870c4a",
+      "contract_digest": "d2b0f4685538b96018ef37fdac7c3c9e580c426742ef90316622f0bbdef31200",
+      "execution_digest": "a85b6d76dc22955f9bcf15cb75fab4e38be3f923e46200ea1b992565071f21db",
+      "workspace_digest": "4547c3e81d400df9edfa2621b45c22ceb116bc18484bf961bbc7d67944d1bc28",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec image",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-27",
+        "REQ-core-28",
+        "REQ-image-10"
+      ]
     }
   ]
 }

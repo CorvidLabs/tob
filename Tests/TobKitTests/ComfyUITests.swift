@@ -796,7 +796,8 @@ final class ComfyUITests: XCTestCase {
         let interruptBody = try bodyJSON(requests[2])
         XCTAssertEqual(interruptBody["prompt_id"] as? String, "own-running")
         for request in requests {
-            let haystack = (request.url?.absoluteString ?? "") + (String(data: request.httpBody ?? Data(), encoding: .utf8) ?? "")
+            // bodyData reads the body stream too: URLSession hands small bodies over as streams.
+            let haystack = (request.url?.absoluteString ?? "") + (String(data: try bodyData(request), encoding: .utf8) ?? "")
             XCTAssertFalse(haystack.contains("foreign-1"), "no request may name the foreign running job")
             XCTAssertFalse(haystack.contains("foreign-2"), "no request may name the foreign pending job")
         }

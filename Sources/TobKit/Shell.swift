@@ -271,6 +271,21 @@ public struct SignalWatch {
     }
 }
 
+extension SignalWatch {
+    /// The 128+signum exit code to propagate when a signalled child's exit status is caused by
+    /// the watch's signal: the child's own 128+signum mapping, or the raw signum, when the signal
+    /// landed in the child's startup window, before the child could map it (Foundation reports an
+    /// uncaught signal with the raw signum as the status). Nil when the status is unrelated to
+    /// the signal (or no signal was recorded), so callers keep their own failure handling.
+    public static func exitCodeForSignalledChild(status: Int32, signum: Int32) -> Int32? {
+        guard signum != 0 else { return nil }
+        if status == 128 + signum || status == signum {
+            return 128 + signum
+        }
+        return nil
+    }
+}
+
 extension SignalWatch.Token {
     /// The first signum received since arming (2 = SIGINT, 15 = SIGTERM), 0 when none. Readable
     /// from any thread; the 128-plus-signum exit convention (130/143) applies to a signalled run.

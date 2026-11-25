@@ -1123,6 +1123,9 @@ struct GenerateImage: AsyncParsableCommand {
             FileHandle.standardError.write(Data("[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI.\n".utf8))
             throw ExitCode(1)
         }
+        // The wait is over: the watch's job (stop the own job on a signal) is done, so a signal
+        // in the save phase gets the pre-change default behaviour.
+        watchToken.disarm()
         let state = comfyHistoryState(for: entry)
         guard state == .success else {
             if state == .failed {

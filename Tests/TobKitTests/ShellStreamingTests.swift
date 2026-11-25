@@ -166,6 +166,18 @@ final class ShellStreamingTests: XCTestCase {
         XCTAssertEqual(token.current(), 0, "a disarmed watch must not record signals")
     }
 
+    /// REQ-core-27 exit convention: a child's signal-caused exit maps to 128+signum whether the
+    /// child mapped it itself (128+signum) or the signal landed in its startup window (the raw
+    /// signum); unrelated statuses and an unrecorded signal keep the caller's own handling.
+    func testSignalExitCodeForSignalledChild() {
+        XCTAssertEqual(SignalWatch.exitCodeForSignalledChild(status: 143, signum: SIGTERM), 143)
+        XCTAssertEqual(SignalWatch.exitCodeForSignalledChild(status: 15, signum: SIGTERM), 143)
+        XCTAssertEqual(SignalWatch.exitCodeForSignalledChild(status: 130, signum: SIGINT), 130)
+        XCTAssertEqual(SignalWatch.exitCodeForSignalledChild(status: 2, signum: SIGINT), 130)
+        XCTAssertEqual(SignalWatch.exitCodeForSignalledChild(status: 3, signum: SIGTERM), nil, "an unrelated status is not the signal's")
+        XCTAssertEqual(SignalWatch.exitCodeForSignalledChild(status: 143, signum: 0), nil, "no recorded signal")
+    }
+
     /// The signal names for the plain failure line.
     func testSignalNames() {
         XCTAssertEqual(Shell.signalName(SIGTERM), "SIGTERM")

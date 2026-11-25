@@ -166,6 +166,9 @@ struct Image3D: AsyncParsableCommand {
                 try await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
+        // The wait is over: the watch's job (stop the own job on a signal) is done, so a signal
+        // in the download/save phase gets the pre-change default behaviour.
+        watchToken.disarm()
 
         guard state == .success, let entry else {
             if state == .failed {
@@ -213,9 +216,11 @@ struct Image3D: AsyncParsableCommand {
 =======
     ///
     /// The child's pid is registered with the signal watch while it runs, so a SIGTERM/SIGINT on
-    /// the command reaches the child (which forwards it to its own Python child); a child that
-    /// dies by the forwarded signal exits 128+signum and the command propagates that same code
-    /// with one plain line instead of the generic restyle-failure line.
+    /// the command reaches the child (which forwards it to its own Python child). A child that
+    /// dies by the forwarded signal exits 128+signum — or the raw signum, when the signal lands
+    /// in the child's startup window, before the child has armed its own forwarding (Foundation
+    /// then reports the uncaught signal with the raw signum as status); the command propagates
+    /// the 128+signum exit with one plain line instead of the generic restyle-failure line.
     private func restyleImage(description: String, in tempDir: URL, timeout: Int, signalToken: SignalWatch.Token) async throws -> URL {
         let executable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
 >>>>>>> 39126e4 (chore(lifecycle): materialize comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job)
@@ -246,11 +251,12 @@ struct Image3D: AsyncParsableCommand {
             signalToken.forward(to: nil)
             if case .nonzeroExit(let status) = error {
                 let signum = signalToken.current()
-                if signum != 0, status == 128 + signum {
-                    // The child died by the forwarded signal: propagate its 128+signum exit with
-                    // one plain line naming the signal.
+                if let exit = SignalWatch.exitCodeForSignalledChild(status: Int32(status), signum: signum) {
+                    // The child died by the forwarded signal: 128+signum when the child's own
+                    // handling mapped it, the raw signum when the signal landed in the child's
+                    // startup window. Either way the command exits 128+signum with one plain line.
                     FileHandle.standardError.write(Data("[tob image 3d] restyle stopped by \(Shell.signalName(Int32(signum)))\n".utf8))
-                    throw ExitCode(Int32(status))
+                    throw ExitCode(exit)
                 }
             }
             throw error
