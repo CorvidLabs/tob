@@ -1,0 +1,294 @@
+import Foundation
+import XCTest
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+@testable import TobKit
+
+/**
+ Real-path tests for the seats-harness implementation slice (T6, REQ-core-24/25).
+ 
+ - A REAL `hc` (Herdr Core) session: spawn a trivial shell through the `herdr`
+   backend, wait the turn-less launch, send, wait, read back, kill.
+ - The 200 KB streaming child: a real child process producing 200 KB of output
+   must complete (the measured 64-70 KB pipe-buffer hang behind
+   `tob hc read --lines N`).
+ 
+ No mock servers, no RPC harnesses — the house rule (TOB-9). Everything here runs
+ the real `hc` binary against the real local core.
+ */
+final class HarnessRealPathTests: XCTestCase {
+
+    private var harness: HerdrHarness?
+    private var spawned: [String] = []
+
+    /// Resolve the real hc binary: TOB_HC env, then PATH, then ~/.local/bin.
+    /// Skips when absent on a dev box; fails when CI is set (AC3 must prove the
+    /// real path in CI, not silently skip there).
+    private static func resolveHc() -> String? {
+        let env = ProcessInfo.processInfo.environment
+        let fm = FileManager.default
+        func usable(_ p: String) -> Bool {
+            var isDir: ObjCBool = false
+            return fm.isExecutableFile(atPath: p) && fm.fileExists(atPath: p, isDirectory: &isDir)
+                && !isDir.boolValue
+        }
+        if let p = env["TOB_HC"], usable(p) { return p }
+        var dirs = (env["PATH"] ?? "").split(separator: ":").map { String($0) }
+        dirs.append("\(NSHomeDirectory())/.local/bin")
+        for d in dirs {
+            let p = "\(d)/hc"
+            if usable(p) { return p }
+        }
+        return nil
+    }
+
+    override func setUpWithError() throws {
+        guard let hc = Self.resolveHc() else {
+            if ProcessInfo.processInfo.environment["CI"] != nil {
+                XCTFail("hc not found in CI (set TOB_HC or PATH); AC3's real-path tests must run there")
+            } else {
+                throw XCTSkip("hc not found (set TOB_HC or put hc on PATH)")
+            }
+            return
+        }
+        let env = ProcessInfo.processInfo.environment
+        var isolated = env
+        isolated["HC_SESSION"] = "rp-\(UUID().uuidString.prefix(4))"
+        harness = HerdrHarness(client: HcClient(executable: hc), environment: isolated)
+    }
+
+    override func tearDownWithError() throws {
+        // Kill only what this test spawned — never the first `hc ls` listing.
+        guard let harness else { return }
+        for id in spawned { _ = try? harness.kill(id) }
+        spawned.removeAll()
+    }
+
+    // MARK: - real hc session: spawn -> wait launch -> send -> wait -> read -> kill
+
+    /// A real `hc` session driven through the `herdr` backend: a plain shell
+    /// command launches turn-less (`.no_turn`), a send + wait settles, the reply
+    /// comes back through `read`, and teardown kills the terminal.
+    func testRealHcSessionSpawnSendWaitReadKillTypedOutcomes() throws {
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-harness-real-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: cwd) }
+
+        let sessionAddress = Self.uniqueHarnessAddress()
+        let (sessionID, launchHandle) = try harness!.spawn(
+            name: sessionAddress,
+            task: "/bin/sh -c 'read line; echo \"got:$line\"'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true)
+        )
+        XCTAssertFalse(sessionID.isEmpty)
+        spawned.append(sessionID)
+
+        // A plain command run has no launch turn: the launch handle is turn-less
+        // and `wait` returns the typed `.no_turn` outcome immediately.
+        let launchOutcome = try harness!.wait(launchHandle, timeout: 10)
+        XCTAssertEqual(launchOutcome, .noTurn, "a plain command run launches without a turn")
+
+        // Send + wait on the real terminal.
+        let sendHandle = try harness!.send(sessionID, text: "hello-harness")
+        let sendOutcome = try harness!.wait(sendHandle, timeout: 60)
+        XCTAssertEqual(sendOutcome, .done, "the send turn was observed through hc send --wait and settled done")
+
+        // Read the reply back.
+        let transcript = try harness!.read(sessionID)
+        XCTAssertTrue(transcript.text.contains("got:hello-harness"), "the reply came back through the real terminal: \(transcript.text)")
+
+        try harness!.kill(sessionID)
+    }
+
+    // MARK: - refused launch (REQ-core-24 AC: refused launches surface as an error outcome)
+
+    /// A refused launch (`first_message.sent == false`) surfaces as an error
+    /// outcome carrying the refusal reason. No live `hc` refusal trigger is
+    /// deterministic from here, so the launch mapping is driven through a
+    /// captured real `hc run --json` payload.
+    func testRefusedLaunchSurfacesErrorOutcome() throws {
+        let capturedRunJSON = """
+        {
+          "address": "t9",
+          "state": "live",
+          "exit_code": 0,
+          "first_message": {
+            "sent": false,
+            "started": false,
+            "turn": null,
+            "reason": "agent busy"
+          }
+        }
+        """
+        let decoded = try JSONDecoder().decode(HarnessRunResult.self, from: Data(capturedRunJSON.utf8))
+        let plan = HerdrHarness.launchPlan(from: decoded)
+        XCTAssertNil(plan.turn)
+        XCTAssertEqual(plan.outcome, .error("agent busy"))
+    }
+
+    // MARK: - the 200 KB streaming child
+
+    /// REQ-core-14: a real child producing 200 KB must complete (the measured
+    /// 64-70 KB pipe-buffer hang). The streaming reader consumes stdout while the
+    /// child runs, so the pipe never fills.
+    func testLargeChildOutputCompletesWithoutHanging() throws {
+        let result = try Shell.run(
+            "/bin/sh",
+            arguments: ["-c", "yes 'x' | head -c 200000"]
+        )
+        XCTAssertEqual(result.exitCode, 0)
+        XCTAssertEqual(result.standardOutput.count, 200_000)
+    }
+
+    /// F1 (fix round): a turn whose child exits non-zero is a failure — the
+    /// outcome must surface as `.error`, not settle as a settled `.done`. Drives
+    /// a real failing command through a real `hc` send/wait cycle.
+    func testRealHcTurnExitingNonZeroSurfacesErrorOutcome() throws {
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-harness-fail-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: cwd) }
+
+        let sessionAddress = Self.uniqueHarnessAddress()
+        let (sessionID, launchHandle) = try harness!.spawn(
+            name: sessionAddress,
+            task: "/bin/sh -c 'read line; echo \"got:$line\"; exit 3'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true)
+        )
+        spawned.append(sessionID)
+        let launchOutcome = try harness!.wait(launchHandle, timeout: 10)
+        XCTAssertEqual(launchOutcome, .noTurn, "a plain command run launches without a turn")
+
+        let sendHandle = try harness!.send(sessionID, text: "boom")
+        let sendOutcome = try harness!.wait(sendHandle, timeout: 60)
+        XCTAssertEqual(sendOutcome, .error("turn exited with code 3"))
+    }
+
+    // MARK: - helpers
+
+    /// hc `--name` is 1-32 of a-z 0-9 - _ , starting with a letter or digit and
+    /// not shaped like a terminal id (`t7`).
+    private static func uniqueHarnessAddress() -> String {
+        let alphabet = Array("abcdefghijklmnopqrstuvwxyz0123456789")
+        var result = "harness-"
+        for _ in 0..<12 {
+            result += String(alphabet.randomElement()!)
+        }
+        return String(result.prefix(30))
+    }
+
+    // MARK: - seat resolution (T4, REQ-core-25)
+
+    /// A seat naming an unknown harness refuses with a plain error.
+    func testSeatResolveRefusesUnknownHarness() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-seat-harness-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try """
+        [seats.flint-worker]
+        runtime = "pi"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        harness = "does-not-exist"
+        """.write(to: home.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+        try """
+        [providers.omlx]
+        name = "omlx"
+        """.write(to: home.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(try SeatConfig.resolve(name: "flint-worker", inHome: home)) { error in
+            guard let seatError = error as? SeatError, case .unknownHarness = seatError else {
+                return XCTFail("expected .unknownHarness, got \(error)")
+            }
+        }
+    }
+
+    /// An unknown seat refuses plainly.
+    func testSeatResolveRefusesUnknownSeat() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-seat-unknown-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        XCTAssertThrowsError(try SeatConfig.resolve(name: "nope", inHome: home)) { error in
+            guard let seatError = error as? SeatError, case .unknownSeat = seatError else {
+                return XCTFail("expected .unknownSeat, got \(error)")
+            }
+        }
+    }
+
+    /// An incomplete seat (missing a bound field) refuses with a plain error.
+    func testSeatResolveRefusesIncompleteSeat() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-seat-incomplete-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try """
+        [seats.half]
+        runtime = "pi"
+        """.write(to: home.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(try SeatConfig.resolve(name: "half", inHome: home)) { error in
+            guard let seatError = error as? SeatError, case .incompleteSeat = seatError else {
+                return XCTFail("expected .incompleteSeat, got \(error)")
+            }
+        }
+    }
+
+    /// An unknown provider refuses plainly.
+    func testSeatResolveRefusesUnknownProvider() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-seat-provider-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try """
+        [seats.flint-worker]
+        runtime = "pi"
+        model = "omlx/flint-oQ4e"
+        provider = "nope"
+        harness = "herdr"
+        """.write(to: home.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(try SeatConfig.resolve(name: "flint-worker", inHome: home)) { error in
+            guard let seatError = error as? SeatError, case .unknownProvider = seatError else {
+                return XCTFail("expected .unknownProvider, got \(error)")
+            }
+        }
+    }
+
+    /// Resolution is by explicit binding only: no environment override may
+    /// change a resolved seat's binding (TOB-5 as amended, REQ-core-25).
+    func testSeatResolveIgnoresEnvironmentOverrides() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-seat-env-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try """
+        [seats.flint-worker]
+        runtime = "pi"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        harness = "herdr"
+        """.write(to: home.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+        try """
+        [providers.omlx]
+        name = "omlx"
+        """.write(to: home.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+
+        setenv("TOB_HARNESS", "rune-shell", 1)
+        defer { setenv("TOB_HARNESS", "", 1) }
+        setenv("TOB_SEAT", "cloud-reviewer", 1)
+        defer { setenv("TOB_SEAT", "", 1) }
+
+        let seat = try SeatConfig.resolve(name: "flint-worker", inHome: home)
+        XCTAssertEqual(seat.harness, "herdr")
+        XCTAssertEqual(seat.provider, "omlx")
+    }
+}
