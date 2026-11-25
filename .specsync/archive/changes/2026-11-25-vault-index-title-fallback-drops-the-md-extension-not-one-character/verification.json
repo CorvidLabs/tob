@@ -1,0 +1,184 @@
+{
+  "timestamp": 1795640653,
+  "commit": "6859dcc8707e2ddf9bc9aff0b27205ff3f15e51a",
+  "contract_digest": "3ec2f4a4fa5d88e132d7af3e3796daa8170a7dd2208e992f88f6a68dea41af98",
+  "execution_digest": "69a07b332af9094f13217ecec42b4bd50f505113db9375eba4bc95ad4fb3fb81",
+  "workspace_digest": "f7ca28ee3ede44b2448536e694c0ab64364a8346adff1dcce2dd66b7c476369a",
+  "acceptance_input_digest": "bff66850a52a19e06ff70feaa5a0f34d360ad54250fb35e7884202b03ba2ea26",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "Sources/TobKit/Vault.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "b7e64eb67ba5dca4965ddc9adb2de18531ab996da5e1d8e0dede58d2a3f5f733",
+        "entry_digest": "e640a1e2a958556a039b03e87d6bb6b90a1146c00a4436b5bcc8ea44497d01f3",
+        "owners": [
+          "vault"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/VaultTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c8a990469ba2af66a5fd707dc1f4e73d160ebe48d6be1d092d51fa2b0fb03186",
+        "entry_digest": "866b2f7354888520b73bb4c09167f0b505ad0047e5923b600fd0252843f96872",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-11-22-fix-q1-comfyui-graph-fix.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "d1dc0a1a72f13f286e8df72794dfa0973ba230f0d6616751a1c0137ca589a244",
+        "entry_digest": "fe676468155e25bed897fea1b7f4ccde0da56adb71f2ae4e9a94a026089f943d",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-11-22-image-comfy-backend.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9f9d003c9543289d14b7571919368519a5749d1332be348bc7a6c4b6df7a79db",
+        "entry_digest": "a2cf1da60966f0eac72e9720888b24996e43a7634e51d75ceb7bb2920f10bd01",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-11-23-quest-writes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "6d2ec117c92778899ded9778f9e1ca98bc9cd4a3a809325f4ce358306828a01a",
+        "entry_digest": "fcc343ac6330749fae1946ee2944b0d4ef12c9c3476b23d8dfcb21fa52e4794c",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-11-23-rel-031-release-notes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "b5821e8b8d1e244c73b59cf3a025ff2804986c84bcd40a0558bbfc00898545a9",
+        "entry_digest": "bed12feb30de288612d188018089d20fa25d4ccf091f163cda61e83d7f1d6555",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-11-25-readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9a99b8e7ff1805647db8a6102785ddea3ed631041e4922d25bb0e52b462635d4",
+        "entry_digest": "c09a56026dc1a54738cc83b792f1fd0f0d7d8809449ad7d413de329a05604bca",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-11-25-vault-index-title-fallback-drops-the-md-extension-not-one-character.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "44a1f8d2e33555a3dda2d212f6c75a5bc4310107a309f55bcce025f4f2ab128e",
+        "entry_digest": "bc7afa84c35c9814521a35cb68e7d48e3dfc7441770e6af09c6363ba7f1f3615",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "docs/VAULT.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "81dd36b30fe2eefe2cb52cb09b526ef238e02c9e5b443062c24f08fb42078b77",
+        "entry_digest": "ad568de8f6ff695a70d0c12874c299a1a0e3bc7d369b7f4f9dea36cc93e9d177",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/vault/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "929e1cc9c9e0d3016b3ac1a7f23278b19e73e1048ce6852c1388eaba8799f780",
+        "entry_digest": "f1ea4f5257445ed151652ea5bd57a675818119ad2c34bf1f4b531ed62d0781fd",
+        "owners": [
+          "vault"
+        ]
+      },
+      {
+        "path": "specs/vault/history/readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "56f34130f60c17ae5bfbde58951850e0ea4b795c1bd7738f77eef5be8bfb9902",
+        "entry_digest": "080f80284c59924c9eb2f6b7a6614885726dc3b9615d1c1958b034411d63ebfe",
+        "owners": [
+          "vault"
+        ]
+      },
+      {
+        "path": "specs/vault/history/vault-index-title-fallback-drops-the-md-extension-not-one-character.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4ebaa981ec95463bd40b635907ef79f84f1a1c228417b0db2008d648a572b18c",
+        "entry_digest": "7ad67c54809b04c94f5599e06507c9abac4df3c5401be337f828abbd02f5c254",
+        "owners": [
+          "vault"
+        ]
+      },
+      {
+        "path": "specs/vault/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "292dc73236630dcb9ecd80d4e4f1ca967b79bc720693d3a5a4f488db01659092",
+        "entry_digest": "b1e7f04a187be77aa9684e472d3d256db21d6a3655a380df5229c78d94ba8103",
+        "owners": [
+          "vault"
+        ]
+      },
+      {
+        "path": "specs/vault/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "73caf451d022276fcfbeebb7222a70467380b0804c2d8002d9e8b64e93c28521",
+        "entry_digest": "abb97e90405f1ef1d775d76eccbd39f9c488aa076457449f0e414bbf6bff1ee4",
+        "owners": [
+          "vault"
+        ]
+      },
+      {
+        "path": "specs/vault/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "09a961532c6cebb01c6358b15d63d2765e2301641843c4daabb4746451840e6e",
+        "entry_digest": "6363b9d6b98c73ccd5eb3a4f347659a5a4f795200359fc797f171407acd60838",
+        "owners": [
+          "vault"
+        ]
+      },
+      {
+        "path": "specs/vault/vault.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "e748698b1214b2dbf6eee4ba6bbdf69d2cd1c69016f13419643562f29212ec4b",
+        "entry_digest": "452c8fcbd1d8e1b253fafb888a805028246fcb29efd36aa0ddc218d1bb50e2ad",
+        "owners": [
+          "vault"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec vault",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-vault-12"
+  ]
+}
