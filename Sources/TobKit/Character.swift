@@ -24,7 +24,7 @@ public enum CharacterError: Error, Equatable, CustomStringConvertible {
         case .missingScorecard(let path):
             return "scorecard not found: \(path) (pass --scorecard <path>)"
         case .unreadableScorecard(let path):
-            return "scorecard unreadable: \(path)"
+            return "scorecard unreadable: \(path) (check the file is JSONL, or pass --scorecard <path>)"
         }
     }
 }
@@ -265,12 +265,14 @@ public enum CharacterMath: Sendable {
         return 5
     }
 
-    /// The skill level: the band, capped at 2 when fewer than 3 scored rows
-    /// exist (design §4, Fable delta residual F9).
+    /// The skill level: the band, capped at level 2 when fewer than 3 scored
+    /// rows exist (design §4, Fable delta residual F9). The cap is a ceiling,
+    /// never a floor: a low mean keeps its own lower band.
     public static func skillLevel(mean: Double?, rowCount: Int) -> Int {
         if rowCount == 0 { return 0 }
-        if rowCount < 3 { return 2 }
-        return band(forMean: mean)
+        let band = band(forMean: mean)
+        if rowCount < 3 { return min(2, band) }
+        return band
     }
 
     /// The ISO-8601 UTC timestamp of a computation.
@@ -541,12 +543,15 @@ public enum CharacterCompute {
         let processMeanValue = CharacterMath.rounded(processMean ?? 0, to: 1)
         let testingMeanValue = CharacterMath.rounded(testingMean ?? 0, to: 1)
 
+        // Skill bands come from the UNROUNDED means; the one-decimal rounding
+        // is display only, so 89.96 stays in band 4 instead of landing in band
+        // 5 via its rounded 90.0.
         let skills = [
-            CharacterSkill(name: "code", level: CharacterMath.skillLevel(mean: codeMeanValue, rowCount: codeRowCount), mean: codeMeanValue, rowCount: codeRowCount, capped: codeRowCount > 0 && codeRowCount < 3),
-            CharacterSkill(name: "review", level: CharacterMath.skillLevel(mean: reviewMeanValue, rowCount: reviewRowCount), mean: reviewMeanValue, rowCount: reviewRowCount, capped: reviewRowCount > 0 && reviewRowCount < 3),
-            CharacterSkill(name: "process", level: CharacterMath.skillLevel(mean: processMeanValue, rowCount: processRowCount), mean: processMeanValue, rowCount: processRowCount, capped: false),
-            CharacterSkill(name: "writing", level: CharacterMath.skillLevel(mean: writingMeanValue, rowCount: writingRowCount), mean: writingMeanValue, rowCount: writingRowCount, capped: writingRowCount > 0 && writingRowCount < 3),
-            CharacterSkill(name: "testing", level: CharacterMath.skillLevel(mean: testingMeanValue, rowCount: testingRowCount), mean: testingMeanValue, rowCount: testingRowCount, capped: false),
+            CharacterSkill(name: "code", level: CharacterMath.skillLevel(mean: codeMean, rowCount: codeRowCount), mean: codeMeanValue, rowCount: codeRowCount, capped: codeRowCount > 0 && codeRowCount < 3),
+            CharacterSkill(name: "review", level: CharacterMath.skillLevel(mean: reviewMean, rowCount: reviewRowCount), mean: reviewMeanValue, rowCount: reviewRowCount, capped: reviewRowCount > 0 && reviewRowCount < 3),
+            CharacterSkill(name: "process", level: CharacterMath.skillLevel(mean: processMean, rowCount: processRowCount), mean: processMeanValue, rowCount: processRowCount, capped: false),
+            CharacterSkill(name: "writing", level: CharacterMath.skillLevel(mean: writingMean, rowCount: writingRowCount), mean: writingMeanValue, rowCount: writingRowCount, capped: writingRowCount > 0 && writingRowCount < 3),
+            CharacterSkill(name: "testing", level: CharacterMath.skillLevel(mean: testingMean, rowCount: testingRowCount), mean: testingMeanValue, rowCount: testingRowCount, capped: false),
         ]
 
         let reviewAccuracyValue = reviewRowCount > 0 ? CharacterMath.rounded((reviewMean ?? 0) / 100, to: 2) : nil

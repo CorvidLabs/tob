@@ -1589,7 +1589,7 @@ struct AgentStatus: AsyncParsableCommand {
                 FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
                 throw ExitCode(1)
             } catch {
-                FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path)\n".utf8))
+                FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
                 throw ExitCode(1)
             }
             groups.append(CharacterScorecardGroup(characterId: Self.characterId(forScorecardPath: path.path), scorecardPath: path.path, rows: rows))
@@ -1605,6 +1605,9 @@ struct AgentStatus: AsyncParsableCommand {
                 throw ExitCode(1)
             }
             let target = character!
+            // REQ-core-27: when the terminal is not UTF-8, degrade to plain
+            // ASCII (the --ascii flag forces it either way).
+            let useAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
             let group = groups.first { $0.characterId == target.id }
             let rows = group?.rows ?? []
             let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
@@ -1640,11 +1643,12 @@ struct AgentStatus: AsyncParsableCommand {
                 }
                 return
             }
-            for line in CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: ascii, stale: stale) { print(line) }
+            for line in CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: useAscii, stale: stale) { print(line) }
             return
         }
 
         // Roster mode: one line per seated character, plus the computed sources.
+        let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
         for character in Character.seated.sorted(by: { $0.id < $1.id }) {
             let group = groups.first { $0.characterId == character.id }
@@ -1677,11 +1681,25 @@ struct AgentStatus: AsyncParsableCommand {
             return
         }
         for entry in entries {
-            print(CharacterPanelRenderer.rosterLine(for: entry.state))
+            let line = CharacterPanelRenderer.rosterLine(for: entry.state)
+            print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
         }
         if let first = entries.first {
             print("computed from \(first.state.sources.scorecardPath) (\(first.state.sources.rowCount) rows)")
         }
+    }
+
+    /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,
+    /// `LC_CTYPE`, `LANG` decides, case-insensitive (an unset, `C` or `POSIX`
+    /// locale means not UTF-8, and the render degrades to plain ASCII).
+    static func localeIsUTF8(_ env: [String: String]) -> Bool {
+        for key in ["LC_ALL", "LC_CTYPE", "LANG"] {
+            guard let value = env[key], !value.isEmpty else { continue }
+            let lower = value.lowercased()
+            if lower == "c" || lower == "posix" { return false }
+            return lower.contains("utf-8") || lower.contains("utf8")
+        }
+        return false
     }
 
     /// The character id a scorecard file belongs to: the filename stem minus a

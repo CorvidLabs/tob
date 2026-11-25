@@ -13,6 +13,15 @@ import Glibc
 /// scorecard decoder, the panel renderer and the `tob agent status` handler.
 final class CharacterTests: XCTestCase {
 
+    /// The scorecard file tracked in this repo (`docs/evidence/flint-scores.jsonl`),
+    /// resolved from the repo root via `#filePath` (test file → TobKitTests →
+    /// Tests → root), not from a machine-specific home directory.
+    private static let realScorecard = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false)
+
     // MARK: - tolerant scorecard decoding
 
     func testScorecardRowDecodesNullAbsentAndExtraFields() throws {
@@ -114,6 +123,13 @@ final class CharacterTests: XCTestCase {
         let single = CharacterSkill(name: "code", level: CharacterMath.skillLevel(mean: 95, rowCount: 1), mean: 95, rowCount: 1, capped: true)
         XCTAssertEqual(single.level, 2)
         XCTAssertEqual(single.capAnnotation, "capped, n=1")
+
+        // The cap is a ceiling, never a floor: a low mean keeps its own lower
+        // band instead of being lifted to level 2.
+        XCTAssertEqual(CharacterMath.skillLevel(mean: 40, rowCount: 1), 1)
+        XCTAssertEqual(CharacterMath.skillLevel(mean: 49.9, rowCount: 2), 1)
+        XCTAssertEqual(CharacterMath.skillLevel(mean: 64, rowCount: 2), 2)
+        XCTAssertEqual(CharacterMath.skillLevel(mean: 90, rowCount: 1), 2)
     }
 
     func testProcessSkillPoolsChoughSpecsyncGatesMeans() {
@@ -160,7 +176,7 @@ final class CharacterTests: XCTestCase {
     // MARK: - real path: the real scorecard file reproduces the design appendix
 
     func testRealScorecardFileReproducesDesignAppendix() throws {
-        let url = URL(fileURLWithPath: NSHomeDirectory() + "/Development/_tob/docs/evidence/flint-scores.jsonl")
+        let url = Self.realScorecard
         let rows = try CharacterEvidence.loadScorecardRows(from: url)
         XCTAssertEqual(rows.count, 9, "the real scorecard file holds the 9 Flint rows")
         let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
@@ -258,8 +274,10 @@ final class CharacterTests: XCTestCase {
     // MARK: - `tob agent status` handler: real path through the real handler
 
     func testAgentStatusPanelRendersRosterSkillStatsPartyLogFromRealScorecard() async throws {
-        let url = URL(fileURLWithPath: NSHomeDirectory() + "/Development/_tob/docs/evidence/flint-scores.jsonl")
-        let output = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
+        let url = Self.realScorecard
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8"]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
+        }
         XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "roster line: \(output)")
         XCTAssertTrue(output.contains("├─ skills"))
         XCTAssertTrue(output.contains("provenance: \(url.path)"), "provenance list under stats: \(output)")
@@ -268,7 +286,7 @@ final class CharacterTests: XCTestCase {
     }
 
     func testAgentStatusJSONDecodesToCharacterPanelJSON() async throws {
-        let url = URL(fileURLWithPath: NSHomeDirectory() + "/Development/_tob/docs/evidence/flint-scores.jsonl")
+        let url = Self.realScorecard
         let output = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
         let data = output.data(using: .utf8) ?? Data()
         let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: data)
@@ -316,18 +334,130 @@ final class CharacterTests: XCTestCase {
         let quest = try Quest.newQuest(root: questRoot, goal: "Character panel v0 implementation")
         _ = try Quest.addSubquest(root: questRoot, questId: quest.id, goal: "Render the roster", worker: "qwen")
         _ = try Quest.addSubquest(root: questRoot, questId: quest.id, goal: "Render the panel", worker: "flint")
-        setenv("TOB_QUESTS", questRoot.path, 1)
-        defer { setenv("TOB_QUESTS", "", 1) }
 
-        let url = URL(fileURLWithPath: NSHomeDirectory() + "/Development/_tob/docs/evidence/flint-scores.jsonl")
-        let output = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
+        let url = Self.realScorecard
+        // TOB_QUESTS is restored to its previous value afterwards (unset when it
+        // was unset), never left behind as an empty string.
+        let output = try await withEnv(["TOB_QUESTS": questRoot.path]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
+        }
         XCTAssertTrue(output.contains("party: \(quest.id)"), "flint joins the two-worker party: \(output)")
 
-        let glmOutput = try await runAgentStatusCapture(["--panel", "glm53", "--scorecard", url.path])
+        let glmOutput = try await withEnv(["TOB_QUESTS": questRoot.path]) {
+            try await runAgentStatusCapture(["--panel", "glm53", "--scorecard", url.path])
+        }
         XCTAssertTrue(glmOutput.contains("party: none"), "glm53 (seat none) never joins a party: \(glmOutput)")
     }
 
+    // MARK: - locale fallback, read-only store, stale markers
+
+    func testAgentStatusNonUTF8LocaleFallsBackToAscii() async throws {
+        let panel = try await withEnv(["LC_ALL": "C"]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
+        }
+        XCTAssertTrue(panel.utf8.allSatisfy { $0 < 128 }, "panel under LC_ALL=C must contain no non-ASCII bytes: \(panel)")
+        XCTAssertTrue(panel.contains("FLINT Lv"), "the roster line still renders: \(panel)")
+
+        let roster = try await withEnv(["LC_ALL": "C"]) {
+            try await runAgentStatusCapture([])
+        }
+        XCTAssertTrue(roster.utf8.allSatisfy { $0 < 128 }, "roster under LC_ALL=C must contain no non-ASCII bytes: \(roster)")
+    }
+
+    func testAgentStatusIsReadOnlyOverTheCharacterStore() async throws {
+        let storeRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-store-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: storeRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: storeRoot) }
+
+        // One stored block in the store.
+        let stored = CharacterStoredBlock(computed: "2026-11-21T00:00:00Z", level: 9, xp: 500, xpNext: 3600, skills: nil, stats: nil, tasksCompleted: 7)
+        try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
+
+        struct Entry: Equatable { let name: String; let size: Int64; let mtime: Date }
+        func snapshot() throws -> [Entry] {
+            let urls = try FileManager.default.contentsOfDirectory(at: storeRoot, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey])
+            return try urls.map { url -> Entry in
+                let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+                return Entry(name: url.lastPathComponent, size: Int64(values.fileSize ?? -1), mtime: values.contentModificationDate ?? .distantPast)
+            }.sorted { $0.name < $1.name }
+        }
+
+        let before = try snapshot()
+        _ = try await withEnv(["TOB_CHARACTERS": storeRoot.path]) {
+            _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
+            return try await runAgentStatusCapture([])
+        }
+        let after = try snapshot()
+        XCTAssertEqual(before, after, "agent status must create, modify or delete nothing in the character store")
+    }
+
+    func testAgentStatusPanelShowsStaleMarkerWhenStoredBlockDiffers() async throws {
+        let storeRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-store-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: storeRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: storeRoot) }
+
+        // A stored block that drifts from the fresh computation (level 9, and no
+        // `computed` timestamp, so only the differsFrom trigger can fire).
+        let stored = CharacterStoredBlock(computed: nil, level: 9, xp: 500, xpNext: 3600, skills: nil, stats: nil, tasksCompleted: 7)
+        try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
+
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
+        }
+        XCTAssertTrue(output.contains("⚠"), "a drifting stored block must mark the panel stale: \(output)")
+        XCTAssertTrue(output.contains("stale"), "the stale line names the drift: \(output)")
+    }
+
+    func testAgentStatusPanelShowsStaleMarkerWhenComputedOlderThanNewestRow() async throws {
+        let storeRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-store-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: storeRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: storeRoot) }
+
+        // A stored block identical to the fresh computation, but computed long
+        // before the newest scorecard row (2026-11-21).
+        let rows = try CharacterEvidence.loadScorecardRows(from: Self.realScorecard)
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
+        let state = CharacterCompute.state(character: flint, rows: rows, source: CharacterSource(scorecardPath: Self.realScorecard.path, rowCount: rows.count))
+        let stored = CharacterStoredBlock(
+            computed: "2020-01-01T00:00:00Z",
+            level: state.level,
+            xp: state.xp,
+            xpNext: state.xpNext,
+            skills: state.skills,
+            stats: state.stats,
+            tasksCompleted: state.tasksCompleted
+        )
+        XCTAssertFalse(stored.differsFrom(state), "the block matches the fresh computation; only its timestamp is stale")
+        try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
+
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
+        }
+        XCTAssertTrue(output.contains("⚠"), "a computed-older-than-newest-row block must mark the panel stale: \(output)")
+        XCTAssertTrue(output.contains("stale"), "the stale line names the drift: \(output)")
+    }
+
     // MARK: - helpers
+
+    /// Run `body` with each env var set to its value (or unset when nil),
+    /// restoring every previous value afterwards — an unset variable comes back
+    /// unset, not empty.
+    private func withEnv(_ vars: [String: String?], _ body: () async throws -> String) async throws -> String {
+        var saved: [String: String?] = [:]
+        for (name, value) in vars {
+            saved[name] = getenv(name).map { String(cString: $0) }
+            if let value { setenv(name, value, 1) } else { unsetenv(name) }
+        }
+        defer {
+            for (name, value) in saved {
+                if let value { setenv(name, value, 1) } else { unsetenv(name) }
+            }
+        }
+        return try await body()
+    }
 
     private func decodeLine(_ line: String) throws -> ScorecardRow {
         guard let data = line.data(using: .utf8) else { throw NSError(domain: "test", code: 1) }
@@ -344,6 +474,8 @@ final class CharacterTests: XCTestCase {
 
     /// Run `body` with stdout redirected into a pipe and return what it printed.
     /// Restores stdout and closes the pipe fds on every path, including throws.
+    /// The read starts only after `body` returns, so output beyond the pipe
+    /// buffer (~64 KB) would block; fine for these small panels.
     private func captureStdout(_ body: () async throws -> Void) async throws -> String {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
@@ -354,8 +486,8 @@ final class CharacterTests: XCTestCase {
         defer {
             dup2(savedStdout, STDOUT_FILENO)
             close(savedStdout)
-            close(fds[1])
-            close(fds[0])
+            if fds[1] != -1 { close(fds[1]) }
+            if fds[0] != -1 { close(fds[0]) }
         }
         let dupResult = dup2(fds[1], STDOUT_FILENO)
         precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
@@ -368,6 +500,7 @@ final class CharacterTests: XCTestCase {
             // ends before reading, or the read blocks forever.
             dup2(savedStdout, STDOUT_FILENO)
             close(fds[1])
+            fds[1] = -1 // already closed: the defer must not close it a second time
             let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
             return String(data: data, encoding: .utf8) ?? ""
         } catch {
