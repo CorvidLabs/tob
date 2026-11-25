@@ -25,7 +25,7 @@ expected = [
 
 [case.bind]
 adapter = "command"
-argv = ["swift", "test", "--filter", "Image3DTests", "--filter", "testRestyleProbesComfyUIBeforeStartingTheRender"]
+argv = ["swift", "test", "--filter", "testRestyleProbesComfyUIBeforeStartingTheRender"]
 expect_output = ["Executed 1 test, with 0 failures"]
 
 [[case]]
@@ -49,5 +49,5 @@ expected = [
 
 [case.bind]
 adapter = "command"
-argv = ["swift", "test", "--filter", "Image3DTests", "--filter", "testTobExecutablePathIsTheBundleExecutable"]
+argv = ["swift", "test", "--filter", "testTobExecutablePathIsTheBundleExecutable"]
 expect_output = ["Executed 1 test, with 0 failures"]
