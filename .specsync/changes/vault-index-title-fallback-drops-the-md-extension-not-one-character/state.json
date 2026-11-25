@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "vault-index-title-fallback-drops-the-md-extension-not-one-character",
+  "slug": "vault-index-title-fallback-drops-the-md-extension-not-one-character",
+  "title": "Vault index title fallback drops the .md extension, not one character",
+  "description": "Vault index title fallback drops the .md extension, not one character",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "c439d774990d1b45c75cbc2e3f60ef5c162b0db6",
+  "created_at": 1795632765,
+  "updated_at": 1795632793,
+  "affected_specs": [
+    "vault"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Vault.swift",
+    "Tests/TobKitTests/VaultTests.swift",
+    "docs/VAULT.md",
+    "changelog.d/"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "A note file without a front-matter title is listed in agents/index.md by its file name without the trailing .md extension (inbox/2026-11-25-hello-world.md indexes as 2026-11-25-hello-world), never truncated to 2026-11-25-hello-world.m; notes with a front-matter title are indexed unchanged; a new unit test covers the fallback on the real title function, and the existing VaultTests stay green."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
