@@ -7,10 +7,10 @@
   "title": "Failure lines (vault read, image 3d ComfyUI-isnt-running) go to stderr, keeping stdout clean",
   "description": "Failure lines (vault read, image 3d ComfyUI-isnt-running) go to stderr, keeping stdout clean",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "2af7bbe75c80cdad601ad409a68d63edac4d7939",
   "created_at": 1795633126,
-  "updated_at": 1795633155,
+  "updated_at": 1795635900,
   "affected_specs": [
     "core"
   ],

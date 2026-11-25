@@ -1,0 +1,97 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795581602,
+      "digest": "92006245e29fb5423e472d89008e29ed843ddff6fe0684f213edb99cf1bab117",
+      "note": "relayed=pi chat; decided-by=0xLeif; words=Approve via passthrough; where=pi chat t14z, 2026-11-25T04:4xZ, orchestrator session, interview question 7 — first live use of chough change approve (shipped as REQ-cli-071, PR #450 merged 050e2c35); recorded-by=pi t14z orchestrator (GLM-5.3-Flash-oQ4e-mtp)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "seats-harness",
+        "title": "Seats-harness",
+        "description": "seats-harness",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/Hc.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/Shell.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/ShellStreamingTests.swift",
+          "docs/DESIGN-harness-layer.md",
+          "herdr-templates/qwen38-worker.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1-AC4 as written in change.md: no-hang hc read over 64KB, six-op Harness trait with herdr backend per the corrected hc 0.1.22 mapping, real-path tests (real hc session + 200KB streaming child), seat bindings resolved by explicit config only with plain non-zero refusals"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "0cff20a3990ae59b8e6facf17607d6cc967f95d563a1f57f5b207df8e1b1ae64"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-14": "d000983284cfadaadd898fb00d692a89da058a822810b1fb907313147739395d"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635903,
+      "digest": "92006245e29fb5423e472d89008e29ed843ddff6fe0684f213edb99cf1bab117",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' to the numbering-collision question covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "seats-harness",
+        "title": "Seats-harness",
+        "description": "seats-harness",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/Hc.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/Shell.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/ShellStreamingTests.swift",
+          "docs/DESIGN-harness-layer.md",
+          "herdr-templates/qwen38-worker.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1-AC4 as written in change.md: no-hang hc read over 64KB, six-op Harness trait with herdr backend per the corrected hc 0.1.22 mapping, real-path tests (real hc session + 200KB streaming child), seat bindings resolved by explicit config only with plain non-zero refusals"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "0cff20a3990ae59b8e6facf17607d6cc967f95d563a1f57f5b207df8e1b1ae64"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-14": "d000983284cfadaadd898fb00d692a89da058a822810b1fb907313147739395d"
+      }
+    }
+  ],
+  "reopenings": []
+}

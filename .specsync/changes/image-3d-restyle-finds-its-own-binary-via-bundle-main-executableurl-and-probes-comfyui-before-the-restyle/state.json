@@ -7,10 +7,10 @@
   "title": "Image 3d --restyle finds its own binary via Bundle.main.executableURL and probes ComfyUI before the restyle",
   "description": "image 3d --restyle finds its own binary via Bundle.main.executableURL and probes ComfyUI before the restyle",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
   "created_at": 1795631498,
-  "updated_at": 1795631560,
+  "updated_at": 1795635901,
   "affected_specs": [
     "core"
   ],

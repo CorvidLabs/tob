@@ -1,4 +1,44 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635902,
+      "digest": "7a4e80c96a9eb7d106f5025077980be13a65f6f2ca90f9e6b6eca897196987f2",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' to the numbering-collision question covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "one-version-constant-for-the-tob-cli-and-tobkit-so-the-two-can-never-drift",
+        "title": "One version constant for the tob CLI and TobKit, so the two can never drift",
+        "description": "One version constant for the tob CLI and TobKit, so the two can never drift",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A single shared constant holds the version: 'TobKit.version' (public static) is the one source; the CLI's CommandConfiguration version, the instance 'TobKit().version', and 'tob env' output all read it. The test asserts Tob.configuration.version == TobKit().version == TobKit.version and pins the current value 0.3.1 (the test cannot compile before the shared constant exists, so it fails without the change). 'tob --version' still prints 0.3.1; 'tob env' still prints 'v0.3.1'."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "12937624c76dfacf4388dd27c829a0536d6abc95444714f43749a75824feec16"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "3f279f881d308bd610b062a1cc70ae05b4c3d5333c4233b0526a6978de78e690"
+      }
+    }
+  ],
   "reopenings": []
 }
