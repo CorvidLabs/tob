@@ -5,14 +5,15 @@ artifact: tasks
 
 # Tasks
 
-- [ ] T1: `Sources/tob/Tob.swift` — missing-root fail-fast; failure
+- [x] T1: `Sources/tob/Tob.swift` — missing-root fail-fast; failure
       recording in both unavailable-catches; injectable client init.
-- [ ] T2: `Tests/TobKitTests/TobCommandTests.swift` — the three doctor tests
+- [x] T2: `Tests/TobKitTests/TobCommandTests.swift` — the three doctor tests
       (missing root, missing binaries via injected clients, success path
       with fake zero-exit children).
-- [ ] T3: `swift build && swift test` green; `fledge run fmt`, `fledge run
-      test`, `fledge run lint`.
-- [ ] T4: changelog entry `changelog.d/2026-11-25-<change-id>.md`; docs pass
+- [x] T3: `swift build && swift test` green (144/0); this project's fledge
+      defines no fmt/test/lint lanes (`fledge run fmt` -> Unknown task; the
+      answer, not a failure).
+- [x] T4: changelog entry `changelog.d/2026-11-25-<change-id>.md`; docs pass
       per docs.md.
 
 Human gates (plain text, not tasks):

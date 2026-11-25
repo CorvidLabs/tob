@@ -100,12 +100,25 @@ struct Doctor: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Project root (default: the CorvidLabs chough project).")
     var root: String?
 
+    // Test seams: real-path tests point these at executables that cannot be
+    // launched (or at fake zero-exit children) without touching the machine's
+    // real chough/specsync. nil keeps the canonical TobKit resolution.
+    var choughExecutableOverride: String?
+    var specsyncExecutableOverride: String?
+
     mutating func run() async throws {
         let kit = TobKit()
         let rootURL = root.map { URL(fileURLWithPath: $0) } ?? kit.choughProject
 
-        let chough = ChoughClient(executable: kit.choughBinary, root: rootURL)
-        let specsync = SpecSyncClient(executable: kit.specsyncBinary, root: rootURL)
+        // Fail fast before any child process is launched (TOB-6): a missing
+        // root is the failure, and naming it plainly is the whole report.
+        guard FileManager.default.fileExists(atPath: rootURL.path) else {
+            FileHandle.standardError.write(Data("tob doctor: no such project root at \(rootURL.path)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let chough = ChoughClient(executable: choughExecutableOverride ?? kit.choughBinary, root: rootURL)
+        let specsync = SpecSyncClient(executable: specsyncExecutableOverride ?? kit.specsyncBinary, root: rootURL)
 
         print("═══ Tob doctor — \(rootURL.lastPathComponent) ═══")
         print()
@@ -121,6 +134,7 @@ struct Doctor: AsyncParsableCommand {
             }
         } catch {
             print("(chough unavailable: \(error))")
+            failures.append(TobFailure(failed: "chough binary", subject: chough.executable, nextAction: "install or repair the binary at \(chough.executable)"))
         }
         print()
 
@@ -138,6 +152,7 @@ struct Doctor: AsyncParsableCommand {
             }
         } catch {
             print("(specsync unavailable: \(error))")
+            failures.append(TobFailure(failed: "specsync binary", subject: specsync.executable, nextAction: "install or repair the binary at \(specsync.executable)"))
         }
 
         print()

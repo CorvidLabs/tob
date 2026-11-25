@@ -27,3 +27,9 @@ objects, no mock servers):
    failure path changes.
 
 Whole-package: `swift build && swift test` stays green.
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-core-5 (doctor fail-fast + failure recording) | `swift test` (full suite): `Executed 144 tests, with 0 failures` — exit 0; `swift build` exit 0. New `TobCommandTests`: `testDoctorMissingRootExitsOneBeforeRunningChildren` drives the real `Doctor` command handler (`Doctor.parse` + `run()`) with `-r <missing>` — exit 1, the plain `no such project root at <path>` line on stderr, no child section printed. `testDoctorUnavailableBinariesExitOneWithFailureLines` injects both executables to non-existent paths via the test seam — exit 1, both `(… unavailable:)` annotations kept, a `✗ … binary failed` line each, no `doctor complete` banner. Mutation check: removing the two `failures.append` lines makes the unavailable-binaries test fail (old exit-0 behaviour) — caught, reverted green. `testDoctorSuccessPathStillExitsZero` (old input): fake zero-exit `#!/bin/sh` children — exit 0, both child lines and `═══ doctor complete ═══` printed. Pre-fix the unavailable and missing-root paths exited 0 with annotations. |
