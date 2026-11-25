@@ -21,3 +21,9 @@ the same strings as today (0.3.1), covered by the pin and by the unchanged
 `env` rendering.
 
 Whole-package: `swift build && swift test` stays green.
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-core-1 (single shared version constant) | `swift test` (full suite): `Executed 144 tests, with 0 failures` — exit 0; `swift build` exit 0. `grep -rn '0\.3\.1' Sources/` shows exactly one version literal left, the new shared `public static let version = "0.3.1"` in the TobKit target; the CLI's `CommandConfiguration` reads `TobKit.version`. `testCLIVersionLiteralAndTobKitVersionAreBothThreePointOneAndMatch` now asserts `Tob.configuration.version`, `TobKit().version` and `TobKit.version` are all equal and all pinned to `0.3.1` (old input: the first two assertions were kept). `tob env` prints through the instance accessor, unchanged. |

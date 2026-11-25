@@ -14,7 +14,7 @@ struct Tob: AsyncParsableCommand {
         specsync, and hi are not forwarded — run those binaries directly.
         TobKit links AppState, Scribe and Plugin (local Swift packages).
         """,
-        version: "0.3.1",
+        version: TobKit.version,
         subcommands: [
             Env.self,
             Projects.self,
