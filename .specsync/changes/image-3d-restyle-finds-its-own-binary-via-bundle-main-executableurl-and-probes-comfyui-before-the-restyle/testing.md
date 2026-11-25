@@ -33,3 +33,9 @@ is unchanged, only a new file):
 Whole-package: `swift build && swift test` must stay green, including the
 existing `ComfyUITests` fixtures. No mock server is built (house rule): the
 absent server on a free port is the test input.
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-core-28 (probe before restyle; bundle executable) | `swift test` (full suite, commit 60c0b8f): `Test Suite 'All tests' passed` — exit 0; `swift build` exit 0. New `Image3DTests`: `testRestyleProbesComfyUIBeforeStartingTheRender` drives the real `Image3D` command handler (`Image3D.parse` + `run()`) with a real 1x1 PNG and a dead `--server` port — exit 1, the `ComfyUI isn't running at http://127.0.0.1:<port>` line, no `restyled:` line, no `image generate` subprocess. Verified against the old ordering (helper only, probe still after the restyle block): the same test fails with `local subprocess exited with status 1` — the restyle child runs first. `testTobExecutablePathIsTheBundleExecutable` pins `Image3D.tobExecutablePath() == Bundle.main.executableURL` (existing file). Old input: the full pre-existing suite (ComfyUITests fixtures, quest, vault, dashboard, omlx) stays green. This project's fledge defines no fmt/test/lint lanes (`fledge run fmt` → unknown task; the answer, not a failure). |
