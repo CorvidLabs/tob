@@ -61,8 +61,11 @@ streamCommand`), matching the file's existing pattern.
    abort sites; export the function.
 2. Extension test in `pi-extensions/tob.test.ts`:
    - temp fake command script: spawns a grandchild that idles forever,
-     prints `PIDS <child> <grandchild>`, idles.
-   - abort case: wait for the PIDS line, `controller.abort()`, await the
+     reports both pids, idles. (At T2 the report became a pid file —
+     `echo "$$ $!" > "$1"` — because `streamCommand` filters every stdout
+     line through `imageStatusLine`, so a `PIDS` line could never reach
+     `onLine`; the assertions are unchanged. See testing.md.)
+   - abort case: wait for the pids, `controller.abort()`, await the
      result (`killed === true`), then poll `process.kill(pid, 0)` for both
      pids until ESRCH (5 s deadline).
    - timeout case: same script, `timeout: 1500`, no abort → code 124,

@@ -8,7 +8,8 @@ change: pi-image-cancels-the-whole-spawned-process-group-on-esc-and-on-timeout-s
       (group SIGTERM with ESRCH/non-POSIX fallback to the single child)
       at the timeout and abort sites; export `streamCommand`
 - [x] T2 Extension test — abort kills the group: fake command with a
-      live grandchild, PIDS line, abort, poll both pids to ESRCH,
+      live grandchild, pids to a file (`$$ $!` as `$1` — stdout is
+      filtered by `imageStatusLine`), abort, poll both pids to ESRCH,
       `killed === true`
 - [x] T3 Extension test — timeout kills the group: same script, short
       timeout, code 124, both pids dead

@@ -11,15 +11,22 @@ exported `streamCommand` — the function the `/image` handler really calls
 in its default branch — with fake command scripts (temp files, created in
 the test, removed in `after`/`finally`). No mock servers.
 
-Fake command script (the fake object): a `.cjs` file that
-1. spawns a grandchild (`process.execPath -e "setInterval(()=>{},1000)"`,
-   plain spawn → the grandchild stays in the command's process group),
-2. prints `PIDS <process.pid> <grandchild.pid>` to stdout,
+Fake command script (the fake object): a temp `sh` script that
+1. spawns an idling grandchild (`sh -c '…; while :; do sleep 60 & wait; done' &`
+   — plain spawn, so the grandchild stays in the command's process group),
+2. writes both pids to a file the test passes as `$1`
+   (`echo "$$ $!" > "$1"`),
 3. idles forever.
 
-- **Abort kills the group (T2):** run `streamCommand(node, [script],
-  { onLine, signal, timeout: 30_000 })`; wait for the PIDS line;
-  `controller.abort()`; await the result → `killed === true`. Poll
+The pids go to a file, not stdout: `streamCommand` filters every output
+line through `imageStatusLine` before `onLine` sees it, so a foreign
+`PIDS` line could never arrive (implementation note — the plan's
+stdout-line design was replaced at T2, assertions unchanged).
+
+- **Abort kills the group (T2):** run `streamCommand(script, [pidFile],
+  { onLine, signal, timeout: 60_000 })`; poll the pid file until it
+  carries two live pids; `controller.abort()`; await the result →
+  `killed === true`. Poll
   `process.kill(pid, 0)` for the child pid and the grandchild pid until
   both throw ESRCH (5 s deadline, fail with the pids if not). This is the
   regression the quest exists for: the grandchild dies without the
