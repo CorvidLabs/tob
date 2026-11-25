@@ -993,16 +993,26 @@ struct GenerateImage: AsyncParsableCommand {
             if let seed { args += ["--seed", "\(seed)"] }
             args += ["--out", outDir.path]
             // Resolve python3 from the local image venv when present, else from PATH.
+            // SIGTERM/SIGINT are forwarded to the child so a cancel that reaches the
+            // command stops the generation (REQ-core-26); the child decides how it
+            // dies, and the parent maps the signal exit below.
             let pythonPath = TobKit.ImageBackend.resolvePython()
-            let task = Process()
-            task.executableURL = URL(fileURLWithPath: pythonPath)
-            task.arguments = [script.path] + args
-            try task.run()
-            task.waitUntilExit()
-            if task.terminationStatus != 0 {
-                print("image-gen.py exited with status \(task.terminationStatus) using \(pythonPath)")
+            let run = try Shell.runForwardingSignals(executable: pythonPath, arguments: [script.path] + args)
+            if run.process.terminationReason == .uncaughtSignal {
+                let signum = Int(run.process.terminationStatus)
+                FileHandle.standardError.write(Data("[tob image] generation stopped by \(Shell.signalName(Int32(signum))) (forwarded to image-gen.py)\n".utf8))
+                throw ExitCode(Int32(128 + signum))
             }
-            throw ExitCode(task.terminationStatus)
+            if run.forwardedSignum != 0, run.process.terminationStatus != 0 {
+                // The child trapped the forwarded signal and exited on its
+                // own (conventionally 128 + signum): name the signal too.
+                FileHandle.standardError.write(Data("[tob image] generation stopped by \(Shell.signalName(run.forwardedSignum)) (forwarded to image-gen.py)\n".utf8))
+                throw ExitCode(run.process.terminationStatus)
+            }
+            if run.process.terminationStatus != 0 {
+                print("image-gen.py exited with status \(run.process.terminationStatus) using \(pythonPath)")
+            }
+            throw ExitCode(run.process.terminationStatus)
         } else {
             print("🖼️  image generate — Python/diffusers backend not yet set up.")
             print("   prompt: \(promptValue)")

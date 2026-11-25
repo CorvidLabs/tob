@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops",
   "slug": "image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops",
   "title": "Image generate forwards SIGTERM/SIGINT to its Python child so a cancelled generation stops",
   "description": "image generate forwards SIGTERM/SIGINT to its Python child so a cancelled generation stops",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
   "created_at": 1795631516,
-  "updated_at": 1795635916,
+  "updated_at": 1795639997,
   "affected_specs": [
     "core"
   ],

@@ -110,6 +110,111 @@ public enum Shell {
     }
 }
 
+// MARK: - Signal forwarding for shell-out children
+
+/// The child process the SIGTERM/SIGINT handlers forward to; 0 while none
+/// runs. A plain word because the C signal handler reads and the runner
+/// thread writes it; no locks are possible in a handler.
+private nonisolated(unsafe) var forwardedChildPid: Int32 = 0
+
+/// The first signum forwarded during the current run; 0 when none. The
+/// handler records it so the caller can name the signal in its plain line
+/// even when the child traps the signal and exits on its own.
+private nonisolated(unsafe) var forwardedSignum: Int32 = 0
+
+/// The C signal-handler body: record the signum, forward to the child, and
+/// do nothing else — printing or exiting from here would not be
+/// async-signal-safe.
+private func shellSignalForwardHandler(_ signum: Int32) {
+    if forwardedSignum == 0 {
+        forwardedSignum = signum
+    }
+    if forwardedChildPid > 0 {
+        kill(forwardedChildPid, signum)
+    }
+}
+
+/// Saved signal actions, restored when the child exits. `signal(3)`'s
+/// return value is a nil pointer for the default disposition, so the saved
+/// state is captured with `sigaction` and reapplied as-is instead.
+private nonisolated(unsafe) var savedSigtermAction = sigaction()
+private nonisolated(unsafe) var savedSigintAction = sigaction()
+
+private func saveSignalActions() {
+    sigaction(SIGTERM, nil, &savedSigtermAction)
+    sigaction(SIGINT, nil, &savedSigintAction)
+}
+
+private func restoreSignalActions() {
+    sigaction(SIGTERM, &savedSigtermAction, nil)
+    sigaction(SIGINT, &savedSigintAction, nil)
+}
+
+extension Shell {
+    /// The result of `runForwardingSignals`: the finished child plus the
+    /// first signum that was forwarded to it during the run (0 when none).
+    public struct ForwardedRun: Sendable {
+        public let process: Process
+        public let forwardedSignum: Int32
+    }
+
+    /**
+     * Run `executable` with `arguments`, forwarding SIGTERM and SIGINT to the
+     * child while it runs, so a cancel that reaches the parent stops the
+     * child (the generation) as well.
+     *
+     * The child inherits the parent's standard streams, so streaming output
+     * is unchanged from a plain `Process`. The call blocks until the child
+     * exits and returns it: a child killed by the default action of a
+     * forwarded signal reports `terminationReason == .uncaughtSignal` with
+     * the signum in `terminationStatus`; a child that traps the signal
+     * exits on its own (conventionally 128 + signum) and is reported via
+     * `forwardedSignum`. The conventional parent exit for a signalled run is
+     * 128 + signum (130 for SIGINT, 143 for SIGTERM). A signal received
+     * after the child has exited is not re-delivered.
+     *
+     * - Throws: if the process cannot be launched; the handlers are restored
+     *   on every exit path.
+     */
+    @discardableResult
+    public static func runForwardingSignals(executable: String, arguments: [String]) throws -> ForwardedRun {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+
+        forwardedChildPid = 0
+        forwardedSignum = 0
+        saveSignalActions()
+        signal(SIGTERM, shellSignalForwardHandler)
+        signal(SIGINT, shellSignalForwardHandler)
+        do {
+            try process.run()
+            // The pid only exists after run(); a signal in that gap has no
+            // target and is dropped (the caller can send it again).
+            forwardedChildPid = process.processIdentifier
+        } catch {
+            forwardedChildPid = 0
+            restoreSignalActions()
+            throw error
+        }
+        process.waitUntilExit()
+        forwardedChildPid = 0
+        let signum = forwardedSignum
+        forwardedSignum = 0
+        restoreSignalActions()
+        return ForwardedRun(process: process, forwardedSignum: signum)
+    }
+
+    /// The conventional name of a signal number, for plain failure lines.
+    public static func signalName(_ signum: Int32) -> String {
+        switch signum {
+        case SIGINT: return "SIGINT"
+        case SIGTERM: return "SIGTERM"
+        default: return "signal \(signum)"
+        }
+    }
+}
+
 /// Resolve an executable name through PATH (so activated venvs are honored).
 private func resolveExecutableInPath(_ name: String) -> String? {
     guard let pathEnv = ProcessInfo.processInfo.environment["PATH"] else { return nil }

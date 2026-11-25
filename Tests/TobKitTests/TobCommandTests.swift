@@ -546,4 +546,135 @@ final class TobCommandTests: XCTestCase {
         if let error = captured.error { throw error }
         return captured.stdout
     }
+
+    // MARK: - `image generate` signal forwarding (REQ-core-26, real path)
+
+    /// The fake `image-gen.py`: installs SIGTERM/SIGINT handlers that record
+    /// the signal name in the marker file and exit 128+signum; otherwise it
+    /// records ready and sleeps. `FAKE_IMAGE_EXIT=0` makes it exit 0 right
+    /// after arming (the old-input case). Stdlib only.
+    private let fakeImageGenScript = """
+    import os
+    import signal
+    import sys
+
+    marker = os.environ.get("FAKE_IMAGE_MARKER", "")
+
+    def handle(signum, frame):
+        if marker:
+            with open(marker, "w") as f:
+                f.write(signal.Signals(signum).name)
+        sys.exit(128 + signum)
+
+    signal.signal(signal.SIGTERM, handle)
+    signal.signal(signal.SIGINT, handle)
+
+    if os.environ.get("FAKE_IMAGE_EXIT") == "0":
+        sys.exit(0)
+
+    if marker:
+        with open(marker, "a") as f:
+            f.write("ready\\n")
+
+    while True:
+        signal.pause()
+    """
+
+    /// The built `tob` binary sits next to the xctest bundle in SwiftPM's
+    /// build directory, which `swift test` produces. (`Bundle.main` under the
+    /// xctest harness is the runner, so the lookup starts from the test
+    /// class's own bundle.)
+    private var tobBinaryURL: URL? {
+        var url = Bundle(for: TobCommandTests.self).bundleURL
+        url.deleteLastPathComponent()
+        let binary = url.appendingPathComponent("tob")
+        return FileManager.default.isExecutableFile(atPath: binary.path) ? binary : nil
+    }
+
+    /// Run the real `tob image generate` against a fake `tools/image-gen.py`
+    /// under a temp `TOB_WORKSPACE`; wait for the child's ready marker, send
+    /// `signum` to the tob process when non-nil, and bound the whole wait.
+    private func runImageGenerate(
+        marker: URL,
+        signalToTob signum: Int32?,
+        extraEnv: [String: String] = [:]
+    ) throws -> (status: Int32, stderr: String) {
+        guard let binary = tobBinaryURL else {
+            throw XCTSkip("the built tob binary is not next to the xctest bundle (\(Bundle(for: TobCommandTests.self).bundleURL.path)); skipping the real-path test")
+        }
+        let workspace = FileManager.default.temporaryDirectory.appendingPathComponent("tob-workspace-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: workspace.appendingPathComponent("tools", isDirectory: true), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: workspace) }
+        let script = workspace.appendingPathComponent("tools/image-gen.py")
+        try fakeImageGenScript.write(to: script, atomically: true, encoding: .utf8)
+
+        var env = ProcessInfo.processInfo.environment
+        env["TOB_WORKSPACE"] = workspace.path
+        env["FAKE_IMAGE_MARKER"] = marker.path
+        for (key, value) in extraEnv { env[key] = value }
+
+        let task = Process()
+        task.executableURL = binary
+        task.arguments = ["image", "generate", "a test prompt"]
+        task.environment = env
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        task.standardOutput = outPipe
+        task.standardError = errPipe
+        try task.run()
+
+        let readyLimit = Date().addingTimeInterval(20)
+        while task.isRunning, Date() < readyLimit, ((try? String(contentsOf: marker, encoding: .utf8)) ?? "").isEmpty {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        let ready = ((try? String(contentsOf: marker, encoding: .utf8)) ?? "").contains("ready")
+        if let signum {
+            guard ready else { throw NSError(domain: "tob.test", code: 1, userInfo: [NSLocalizedDescriptionKey: "the fake child never reported ready; cannot send the signal safely"]) }
+            kill(task.processIdentifier, signum)
+        }
+        let exitLimit = Date().addingTimeInterval(30)
+        while task.isRunning && Date() < exitLimit {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        if task.isRunning {
+            task.terminate()
+            throw NSError(domain: "tob.test", code: 2, userInfo: [NSLocalizedDescriptionKey: "tob image generate did not exit within 30 s"])
+        }
+        task.waitUntilExit()
+        let stderr = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return (task.terminationStatus, stderr)
+    }
+
+    /// REQ-core-26 real path: SIGTERM to the running command reaches the
+    /// Python child (it records the signal) and the command exits 143 with a
+    /// plain stderr line naming the signal.
+    func testImageGenerateForwardsSigtermToThePythonChild() throws {
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-term-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let (status, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGTERM)
+        XCTAssertEqual(status, 143, "the command must exit 128+SIGTERM; stderr: \(stderr)")
+        let recorded = (try? String(contentsOf: marker, encoding: .utf8)) ?? ""
+        XCTAssertTrue(recorded.contains("SIGTERM"), "the Python child must have observed SIGTERM, marker: \(recorded)")
+        XCTAssertTrue(stderr.contains("SIGTERM"), "the plain stderr line must name the signal: \(stderr)")
+    }
+
+    /// REQ-core-26 real path: SIGINT the same way (exit 130).
+    func testImageGenerateForwardsSigintToThePythonChild() throws {
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-int-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let (status, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGINT)
+        XCTAssertEqual(status, 130, "the command must exit 128+SIGINT; stderr: \(stderr)")
+        let recorded = (try? String(contentsOf: marker, encoding: .utf8)) ?? ""
+        XCTAssertTrue(recorded.contains("SIGINT"), "the Python child must have observed SIGINT, marker: \(recorded)")
+        XCTAssertTrue(stderr.contains("SIGINT"), "the plain stderr line must name the signal: \(stderr)")
+    }
+
+    /// Old input: a child that exits 0 on its own keeps the exit-0 behaviour
+    /// and no signal is involved.
+    func testImageGenerateNormalExitUnchanged() throws {
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-ok-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let (status, stderr) = try runImageGenerate(marker: marker, signalToTob: nil, extraEnv: ["FAKE_IMAGE_EXIT": "0"])
+        XCTAssertEqual(status, 0, "a normally finishing child keeps exit 0; stderr: \(stderr)")
+    }
 }
