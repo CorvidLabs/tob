@@ -63,13 +63,39 @@ final class HarnessRealPathTests: XCTestCase {
         // Send + wait on the real terminal.
         let sendHandle = try harness.send(sessionID, text: "hello-harness")
         let sendOutcome = try harness.wait(sendHandle, timeout: 60)
-        XCTAssertNotEqual(sendOutcome, .unobserved, "the send turn was observed through hc send --wait")
+        XCTAssertEqual(sendOutcome, .done, "the send turn was observed through hc send --wait and settled done")
 
         // Read the reply back.
         let transcript = try harness.read(sessionID)
         XCTAssertTrue(transcript.text.contains("got:hello-harness"), "the reply came back through the real terminal: \(transcript.text)")
 
         try harness.kill(sessionID)
+    }
+
+    // MARK: - refused launch (REQ-core-24 AC: refused launches surface as an error outcome)
+
+    /// A refused launch (`first_message.sent == false`) surfaces as an error
+    /// outcome carrying the refusal reason. No live `hc` refusal trigger is
+    /// deterministic from here, so the launch mapping is driven through a
+    /// captured real `hc run --json` payload.
+    func testRefusedLaunchSurfacesErrorOutcome() throws {
+        let capturedRunJSON = """
+        {
+          "address": "t9",
+          "state": "live",
+          "exit_code": 0,
+          "first_message": {
+            "sent": false,
+            "started": false,
+            "turn": null,
+            "reason": "agent busy"
+          }
+        }
+        """
+        let decoded = try JSONDecoder().decode(HarnessRunResult.self, from: Data(capturedRunJSON.utf8))
+        let plan = HerdrHarness.launchPlan(from: decoded)
+        XCTAssertNil(plan.turn)
+        XCTAssertEqual(plan.outcome, .error("agent busy"))
     }
 
     // MARK: - the 200 KB streaming child
@@ -84,6 +110,30 @@ final class HarnessRealPathTests: XCTestCase {
         )
         XCTAssertEqual(result.exitCode, 0)
         XCTAssertEqual(result.standardOutput.count, 200_000)
+    }
+
+    /// F1 (fix round): a turn whose child exits non-zero is a failure — the
+    /// outcome must surface as `.error`, not settle as a settled `.done`. Drives
+    /// a real failing command through a real `hc` send/wait cycle.
+    func testRealHcTurnExitingNonZeroSurfacesErrorOutcome() throws {
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-harness-fail-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: cwd) }
+
+        let sessionAddress = Self.uniqueHarnessAddress()
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: sessionAddress,
+            task: "/bin/sh -c 'read line; echo \"got:$line\"; exit 3'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true)
+        )
+        let launchOutcome = try harness.wait(launchHandle, timeout: 10)
+        XCTAssertEqual(launchOutcome, .noTurn, "a plain command run launches without a turn")
+
+        let sendHandle = try harness.send(sessionID, text: "boom")
+        let sendOutcome = try harness.wait(sendHandle, timeout: 60)
+        XCTAssertEqual(sendOutcome, .error("turn exited with code 3"))
     }
 
     // MARK: - helpers

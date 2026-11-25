@@ -25,9 +25,10 @@ public protocol Harness: Sendable {
     /// carrying the typed outcome `.no_turn`.
     func spawn(name: String?, task: String, cwd: URL?, options: SpawnOptions?) throws -> (SessionID, TurnHandle)
 
-    /// Submit input and give me its outcome handle. The handle is durable (it
-    /// is persisted in the session record) and retrying `wait` on it never
-    /// resends input; the backend records the observed outcome for the turn.
+    /// Submit input and give me its outcome handle. Retrying `wait` on the
+    /// handle never resends input; the backend records the observed outcome for
+    /// the turn. This slice keeps outcomes in process memory (lost when the tob
+    /// process exits); cross-process persistence is 1.0 work.
     func send(_ session: SessionID, text: String) throws -> TurnHandle
 
     /// What did it say / is it done. Carries the structured status *and* the

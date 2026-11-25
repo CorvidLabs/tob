@@ -78,25 +78,14 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             throw HarnessError.decodingFailed(executable: client.executable, arguments: args, output: result.standardOutput)
         }
 
-        var turn: Int? = nil
-        var outcome: Outcome? = nil
-        if let firstMessage = decoded.firstMessage {
-            if firstMessage.sent == false {
-                // A refused launch: turn is null, reason carries why.
-                outcome = .error(firstMessage.reason ?? "the launch was refused")
-            } else if let turnNumber = firstMessage.turn {
-                turn = Int(turnNumber)
-            }
-        }
-        if outcome == nil, turn == nil {
-            outcome = .noTurn
-        }
+        let plan = Self.launchPlan(from: decoded)
+        let outcome = plan.outcome
 
         queue.sync { () -> Void in
             if let outcome { self.launchOutcomes[sessionID] = outcome }
         }
 
-        return (sessionID, HarnessTurn(session: sessionID, turn: turn))
+        return (sessionID, HarnessTurn(session: sessionID, turn: plan.turn))
     }
 
     // MARK: - send
@@ -108,7 +97,12 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         guard result.exitCode == 0 else {
             throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
         }
-        let decoded = try JSONDecoder().decode(HarnessSendResult.self, from: Data(result.standardOutput.utf8))
+        let decoded: HarnessSendResult
+        do {
+            decoded = try JSONDecoder().decode(HarnessSendResult.self, from: Data(result.standardOutput.utf8))
+        } catch {
+            throw HarnessError.decodingFailed(executable: client.executable, arguments: args, output: result.standardOutput)
+        }
         let turn = decoded.turn
         var outcome: Outcome = .unobserved
         if let waitResult = decoded.wait {
@@ -167,10 +161,14 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             if let timeout { args += ["--timeout", "\(Int(timeout))"] }
             let result = try client.run(args, environment: environment, timeout: timeout)
             let waitResult = try JSONDecoder().decode(HarnessWaitResult.self, from: Data(result.standardOutput.utf8))
-            let outcome = Self.outcome(from: waitResult, turn: turn.turn)
+            // Attribute the settled outcome to the turn that actually settled;
+            // `hc wait` reports the terminal's current turn, so a re-wait may name
+            // a different turn than the one the caller asked about.
+            let settledTurn = waitResult.turn ?? turn.turn
+            let outcome = Self.outcome(from: waitResult, turn: settledTurn)
             queue.sync { () -> Void in
                 if turnOutcomes[turn.session] == nil { turnOutcomes[turn.session] = [:] }
-                turnOutcomes[turn.session]?[turn.turn!] = outcome
+                if let settledTurn { turnOutcomes[turn.session]?[settledTurn] = outcome }
             }
             return outcome
         } catch {
@@ -203,6 +201,29 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
 
     // MARK: - mapping helpers
 
+    /// Map a decoded `hc run --json` onto the launch handle and the outcome to
+    /// record for it (design §2.1): a refused launch (`first_message.sent == false`)
+    /// settles the launch handle as an error outcome carrying the refusal reason;
+    /// a launched turn comes back with its turn number and no recorded launch
+    /// outcome (the first send that starts work settles that turn); a plain
+    /// command run has no launch turn and settles `.noTurn`.
+    static func launchPlan(from decoded: HarnessRunResult) -> (turn: Int?, outcome: Outcome?) {
+        var turn: Int? = nil
+        var outcome: Outcome? = nil
+        if let firstMessage = decoded.firstMessage {
+            if firstMessage.sent == false {
+                // A refused launch: turn is null, reason carries why.
+                outcome = .error(firstMessage.reason ?? "the launch was refused")
+            } else if let turnNumber = firstMessage.turn {
+                turn = Int(turnNumber)
+            }
+        }
+        if outcome == nil, turn == nil {
+            outcome = .noTurn
+        }
+        return (turn, outcome)
+    }
+
     private static func status(from raw: String?) -> HarnessStatus? {
         guard let raw else { return nil }
         return HarnessStatus(rawValue: raw)
@@ -213,6 +234,11 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         if let reason = waitResult.reason {
             switch reason {
             case "exit":
+                // A turn whose child exited: a non-zero child exit is a failure,
+                // not a settled done.
+                if let code = waitResult.exitCode, code != 0 {
+                    return .error("turn exited with code \(code)")
+                }
                 return .done
             case "status":
                 if let status = waitResult.status {
