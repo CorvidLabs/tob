@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "b996985e45db59fb85fadd2a22cbd3a5095ae101",
+  "contract_digest": "79aec91710586b06dafcbaca69145869bd160dedf5a027708689b778d135e418",
+  "execution_digest": "cab12c2703ad91f49dd88d7ef97b9b372813b1939feffb7a50eea0611de0192e",
+  "workspace_digest": "5116344b8dc9e8ab1ec0b388b23d87862c05e6e503ff01102068f8b38941319e",
+  "timestamp": 1795640224,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Approve now, renumber at merge",
+    "where": "pi chat t14z batch interview, 2026-11-25T19:40Z, Leif's 'Approve now, renumber at merge (Recommended)' answer covering the dogfood definitions; implementation and ship to done directed by the orchestrator via the hc t14z dispatch to worker t194",
+    "recorded_by": "pi-t194 (Qwen3.8-27B-oQ6e-mtp)"
+  }
+}

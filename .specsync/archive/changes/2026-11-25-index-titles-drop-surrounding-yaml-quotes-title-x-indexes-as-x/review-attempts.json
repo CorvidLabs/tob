@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "50a856bc27dab235a23bc75a0769f91629e15166",
+      "contract_digest": "bdb70ff0f7b31c223ac71799d2c76175474f834c6d238c2d0d4c1f406257c1c2",
+      "execution_digest": "df06b1e34800f87e6c749e8b81d7c070be8c00b8049dd34fd10145d0789c091b",
+      "workspace_digest": "3d69ce9cbe6747069904c1d4618d7e5d8b0e7a6e52c32a916bc30e7eea422c2b",
+      "timestamp": 1795641260,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve now, renumber at merge",
+        "where": "pi chat t14z batch interview, 2026-11-25T19:40Z, Leif's 'Approve now, renumber at merge (Recommended)' answer covering the dogfood definitions; implementation and ship to done directed by the orchestrator via the hc t14z dispatch to worker t194",
+        "recorded_by": "pi-t194 (Qwen3.8-27B-oQ6e-mtp)"
+      }
+    }
+  ]
+}

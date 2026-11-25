@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the",
+  "slug": "readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the",
+  "title": "ReadVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
+  "description": "readVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
+  "created_at": 1795631834,
+  "updated_at": 1795640232,
+  "affected_specs": [
+    "vault",
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/TobKit.swift",
+    "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+    "Tests/TobKitTests/TobFailuresTests.swift",
+    "docs/VAULT.md",
+    "changelog.d/"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob vault read still reads a note inside the resolved agents/ (with or without the leading agents/ component); a note whose resolved path escapes the resolved agents/ directory (symlink, or symlinked parent, pointing outside, including people/) is refused: exit 1 with a message saying the path was refused, never the create-the-note hint; a missing note inside agents/ still exits 1 with the create-the-note next action; the existing tests (present note, missing note, people path) pass against the new API; a new test builds a temp vault with a symlink escaping agents/ and asserts refusal."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design",
+    "research"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

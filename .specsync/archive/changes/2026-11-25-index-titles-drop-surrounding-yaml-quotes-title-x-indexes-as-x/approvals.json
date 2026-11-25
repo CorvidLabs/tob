@@ -1,0 +1,138 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635909,
+      "digest": "bdb70ff0f7b31c223ac71799d2c76175474f834c6d238c2d0d4c1f406257c1c2",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x",
+        "title": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+        "description": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+        "kind": "feature",
+        "affected_specs": [
+          "vault"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Vault.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A note whose front matter is title: \"X\" (double-quoted) or title: 'X' (single-quoted) is listed in agents/index.md as X, without the surrounding quotes; unquoted titles index exactly as before; a new unit test covers quoted titles through the real frontMatterTitle function, and the existing VaultTests stay green."
+        ],
+        "dependencies": [
+          "vault-index-title-fallback-drops-the-md-extension-not-one-character"
+        ],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "vault": "ef468c8f405251fd7877234b215a5f83d3dd4303128c3b2c76deedbbe3301cb4"
+      },
+      "approved_delta_bases": {
+        "vault: REQUIREMENT REQ-vault-12": "d0e96d4bc850fd23b11f9b7ca4fb7536fbabfb66c8149b0fad6f0dd668794096"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795637235,
+      "digest": "bdb70ff0f7b31c223ac71799d2c76175474f834c6d238c2d0d4c1f406257c1c2",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); relayed to worker t194 via the orchestrator's hc t14z dispatch, 2026-11-25; recorded-by=pi t194 worker (Qwen3.8-27B-oQ6e-mtp)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x",
+        "title": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+        "description": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+        "kind": "feature",
+        "affected_specs": [
+          "vault"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Vault.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A note whose front matter is title: \"X\" (double-quoted) or title: 'X' (single-quoted) is listed in agents/index.md as X, without the surrounding quotes; unquoted titles index exactly as before; a new unit test covers quoted titles through the real frontMatterTitle function, and the existing VaultTests stay green."
+        ],
+        "dependencies": [
+          "vault-index-title-fallback-drops-the-md-extension-not-one-character"
+        ],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "vault": "ef468c8f405251fd7877234b215a5f83d3dd4303128c3b2c76deedbbe3301cb4"
+      },
+      "approved_delta_bases": {
+        "vault: REQUIREMENT REQ-vault-12": "d0e96d4bc850fd23b11f9b7ca4fb7536fbabfb66c8149b0fad6f0dd668794096"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795641194,
+      "digest": "bdb70ff0f7b31c223ac71799d2c76175474f834c6d238c2d0d4c1f406257c1c2",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z, Leif's 'Approve now, renumber at merge (Recommended)' answer covering the dogfood definitions; rebase re-approval after the declared dependency q-4-2 materialized: the requirement text is unchanged by the rebase, only the REQ-vault-12 baseline moved, exactly as the definition's dependency note prescribed; orchestrator directed ship to done via the hc t14z dispatch; recorded-by=pi-t194 (Qwen3.8-27B-oQ6e-mtp)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x",
+        "title": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+        "description": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+        "kind": "feature",
+        "affected_specs": [
+          "vault"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Vault.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A note whose front matter is title: \"X\" (double-quoted) or title: 'X' (single-quoted) is listed in agents/index.md as X, without the surrounding quotes; unquoted titles index exactly as before; a new unit test covers quoted titles through the real frontMatterTitle function, and the existing VaultTests stay green."
+        ],
+        "dependencies": [
+          "vault-index-title-fallback-drops-the-md-extension-not-one-character"
+        ],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "vault": "1d51059e65fba4a27261f6b10d380529c86b7b8dcbfb7fac3859515c8bddeb51"
+      },
+      "approved_delta_bases": {
+        "vault: REQUIREMENT REQ-vault-12": "cd987930960f99fc33e67084ea6b95485d86ed7b309dc3688f0fcb1ad8f1aff4"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795641266,
+      "digest": "7b91976e2fc00bc368735d85c2a487ed70d152b63d1d3ba67d9ebe179d131454",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
