@@ -35,10 +35,11 @@ public protocol Harness: Sendable {
     /// view the caller asked for (design §2.3).
     func read(_ session: SessionID) throws -> Transcript
 
-    /// When has this turn been answered. Returns the recorded outcome for that
-    /// exact turn — done / blocked / error / message — even after the terminal
-    /// has advanced to later turns; a turn no tob process waited on is
-    /// `.unobserved`.
+    /// When has this turn been answered. Returns the recorded outcome for the
+    /// turn the backend settled (done / blocked / error / message); when the
+    /// settled turn differs from the handle's, the outcome is attributed to the
+    /// settled turn, and a later wait re-observes without resending. A turn no
+    /// tob process waited on is `.unobserved`.
     func wait(_ turn: TurnHandle, timeout: TimeInterval?) throws -> Outcome
 
     /// What is alive / what exists.
