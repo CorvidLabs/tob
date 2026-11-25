@@ -122,14 +122,15 @@ private nonisolated(unsafe) var forwardedChildPid: Int32 = 0
 /// even when the child traps the signal and exits on its own.
 private nonisolated(unsafe) var forwardedSignum: Int32 = 0
 
-/// The C signal-handler body: record the signum, forward to the child, and
-/// do nothing else — printing or exiting from here would not be
-/// async-signal-safe.
+/// The C signal-handler body: forward to the child and record the signum
+/// only when a child exists to receive it — a signal with no target was
+/// never forwarded, so it must not be reported as one. Nothing else happens
+/// here: printing or exiting would not be async-signal-safe.
 private func shellSignalForwardHandler(_ signum: Int32) {
-    if forwardedSignum == 0 {
-        forwardedSignum = signum
-    }
     if forwardedChildPid > 0 {
+        if forwardedSignum == 0 {
+            forwardedSignum = signum
+        }
         kill(forwardedChildPid, signum)
     }
 }
@@ -198,10 +199,13 @@ extension Shell {
             throw error
         }
         process.waitUntilExit()
+        // Quiesce the handler before reading or resetting the globals: clear
+        // the target, restore the previous dispositions, and only then read
+        // the signum the handler may have written.
         forwardedChildPid = 0
+        restoreSignalActions()
         let signum = forwardedSignum
         forwardedSignum = 0
-        restoreSignalActions()
         return ForwardedRun(process: process, forwardedSignum: signum)
     }
 

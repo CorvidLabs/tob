@@ -1003,11 +1003,13 @@ struct GenerateImage: AsyncParsableCommand {
                 FileHandle.standardError.write(Data("[tob image] generation stopped by \(Shell.signalName(Int32(signum))) (forwarded to image-gen.py)\n".utf8))
                 throw ExitCode(Int32(128 + signum))
             }
-            if run.forwardedSignum != 0, run.process.terminationStatus != 0 {
-                // The child trapped the forwarded signal and exited on its
-                // own (conventionally 128 + signum): name the signal too.
+            if run.forwardedSignum != 0 {
+                // A signal reached the command while the child ran, so the
+                // command exits 128 + signum with one plain line naming the
+                // signal (REQ-core-26), whatever the child did with it.
+                let signum = Int(run.forwardedSignum)
                 FileHandle.standardError.write(Data("[tob image] generation stopped by \(Shell.signalName(run.forwardedSignum)) (forwarded to image-gen.py)\n".utf8))
-                throw ExitCode(run.process.terminationStatus)
+                throw ExitCode(Int32(128 + signum))
             }
             if run.process.terminationStatus != 0 {
                 print("image-gen.py exited with status \(run.process.terminationStatus) using \(pythonPath)")

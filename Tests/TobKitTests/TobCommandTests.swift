@@ -566,11 +566,13 @@ final class TobCommandTests: XCTestCase {
                 f.write(signal.Signals(signum).name)
         sys.exit(128 + signum)
 
-    signal.signal(signal.SIGTERM, handle)
-    signal.signal(signal.SIGINT, handle)
+    if os.environ.get("FAKE_IMAGE_NO_TRAP") != "1":
+        signal.signal(signal.SIGTERM, handle)
+        signal.signal(signal.SIGINT, handle)
 
-    if os.environ.get("FAKE_IMAGE_EXIT") == "0":
-        sys.exit(0)
+    forced_exit = os.environ.get("FAKE_IMAGE_EXIT")
+    if forced_exit is not None:
+        sys.exit(int(forced_exit))
 
     if marker:
         with open(marker, "a") as f:
@@ -598,7 +600,7 @@ final class TobCommandTests: XCTestCase {
         marker: URL,
         signalToTob signum: Int32?,
         extraEnv: [String: String] = [:]
-    ) throws -> (status: Int32, stderr: String) {
+    ) throws -> (status: Int32, stdout: String, stderr: String) {
         guard let binary = tobBinaryURL else {
             throw XCTSkip("the built tob binary is not next to the xctest bundle (\(Bundle(for: TobCommandTests.self).bundleURL.path)); skipping the real-path test")
         }
@@ -642,7 +644,8 @@ final class TobCommandTests: XCTestCase {
         }
         task.waitUntilExit()
         let stderr = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        return (task.terminationStatus, stderr)
+        let stdout = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return (task.terminationStatus, stdout, stderr)
     }
 
     /// REQ-core-26 real path: SIGTERM to the running command reaches the
@@ -651,7 +654,7 @@ final class TobCommandTests: XCTestCase {
     func testImageGenerateForwardsSigtermToThePythonChild() throws {
         let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-term-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: marker) }
-        let (status, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGTERM)
+        let (status, _, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGTERM)
         XCTAssertEqual(status, 143, "the command must exit 128+SIGTERM; stderr: \(stderr)")
         let recorded = (try? String(contentsOf: marker, encoding: .utf8)) ?? ""
         XCTAssertTrue(recorded.contains("SIGTERM"), "the Python child must have observed SIGTERM, marker: \(recorded)")
@@ -662,7 +665,7 @@ final class TobCommandTests: XCTestCase {
     func testImageGenerateForwardsSigintToThePythonChild() throws {
         let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-int-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: marker) }
-        let (status, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGINT)
+        let (status, _, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGINT)
         XCTAssertEqual(status, 130, "the command must exit 128+SIGINT; stderr: \(stderr)")
         let recorded = (try? String(contentsOf: marker, encoding: .utf8)) ?? ""
         XCTAssertTrue(recorded.contains("SIGINT"), "the Python child must have observed SIGINT, marker: \(recorded)")
@@ -674,7 +677,29 @@ final class TobCommandTests: XCTestCase {
     func testImageGenerateNormalExitUnchanged() throws {
         let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-ok-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: marker) }
-        let (status, stderr) = try runImageGenerate(marker: marker, signalToTob: nil, extraEnv: ["FAKE_IMAGE_EXIT": "0"])
+        let (status, _, stderr) = try runImageGenerate(marker: marker, signalToTob: nil, extraEnv: ["FAKE_IMAGE_EXIT": "0"])
         XCTAssertEqual(status, 0, "a normally finishing child keeps exit 0; stderr: \(stderr)")
+    }
+
+    /// Old input at the command level: a child that exits non-zero on its own
+    /// keeps its own status and the existing plain line (no signal involved).
+    func testImageGenerateNonZeroChildExitUnchanged() throws {
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-exit3-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let (status, stdout, stderr) = try runImageGenerate(marker: marker, signalToTob: nil, extraEnv: ["FAKE_IMAGE_EXIT": "3"])
+        XCTAssertEqual(status, 3, "a child exiting 3 keeps its own status; stderr: \(stderr)")
+        XCTAssertTrue(stdout.contains("image-gen.py exited with status 3"), "the existing plain stdout line must stay: \(stdout)")
+    }
+
+    /// REQ-core-26 real path, the primary real-world case: the Python child
+    /// installs no trap, so the forwarded SIGTERM kills it by the default
+    /// action (.uncaughtSignal); the command still exits 143 with the plain
+    /// line naming the signal.
+    func testImageGenerateForwardsSigtermToAnUntrappingPythonChild() throws {
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-notrap-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let (status, _, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGTERM, extraEnv: ["FAKE_IMAGE_NO_TRAP": "1"])
+        XCTAssertEqual(status, 143, "an untrapping child killed by the forwarded SIGTERM still maps to 128+SIGTERM; stderr: \(stderr)")
+        XCTAssertTrue(stderr.contains("SIGTERM"), "the plain stderr line must name the signal: \(stderr)")
     }
 }

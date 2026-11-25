@@ -61,7 +61,8 @@ final class ShellStreamingTests: XCTestCase {
         let got = dir.appendingPathComponent("got")
         // The classic sh pattern: `wait` is interrupted by trapped signals,
         // so the child records the signal promptly instead of after sleep(30).
-        let script = "trap 'echo sigterm > \(got.path); exit 143' TERM; echo ok > \(ready.path); while :; do sleep 1 & wait; done"
+        // The loop is bounded so a broken forward leaves no orphaned child.
+        let script = "trap 'echo sigterm > \(got.path); exit 143' TERM; echo ok > \(ready.path); i=0; while :; do i=$((i+1)); [ $i -ge 60 ] && exit 124; sleep 1 & wait; done"
 
         // Safety net for the gap before the helper arms its own handlers:
         // a stray signal must not take down the whole test process.
@@ -95,7 +96,7 @@ final class ShellStreamingTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let ready = dir.appendingPathComponent("ready")
         let got = dir.appendingPathComponent("got")
-        let script = "trap 'echo sigint > \(got.path); exit 130' INT; echo ok > \(ready.path); while :; do sleep 1 & wait; done"
+        let script = "trap 'echo sigint > \(got.path); exit 130' INT; echo ok > \(ready.path); i=0; while :; do i=$((i+1)); [ $i -ge 60 ] && exit 124; sleep 1 & wait; done"
 
         var savedInt = sigaction()
         sigaction(SIGINT, nil, &savedInt)
