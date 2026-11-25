@@ -7,10 +7,11 @@
   "title": "Vault index title fallback drops the .md extension, not one character",
   "description": "Vault index title fallback drops the .md extension, not one character",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "c439d774990d1b45c75cbc2e3f60ef5c162b0db6",
   "created_at": 1795632765,
-  "updated_at": 1795637213,
+  "updated_at": 1795640632,
   "affected_specs": [
     "vault"
   ],
