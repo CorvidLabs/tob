@@ -130,6 +130,85 @@ final class TobCommandTests: XCTestCase {
         }
     }
 
+    // MARK: - `tob doctor` exit contract
+
+    /// A missing project root must fail fast: exit 1 with one plain line naming
+    /// the root, before any child process is launched (pre-fix: exit 0 with
+    /// annotations).
+    func testDoctorMissingRootExitsOneBeforeRunningChildren() async throws {
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-doctor-missing-root-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: temp) }
+        let missing = temp.appendingPathComponent("no-such-root")
+
+        var doctor = try Doctor.parse(["-r", missing.path])
+        let captured = await captureBothStreams { try await doctor.run() }
+        guard let error = captured.error else {
+            return XCTFail("`tob doctor -r <missing>` must exit non-zero; stdout: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the missing-root run must fail with ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the missing-root run must exit 1")
+        XCTAssertTrue(captured.stderr.contains("no such project root at \(missing.path)"),
+                      "the plain line must name the missing root; stderr: \(captured.stderr)")
+        XCTAssertTrue(!captured.stdout.contains("— chough status —"),
+                      "no child section may run before the fail-fast; stdout: \(captured.stdout)")
+    }
+
+    /// A binary that cannot be launched must keep its annotation, add a `✗`
+    /// failure line, and make the command exit 1 without `doctor complete`
+    /// (pre-fix: exit 0 with annotations only).
+    func testDoctorUnavailableBinariesExitOneWithFailureLines() async throws {
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-doctor-unavailable-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: temp) }
+
+        var doctor = try Doctor.parse(["-r", temp.path])
+        doctor.choughExecutableOverride = temp.appendingPathComponent("no-chough").path
+        doctor.specsyncExecutableOverride = temp.appendingPathComponent("no-specsync").path
+
+        let captured = await captureBothStreams { try await doctor.run() }
+        guard let error = captured.error else {
+            return XCTFail("`tob doctor` with unavailable binaries must exit non-zero; stdout: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the unavailable-binaries run must fail with ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the unavailable-binaries run must exit 1")
+        XCTAssertTrue(captured.stdout.contains("(chough unavailable:"), "the chough annotation must be kept; stdout: \(captured.stdout)")
+        XCTAssertTrue(captured.stdout.contains("(specsync unavailable:"), "the specsync annotation must be kept; stdout: \(captured.stdout)")
+        XCTAssertTrue(captured.stdout.contains("✗ chough binary failed"), "a ✗ line must be recorded for the chough binary; stdout: \(captured.stdout)")
+        XCTAssertTrue(captured.stdout.contains("✗ specsync binary failed"), "a ✗ line must be recorded for the specsync binary; stdout: \(captured.stdout)")
+        XCTAssertTrue(!captured.stdout.contains("═══ doctor complete ═══"), "the complete banner must not print on failure; stdout: \(captured.stdout)")
+    }
+
+    /// Old input pinned: with an existing root and two launching children, the
+    /// report completes with exit 0 and the `doctor complete` banner.
+    func testDoctorSuccessPathStillExitsZero() async throws {
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-doctor-success-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: temp) }
+
+        func fake(_ name: String, _ line: String) throws -> String {
+            let url = temp.appendingPathComponent(name)
+            try "#!/bin/sh\necho \(line)\n".write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+            return url.path
+        }
+
+        var doctor = try Doctor.parse(["-r", temp.path])
+        doctor.choughExecutableOverride = try fake("fake-chough", "chough-ok")
+        doctor.specsyncExecutableOverride = try fake("fake-specsync", "specsync-ok")
+
+        let out = try await captureBothStreamsSimple { try await doctor.run() }
+        XCTAssertTrue(out.contains("chough-ok"), "the chough section must print the child output; stdout: \(out)")
+        XCTAssertTrue(out.contains("specsync-ok"), "the specsync section must print the child output; stdout: \(out)")
+        XCTAssertTrue(out.contains("═══ doctor complete ═══"), "the success banner must print; stdout: \(out)")
+    }
+
     // MARK: - helpers
 
     /// Run `tob quest loop <id> --json` the way the CLI runs it and capture the
@@ -170,5 +249,64 @@ final class TobCommandTests: XCTestCase {
         } catch {
             throw error
         }
+    }
+
+    /// Run `body` with stdout and stderr redirected into pipes and return what
+    /// each printed plus any error it threw, so a test can assert on both
+    /// streams of a failing run. Restores both fds and closes the write ends
+    /// before reading, on every path, so the reads cannot block.
+    private struct DoctorCapture {
+        var stdout = ""
+        var stderr = ""
+        var error: Error?
+    }
+
+    private func captureBothStreams(_ body: () async throws -> Void) async -> DoctorCapture {
+        var outPipe = [Int32](arrayLiteral: -1, -1)
+        var errPipe = [Int32](arrayLiteral: -1, -1)
+        precondition(outPipe.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) } == 0, "could not create the stdout capture pipe")
+        precondition(errPipe.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) } == 0, "could not create the stderr capture pipe")
+        fflush(stdout)
+        fflush(stderr)
+        let savedOut = dup(STDOUT_FILENO)
+        let savedErr = dup(STDERR_FILENO)
+        precondition(savedOut >= 0 && savedErr >= 0, "could not save the stdout/stderr fds")
+        defer {
+            close(savedOut)
+            close(savedErr)
+            close(outPipe[1])
+            close(outPipe[0])
+            close(errPipe[1])
+            close(errPipe[0])
+        }
+        precondition(dup2(outPipe[1], STDOUT_FILENO) >= 0, "could not redirect stdout")
+        precondition(dup2(errPipe[1], STDERR_FILENO) >= 0, "could not redirect stderr")
+        var captured = DoctorCapture()
+        do {
+            try await body()
+        } catch {
+            captured.error = error
+        }
+        fflush(stdout)
+        fflush(stderr)
+        // Both the dup2'd fds and the pipe write ends are writers of the pipes
+        // in this process; restore the real fds and close the write ends
+        // before reading, or readDataToEndOfFile blocks forever.
+        dup2(savedOut, STDOUT_FILENO)
+        dup2(savedErr, STDERR_FILENO)
+        close(outPipe[1])
+        close(errPipe[1])
+        let outData = FileHandle(fileDescriptor: outPipe[0], closeOnDealloc: false).readDataToEndOfFile()
+        let errData = FileHandle(fileDescriptor: errPipe[0], closeOnDealloc: false).readDataToEndOfFile()
+        captured.stdout = String(decoding: outData, as: UTF8.self)
+        captured.stderr = String(decoding: errData, as: UTF8.self)
+        return captured
+    }
+
+    /// The success-path variant of the capture: the run must not throw.
+    private func captureBothStreamsSimple(_ body: () async throws -> Void) async throws -> String {
+        let captured = await captureBothStreams { try await body() }
+        if let error = captured.error { throw error }
+        return captured.stdout
     }
 }
