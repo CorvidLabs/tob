@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the",
   "slug": "readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the",
   "title": "ReadVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
   "description": "readVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
   "created_at": 1795631834,
-  "updated_at": 1795640145,
+  "updated_at": 1795640232,
   "affected_specs": [
     "vault",
     "core"
