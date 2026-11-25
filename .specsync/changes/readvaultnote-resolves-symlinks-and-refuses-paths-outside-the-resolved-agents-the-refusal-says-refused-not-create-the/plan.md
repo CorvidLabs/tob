@@ -60,11 +60,11 @@ artifact: plan
 ## Risks
 
 - Symlink-resolution edge cases: a symlink whose target does not exist
-  resolves to the longest existing prefix — the containment decision is
-  made on the resolved prefix, so a dangling outside-link still refuses
-  and a dangling inside-link is `missing`, not a crash. If the vault root
-  itself is a symlink, both sides are resolved, keeping containment
-  correct.
+  resolves to its own path, so a dangling link reports `missing` while the
+  target is absent (nothing is readable) and the same path becomes
+  `refused` the moment its target exists outside — the refusal tracks the
+  target. If the vault root itself is a symlink, both sides are resolved,
+  keeping containment correct.
 - Public API change to the shared kit: exactly one call site (the vault
   read handler) plus the tests; the API stays public so other commands
   can reuse the refusal logic later.

@@ -6,11 +6,13 @@ typed result and changes the vault read handler's failure message. The
 command-level contract of `tob vault read` is new spec coverage (it has no
 requirement today); the people/ protection it enforces stays the vault
 contract (REQ-vault-5, see the vault delta). Numbering: REQ-core-24/25 are
-taken by the approved seats-harness change, so this adds REQ-core-26.
+taken by the seats-harness change, REQ-core-26/27 by the character panel
+change (per the orchestrator's dispatch; on this base the spec tops out at
+REQ-core-23), so this adds REQ-core-28.
 
 ## Added
 
-### REQUIREMENT REQ-core-26
+### REQUIREMENT REQ-core-28
 
 `tob vault read <path>` SHALL print an agent-vault note's contents given a
 vault-relative path (a leading `agents/` is accepted, as in `tob vault
