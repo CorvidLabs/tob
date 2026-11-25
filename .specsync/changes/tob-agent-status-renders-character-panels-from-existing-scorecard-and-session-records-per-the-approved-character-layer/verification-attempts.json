@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795623978,
+      "commit": "1f1406a99b57b52127d57279da78c23c253695ca",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 10 open tasks in `.specsync/changes/tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer/tasks.md` (line 8: \"T1 'Character.swift': tolerant 'ScorecardRow' decoder (null/absent/extra\"; line 11: \"T2 'CharacterState' computation: v0 awards (completion 40 with the\"; line 14: \"T3 skills (bands + <3-row cap with 'capped, n=' annotation), stats and\"; line 17: \"T4 party resolution over quest store records (2+ distinct assigned\"; line 19: \"T5 renderer: roster line (name, Lv, xp bar, party) and '--panel' full\"; and 5 more) and mark each one `[x]`, then re-run `specsync change check tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer --commit`"
+    },
+    {
+      "timestamp": 1795624048,
+      "commit": "1f1406a99b57b52127d57279da78c23c253695ca",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 10 open tasks in `.specsync/changes/tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer/tasks.md` (line 8: \"T1 'Character.swift': tolerant 'ScorecardRow' decoder (null/absent/extra\"; line 11: \"T2 'CharacterState' computation: v0 awards (completion 40 with the\"; line 14: \"T3 skills (bands + <3-row cap with 'capped, n=' annotation), stats and\"; line 17: \"T4 party resolution over quest store records (2+ distinct assigned\"; line 19: \"T5 renderer: roster line (name, Lv, xp bar, party) and '--panel' full\"; and 5 more) and mark each one `[x]`, then re-run `specsync change check tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer --commit`"
+    }
+  ]
+}
