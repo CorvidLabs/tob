@@ -21,13 +21,21 @@ create a note with front matter `title: "X"`, run the built binary's
 `tob vault index`, and observe `X` (no quotes) in the written
 `agents/index.md` and the `wrote <path>` line.
 
-Repository checks: `fledge run fmt`, `fledge run test`, `fledge run lint`
-must pass; `swift build && swift test` stays green after every code edit.
+Repository checks: `swift build && swift test` stays green after every code
+edit (145 tests after this change). This repository's fledge config has no
+`fmt` or `lint` task (`error: Unknown task`), so the suite is the check.
 
 Ordering: this change's test run assumes the q-4-2 change is already
 merged into the working branch (declared native dependency), so the
 shared requirement text composes.
 
-A Chough case for the index exists in the module's case file; running or
-recording it belongs to the session's test stage (plain text in tasks.md,
-not a checkbox, so `change check` is not blocked).
+A Chough case for the index exists in the module's case file (TC-vault-index,
+bound to `testSyncRebuildsIndexAndCommitsNewNote`); running it belongs to the
+session's test stage (plain text in tasks.md, not a checkbox, so `change
+check` is not blocked).
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|---|---|
+| REQ-vault-12 (modified) | `testFrontMatterTitleDropsSurroundingYamlQuotes` (red before: `"X"`, `'X'`, `"Quoted Note"` kept the quotes; green after), the existing `title:` line-matching and index content tests, and a real-path run of the built CLI (scratch vault, `title: "Quoted Real"` note → index line `- [Quoted Real](inbox/quoted.md)`) |

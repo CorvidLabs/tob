@@ -181,12 +181,18 @@ public enum Vault {
     }
 
     /// The `title:` front matter value, or nil when the note has none/empty. Only a
-    /// line that starts with `title: ` counts (as the old script did).
+    /// line that starts with `title: ` counts (as the old script did). A value
+    /// surrounded by one matching pair of YAML quotes (`"X"` or `'X'`) is the
+    /// quoted scalar's contents, without the quotes.
     public static func frontMatterTitle(ofContents contents: String) -> String? {
         for line in contents.components(separatedBy: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.hasPrefix("title: ") {
-                let value = String(trimmed.dropFirst("title: ".count).trimmingCharacters(in: .whitespacesAndNewlines))
+                var value = String(trimmed.dropFirst("title: ".count).trimmingCharacters(in: .whitespacesAndNewlines))
+                if value.count >= 2,
+                   (value.first == "\"" && value.last == "\"") || (value.first == "'" && value.last == "'") {
+                    value = String(value.dropFirst().dropLast())
+                }
                 if !value.isEmpty { return value }
                 return nil
             }
