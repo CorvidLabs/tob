@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "vault-index-title-fallback-drops-the-md-extension-not-one-character",
   "slug": "vault-index-title-fallback-drops-the-md-extension-not-one-character",
   "title": "Vault index title fallback drops the .md extension, not one character",
   "description": "Vault index title fallback drops the .md extension, not one character",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "c439d774990d1b45c75cbc2e3f60ef5c162b0db6",
   "created_at": 1795632765,
-  "updated_at": 1795640654,
+  "updated_at": 1795640682,
   "affected_specs": [
     "vault"
   ],
