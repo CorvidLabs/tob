@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795641202,
+      "commit": "3b325caf67e59bd1a11330dc1620ac60fecd9162",
+      "contract_digest": "bdb70ff0f7b31c223ac71799d2c76175474f834c6d238c2d0d4c1f406257c1c2",
+      "execution_digest": "df06b1e34800f87e6c749e8b81d7c070be8c00b8049dd34fd10145d0789c091b",
+      "workspace_digest": "2b0c437201ef25bd7fc6dd7a59fc952975af931af707973dc26c7387d1459534",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-vault-12"
+      ]
+    }
+  ]
+}

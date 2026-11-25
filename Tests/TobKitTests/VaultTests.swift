@@ -275,6 +275,29 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(mine?.title, "My Note")
     }
 
+    func testFrontMatterTitleDropsSurroundingYamlQuotes() throws {
+        // Double-quoted and single-quoted scalars index as their contents.
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: \"X\"\ndate: 2026-11-25\n---\n"), "X")
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: 'X'\ndate: 2026-11-25\n---\n"), "X")
+        // Unquoted is unchanged; quotes must match on both ends to be stripped.
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: My Title\ndate: 2026-11-25\n---\n"), "My Title")
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: \"X\ndate: 2026-11-25\n---\n"), "\"X")
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: X\"\ndate: 2026-11-25\n---\n"), "X\"")
+        // A pair of nothing is empty, so the note falls back to its file name.
+        XCTAssertNil(Vault.frontMatterTitle(ofContents: "---\ntitle: \"\"\ndate: 2026-11-25\n---\n"))
+
+        // End to end: a quoted front-matter title reaches the index without quotes.
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-quote-title-\(UUID().uuidString)", isDirectory: true)
+        let inbox = dir.appendingPathComponent("agents/inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let url = inbox.appendingPathComponent("raw-name.md")
+        try "---\ntitle: \"Quoted Note\"\ndate: 2026-11-25\n---\n\n# Quoted Note\n".write(to: url, atomically: true, encoding: .utf8)
+        let entry = Vault.indexEntries(agentsDir: dir.appendingPathComponent("agents", isDirectory: true))
+            .first { $0.filename == "raw-name.md" }
+        XCTAssertEqual(entry?.title, "Quoted Note")
+    }
+
     func testVaultErrorDescriptionsAreReadable() {
         XCTAssertEqual(VaultError.invalidName("Bad").description, "invalid name: Bad")
         XCTAssertEqual(VaultError.missingFolder("nope").description, "missing folder: nope")

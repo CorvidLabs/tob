@@ -9,7 +9,9 @@ contents.
 Ordered after vault-index-title-fallback-drops-the-md-extension-not-one
 -character (declared dependency): this modification is written against
 REQ-vault-12 as that change rewords it, so it must be approved and
-materialized first.
+materialized first. Rebased onto that change's materialized canonical text
+on 2026-11-25 (the rebase changes no requirement text; the original
+approval's baseline was the pre-materialization text).
 
 ## MODIFIED
 

@@ -141,7 +141,9 @@ Acceptance Criteria:
 `tob vault index` SHALL rebuild `agents/index.md` from the agent notes'
 front-matter titles, falling back to the file name without its trailing
 `.md` extension (never the file name truncated by one character), and
-SHALL print `wrote <path>`.
+SHALL print `wrote <path>`. A front-matter title surrounded by a matching
+pair of YAML quotes — `title: "X"` or `title: 'X'` — SHALL be indexed
+without the surrounding quotes.
 
 Acceptance Criteria:
 
@@ -149,6 +151,8 @@ Acceptance Criteria:
 - A note without a front-matter `title:` is listed by its file name
   without the `.md` extension: `inbox/2026-11-25-hello-world.md` appears
   as `2026-11-25-hello-world`, never as `2026-11-25-hello-world.m`.
+- A note whose front matter is `title: "X"` (or `title: 'X'`) is listed
+  as `X`, without the quotes; an unquoted `title: X` is unchanged.
 - Satisfies TOB-2, TOB-8.
 
 ### REQ-vault-13 — `tob vault sync`
