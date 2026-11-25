@@ -75,3 +75,10 @@ artifact: testing
 
 - `swift build` and `swift test` all green before any human gate (the repo
   has no separate fmt/lint tasks; `fledge run build` is the build check).
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|---|---|
+| REQ-core-26 | `Tests/TobKitTests/CharacterTests.swift` — real-path test over `~/Development/_tob/docs/evidence/flint-scores.jsonl` reproduces the design appendix exactly (Lv 0, xp 85, xp_next 100, code 4 / review 2 / process 4 / writing 2 capped n=2, review_accuracy 0.60, tasks_completed 1, null stats with empty provenance, sources path + 9 rows); unit tests cover the max(0,·) clamp, every skill-band boundary, the <3-row cap (single 95 → 2), the pooled process mean, and tolerant decoding (null/absent/extra fields). 18 tests green in the full suite (157 total). |
+| REQ-core-27 | Real handler run on the real file: `tob agent status` roster shows FLINT Lv 0 · 85/100 xp with the computed-sources line; `--panel flint` renders the full sheet (box-drawing, █/░ bars, skills, stats + provenance, party, log); `--json` prints the sorted-key object (name, model id, level, xp, xp_next, skills, stats, provenance, party, sources, computedAt); `--ascii` render asserts ASCII-only bytes; `--panel nosuchname` exits 1 with the plain message naming known panels; no writes under `~/.local/share/tob/characters/` (read-only loader verified in source and tests). |
