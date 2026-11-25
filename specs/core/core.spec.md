@@ -12,6 +12,7 @@ files:
   - Sources/TobKit/SpecSync.swift
   - Sources/TobKit/HumanIntent.swift
   - Sources/TobKit/Quest.swift
+  - Sources/TobKit/Character.swift
 
 db_tables: []
 depends_on: []

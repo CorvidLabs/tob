@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer",
+  "slug": "tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer",
+  "title": "Tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer-design",
+  "description": "tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer-design",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
+  "created_at": 1795583886,
+  "updated_at": 1795583936,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Character.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/CharacterTests.swift",
+    "docs/DESIGN-character-layer.md",
+    "specs/core/core.spec.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob agent status renders one line per character (name, level, xp bar, party) computed from the real scorecard/session evidence; --panel <name> renders the full sheet (skills bars, stats with provenance, party, log) per the approved character-layer design section 5; --json for agents; ASCII fallback when the terminal is not UTF-8; recomputed from evidence with a stale-computed warning, never hand-accumulated; swift build and swift test all green with real-path tests over the real scorecard file"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
