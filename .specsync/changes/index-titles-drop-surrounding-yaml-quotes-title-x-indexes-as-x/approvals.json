@@ -1,4 +1,47 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635909,
+      "digest": "bdb70ff0f7b31c223ac71799d2c76175474f834c6d238c2d0d4c1f406257c1c2",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x",
+        "title": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+        "description": "Index titles drop surrounding YAML quotes: title: \"X\" indexes as X",
+        "kind": "feature",
+        "affected_specs": [
+          "vault"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Vault.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A note whose front matter is title: \"X\" (double-quoted) or title: 'X' (single-quoted) is listed in agents/index.md as X, without the surrounding quotes; unquoted titles index exactly as before; a new unit test covers quoted titles through the real frontMatterTitle function, and the existing VaultTests stay green."
+        ],
+        "dependencies": [
+          "vault-index-title-fallback-drops-the-md-extension-not-one-character"
+        ],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "vault": "ef468c8f405251fd7877234b215a5f83d3dd4303128c3b2c76deedbbe3301cb4"
+      },
+      "approved_delta_bases": {
+        "vault: REQUIREMENT REQ-vault-12": "d0e96d4bc850fd23b11f9b7ca4fb7536fbabfb66c8149b0fad6f0dd668794096"
+      }
+    }
+  ],
   "reopenings": []
 }
