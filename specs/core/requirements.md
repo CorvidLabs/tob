@@ -228,20 +228,15 @@ Acceptance criteria:
 
 ### REQ-core-14 — Shell-out clients (`Shell`, `ChoughClient`, `SpecSyncClient`, `HcClient`)
 
-`Shell.run` SHALL launch an executable with optional working directory and environment,
-capture stdout and stderr separately, and return the exit code with both captured strings;
-it throws when the process cannot be launched. `ChoughClient` SHALL run `chough <args>`
-with cwd set to the project root and expose `status()` and `next()`; `SpecSyncClient` SHALL
-run `specsync <args>` with cwd set to the root and expose `check()` and `status()`;
-`HcClient` SHALL run `hc <args>` without changing the working directory. These are thin
-forwarders: none of them parses, rewrites, or annotates child output (annotation happens in
-the command layer, REQ-core-6).
+`Shell` SHALL run child processes with streaming pipe reads: stdout and
+stderr SHALL be consumed while the child runs, not after
+`waitUntilExit()`, and each run SHALL take an explicit timeout. A child
+producing 200 KB of output SHALL complete without hanging. Existing
+collect-then-return call sites keep their semantics. Satisfies TOB-2.
 
-Acceptance criteria:
-- A child's exit code and stream separation are preserved exactly (verified by the
-  behaviour of `tob hc`, REQ-core-11).
-- `chough`/`specsync` invocations happen in the target project's directory, so their
-  relative paths and `.chough`/`.specsync` discovery resolve there.
+Acceptance Criteria:
+- A unit test runs a child emitting 200 KB and completes under the timeout.
+- `tob hc read --lines 200` on a large transcript completes (no hang).
 
 ### REQ-core-15 — Human Intent access (`HumanIntentClient`)
 
@@ -326,4 +321,43 @@ Acceptance Criteria:
 - Output decodes with a strict JSON decoder and matches the record files.
 - Plain `loop` output is unchanged.
 - Unknown id exits non-zero with a plain message.
+
+### REQ-core-24
+
+tob SHALL define a `Harness` protocol with six operations —
+`spawn(name, task, cwd, options) -> (SessionID, TurnHandle)`,
+`send(session, text) -> TurnHandle`, `read(session) -> Transcript`,
+`wait(turn, timeout) -> Outcome`, `ls() -> [SessionRef]`, and
+`kill(session)` — and SHALL provide `HerdrHarness`, the herdr-only backend,
+implemented by shelling out to `hc`. The mapping SHALL match the installed
+`hc` CLI: `send` text is positional and returns `{turn, status, started,
+wait}` (with `--wait` blocking for the settle outcome); `wait` has no
+`--turn` option, so per-turn outcomes come from `send --wait` or from the
+launch turn recorded via `hc run --json` `first_message.turn` (`sent ==
+false` means a refused launch with `reason`; a plain command run yields a
+`.no_turn` launch handle whose `wait` returns immediately). Outcomes SHALL
+be typed (`done`, `blocked`, `error`, `message`, plus `.no_turn` and
+`.unobserved`). Satisfies TOB-2 and TOB-9.
+
+Acceptance Criteria:
+- A real-path test drives a real `hc` session in an isolated workspace:
+  spawn -> wait launch turn -> send -> wait -> read -> kill, asserting typed
+  outcomes.
+- Refused launches (`.sent == false`) surface as an error outcome carrying
+  the reason.
+
+### REQ-core-25
+
+tob SHALL resolve seats from `~/.config/tob/tob.toml` `[seats.<name>]`
+(fields: `runtime`, `model`, `provider`, `harness`). Resolution SHALL be by
+explicit binding only: no environment variable and no global pointer may
+override a seat's provider or harness (TOB-5 as amended). Unknown seat,
+harness or provider names SHALL exit non-zero with a plain message naming
+the problem (TOB-2, TOB-6). Seats reference provider profiles by name only;
+no key material is read in this slice (TOB-4).
+
+Acceptance Criteria:
+- `tob seat list` prints configured seats or a plain empty-state line.
+- A seat naming an unknown harness exits non-zero with a plain message.
+- No environment variable changes a resolved seat's binding (test).
 

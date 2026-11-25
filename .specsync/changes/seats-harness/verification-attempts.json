@@ -10,6 +10,26 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "tasks.md contains incomplete tasks: finish the 7 open tasks in `.specsync/changes/seats-harness/tasks.md` (line 7: \"T1 Shell.run streaming + timeout, unit test (200 KB child)\"; line 8: \"T2 Harness protocol + outcome types\"; line 9: \"T3 HerdrHarness over hc 0.1.22 (JSON decoding, positional send)\"; line 10: \"T4 Seat + tob.toml resolution + refusals\"; line 11: \"T5 tob harness/seat commands (minimal surface)\"; and 2 more) and mark each one `[x]`, then re-run `specsync change check seats-harness --commit`"
+    },
+    {
+      "timestamp": 1795623179,
+      "commit": "9cd0a1f3e9d438ee08d1141c58e317286834bf4e",
+      "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "execution_digest": "627294606bc5b78971069c13727cc01d76f2484c497e6bf1cdbc1a4083502bd0",
+      "workspace_digest": "884daf3ff5503afaf4320c33f71a52003ffce982ba6d5c841716bb36b762ab04",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-14",
+        "REQ-core-24",
+        "REQ-core-25"
+      ]
     }
   ]
 }
