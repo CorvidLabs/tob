@@ -21,7 +21,8 @@ import Glibc
  */
 final class HarnessRealPathTests: XCTestCase {
 
-    private var harness: HerdrHarness!
+    private var harness: HerdrHarness?
+    private var spawned: [String] = []
 
     /// Resolve the real hc binary: TOB_HC env, then PATH, then ~/.local/bin.
     /// Skips when absent on a dev box; fails when CI is set (AC3 must prove the
@@ -60,8 +61,10 @@ final class HarnessRealPathTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
-        // Best-effort cleanup of whatever this test left behind.
-        if let sessionID = try? currentSessionID() { _ = try? harness.kill(sessionID) }
+        // Kill only what this test spawned — never the first `hc ls` listing.
+        guard let harness else { return }
+        for id in spawned { _ = try? harness.kill(id) }
+        spawned.removeAll()
     }
 
     // MARK: - real hc session: spawn -> wait launch -> send -> wait -> read -> kill
@@ -76,29 +79,30 @@ final class HarnessRealPathTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: cwd) }
 
         let sessionAddress = Self.uniqueHarnessAddress()
-        let (sessionID, launchHandle) = try harness.spawn(
+        let (sessionID, launchHandle) = try harness!.spawn(
             name: sessionAddress,
             task: "/bin/sh -c 'read line; echo \"got:$line\"'",
             cwd: cwd,
             options: HarnessSpawnOptions(background: true)
         )
         XCTAssertFalse(sessionID.isEmpty)
+        spawned.append(sessionID)
 
         // A plain command run has no launch turn: the launch handle is turn-less
         // and `wait` returns the typed `.no_turn` outcome immediately.
-        let launchOutcome = try harness.wait(launchHandle, timeout: 10)
+        let launchOutcome = try harness!.wait(launchHandle, timeout: 10)
         XCTAssertEqual(launchOutcome, .noTurn, "a plain command run launches without a turn")
 
         // Send + wait on the real terminal.
-        let sendHandle = try harness.send(sessionID, text: "hello-harness")
-        let sendOutcome = try harness.wait(sendHandle, timeout: 60)
+        let sendHandle = try harness!.send(sessionID, text: "hello-harness")
+        let sendOutcome = try harness!.wait(sendHandle, timeout: 60)
         XCTAssertEqual(sendOutcome, .done, "the send turn was observed through hc send --wait and settled done")
 
         // Read the reply back.
-        let transcript = try harness.read(sessionID)
+        let transcript = try harness!.read(sessionID)
         XCTAssertTrue(transcript.text.contains("got:hello-harness"), "the reply came back through the real terminal: \(transcript.text)")
 
-        try harness.kill(sessionID)
+        try harness!.kill(sessionID)
     }
 
     // MARK: - refused launch (REQ-core-24 AC: refused launches surface as an error outcome)
@@ -151,26 +155,23 @@ final class HarnessRealPathTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: cwd) }
 
         let sessionAddress = Self.uniqueHarnessAddress()
-        let (sessionID, launchHandle) = try harness.spawn(
+        let (sessionID, launchHandle) = try harness!.spawn(
             name: sessionAddress,
             task: "/bin/sh -c 'read line; echo \"got:$line\"; exit 3'",
             cwd: cwd,
             options: HarnessSpawnOptions(background: true)
         )
-        let launchOutcome = try harness.wait(launchHandle, timeout: 10)
+        spawned.append(sessionID)
+        let launchOutcome = try harness!.wait(launchHandle, timeout: 10)
         XCTAssertEqual(launchOutcome, .noTurn, "a plain command run launches without a turn")
 
-        let sendHandle = try harness.send(sessionID, text: "boom")
-        let sendOutcome = try harness.wait(sendHandle, timeout: 60)
+        let sendHandle = try harness!.send(sessionID, text: "boom")
+        let sendOutcome = try harness!.wait(sendHandle, timeout: 60)
         XCTAssertEqual(sendOutcome, .error("turn exited with code 3"))
     }
 
     // MARK: - helpers
 
-    private func currentSessionID() throws -> String? {
-        let refs = try harness.ls()
-        return refs.first?.address
-    }
     /// hc `--name` is 1-32 of a-z 0-9 - _ , starting with a letter or digit and
     /// not shaped like a terminal id (`t7`).
     private static func uniqueHarnessAddress() -> String {
