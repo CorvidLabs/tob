@@ -29,3 +29,7 @@ Record note: `affected_paths` stores both CLI source files redacted
 `<redacted:path>Sources/<redacted:host-name>/Image3D.swift`); the real
 paths are `Sources/tob/Tob.swift` and `Sources/tob/Image3D.swift`
 (host-name collision, seats-harness option-1 precedent).
+
+## Correction note (implementation, 2026-11-25)
+
+The delta's AC said the `tob image generate` ComfyUI-down line was "already stderr". It is not: the generate probe failure (`runComfyUIImageGeneration`, the `systemStats` catch) prints `ComfyUIClient.unavailableMessage` to stdout, as does `tob image status`. The stderr isn't-running line in the generate flow is the mid-wait `.unreachable` from `waitForPrompt`. The approved scope names only `vault read` and `image 3d`, so both stdout lines are left unchanged and pinned by `testImageGenerateComfyUINotRunningLineUnchangedOnStdout`. A follow-up change is needed to move the generate/status lines if Leif wants them on stderr.

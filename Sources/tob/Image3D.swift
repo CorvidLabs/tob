@@ -73,7 +73,7 @@ struct Image3D: AsyncParsableCommand {
         do {
             _ = try await client.systemStats()
         } catch {
-            print("ComfyUI isn't running at \(baseURL.absoluteString); start it in the comfyui terminal")
+            FileHandle.standardError.write(Data("ComfyUI isn't running at \(baseURL.absoluteString); start it in the comfyui terminal\n".utf8))
             throw ExitCode(1)
         }
 

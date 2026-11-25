@@ -5,12 +5,12 @@ artifact: tasks
 
 # Tasks
 
-- [ ] T1: `Sources/tob/Tob.swift` — VaultRead `✗` line to stderr.
-- [ ] T2: `Sources/tob/Image3D.swift` — ComfyUI isn't-running line to
+- [x] T1: `Sources/tob/Tob.swift` — VaultRead `✗` line to stderr.
+- [x] T2: `Sources/tob/Image3D.swift` — ComfyUI isn't-running line to
       stderr.
-- [ ] T3: `Tests/TobKitTests/TobCommandTests.swift` — captureStderr helper
+- [x] T3: `Tests/TobKitTests/TobCommandTests.swift` — captureStderr helper
       + the four tests (two new, two regression).
-- [ ] T4: `swift build && swift test` green; `fledge run fmt`, `fledge run
+- [x] T4: `swift build && swift test` green; `fledge run fmt`, `fledge run
       test`, `fledge run lint`; changelog entry
       `changelog.d/2026-11-25-<change-id>.md`.
 
