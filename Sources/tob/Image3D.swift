@@ -178,8 +178,14 @@ struct Image3D: AsyncParsableCommand {
         }
     }
 
-    /// This binary's own executable path, resolved through the bundle instead of the
-    /// invocation string, which may be relative or a symlink.
+    /// This binary's own executable path, from the bundle instead of the
+    /// invocation string (which may be relative or a symlink). The result is
+    /// never resolved, and that is safe HERE because the path is only ever
+    /// exec'd — the restyle subprocess — and exec follows symlinks, so a
+    /// shim or `~/.local/bin` launch still spawns the real binary. Do not
+    /// reuse this helper to locate resources next to the binary; that use
+    /// would need a resolved path (the main bundle is not documented as
+    /// symlink-resolved).
     internal static func tobExecutablePath() -> String {
         Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
     }
