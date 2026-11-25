@@ -22,6 +22,14 @@ final class CharacterTests: XCTestCase {
         .deletingLastPathComponent()
         .appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false)
 
+    /// The repo root that `realScorecard` resolves under: the default scorecard
+    /// path (`kit.tobWorkspace/docs/evidence/flint-scores.jsonl`) points here via
+    /// `TOB_WORKSPACE` so roster runs don't depend on a machine-specific home.
+    private static let repoRoot = realScorecard
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+
     // MARK: - tolerant scorecard decoding
 
     func testScorecardRowDecodesNullAbsentAndExtraFields() throws {
@@ -358,7 +366,7 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(panel.utf8.allSatisfy { $0 < 128 }, "panel under LC_ALL=C must contain no non-ASCII bytes: \(panel)")
         XCTAssertTrue(panel.contains("FLINT Lv"), "the roster line still renders: \(panel)")
 
-        let roster = try await withEnv(["LC_ALL": "C"]) {
+        let roster = try await withEnv(["LC_ALL": "C", "TOB_WORKSPACE": Self.repoRoot.path]) {
             try await runAgentStatusCapture([])
         }
         XCTAssertTrue(roster.utf8.allSatisfy { $0 < 128 }, "roster under LC_ALL=C must contain no non-ASCII bytes: \(roster)")
@@ -384,7 +392,7 @@ final class CharacterTests: XCTestCase {
         }
 
         let before = try snapshot()
-        _ = try await withEnv(["TOB_CHARACTERS": storeRoot.path]) {
+        _ = try await withEnv(["TOB_CHARACTERS": storeRoot.path, "TOB_WORKSPACE": Self.repoRoot.path]) {
             _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
             return try await runAgentStatusCapture([])
         }
