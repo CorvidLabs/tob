@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "vault-index-title-fallback-drops-the-md-extension-not-one-character",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "6859dcc8707e2ddf9bc9aff0b27205ff3f15e51a",
+  "contract_digest": "3ec2f4a4fa5d88e132d7af3e3796daa8170a7dd2208e992f88f6a68dea41af98",
+  "execution_digest": "69a07b332af9094f13217ecec42b4bd50f505113db9375eba4bc95ad4fb3fb81",
+  "workspace_digest": "f7ca28ee3ede44b2448536e694c0ab64364a8346adff1dcce2dd66b7c476369a",
+  "timestamp": 1795640675,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Approve now, renumber at merge",
+    "where": "pi chat t14z batch interview, 2026-11-25T19:40Z, Leif's 'Approve now, renumber at merge (Recommended)' answer covering the dogfood definitions; implementation and ship to done directed by the orchestrator via the hc t14z dispatch to worker t194",
+    "recorded_by": "pi-t194 (Qwen3.8-27B-oQ6e-mtp)"
+  }
+}

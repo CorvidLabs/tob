@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "vault-index-title-fallback-drops-the-md-extension-not-one-character",
+  "implementation_commit": "6859dcc8707e2ddf9bc9aff0b27205ff3f15e51a",
+  "implementation_tree": "17b7c27f31b3a65df48cee264491d6e685a9f2a8",
+  "contract_digest": "3ec2f4a4fa5d88e132d7af3e3796daa8170a7dd2208e992f88f6a68dea41af98",
+  "workspace_digest": "f7ca28ee3ede44b2448536e694c0ab64364a8346adff1dcce2dd66b7c476369a",
+  "closing_digest": "eca46640cb572e06420a94b922baba976eaf8ff4c6f84b142774b91c92979679",
+  "review_digest": "6482dfc5bec3de6539f43e7a9f28a46b3f5754ecdc5c278c79fa289873fae545",
+  "finalization_digest": "d897bc1d4b6339e7c870618e1bcbaa7acdfba83827eb187c87a86c8356d63cab",
+  "timestamp": 1795640682
+}
