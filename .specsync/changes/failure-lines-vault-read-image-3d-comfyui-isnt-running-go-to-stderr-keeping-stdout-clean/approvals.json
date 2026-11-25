@@ -36,6 +36,43 @@
         "core": "97fb64fb0977dabec1a80629c437cf187822739d11ea3161d5b96adf2b315c76"
       },
       "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795641597,
+      "digest": "ac6a52250b4bc9edb04fb952767e12edb0c23ebb9a97928657100b24be4db12a",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' to the numbering-collision question covering all 11 dogfood definitions); recorded-by=pi-t14z; note=renumbered REQ-core-27 -> REQ-core-29 per the recorded words (seats holds 24/25, panel 26/27 on main); re-approval pins the renumbered definition",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean",
+        "title": "Failure lines (vault read, image 3d ComfyUI-isnt-running) go to stderr, keeping stdout clean",
+        "description": "Failure lines (vault read, image 3d ComfyUI-isnt-running) go to stderr, keeping stdout clean",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+          "<redacted:path>Sources/<redacted:host-name>/Image3D.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "a) 'tob vault read <missing note>' exits 1 with the existing '✗ note read failed …' line on STDERR and empty stdout (real-path test on VaultRead with a temp TOB_VAULT root; new captureStderr helper). b) 'tob image 3d <img>' against an unreachable server exits 1 with the existing 'ComfyUI isn't running at …' line on STDERR and not on stdout (real-path test on the Image3D handler with a dead --server port and a real temp PNG). c) Old input still passes: successful 'tob vault read' prints the note body on stdout unchanged, and 'tob image generate' ComfyUI-down line (already stderr) is untouched. Satisfies TOB-2 (stable stdout for shell agents)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "e9f7ab082760a6ebceb2b6deab510825a905cf3c73d62faf4a36aa889ffa262e"
+      },
+      "approved_delta_bases": {}
     }
   ],
   "reopenings": []

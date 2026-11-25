@@ -2129,7 +2129,9 @@ struct VaultRead: AsyncParsableCommand {
         let root = Vault.resolvedRoot(Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory))
         guard let contents = TobKit.readVaultNote(relativePath: path, root: root) else {
             let failure = TobFailure(failed: "note read", subject: path, nextAction: "run 'tob vault new <folder> \"<title>\"' to create the note")
-            print("✗ \(failure.message)")
+            // Failure diagnostics go to stderr; stdout carries the note body
+            // (data) only, so agents can parse it (quest q-6-5).
+            FileHandle.standardError.write(Data("✗ \(failure.message)\n".utf8))
             throw ExitCode(1)
         }
         print(contents)

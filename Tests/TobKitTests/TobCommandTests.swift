@@ -218,6 +218,100 @@ final class TobCommandTests: XCTestCase {
         XCTAssertEqual(quest.status, .waiting, "one tick on an open quest must leave it waiting")
     }
 
+    // MARK: - failure lines on stderr, stdout clean (quest q-6-5)
+
+    /// `tob vault read <missing note>`: exit 1, the `✗` line on stderr, stdout
+    /// empty (pre-fix: the line went to stdout).
+    func testVaultReadFailureLineGoesToStderr() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-read-fail-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_VAULT", root.path, 1)
+        defer { setenv("TOB_VAULT", "", 1) }
+
+        var command = try VaultRead.parse(["agents/inbox/nope.md"])
+        let captured = await captureBothStreams { try command.run() }
+        guard let error = captured.error else {
+            return XCTFail("a missing note must fail the read, it succeeded: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the failed read must throw ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the failed read must exit 1")
+        XCTAssertTrue(captured.stderr.contains("✗ note read failed"),
+                      "the ✗ line must go to stderr; stderr: \(captured.stderr)")
+        XCTAssertTrue(captured.stdout.isEmpty, "stdout must stay empty on failure; stdout: \(captured.stdout)")
+    }
+
+    /// Old input pinned: a successful `tob vault read` prints the note body on
+    /// stdout and nothing on stderr.
+    func testVaultReadSuccessPrintsNoteBodyOnStdout() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-read-ok-\(UUID().uuidString)", isDirectory: true)
+        let inbox = root.appendingPathComponent("agents/inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        try "# A note\n\nbody line one\n".write(to: inbox.appendingPathComponent("note.md"), atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_VAULT", root.path, 1)
+        defer { setenv("TOB_VAULT", "", 1) }
+
+        var command = try VaultRead.parse(["agents/inbox/note.md"])
+        let captured = await captureBothStreams { try command.run() }
+        XCTAssertNil(captured.error, "a present note must read cleanly, got \(String(describing: captured.error))")
+        XCTAssertTrue(captured.stdout.contains("body line one"), "the note body must print on stdout; stdout: \(captured.stdout)")
+        XCTAssertTrue(captured.stderr.isEmpty, "stderr must stay empty on success; stderr: \(captured.stderr)")
+    }
+
+    /// `tob image 3d <img>` against an unreachable server: exit 1, the
+    /// isn't-running line on stderr and not on stdout (pre-fix: stdout).
+    func testImage3DComfyUINotRunningLineGoesToStderr() async throws {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-image3d-stderr-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let image = tmp.appendingPathComponent("input.png")
+        try Image3DTests.png1x1.write(to: image)
+        let server = "http://127.0.0.1:\(try Image3DTests.freePort())"
+
+        var command: Image3D = try Image3D.parse([image.path, "--server", server])
+        let captured = await captureBothStreams { try await command.run() }
+        guard let error = captured.error else {
+            return XCTFail("a down ComfyUI server must fail the command, it succeeded: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the probe failure must throw ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the probe failure must exit 1")
+        XCTAssertTrue(captured.stderr.contains("ComfyUI isn't running at \(server)"),
+                      "the isn't-running line must go to stderr; stderr: \(captured.stderr)")
+        XCTAssertTrue(!captured.stdout.contains("ComfyUI isn't running"),
+                      "the isn't-running line must not appear on stdout; stdout: \(captured.stdout)")
+    }
+
+    /// Old input pinned: the `image generate` sibling's ComfyUI-down line is
+    /// outside this change's approved scope and stays on stdout, unchanged.
+    /// (The delta's AC described that line as "already stderr"; the probe
+    /// print in fact goes to stdout, and the stderr line in the generate flow
+    /// is the mid-wait unreachable — a different message site. Flagged in the
+    /// change record for the approver.)
+    func testImageGenerateComfyUINotRunningLineUnchangedOnStdout() async throws {
+        let server = "http://127.0.0.1:\(try Image3DTests.freePort())"
+        var command: GenerateImage = try GenerateImage.parse(["a cat", "--backend", "comfyui", "--server", server, "-t", "5"])
+        let captured = await captureBothStreams { try await command.run() }
+        guard let error = captured.error else {
+            return XCTFail("a down ComfyUI server must fail the generate, it succeeded: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the generate failure must throw ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the generate failure must exit 1")
+        XCTAssertTrue(captured.stdout.contains("ComfyUI isn't running at \(server)"),
+                      "the generate probe line must stay on stdout, unchanged; stdout: \(captured.stdout)")
+        XCTAssertTrue(!captured.stderr.contains("ComfyUI isn't running"),
+                      "the generate probe line must not move to stderr in this change; stderr: \(captured.stderr)")
+    }
+
     // MARK: - `tob doctor` exit contract
 
     /// A missing project root must fail fast: exit 1 with one plain line naming
