@@ -1,6 +1,6 @@
 ---
 id: one-version-constant-for-the-tob-cli-and-tobkit-so-the-two-can-never-drift
-state: approved
+state: verifying
 type: feature
 base_commit: ac9531443d6f44a05a87b5b08ccda86ec58ddf75
 ---

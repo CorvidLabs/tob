@@ -7,10 +7,11 @@
   "title": "One version constant for the tob CLI and TobKit, so the two can never drift",
   "description": "One version constant for the tob CLI and TobKit, so the two can never drift",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "ac9531443d6f44a05a87b5b08ccda86ec58ddf75",
   "created_at": 1795632455,
-  "updated_at": 1795635902,
+  "updated_at": 1795641144,
   "affected_specs": [
     "core"
   ],
