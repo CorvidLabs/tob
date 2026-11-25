@@ -11,7 +11,7 @@
   "canonical_applied": true,
   "base_commit": "f56ceba0a253588dc6e68e96f4d3349b9589f132",
   "created_at": 1795633121,
-  "updated_at": 1795641202,
+  "updated_at": 1795641235,
   "affected_specs": [
     "vault"
   ],
