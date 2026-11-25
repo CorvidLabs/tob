@@ -23,13 +23,22 @@ public enum Shell {
     /**
      * Run `executable` with `arguments`, optionally setting `currentDirectory`.
      *
-     * - Throws: `ShellError` if the process cannot be launched.
+     * The child's stdout and stderr are consumed **while the child runs**
+     * (streaming reads on background queues), so a child that writes more than
+     * the OS pipe buffer (~64 KB) cannot deadlock against a full pipe — the
+     * measured hang behind `tob hc read` on large transcripts. Callers may pass
+     * `timeout` (seconds) to bound the wait; on expiry the child is terminated
+     * and `ShellError.timedOut` is thrown. With `timeout: nil` the call waits
+     * for exit, as before.
+     *
+     * - Throws: `ShellError` if the process cannot be launched or exceeds `timeout`.
      */
     public static func run(
         _ executable: String,
         arguments: [String] = [],
         currentDirectory: URL? = nil,
-        environment: [String: String] = ProcessInfo.processInfo.environment
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        timeout: TimeInterval? = nil
     ) throws -> Result {
         let resolvedExecutable = resolveExecutableInPath(executable) ?? executable
         let process = Process()
@@ -46,10 +55,52 @@ public enum Shell {
         process.standardError = stderrPipe
 
         try process.run()
-        process.waitUntilExit()
 
-        let output = String(data: stdoutPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        let error = String(data: stderrPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        // Consume both pipes concurrently with the wait so the child never
+        // blocks on a full pipe buffer.
+        let stdoutGroup = DispatchGroup()
+        let stderrGroup = DispatchGroup()
+        var stdoutData = Data()
+        var stderrData = Data()
+        let dataQueue = DispatchQueue(label: "tob.shell.output")
+
+        stdoutGroup.enter()
+        DispatchQueue.global().async {
+            let data = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
+            dataQueue.sync { stdoutData = data }
+            stdoutGroup.leave()
+        }
+        stderrGroup.enter()
+        DispatchQueue.global().async {
+            let data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
+            dataQueue.sync { stderrData = data }
+            stderrGroup.leave()
+        }
+
+        if let timeout {
+            let deadline = Date().addingTimeInterval(timeout)
+            while process.isRunning && Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.02)
+            }
+            if process.isRunning {
+                process.terminate()
+                // Give the pipes a moment to drain so the read threads finish.
+                if stdoutGroup.wait(timeout: .now() + 2) == .timedOut {
+                    stdoutPipe.fileHandleForReading.closeFile()
+                }
+                if stderrGroup.wait(timeout: .now() + 2) == .timedOut {
+                    stderrPipe.fileHandleForReading.closeFile()
+                }
+                throw ShellError.timedOut(executable: resolvedExecutable, seconds: timeout)
+            }
+        }
+
+        process.waitUntilExit()
+        stdoutGroup.wait()
+        stderrGroup.wait()
+
+        let output = String(data: stdoutData, encoding: .utf8) ?? ""
+        let error = String(data: stderrData, encoding: .utf8) ?? ""
 
         return Result(
             exitCode: process.terminationStatus,
@@ -72,11 +123,14 @@ private func resolveExecutableInPath(_ name: String) -> String? {
 public enum ShellError: Error, CustomStringConvertible {
     case notFound(String)
     case launchFailed(String, Error)
+    case timedOut(executable: String, seconds: TimeInterval)
 
     public var description: String {
         switch self {
         case .notFound(let path): return "shell: executable not found at \(path)"
         case .launchFailed(let path, let error): return "shell: failed to launch \(path): \(error)"
+        case .timedOut(let executable, let seconds):
+            return String(format: "shell: \(executable) exceeded its %.0f s timeout and was terminated", seconds)
         }
     }
 }
