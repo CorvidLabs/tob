@@ -197,6 +197,28 @@ final class TobCommandTests: XCTestCase {
         XCTAssertEqual(quest.status, .waiting, "the rejected run must leave the quest waiting")
     }
 
+    /// Review round 4 item 7: `--max-ticks` is validated before the `--json`
+    /// branch, so `quest loop <id> --json --max-ticks -1` is a usage error
+    /// (pre-fix: exit 0 with the JSON snapshot).
+    func testQuestLoopJSONRejectsNegativeMaxTicks() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-json-negative-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try Quest.newQuest(root: root, goal: "JSON negative tick quest")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        do {
+            let output = try runQuestLoopCapture(["q-1", "--json", "--max-ticks", "-1"])
+            XCTFail("`tob quest loop q-1 --json --max-ticks -1` must fail, but it succeeded: \(output)")
+        } catch {
+            // A usage error is the contract; no JSON may be printed.
+        }
+        let quest = try Quest.loadQuest(root: root, id: "q-1")
+        XCTAssertEqual(quest.status, .waiting, "the rejected run must leave the quest waiting")
+    }
+
     /// Old input pinned: `--max-ticks 1` on a waiting quest prints exactly one
     /// tick line and the quest is still waiting (the zero-tick change must not
     /// break N ≥ 1).

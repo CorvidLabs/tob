@@ -361,7 +361,7 @@ Acceptance Criteria:
 - Plain `loop` output is unchanged.
 - Unknown id exits non-zero with a plain message.
 
-### REQ-core-28
+### REQ-core-30
 
 `tob image 3d <img> --restyle "<desc>"` SHALL probe the ComfyUI server
 (`GET /system_stats`, honouring `--server`) before starting the restyle

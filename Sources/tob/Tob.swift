@@ -1737,6 +1737,15 @@ struct QuestLoop: AsyncParsableCommand {
     mutating func run() throws {
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        // Validate --max-ticks before ANY output path (including --json): an
+        // invalid argument is a usage error no matter which branch runs. A
+        // value of 0 runs zero ticks (nothing printed, exit 0, the quest is
+        // untouched); a negative value is a plain usage error (quest q-6-4,
+        // review round 4 item 7).
+        if let maxTicks, maxTicks < 0 {
+            throw ValidationError("quest loop: --max-ticks must be 0 or more (got \(maxTicks))")
+        }
+        if let maxTicks, maxTicks == 0 { return }
         if json {
             do {
                 let payload = try Quest.loopJSON(root: root, questId: id)
@@ -1750,12 +1759,6 @@ struct QuestLoop: AsyncParsableCommand {
             }
             return
         }
-        // --max-ticks 0 runs zero ticks (nothing printed, exit 0, the quest is
-        // untouched); a negative value is a plain usage error (quest q-6-4).
-        if let maxTicks, maxTicks < 0 {
-            throw ValidationError("quest loop: --max-ticks must be 0 or more (got \(maxTicks))")
-        }
-        if let maxTicks, maxTicks == 0 { return }
         var ticks = 0
         while true {
             let line: String
