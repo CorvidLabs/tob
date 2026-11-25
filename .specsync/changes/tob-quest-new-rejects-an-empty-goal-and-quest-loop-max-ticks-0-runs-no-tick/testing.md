@@ -27,3 +27,9 @@ quest tests):
 
 Whole-package: `swift build && swift test` stays green, including the
 existing `QuestTests` record-layer tests (unchanged file).
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-core-18 (empty-goal rejection; --max-ticks 0/-1) | `swift test` (full suite): `Executed 148 tests, with 0 failures` — exit 0; `swift build` exit 0. New `TobCommandTests` (real-path command tests, temp `TOB_QUESTS`): `testQuestNewRejectsEmptyGoal` — `QuestNew.parseAsRoot([""])` and `["   "]` both throw and the quest root stays empty (no record, no `.tmp-*` debris); pre-fix both created a goal-less quest. `testQuestLoopMaxTicksZeroRunsNoTick` — captured stdout is empty, no ExitCode, quest still `waiting`; mutation check: removing the zero-tick early return makes this test fail (one tick line printed, the old behaviour) — caught, reverted green. `testQuestLoopRejectsNegativeMaxTicks` — `--max-ticks -1` throws a usage error, quest untouched. `testQuestLoopMaxTicksOneStillPrintsOneTick` (old input) — exactly one `GOAL q-1 …` tick line, quest still `waiting`. Existing `QuestTests` record-layer tests unchanged and green. |

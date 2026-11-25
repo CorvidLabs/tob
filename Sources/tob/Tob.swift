@@ -1579,6 +1579,11 @@ struct QuestNew: AsyncParsableCommand {
     var goal: String
 
     mutating func run() throws {
+        // An empty goal would create a goal-less quest record; reject it as a
+        // plain usage error before anything is written (quest q-6-4).
+        guard !goal.trimmingCharacters(in: .whitespaces).isEmpty else {
+            throw ValidationError("quest new: a goal is required (got an empty goal)")
+        }
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
         do {
@@ -1745,6 +1750,12 @@ struct QuestLoop: AsyncParsableCommand {
             }
             return
         }
+        // --max-ticks 0 runs zero ticks (nothing printed, exit 0, the quest is
+        // untouched); a negative value is a plain usage error (quest q-6-4).
+        if let maxTicks, maxTicks < 0 {
+            throw ValidationError("quest loop: --max-ticks must be 0 or more (got \(maxTicks))")
+        }
+        if let maxTicks, maxTicks == 0 { return }
         var ticks = 0
         while true {
             let line: String
