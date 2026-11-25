@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "seats-harness",
+  "slug": "seats-harness",
+  "title": "Seats-harness",
+  "description": "seats-harness",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "960c1022432b6da6a2100f9d6233e4ad3107ef09",
+  "created_at": 1795562195,
+  "updated_at": 1795581511,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Shell.swift",
+    "Sources/TobKit/Hc.swift",
+    "Sources/TobKit/Harness.swift",
+    "Sources/TobKit/HerdrHarness.swift",
+    "Sources/TobKit/Seat.swift",
+    "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+    "Tests/TobKitTests/ShellStreamingTests.swift",
+    "Tests/TobKitTests/HarnessRealPathTests.swift",
+    "docs/DESIGN-harness-layer.md",
+    "herdr-templates/qwen38-worker.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "AC1-AC4 as written in change.md: no-hang hc read over 64KB, six-op Harness trait with herdr backend per the corrected hc 0.1.22 mapping, real-path tests (real hc session + 200KB streaming child), seat bindings resolved by explicit config only with plain non-zero refusals"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}
