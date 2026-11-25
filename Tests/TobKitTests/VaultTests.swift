@@ -243,6 +243,38 @@ final class VaultTests: XCTestCase {
         XCTAssertNil(Vault.frontMatterTitle(ofContents: "---\nsource: leif\n---\n"))
     }
 
+    func testIndexTitleFallbackDropsTheMdExtensionNotOneCharacter() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-title-fallback-\(UUID().uuidString)", isDirectory: true)
+        let inbox = dir.appendingPathComponent("agents/inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+
+        // No title line: the file name loses only the ".md" extension, not one character.
+        let untitled = inbox.appendingPathComponent("My Note.md")
+        try "\n# My Note\n\nBody.\n".write(to: untitled, atomically: true, encoding: .utf8)
+        XCTAssertEqual(Vault.title(ofFile: untitled), "My Note")
+
+        // The pre-fix behavior kept everything but the last character ("My Not").
+        let short = inbox.appendingPathComponent("note.md")
+        try "body only\n".write(to: short, atomically: true, encoding: .utf8)
+        XCTAssertEqual(Vault.title(ofFile: short), "note")
+
+        // Front matter still wins over the file name.
+        let titled = inbox.appendingPathComponent("raw-name.md")
+        try "---\ntitle: Front Title\ndate: 2026-11-25\n---\n\n# Front Title\n".write(to: titled, atomically: true, encoding: .utf8)
+        XCTAssertEqual(Vault.title(ofFile: titled), "Front Title")
+
+        // A name that is only the extension keeps its name rather than becoming empty.
+        let bare = inbox.appendingPathComponent(".md")
+        try "x\n".write(to: bare, atomically: true, encoding: .utf8)
+        XCTAssertEqual(Vault.title(ofFile: bare), ".md")
+
+        // End to end: the rebuilt index lists the untitled note under its full stem.
+        let entries = Vault.indexEntries(agentsDir: dir.appendingPathComponent("agents", isDirectory: true))
+        let mine = entries.first { $0.filename == "My Note.md" }
+        XCTAssertEqual(mine?.title, "My Note")
+    }
+
     func testVaultErrorDescriptionsAreReadable() {
         XCTAssertEqual(VaultError.invalidName("Bad").description, "invalid name: Bad")
         XCTAssertEqual(VaultError.missingFolder("nope").description, "missing folder: nope")

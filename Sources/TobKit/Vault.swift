@@ -201,7 +201,7 @@ public enum Vault {
             return title
         }
         let name = url.lastPathComponent
-        let fallback = name.hasSuffix(".md") ? String(name.dropLast()) : name
+        let fallback = name.hasSuffix(".md") ? String(name.dropLast(3)) : name
         return fallback.isEmpty ? name : fallback
     }
 

@@ -5,11 +5,11 @@ artifact: tasks
 
 # Tasks
 
-- [ ] T1 Fix the `.md` suffix drop in `Vault.title(ofFile:)`
-- [ ] T2 New fallback test in `Tests/TobKitTests/VaultTests.swift` (real temp file, real function)
-- [ ] T3 `swift build && swift test` green, plus the repository checks
-- [ ] T4 Real-path check: built binary + scratch vault + untitled note (testing.md)
-- [ ] T5 `docs/VAULT.md` index bullet + changelog entry under `changelog.d/`
+- [x] T1 Fix the `.md` suffix drop in `Vault.title(ofFile:)`
+- [x] T2 New fallback test in `Tests/TobKitTests/VaultTests.swift` (real temp file, real function)
+- [x] T3 `swift build && swift test` green, plus the repository checks
+- [x] T4 Real-path check: built binary + scratch vault + untitled note (testing.md)
+- [x] T5 `docs/VAULT.md` index bullet + changelog entry under `changelog.d/`
 
 Plain text, not checkboxes (they would block `change check`):
 
