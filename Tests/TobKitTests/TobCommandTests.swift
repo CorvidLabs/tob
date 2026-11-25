@@ -47,6 +47,9 @@ final class TobCommandTests: XCTestCase {
     func testCLIVersionLiteralAndTobKitVersionAreBothThreePointOneAndMatch() {
         XCTAssertEqual(Tob.configuration.version, "0.3.1", "the `tob --version` literal must be 0.3.1")
         XCTAssertEqual(TobKit().version, "0.3.1", "TobKit.version must be 0.3.1")
+        XCTAssertEqual(TobKit.version, "0.3.1", "the shared static constant must be 0.3.1")
+        XCTAssertEqual(Tob.configuration.version, TobKit().version, "the CLI and the TobKit instance version must agree")
+        XCTAssertEqual(TobKit().version, TobKit.version, "the instance property must read the shared constant")
     }
 
     // MARK: - `tob quest` subcommand contract (quest-writes follow-up)
