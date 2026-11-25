@@ -36,6 +36,12 @@ Fake command script (the fake object): a `.cjs` file that
   test` green (no Swift files are touched by this change; run per the
   quest's standing gate).
 
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-pi-8 | `node --test pi-extensions/tob.test.ts` 40/0 (36 pre-existing + 4 new, all driving the real `streamCommand` the `/image` handler calls, with fake command scripts — no harness): `streamCommand abort kills the whole process group, not just the direct child` (the fake command spawns an idling grandchild and reports both pids to a file; both are alive before `controller.abort()`; the result resolves with `killed === true`; both pids poll to ESRCH within 5 s — the grandchild dies although nothing was forwarded to it individually); `streamCommand timeout kills the whole process group and resolves with code 124` (same script, `timeout: 1500`, no abort → `code === 124`, `killed === true`, both pids dead); `streamCommand lets a child that exits 0 on its own finish unchanged (no signal)` (prints a line, `code === 0`, `killed === false`, the stdout line still arrives via `onLine`); `streamCommand abort after the child already exited does not throw (ESRCH fallback)` (abort after resolve → the kill path swallows the gone group, resolved result unchanged). The group kill itself is `detached: true` on POSIX so the child leads its own process group, and `killGroup` signals `process.kill(-child.pid, "SIGTERM")` with a fallback to the single child when the group is already gone (ESRCH) or on non-POSIX platforms. `swift build && swift test` green with no Swift files touched, per the quest's standing gate. Live acceptance with a real Pi `/image` Esc is the ship-time step, recorded there then. |
+
 Live acceptance (quest-level, at ship time, recorded in the quest/session
 records): in a real Pi session, `/image a cat --model sdxl` (diffusers),
 Esc within the first minute → the `tob` process and its Python child

@@ -1,0 +1,18 @@
+{
+  "timestamp": 1795647981,
+  "commit": "3d391582b0eed318cc2a3716225db4f9d49d612c",
+  "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+  "execution_digest": "a5dbba960d7809f9a885cd8e60e264dae95194929181750ee6bf867ba714b5d7",
+  "workspace_digest": "6937ef5f1d63ede200641ce8b042346263aeda1069ccf95527b0abfafebb8618",
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec pi",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-pi-8"
+  ]
+}

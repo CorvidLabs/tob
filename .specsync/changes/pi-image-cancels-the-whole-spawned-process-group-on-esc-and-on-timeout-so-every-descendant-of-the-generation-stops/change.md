@@ -1,6 +1,6 @@
 ---
 id: pi-image-cancels-the-whole-spawned-process-group-on-esc-and-on-timeout-so-every-descendant-of-the-generation-stops
-state: approved
+state: verifying
 type: feature
 base_commit: 4f2dfd76e7467ee80cf91269dd49c39b3c554d4c
 ---
