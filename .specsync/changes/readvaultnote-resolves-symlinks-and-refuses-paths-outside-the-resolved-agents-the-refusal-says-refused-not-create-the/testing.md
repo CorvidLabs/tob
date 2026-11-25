@@ -18,8 +18,10 @@ Unit tests (TobFailuresTests, real temp filesystem, real symlinks):
    `refused`, and the target's contents are never read.
 5. New — symlinked parent folder: `agents/inbox` itself a symlink out of
    the root: `refused`.
-6. Dangling symlink: target absent — inside the root: `missing`; outside
-   the root: `refused`. (Resolution uses the longest existing prefix.)
+6. Dangling symlink (target absent): resolves to its own path, so it
+   reports `missing` while the target is absent (nothing is readable);
+   once the outside target exists, the same path reports `refused`
+   (the refusal tracks the target).
 
 Real path (TOB-9): after the build, set `TOB_VAULT` to a scratch vault,
 create an escaping symlink under `agents/inbox/`, run the built binary's
@@ -34,3 +36,10 @@ must pass; `swift build && swift test` stays green after every code edit.
 A Chough case for the refusal exists in the module's case file; running or
 recording it belongs to the session's test stage (plain text in tasks.md,
 not a checkbox, so `change check` is not blocked).
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|---|---|
+| REQ-vault-5 (modified) | `Tests/TobKitTests/TobFailuresTests.swift`: `testReadVaultNoteRefusesSymlinkEscapingToPeople`, `testReadVaultNoteRefusesSymlinkedParentFolder`, `testReadVaultNoteRefusesDanglingOutsideSymlinkAndMissesDanglingInside`, `testReadVaultNoteRefusesPeoplePaths` (real temp vaults, real symlinks); real-path run of the built `tob vault read` against a scratch `TOB_VAULT` (refusal line, exit 1) |
+| REQ-core-28 (added) | `Tests/TobKitTests/TobFailuresTests.swift`: the three existing read tests adapted to the typed result (present/missing/people inputs unchanged) plus `testRefusedNoteFailureSaysRefusedAndNeverSuggestsCreate`; real-path run of the built binary: contents for a regular note, refusal for the escaping symlink, create-the-note next action kept for a missing note |

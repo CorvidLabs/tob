@@ -1,6 +1,6 @@
 ---
 id: readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the
-state: approved
+state: verifying
 type: feature
 base_commit: 4f2dfd76e7467ee80cf91269dd49c39b3c554d4c
 ---
