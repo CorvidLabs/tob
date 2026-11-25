@@ -4,7 +4,7 @@ date: 2026-11-25
 author_model: omlx/Qwen3.8-27B-oQ6e-mtp (design author, pi via hc t17y; quest q-15)
 kind: design
 tags: [party-layer, roles, parties, casting, quests, guild, review-independence, quest-q-15, tob-1-0]
-sources: ["quest q-15 (Leif's 2026-11-25 dispatch: five layers, ownership, resolution, missions, casting, review levels, degenerate cases; same-day addition: the tob agent surface and party-as-council; same-day revision round: the resolution-order fix — project most specific, git-config precedent — and the quest board as a first-class artifact: claims, side-quest scopes, rewards)", docs/DESIGN-character-layer.md (approved 2026-11-24), docs/DESIGN-harness-layer.md (approved 2026-11-24), docs/DESIGN-provider-layer.md (approved 2026-11-24), docs/AGENTS.md, docs/MODELS.md, docs/QUEST.md, docs/COUNCIL-FINDINGS.md, docs/ARCHITECTURE.md]
+sources: ["quest q-15 (Leif's 2026-11-25 dispatch: five layers, ownership, resolution, missions, casting, review levels, degenerate cases; same-day addition: the tob agent surface and party-as-council; same-day revision round: the resolution-order fix — project most specific, git-config precedent — and the quest board as a first-class artifact: claims, side-quest scopes, rewards; council review round 2 (Astra + Fable, 2026-11-25): the independence-level direction and the rewritten §4.1 worked example (A1/F1), the council protocol — members first, lead last, launch-handle consumption, the conductor's deadline (A2), seat-bound casting with pre-spawn revalidation (A3), the full rule overlay and the seat placement merge (A4), the .tob ignore narrowed to .tob/context* (F2), the guild pinned to the quest's recorded commit (F3), and solo-machine independence — distinct weights, queue-not-downgrade, the named degraded path (F4))", docs/DESIGN-character-layer.md (approved 2026-11-24), docs/DESIGN-harness-layer.md (approved 2026-11-24), docs/DESIGN-provider-layer.md (approved 2026-11-24), docs/AGENTS.md, docs/MODELS.md, docs/QUEST.md, docs/COUNCIL-FINDINGS.md, docs/ARCHITECTURE.md]
 agent_review: pending
 human_review: pending
 ---
@@ -180,7 +180,7 @@ edges = { review = { from = "reviewer", to = "worker", min_independence = 1 } }
 **The rendered template.** One synthesis rule:
 
 ```text
-rendered template = role + rules + model quirks + guild overlay + character voice
+rendered template = role + rules + model quirks + rule overlay (guild + global + project) + character voice
 ```
 
 | Part | From | Authority in the template |
@@ -188,8 +188,10 @@ rendered template = role + rules + model quirks + guild overlay + character voic
 | duties, deliverable, hard requirements | the role (shipped) | normative |
 | rule reference (`rules: house@<version>`) | the rule bundle (shipped) | normative; one authority |
 | quirks | the model profile (measured, per-machine) | informational ("serves best one request at a time") |
-| guild overlay | `.tob/guild.toml` (tightens only, §4.1) | normative additions |
+| rule overlay | the accumulated rule additions of the §4.1 chain — guild + global + project, tighten-only | normative additions |
 | voice | the character (user store) | non-normative — voice only (§2.4) |
+
+**Placement is merged by seat across the same chain** (§4.2): an explicit character placement wins for the seat it names — the project party's placement over the character's global default — and every seat the project party leaves unset **inherits the global placement**. An explicit placement that cannot be filled (a character with no available seat, or a seat whose model fails a hard requirement) is **reported infeasible first** — the seat, the character, and why — and only then does casting substitute another character; the substitution is a loud refusal of the explicit placement (TOB-6), never a silent re-roll.
 
 **Templates are generated output, never hand-edited.** The hand-maintained Herdr templates that
 exist today (`~/.config/herdr-core/templates`, mirrored in the repo's `herdr-templates/`) are
@@ -202,11 +204,14 @@ open question OQ-8.
 step, the way a chough change ships):
 
 1. read the cast party file;
-2. resolve each seat: role, model profile, character, guild overlay;
+2. resolve each party seat: its configured seat — model + provider + harness revalidated
+   against the current user config (§6 step 7) — the role, the model profile, the character,
+   and the accumulated rule overlay (guild + global + project, §4.1);
 3. render the template into the session directory (`~/.local/share/tob/sessions/<id>/` — the
    session-scoped location the provider doc's fresh-Mac mapping already uses);
-4. record the resolution in the session record (seat, role id, model id, template hash,
-   provider profile, harness profile);
+4. record the resolution in the session record (party seat → configured seat reference, role
+   id, model id, template hash, provider profile, harness profile, and the guild file's hash —
+   §3: the policy the session ran under is fixed and auditable);
 5. call the Harness trait's `spawn` with the seat and the rendered template as the task-side
    content.
 
@@ -234,7 +239,8 @@ flowchart TB
     end
     RECIPE["Party recipe: seats, counts, review edges, constraints — constraints on edges, not models"]
     CAST["tob party cast: inventory, filter, score, fit, budget, assign (most-constrained seat first, backtracking)"]
-    TPL["Rendered template (at spawn): role + rules + quirks + guild overlay + voice — generated, never hand-edited"]
+    RADD["Rule overlay: accumulated rule additions — guild + global + project, tighten-only"]
+    TPL["Rendered template (at spawn): role + rules + quirks + rule overlay + voice — generated, never hand-edited"]
     SEAT["Seat (harness layer): runtime + template + model + provider + harness"]
     TRAIT["Harness trait spawn: herdr first, rune-shell second"]
 
@@ -251,7 +257,7 @@ flowchart TB
     ROLE --> TPL
     RULE --> TPL
     PROFILE --> TPL
-    GUILD --> TPL
+    RADD --> TPL
     CHARACTER --> TPL
     TPL --> SEAT
     SEAT --> TRAIT
@@ -285,7 +291,24 @@ repo's work. **No model or character names in it** — a guild file must stay co
 machine that casts it, so it may name only roles, risk classes, independence levels and counts.
 The guild may **tighten** shipped rules, **never loosen** them: a loosening is refused at load
 with a plain message (TOB-6) and is never applied. Guild policy applies to any quest run in
-this repo, from any machine.
+this repo, from any machine — and it is read where the worker cannot touch it. The working
+tree belongs to the worker running the quest, and a worker that deletes `.tob/guild.toml`
+would pass the load check silently (no guild means the floor applies — a loosening by
+omission). The guild is therefore read from the quest's repo (its `repo:` scope tag, §5.5)
+**at the commit the quest record holds for it** — recorded at creation or claim, a 1.0
+extension of the quest record like the claim field (§5.4), a ref the worker cannot move — and
+the guild file's **hash is recorded in the session record** (§2.5, step 4): the policy a
+session runs under is fixed and auditable for its life. (Alternative rejected: reading the
+working tree and labeling it a convention, as batch 1 did for key isolation — here the reader
+is an agent with write access to the tree, so the convention is gameable by omission; the
+pinned ref is cheap and is not.)
+
+**The ignore must narrow with this feature.** Today `.tob/` is gitignored in the tob repo
+(`.gitignore:6`) — the line exists for TOB's per-machine state, `.tob/context/` (docs/AGENTS.md:
+gitignored, per-machine runtime state). Left as is, `.tob/guild.toml` and `.tob/party.toml`
+"committed in the repo" would be silently uncommittable. This feature therefore ships with
+the ignore narrowed to `.tob/context*`: only TOB's per-machine context state stays ignored,
+and the guild and party files become committable.
 
 **UX — one command per job (TOB-8):**
 
@@ -328,16 +351,24 @@ shipped floor  <-  guild (.tob/guild.toml)  <-  global (user store)  <-  project
   repo, tightens for everyone working in it, and sits directly above the shipped floor. A
   user's global and a project file may never loosen a guild rule either.
 - **Rules only tighten downward:** a layer may set a key only to a value at least as tight as
-  every layer below it — a minimum may only rise, an allowance may only shrink, egress may
-  only narrow. A project can never loosen the guild or the user's global; it can only add
-  specificity. A loosening edit is refused at load (TOB-6); it is never applied.
+  every layer below it. For ordinary keys a minimum may only rise, an allowance may only
+  shrink, egress may only narrow. **Independence keys are the direction-inverted family:
+  tighter means a numerically lower level** — level 1 (a different family) is the strictest,
+  level 4 (no reviewer) the weakest (§7) — so each layer may keep or **decrease** the largest
+  permitted level, never increase it. A project can never loosen the guild or the user's
+  global; it can only add specificity. A loosening edit is refused at load (TOB-6); it is
+  never applied.
 
-Worked example: the shipped floor says `min_independence(risk: code) = 2`. The guild adds a
-risk class `security-critical` at level 1 with a frontier model (§7) and leaves `code` at 2.
-The user's global file says `min_independence(risk: code) = 3` on this machine → applies (it
-tightens the floor). The project file says `min_independence(risk: code) = 1` → **refused at
-load** (it would loosen the floor and the user's global), with a message naming both layers;
-the same project file says `= 4` → applies (most specific, and it tightens).
+Worked example (independence levels — tighter is numerically lower, §7): the shipped floor
+says `min_independence(risk: code) = 2` — a review at level 2 or better: a different model of
+the same family, or a different family. The guild adds a risk class `security-critical` at
+level 1 with a frontier model (§7) and leaves `code` at 2. The user's global file says
+`min_independence(risk: code) = 1` on this machine → applies (it tightens the floor: only a
+different-family review will do). The project file says `min_independence(risk: code) = 3` →
+**refused at load** (it would loosen the floor and the user's global — it would accept a
+same-model, fresh-context review), with a message naming both layers. The same project file
+says `= 4` → refused as well (weaker still: no reviewer at all). A project saying `= 1`
+applies — most specific, and it tightens.
 
 ### 4.2 Composition keys (parties)
 
@@ -362,11 +393,14 @@ context = "Chough-managed repo: run chough next before the first edit; never edi
 
 ### 4.3 What a load does
 
-Any `tob party` / `tob agent` / `tob quest` command run inside a repo resolves in order:
+Any `tob party` / `tob agent` / `tob quest` command resolves in order:
 shipped values (the binary) → the repo's `.tob/guild.toml` (if present) → the global user
-store → the repo's `.tob/party.toml` (if present). Conflicts follow §4.1 or §4.2 by key kind.
-Every refusal is reported with the layer that set the value and the layer it would have
-loosened.
+store → the repo's `.tob/party.toml` (if present). **For quest work, "the repo" is the
+quest's repo** — its `repo:` scope tag (§5.5) — not the invocation's cwd: a quest tagged
+`repo:X` started outside X still resolves X's guild and project party. Both are read **at the
+quest's recorded commit** (the ref the worker cannot move), and the guild file's hash is
+recorded in the session record (§3). Conflicts follow §4.1 or §4.2 by key kind. Every refusal
+is reported with the layer that set the value and the layer it would have loosened.
 
 ## 5. Party missions and the quest board
 
@@ -495,14 +529,26 @@ whether a party may transfer a claim instead of releasing it — open question O
 
 The algorithm:
 
-1. **Inventory.** Read the machine store: available models (provider probes + the oMLX status
-   surface), their measured profiles, the characters, the machine facts (RAM, GPU, concurrency
-   budget), and the quest's egress class (local-only, egress-allowed). Egress applies **before
-   scoring** (§7).
-2. **Filter.** Per seat, drop every model that fails a hard requirement: min context window,
-   read-only/write, tool permissions. Per edge, drop seat pairs that cannot reach the edge's
-   minimum independence level. Per egress, drop cloud models from a local-only quest — and from
-   its review edges too, because the reviewed artifact travels to the reviewer.
+1. **Inventory.** Read the machine store **and the user config**: the configured seats (the
+   harness layer's Seat — agent runtime + model + provider profile + harness profile,
+   `~/.config/tob/tob.toml` + `~/.config/tob/providers.toml`; provider doc §5.1, harness doc
+   §5), the models' measured profiles (discovered by provider probes + the oMLX status
+   surface), the characters, the machine facts (RAM, GPU, concurrency budget), and the
+   quest's egress class (local-only, egress-allowed). Egress applies **before scoring** (§7).
+2. **Filter.** Per party seat, drop every configured seat whose model fails a hard
+   requirement: min context window (the profile's per-model window), read-only/write, tool
+   permissions. Per edge, drop seat pairs that cannot reach the edge's minimum independence
+   level. Per egress, drop seats bound to a cloud provider profile from a local-only quest —
+   and from its review edges too, because the reviewed artifact travels to the reviewer.
+   **The cast binds seats, not bare model ids**: egress, context limits, tool access and the
+   launching runtime belong to a concrete configured seat, and the same model id can exist
+   through a local and a cloud profile — the seat says which one. If the filter leaves a seat
+   with no candidate, or an edge with no viable pair, the cast refuses loudly with what is
+   missing (TOB-6) — except on a one-model machine, where the edge cannot be met by
+   construction and the cast takes the **degraded path** instead of failing: a **recorded
+   warning** names the edge, the substituted level-3 fresh-context, same-family review, and
+   that the result is held for sign-off per the guild policy (§6 step 7, §7, §8). A
+   security-critical edge has no degraded path (§7): the cast fails with what is missing.
 3. **Score.** Rank the survivors on the **measured profile** (context headroom over the
    requirement, rate, memory) plus **character affinity**: the fit between a character's
    evidence-fed skill levels and the role's soft preferences, plus a human pin (a character the
@@ -518,14 +564,20 @@ The algorithm:
 6. **Assign.** Fill the **most constrained seat first** — the seat with the fewest candidates
    after the filter — with **backtracking**: an assignment that makes a later edge infeasible
    unwinds and tries the next candidate.
-7. **Write.** The **pinned, editable party file**: which model and character fills each seat,
-   the edges and their levels, the machine facts used, the cast timestamp. "Pinned" means the
-   fill survives across spawns and invocations until re-cast or edited — the party does not
-   re-roll. "Editable" means through tob (`tob party set-seat …` et al. rewrite the file
-   atomically and re-validate against the rule stack) or, for a project party, through the
-   committed `.tob/party.toml` in the repo's normal review process. Every load re-validates; a
-   machine-store file that breaks the rule stack is refused loudly (the machine stores are not
-   for hand-editing — §3).
+7. **Write.** The **pinned, editable party file**: which **configured seat** — its
+   user-config name, a reference, not a copy of the configuration — and which character fills
+   each party seat, the edges and their levels, the machine facts used, the cast timestamp.
+   "Pinned" means the fill survives across spawns and invocations until re-cast or edited —
+   the party does not re-roll. "Editable" means through tob (`tob party set-seat …` et al.
+   rewrite the file atomically and re-validate against the rule stack) or, for a project
+   party, through the committed `.tob/party.toml` in the repo's normal review process. Every
+   load re-validates; a machine-store file that breaks the rule stack is refused loudly (the
+   machine stores are not for hand-editing — §3). **Before every spawn, tob re-validates the
+   referenced seat's model + provider + harness against the current user config** — a
+   renamed, re-pointed or deleted seat refuses loudly (TOB-6); the seat is re-picked and the
+   party file updated, or the cast fails. Provider resolution then takes origin and key_ref
+   **together from the seat's bound profile** — the indivisible pair (provider doc §4, §5.1)
+   — and the runtime half from the seat's harness profile (harness doc §5).
 
 ```mermaid
 flowchart LR
@@ -550,6 +602,10 @@ worker    worker            omlx/flint-oQ4e                flint       —
 wrote ~/.local/share/tob/parties/main-three.toml (pinned; 3 seats within the measured budget ≈4, docs/AGENTS.md)
 ```
 
+(Each model row in the report resolves through a configured seat — seat name, provider
+profile, harness profile — and the pinned file holds those seat references, re-validated on
+every spawn (§6 step 7); the report shows the models for a human.)
+
 ## 7. Review independence
 
 Four levels, **recorded on every review**:
@@ -557,7 +613,7 @@ Four levels, **recorded on every review**:
 | Level | Definition | Counts as independent? |
 |---|---|---|
 | 1 | A different model family reviews the work | yes |
-| 2 | Same family, a different model reviews the work | yes |
+| 2 | Same family, **distinct weights** — a different model; a quant or context variant of the same weights (the 4-bit and 6-bit rows of one base model, docs/MODELS.md) is level 3, not level 2 | yes |
 | 3 | The same model, in a fresh context, on the diff only | **no — never counted as independent** |
 | 4 | No reviewer; deterministic checks only (fmt, lint, tests) | no |
 
@@ -566,15 +622,26 @@ Four levels, **recorded on every review**:
   model, the reviewed seat's family and model, and, where level 3 is used, the mitigations. A
   review with no recorded level is a failed review, in the same class as an empty final message
   (harness doc §5, the unchanged orchestration invariants).
+- **Unknown never counts as different.** A family is a fact from the shipped catalog or the
+  measured profile — not a guess. A pair whose family relationship cannot be identified that
+  way cannot claim level 1 or level 2 on "unknown": it is recorded as level 3 (a fresh-context
+  review, never counted as independent) with the unknown relationship named, and it fails any
+  guild minimum that requires independence. The same rule keeps level 2 honest: it is distinct
+  *weights*, not distinct model ids.
 - **The guild sets the minimum level per risk class.** The shipped floor names the default risk
   classes and their minimums; the guild refines the classes and raises the minimums, never
   lowers them (§4.1).
-- **Solo machine: level 3 with mitigations, never silently skipped.** Where the machine cannot
-  seat a level-1 or level-2 reviewer (one model, or a budget that forbids a second seat),
+- **Solo machine: level 3 with mitigations, never silently skipped.** Solo means **one model
+  on the machine** — the machine genuinely cannot seat a level-1 or level-2 reviewer. There,
   level 3 is allowed **only with recorded mitigations** — smaller diffs, tob-run deterministic
   checks, an earlier human gate. The record says level 3 plus the mitigation list. Where the
   guild minimum is higher, the work routes to a human sign-off (the quest `block` path with a
-  reason, docs/QUEST.md, or a chough human gate) instead of a review.
+  reason, docs/QUEST.md, or a chough human gate) instead of a review. **A budget that forbids
+  a second seat is not solo.** When the reviewer the edge needs exists on the machine but the
+  concurrency budget is full, that is contention, not a solo machine: the review **queues**
+  (§5.2 — tob queues work that exceeds the budget) and runs when a seat frees up. It is never
+  downgraded to level 3 on budget grounds; review is sequential work, so the queue costs
+  time, not independence.
 - **Security-critical work demands level 1 with a frontier model.** The house rule for this Mac
   (Raven, AlgoChat crypto, keys, transactions go to a cloud frontier model) maps here: the
   seat binds an explicit cloud provider profile (amended TOB-5; provider doc §5.1 — never a
@@ -591,9 +658,12 @@ Four levels, **recorded on every review**:
 
 | Case | Casting | Review independence | What tob says |
 |---|---|---|---|
-| **One model** | The party's seats run **sequentially** (the concurrency fact for a single-model machine is one at a time); edges that demand level 1 or 2 cannot be satisfied and degrade to the honest label — a fresh-context, diff-only review by the same model is recorded as **level 3, same family**, never labeled as a level it is not | level 3 with recorded mitigations; **guild policy decides** whether the result waits in **pending sign-off** (the quest is `blocked` with the reason) or requires an **explicit human sign-off** before it counts | "One model on this machine: reviews are same-family (level 3, mitigated); the result is held for sign-off." |
+| **One model** | The party's seats run **sequentially** (the concurrency fact for a single-model machine is one at a time); edges that demand level 1 or 2 cannot be satisfied by construction, so the cast takes the **degraded path** (§6 step 2) — the cast report and the session record carry a **recorded warning** naming the edge and the substituted review, which runs fresh-context, diff-only, by the same model, recorded as **level 3, same family**, never labeled as a level it is not. The cast proceeds as degraded-only, never silently | level 3 with recorded mitigations; **guild policy decides** whether the result waits in **pending sign-off** (the quest is `blocked` with the reason) or requires an **explicit human sign-off** before it counts | "Degraded cast: one model on this machine; reviews are same-family (level 3, mitigated); the result is held for sign-off." |
 | **Cloud-only** | Every seat binds an explicit cloud profile (TOB-5: never a silent default); the constraint set is rate + cost budget, not memory | Level 1 is reachable across cloud model families; the frontier-model rule for security-critical work is satisfiable | The per-party budget line; egress declared per seat |
 | **Mixed** | Local seats first; cloud seats only where the quest allows egress | Egress rules apply **before scoring**: a local-only quest keeps its reviewers local too (the diff travels to the reviewer); a cloud frontier reviewer may close a level-1 edge on an egress-allowed quest | "Local-only quest: N cloud models excluded before scoring." |
+
+A full budget is not a degenerate machine: the models exist, so the work **queues** (§5.2,
+§7) and its independence level is never downgraded while it waits.
 
 ## 9. Driving agents: the `tob agent` surface
 
@@ -615,7 +685,7 @@ interface.
 
 | Command | Behaviour (through the trait) |
 |---|---|
-| `tob agent <name> do quest <id>` / `tob agent <name> start quest <id>` | Assign a quest to a seated agent: if the seat is not running, `spawn` it through the trait with the rendered template (§2.5); then `send` the quest goal + context as a turn and record the turn handle in the session record |
+| `tob agent <name> do quest <id>` / `tob agent <name> start quest <id>` | Assign a quest to a seated agent: if the seat is not running, `spawn` it through the trait with the rendered template (§2.5) and **consume the launch handle** — wait for the launch turn (it is itself a turn, harness doc §2) — before the send; then `send` the quest goal + context as a turn and record the turn handle in the session record |
 | `tob agent <name> status` | Live session state via `read`/`wait`: state, the last turn's outcome (a turn tob never waited on is reported `.unobserved` — the trait's honest outcome, harness doc §2.1), plus the character's stored history (works offline, character layer §5) |
 | `tob agent <name> send <text>` | One turn of input; returns the turn handle. The caller waits on the handle; retrying `wait` never resends (harness doc §2.1, the A2 durable-turn-handle rule) |
 | `tob agent <name> stop` | `kill` — idempotent; the backend decides graceful vs force (harness doc §2.1) |
@@ -627,24 +697,40 @@ live session (the trait's `ls`). A name with no seat is a plain error (TOB-6).
 
 ### 9.3 Party as council — `tob agent party <party> "<message>"`
 
-Convene the party. The council reads the **quest board** first: the lead frames the work
-against the open quests and side quests in the party's area (§5.3–5.5), and the round decides
-which quest — or side quest — fits the formation. The protocol, specified:
+Convene the party. The council reads the **quest board** first — the open quests and side
+quests in the party's area (§5.3–5.5) — and the round decides which quest, or side quest,
+fits the formation. The protocol, specified:
 
-- **Who speaks, in what order.** The **lead/orchestrator receives the message** and speaks
-  first: it frames the work. Then the **reviewers** each flag risks. Then the **workers** each
-  claim tasks. Fixed order, role-determined.
+- **Who speaks, in what order.** The members speak **first** — the **reviewers** each flag
+  risks, then the **workers** each claim tasks — and the **lead speaks last**: it receives the
+  convening message, hears every position, and in its one final turn synthesizes the risks
+  and the claims into the dispatch. Fixed order, role-determined. (A lead that framed first
+  would spend its only turn before the risks and claims arrived, and could not synthesize and
+  dispatch in one round; the round ends on the lead's turn.)
 - **What bounds the round.** **One exchange per member** — one `send` per member, then wait on
-  that member's turn handle. The bound is the trait's own settle/done distinction (harness doc
-  §2.3: settle — quiet after the send echo — is not done): a member that has not produced its
-  turn by the round's settle timeout is recorded as such (the honest outcome, not an invented
-  one) and the round proceeds. No open threads, no free-for-all, no second pass for the lead:
+  that member's turn handle, in order. The wait's bound is the **conductor's deadline**: the
+  trait's `wait(turn, timeout)` takes the conductor's own bound (harness doc §2.1), and the
+  round sets one deadline for every member's wait rather than a per-member guess. A member
+  that has not produced its turn by the deadline is recorded with its honest outcome (timed
+  out / `.unobserved`, never invented) and the round proceeds. **A settled terminal can still
+  hold an unfinished turn** — settle (quiet after the send echo) is not done (harness doc
+  §2.3): a quiet screen is not a finished turn, so the round waits on the turn's recorded
+  outcome, not on the screen going quiet. No open threads, no free-for-all, no second pass:
   **a council, not a meeting.** The round is quick by design; a follow-up round, if ever
   allowed, is one of the open questions (OQ-5).
-- **The outcome.** The lead closes the round with a **dispatch plan**: who does what, which
-  subquests, which review edges apply. The lead then **dispatches** — spawns and sends the
-  members through the trait — and executes its own role's work only. It never writes product
-  code (the orchestrator invariant, harness doc §5): the plan names the workers who implement.
+- **Consuming the launch handle.** A member that is not running is `spawn`ed through the
+  trait first, and `spawn` returns the **launch turn's handle** (the initial task is itself a
+  turn, harness doc §2). The protocol consumes that handle — waits for the launch turn —
+  **before the member's council `send`**: a send to a booting agent can be dropped (harness
+  doc §3.2). Per member the order is spawn → launch handle settles → one exchange → next
+  member; no member's send goes out before the previous member's wait is recorded.
+- **The outcome.** The lead's final turn is the **dispatch plan** — synthesis and dispatch in
+  one: who does what, which subquests, which review edges apply. **Members whose turns timed
+  out or were never observed are excluded from the dispatch** — a plan cannot assign work to a
+  member that never spoke; the record names them and why. The lead then **dispatches** —
+  spawns and sends the dispatched members through the trait, within the budget — and executes
+  its own role's work only. It never writes product code (the orchestrator invariant, harness
+  doc §5): the plan names the workers who implement.
 - **The record.** The deliberation is written as a **quest log entry** (the quest records'
   `log` operation, docs/QUEST.md: the message, who spoke in what order, each member's position,
   the timeouts, the plan) and feeds the **morning report** (character layer §7: party status,
@@ -652,12 +738,12 @@ which quest — or side quest — fits the formation. The protocol, specified:
 
 ```mermaid
 flowchart LR
-    M["tob agent party (party) (message)"] --> L["Lead frames the work — one exchange"]
-    L --> R["Reviewers flag risks — one exchange each"]
+    M["tob agent party (party) (message)"] --> S["Spawn members not running; consume the launch handle (wait the launch turn) before the first send"]
+    S --> R["Reviewers flag risks — one exchange each, bounded by the conductor's deadline"]
     R --> W["Workers claim tasks — one exchange each"]
-    W --> P["Lead closes: dispatch plan (who does what; the lead writes no product code)"]
-    P --> Q["Quest log entry + morning report"]
-    P --> D["Dispatch through the trait: spawn/send per member, within the budget"]
+    W --> P["Lead speaks last: synthesizes risks + claims into the dispatch plan (the lead writes no product code)"]
+    P --> Q["Quest log entry + morning report (timed-out members named, excluded from dispatch)"]
+    P --> D["Dispatch through the trait: spawn/send per dispatched member, within the budget"]
     D --> X["Execution; progress through the existing report paths"]
 ```
 
