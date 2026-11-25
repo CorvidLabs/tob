@@ -1,0 +1,82 @@
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-quest-new-empty-goal"
+title = "quest new rejects an empty or whitespace-only goal, creating no record"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2"]
+requirements = ["REQ-core-18"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the empty-goal test"]
+expected = ["usage error", "no quest record", "no .tmp-* debris"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testQuestNewRejectsEmptyGoal"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-quest-loop-max-ticks-zero"
+title = "quest loop --max-ticks 0 runs zero ticks and leaves the quest waiting"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2"]
+requirements = ["REQ-core-18"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the zero-tick test"]
+expected = ["no tick line", "exit 0", "quest still waiting"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testQuestLoopMaxTicksZeroRunsNoTick"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-quest-loop-max-ticks-negative"
+title = "quest loop --max-ticks -1 is a plain usage error, quest untouched"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2"]
+requirements = ["REQ-core-18"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the negative-tick test"]
+expected = ["usage error", "quest untouched"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testQuestLoopRejectsNegativeMaxTicks"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-quest-loop-max-ticks-one"
+title = "quest loop --max-ticks 1 still prints exactly one tick line"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2"]
+requirements = ["REQ-core-18"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the one-tick test"]
+expected = ["exactly one tick line", "quest still waiting"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testQuestLoopMaxTicksOneStillPrintsOneTick"]
+expect_output = ["Executed 1 test, with 0 failures"]
