@@ -125,6 +125,13 @@
       "approved_delta_bases": {
         "vault: REQUIREMENT REQ-vault-12": "cd987930960f99fc33e67084ea6b95485d86ed7b309dc3688f0fcb1ad8f1aff4"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795641266,
+      "digest": "7b91976e2fc00bc368735d85c2a487ed70d152b63d1d3ba67d9ebe179d131454",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
