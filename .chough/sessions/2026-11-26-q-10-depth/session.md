@@ -5,7 +5,7 @@ aliases: [q-10-depth]
 objective: "Character layer depth slice: pin skill bands to unrounded evidence means; XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next); provenance citing the source of every stat row in the profile front-matter schema; tests for level-curve boundaries, provenance round-trip and golden panel output"
 intent_scope: ""
 modules: []
-stage: accept
+stage: done
 stage_status: active
 iteration: 1
 callers: []
@@ -30,13 +30,9 @@ observations:
   - 2026-11-26-tc-core-agent-panel-render-3ed2e3
 bugs: []
 blockers: []
-waiting_on_human:
-  - gate: "Review gate for quest q-10 (depth slice on landed v0): the depth build is committed (c3d0cb2 + redaction aa62a4f + native verification commits), 194/0 tests, all 5 Chough cases passed, native change check verified+committed. Leif: approve the review (or request fixes); the relay then ships (specsync ship via the change's native path, then the Chough relay)."
-    holds: accept
-    drives: review
-    opened: 2026-11-26T15:23:35Z
+waiting_on_human: []
 run_consents: []
-next: Iteration 2 fix round complete (both GLM mediums + cheap lows, 199/0, 5/5 cases, native check re-verified). Parked at the open review gate for re-review; ship relay is chough change ship with the gate digest 65178e51 on Leif approval.
+next: Continue done
 ---
 # Character layer depth slice: pin skill bands to unrounded evidence means; XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next); provenance citing the source of every stat row in the profile front-matter schema; tests for level-curve boundaries, provenance round-trip and golden panel output
 
@@ -80,6 +76,7 @@ unchanged — the change ID is stable).
   skills rendered, whole-percent stats, `·` → `-` under `--ascii`) rather
   than §11.5's original idealized layout; §11.5 was corrected to match.
 - leif decided "Scope approval of character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard": "Approve + ratify calls (Recommended)" (pi chat t14z morning interview, 2026-11-26); recorded by pi-t14z; a relayed claim, not authenticated; no native approval ran (--no-native)
+- leif decided "Review gate for quest q-10 (depth slice on landed v0): the depth build is committed (c3d0cb2 + redaction aa62a4f + native verification commits), 194/0 tests, all 5 Chough cases passed, native change check verified+committed. Leif: approve the review (or request fixes); the relay then ships (specsync ship via the change's native path, then the Chough relay).": "Pass — ship it (Recommended)" (pi chat t14z verdict interview, 2026-11-26 (Leif's selection; relayed by pi-t14z)); recorded by pi-t14z; a relayed claim, not authenticated; ran specsync change review character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard as 0xLeif with verdict pass
 
 ## What was verified
 
@@ -163,5 +160,34 @@ unchanged — the change ID is stable).
   - holds: accept
   - drives: review
   - by: unknown agent (hc t19q)
+- 2026-11-26T18:11:17Z · direct-native-write · accept → accept · character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard's lifecycle records changed outside Chough: state.json changed, approvals.json changed; state verifying → approved ^t-ff3197
+  - native_change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
+  - revision: fc69347f3374bd6e888a08d822d4b2b258dfbbc5
+  - direct_write:
+    - change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
+    - files:
+      - state.json: changed
+      - approvals.json: changed
+    - before_state: verifying
+    - after_state: approved
+  - by: unknown agent (hc t14z)
+- 2026-11-26T18:11:17Z · gate-closed · accept → accept · Review gate for quest q-10 (depth slice on landed v0): the depth build is committed (c3d0cb2 + redaction aa62a4f + native verification commits), 194/0 tests, all 5 Chough cases passed, native change check verified+committed. Leif: approve the review (or request fixes); the relay then ships (specsync ship via the change's native path, then the Chough relay). ^t-b1ccbd
+  - native_change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
+  - revision: fc69347f3374bd6e888a08d822d4b2b258dfbbc5
+  - relayed_by:
+    - decided_by: leif
+    - words: Pass — ship it (Recommended)
+    - where: pi chat t14z verdict interview, 2026-11-26 (Leif's selection; relayed by pi-t14z)
+    - recorded_by: pi-t14z
+    - summary_digest: c6702bb100980c311f2f54e25d03a3883bdb3512914ea13e59fd87bb7d7cc0e6
+    - list: efb8348f9594
+    - native: specsync change review character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
+    - actor: 0xLeif
+  - by: unknown agent (hc t14z)
+- 2026-11-26T18:11:18Z · advance · accept → done · native:archived ^t-0fb567
+  - native_change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
+  - gate: native:archived
+  - revision: fc69347f3374bd6e888a08d822d4b2b258dfbbc5
+  - by: unknown agent (hc t14z)
 
 # 2026-11-26 — checkpoint (test stage): cases run, review gate to open
