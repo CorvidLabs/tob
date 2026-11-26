@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "image-3d-restyle-finds-its-own-binary-via-bundle-main-executableurl-and-probes-comfyui-before-the-restyle",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "3be9d8631066c59734d57c3e2bd6a8ce572ebad4",
+  "contract_digest": "8f89a6ef208fb829c07b3b833ea1b3c155796711ad32a5294749aa41bece9e3c",
+  "execution_digest": "08c63318550c3998edfc2e5fcf8be0014cb9e770e29d370c5bc96aa9b83cf505",
+  "workspace_digest": "193811ceaf81f01ddbcee2a6b1fc70c6be17c8a7996ce6620813f8f4a942d9b1",
+  "timestamp": 1795662174,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Pass all 5 (Recommended)",
+    "where": "pi chat t14z verdict interview, 2026-11-26T03:01Z",
+    "recorded_by": "pi-t14z"
+  }
+}
