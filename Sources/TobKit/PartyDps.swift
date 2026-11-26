@@ -239,7 +239,7 @@ public func renderPartyDpsJSON(_ report: PartyStatusReport) throws -> String {
 public struct AgentSampler {
     public let client: HcClient
 
-    public init(client: HcClient = HcClient(executable: "/Users/tob/.local/bin/hc")) {
+    public init(client: HcClient = HcClient(executable: ProcessInfo.processInfo.environment["TOB_HC"] ?? "hc")) {
         self.client = client
     }
 
@@ -257,7 +257,9 @@ public struct AgentSampler {
                 state = stateValue
             }
             if let stateValue = status as? String { state = stateValue }
-            if let stateValue = entry["state"] as? String { state = stateValue }
+            // `hc ls` emits state:"live" and status:"working" — the activity
+            // state is `status`; `state` is the liveness. Only skip dead ones.
+            if let stateValue = entry["state"] as? String, stateValue == "finished" { continue }
             guard ["working", "idle", "blocked"].contains(state) else { continue }
             let terminal = entry["address"] as? String ?? entry["terminal"] as? String ?? "?"
             let name = (entry["name"] as? String) ?? (entry["agent"] as? String) ?? "?"

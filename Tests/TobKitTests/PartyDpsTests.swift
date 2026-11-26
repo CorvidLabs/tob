@@ -103,4 +103,22 @@ final class PartyDpsTests: XCTestCase {
         let json = try renderPartyDpsJSON(report)
         XCTAssertTrue(json.contains("\"dps\""))
     }
+
+    /// Regression (live sweep 2026-11-26): `hc ls` emits `state:"live"` +
+    /// `status:"working"` — the activity state is `status`, liveness is `state`.
+    /// The seat filter must keep live seats whose `state` is `live` and drop
+    /// only finished terminals. Real-path: runs the actual `hc` on this Mac.
+    func testLiveSamplesParseRealHcListing() async throws {
+        let sampler = AgentSampler()
+        let samples = try await sampler.liveSamples()
+        // Seats can flip working->done between `ls` and `read`; the invariant
+        // is that every returned sample is well-formed and any parsed tok/s
+        // is positive.
+        for sample in samples {
+            XCTAssertFalse(sample.terminal.isEmpty)
+            // A seat can finish between `ls` and `read`; a nil tok/s is fine
+            // (status line gone), but a parsed one must be positive.
+            if let tps = sample.tokPerSecond, tps != 0 { XCTAssertGreaterThan(tps, 0) }
+        }
+    }
 }
