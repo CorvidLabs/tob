@@ -5,16 +5,16 @@ artifact: tasks
 
 # Tasks
 
-- [ ] T1 `ScorecardRow` decode (adapter contract, optional fields) + old-input test on the committed extract
-- [ ] T2 `LevelCurve` (curve/base config, formula, validation) + boundary tests (0/99/100/399/400/899/900/10000, −100 clamp, base 25, bad curve)
-- [ ] T3 Skill bands (field mapping, pooled process, unrounded mean, exact boundaries, n<3 cap) + flint-extract golden (4/4/2/2-capped/0) + rounding-trap pin
-- [ ] T4 XP economy (awards, thresholds) + flint-extract golden (85 = 1×40 + 3×15; chough-10 row earns nothing; writer rows earn nothing)
-- [ ] T5 Stats + provenance (citations, empty-list = unknown) + flint-extract golden (0.60 / nulls / tasks_completed 1; review cites the 3 rows)
-- [ ] T6 Front-matter `character_config:`/`character:` parse/emit + byte-identical round-trip test
-- [ ] T7 `CharacterStore` (TOB_CHARACTERS_DIR) + `CharacterPanel` (glyph sets, sort, padding, log line) + golden panel test (default + `--ascii`)
-- [ ] T8 `agent status` command in the CLI entry file (register + parse + run + unknown-name/missing-root errors) + real-path handler tests (`parseAsRoot` + `run()` with the env root)
-- [ ] T9 Changelog entry `changelog.d/2026-11-26-<change-id>.md`; design doc §11 already written design-first
-- [ ] T10 `swift build && swift test` green; `chough cases run` for the bound core.character cases (see testing.md)
+- [x] T1 `ScorecardRow` decode (adapter contract, optional fields) + old-input test on the committed extract
+- [x] T2 `LevelCurve` (curve/base config, formula, validation) + boundary tests (0/99/100/399/400/899/900/10000, −100 clamp, base 25, bad curve)
+- [x] T3 Skill bands (field mapping, pooled process, unrounded mean, exact boundaries, n<3 cap) + flint-extract golden (4/4/2/2-capped/0) + rounding-trap pin
+- [x] T4 XP economy (awards, thresholds) + flint-extract golden (85 = 1×40 + 3×15; chough-10 row earns nothing; writer rows earn nothing)
+- [x] T5 Stats + provenance (citations, empty-list = unknown) + flint-extract golden (0.60 / nulls / tasks_completed 1; review cites the 3 rows)
+- [x] T6 Front-matter `character_config:`/`character:` parse/emit + byte-identical round-trip test
+- [x] T7 `CharacterStore` (TOB_CHARACTERS_DIR) + `CharacterPanel` (glyph sets, sort, padding, log line) + golden panel test (default + `--ascii`)
+- [x] T8 `agent status` command in the CLI entry file (register + parse + run + unknown-name/missing-root errors) + real-path handler tests (`parseAsRoot` + `run()` with the env root)
+- [x] T9 Changelog entry `changelog.d/2026-11-26-<change-id>.md`; design doc §11 already written design-first
+- [x] T10 `swift build && swift test` green; `chough cases run` for the bound core.character cases (see testing.md)
 
 Plain text, not checkboxes (they would block `change check`):
 

@@ -6,17 +6,16 @@ artifact: docs
 # Docs
 
 - `docs/DESIGN-character-layer.md` §11 (depth-slice schema) — written
-  design-first, before any code: the `character_config:`/`character:`
-  front-matter schema, the level-curve config and boundary table, the
-  scorecard adapter contract (field mapping, award rules, the
-  `completion_min_chough` threshold and its ledger relationship), the
-  provenance citation grammar, and the golden panel layout with the
-  `--ascii` glyph map. Existing approved sections are untouched; §9's
-  open questions stay open (the `curve` field reserves the choice).
-- `changelog.d/2026-11-26-<change-id>.md` — user-facing note: the
-  `agent status` command (panels, `--panel`, `--ascii`, `--json`), the
-  evidence rules behind the numbers (unrounded means, the completion
-  threshold), and the config knobs in profile front matter.
-- README command table: intentionally out of the declared paths — the
-  `agent` row is a follow-up docs change (the command family is new
-  surface; `tob --help` already lists it).
+  design-first, corrected during the refresh to the landed v0 reality
+  (role-based award rules in §11.3, stat-level provenance in §11.4,
+  the exact golden sheet with per-stat provenance lines and the `--ascii`
+  glyph map — including `·` → `-` — in §11.5, `--profile` as the config
+  surface). Existing approved sections are untouched; §9's open questions
+  stay open (the `curve` field reserves the choice).
+- `changelog.d/2026-11-26-character-panel-depth-config-provenance.md` —
+  user-facing note: `--profile` and the `character_config:` schema,
+  row-level provenance on every stat, `test_pass_rate` from evidence,
+  the front-matter round-trip, the JSON additions, with the test and
+  real-path evidence summary.
+- README command table: the `tob agent status` row now documents
+  `--scorecard`/`--profile` and the config they drive.

@@ -5,7 +5,7 @@ aliases: [q-10-depth]
 objective: "Character layer depth slice: pin skill bands to unrounded evidence means; XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next); provenance citing the source of every stat row in the profile front-matter schema; tests for level-curve boundaries, provenance round-trip and golden panel output"
 intent_scope: ""
 modules: []
-stage: plan
+stage: build
 stage_status: active
 iteration: 1
 callers: []
@@ -21,7 +21,7 @@ bugs: []
 blockers: []
 waiting_on_human: []
 run_consents: []
-next: "Gate \"Scope approval of character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard\" closed; record the next action the decision calls for with `chough checkpoint --next-action \"<action>\"`."
+next: "Build complete (T1-T10): advance to test stage; select and run the core.character cases, record evidence, run chough change check --commit, then open the review gate"
 ---
 # Character layer depth slice: pin skill bands to unrounded evidence means; XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next); provenance citing the source of every stat row in the profile front-matter schema; tests for level-curve boundaries, provenance round-trip and golden panel output
 
@@ -116,3 +116,8 @@ unchanged — the change ID is stable).
     - summary_digest: cf0fa753f1a423aff1bf34b098f956a432029672d19a39ba99538022fb535b9b
     - list: e5d45450e573
   - by: unknown agent (hc t14z)
+- 2026-11-26T14:26:23Z · advance · plan → build · native:approved ^t-ad1983
+  - native_change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
+  - gate: native:approved
+  - revision: d807c7eab19711d16da124a9d3b2cac3fb735715
+  - by: unknown agent (hc t19q)

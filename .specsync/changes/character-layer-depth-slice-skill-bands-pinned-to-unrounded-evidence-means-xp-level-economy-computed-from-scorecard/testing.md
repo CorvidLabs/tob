@@ -5,80 +5,95 @@ artifact: testing
 
 # Testing
 
-All new tests live in `Tests/TobKitTests/CharacterTests.swift` (plus the
-command-handler cases). The module does not exist at base, so every new
-test fails without the change by absence; the old-input and golden tests
-additionally pin behaviour against the committed evidence.
+All depth tests live in `Tests/TobKitTests/CharacterTests.swift`
+(14 new, 3 v0 tests updated to the depth provenance contract). The v0
+module already exists in base, so the new tests pin the depth behavior
+and the updated v0 tests pin the intentional contract change (row-level
+citations replace the path-only provenance line).
 
-## Level curve (T2)
+## Level curve config (T2)
 
-- Boundaries (base 100): xp 0 → level 0 / next 100; 99 → 0 / 100; 100 → 1
-  / 400; 399 → 1 / 400; 400 → 2 / 900; 899 → 2 / 900; 900 → 3 / 1600;
-  10000 → 10 / 12100.
-- Negative xp clamps: xp −100 → level 0 / next 100 (the NaN guard, §4).
-- Config: base 25 → xp 25 → level 1 / next 100; `curve: linear` (any
-  non-`sqrt` value) → plain validation error; `base: 0` → error.
+- Boundaries (base 100): xp 0/99/100/399/400/899/900/10000 → level
+  0/0/1/1/2/2/3/10 with next 100/100/400/400/900/900/1600/12100.
+- Negative xp clamps: xp −100 → level 0 (the max(0, ·) NaN guard).
+- Config: base 25 → xp 25 → level 1 / next 100; `curve: linear`,
+  `base: 0`, negative awards, `completion_min_chough: 101` → plain
+  `badConfig` errors naming the key and the value (no silent fallback).
+- Award config drives the economy on the real extract: default → 85;
+  `review_verdict: 30` → 130 (level 1, next 400);
+  `completion_min_chough: 10` → 125, tasks_completed 2 (the chough-10
+  row completes under the lowered threshold).
 
-## Skill bands (T3)
+## Unrounded bands (T3)
 
 - Exact boundaries on the unrounded mean: 49.9 → 1, 50.0 → 2, 64.9 → 2,
-  65.0 → 3, 74.9 → 3, 75.0 → 4, 89.9 → 4, 90.0 → 5.
-- Rounding trap pinned: values 74 and 75 (mean 74.9) must band 3, not 4
-  (a rounded 75 would mis-band); values 64 and 65 (mean 64.5) must band 2.
-- Cap: a single 95 → level 2 (capped, n=1); two 90s → 2 (capped, n=2);
-  zero values → 0.
-- Process pooling: the flint extract pools 14 values (2 chough + 3
-  specsync + 9 gates) → mean 76.4 → band 4; the three field means (35.0 /
-  36.7 / 98.9) are not the skill (the appendix rule).
+  65.0 → 3, 74.9 → 3, 75.0 → 4, 89.9 → 4, 90.0 → 5, nil → 0.
+- Rounding trap through compute: nine 75s + one 74 (unrounded mean 74.9,
+  display 74.9) computes skill level 3 — a rounded 75 would be 4;
+  (64+65+64+65)/4 = 64.5 computes 2 (a rounded-to-int 65 would be 3).
+- Cap alignment: the v0 spec caps every skill with <3 scored rows; v0
+  code left process/testing uncapped — a single chough-90 row pools
+  process to one value → band 5 capped to 2 (`capped, n=1`).
+- Flints extract golden (real file): code 4 (86.6, n=5), review 2
+  (59.7, n=3), process 4 (76.4 pooled over 14), writing 2 (capped, n=2),
+  testing 0.
 
-## XP / stats / provenance (T4–T5), flint extract golden
+## Provenance (T5)
 
-- xp = 85 exactly: one completion (the chough-60 row) × 40 + three review
-  verdicts (65, 44, 70) × 15. The chough-10 row (LEFT UNCOMMITTED) earns
-  nothing; the writer row (chough null) earns nothing; the three
-  chough-less worker rows earn nothing pending records.
-- level 0, xp_next 100; `tasks_completed` 1; `review_accuracy` 0.60
-  (mean 59.66… / 100, two decimals) citing exactly the three reviewer
-  rows; `test_pass_rate` null with `[]`; `gate_discipline` null with `[]`;
-  `throughput_tok_s` null with `[]`.
-- Award config: `review_verdict: 30` on the same rows → 40 + 3×30 = 130
-  (the table is config, not code).
+- `review_accuracy` cites exactly the three reviewer rows
+  (`scorecard:<path>:1:2026-11-20 20:30`, `:2:2026-11-20 21:10`,
+  `:7:2026-11-21 01:25`); `tasks_completed` cites exactly the chough-60
+  row 8; every null stat carries `[]`.
+- `test_pass_rate` from evidence: synthetic rows 70/80 → 0.75 with both
+  rows cited (the testing skill reads the same field); the committed
+  extract stays null with `[]`.
+- v0-era stored block JSON (no `tasksCompletedProvenance`) decodes
+  leniently.
 
 ## Front matter (T6)
 
-- Round-trip: a profile front matter carrying both a hand-written block
-  set (title/date/agent_review/human_review, including the
-  unstructured `human_review: approved (Leif, …)` value) and a full
-  `character:` + `character_config:` block parses, re-emits
-  byte-identically, and preserves every unknown top-level key.
-- A typo'd key inside `character_config:` → plain error (no silent
-  default).
+- Round-trip: hand-written keys (including an indented `tags:` list) plus
+  full `character:` + `character_config:` blocks parse (values, null
+  stats, inline provenance lists, body preserved); emit is byte-stable
+  idempotent (`emit(parse(emit(parse(t)))) == emit(parse(t))`) and
+  canonical text re-emits byte-identical; a body-only file emits back
+  unchanged.
+- Malformed blocks: unknown key inside `character:`/`character_config:`,
+  duplicate top-level key, `curve: linear` → plain errors naming the
+  key/value.
 
-## Golden panel + real path (T7–T8, TOB-9)
+## Golden panel + real path (T7–T8)
 
-- `--panel flint` against a temp `TOB_CHARACTERS_DIR` (extract + profile
-  with `character_config`) prints exactly the golden sheet of design doc
-  §11.5 (header padding 44, sort order, `(capped, n=2)`, stats line, log
-  line `9 scored rows · 1 completion · 0 tool errors`); `--ascii` prints
-  the glyph-mapped sheet (`+--`, `\--`, `#####`-style bars with `.`).
-- `--json` decodes with a strict decoder and matches the block (85/0/100,
-  skills, stats, provenance lists).
-- `tob agent status` (roster) lists the character; unknown `--panel`
-  name → non-zero exit + plain message; missing root → `(no characters)`
-  + exit 0.
-- Command handler tested the way it is really called:
-  `AgentStatus.parseAsRoot([...])` + `run()` with `setenv("TOB_CHARACTERS_DIR", …)`,
-  the `tob quest` test pattern (TobCommandTests).
+- `--panel flint` on the committed extract (fresh empty `TOB_QUESTS`
+  scratch root pinning `party: none`) renders exactly the design §11.5
+  sheet — roster, skills in fixed order with zeros and the capped
+  annotation, stats line, the `review_accuracy` and `tasks_completed`
+  provenance lines, party, log — byte-for-byte (default glyphs and
+  `--ascii`, the latter verified inside ASCII bytes: `·` → `-`, `#`/`.`
+  bars, `+`/`|` edges).
+- `--profile` (real path, temp profile files): `review_verdict: 30`
+  renders `FLINT Lv 1 · 130/400 xp`; a profile without `character_config:`
+  keeps the v0 numbers; a missing profile path and `curve: linear` exit 1
+  with plain messages naming the path / key / value; the error
+  descriptions are unit-asserted.
+- `--json` decodes with the strict decoder and carries
+  `tasksCompleted`, `tasksCompletedProvenance` (row 8) and the three
+  row-level `review_accuracy` citations.
+- Handler tested the way it is really called: `AgentStatus.parseAsRoot`
+  + `run()` with the env roots (the v0 pattern, kept).
 
 ## Chough cases
 
-`.chough/cases/core.character.cases.toml` (written during the build, in
-this change's declared `.chough/cases` path): TC-character-level-boundary
-and TC-character-panel-golden bound to the unit tests above. Running or
-recording them belongs to the test stage (see tasks.md plain-text note).
+`.chough/cases/core.character.cases.toml` (written in the build, inside
+the declared `.chough/cases` path): TC-core-character-depth-level-curve,
+TC-core-character-depth-provenance and TC-core-character-depth-golden-panel,
+each bound to `swift test --filter CharacterTests` with `0 failures`
+expected. Running or recording them belongs to the test stage (see
+tasks.md plain-text note).
 
 ## Repository checks
 
-`swift build && swift test` after every code edit (the fledge config has
-no fmt/lint tasks; the suite is the check). A real-path run of the built
-binary against a scratch `TOB_CHARACTERS_DIR` finishes the test stage.
+`swift build && swift test` green after the build: 194 tests, 0
+failures. A real-path run of the built `.build/debug` binary finished
+the build stage (roster with the default scorecard; `--profile` driving
+the computation; missing-profile and invalid-config plain errors, exit 1).

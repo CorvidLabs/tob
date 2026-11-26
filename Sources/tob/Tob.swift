@@ -1732,6 +1732,9 @@ struct AgentStatus: AsyncParsableCommand {
     @Flag(name: .long, help: "Print the plain ASCII fallback (no emoji, +,-,| edges, #/. bars).")
     var ascii: Bool = false
 
+    @Option(name: .long, help: "Profile markdown path: the character_config: front-matter block (level curve, base, award values) drives the computation.")
+    var profile: String?
+
     mutating func run() async throws {
         let kit = TobKit()
         var scorecardPaths: [URL] = []
@@ -1740,6 +1743,32 @@ struct AgentStatus: AsyncParsableCommand {
         }
         for raw in scorecard {
             scorecardPaths.append(URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: false))
+        }
+
+        // --profile (depth, design §11.1/§11.2): read the character_config:
+        // block from the profile's front matter. Plain errors name the path
+        // (missing/unreadable) or the bad value (invalid config).
+        let config: CharacterConfig
+        if let profile, !profile.isEmpty {
+            let profilePath = (profile as NSString).expandingTildeInPath
+            let profileURL = URL(fileURLWithPath: profilePath, isDirectory: false)
+            guard FileManager.default.fileExists(atPath: profileURL.path) else {
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.missingProfile(profilePath).description)\n".utf8))
+                throw ExitCode(1)
+            }
+            do {
+                let contents = try String(contentsOf: profileURL, encoding: .utf8)
+                let matter = try CharacterFrontMatterParser.parse(contents, path: profilePath)
+                config = matter.config ?? .default
+            } catch let error as CharacterError {
+                FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
+                throw ExitCode(1)
+            } catch {
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.unreadableProfile(profilePath).description)\n".utf8))
+                throw ExitCode(1)
+            }
+        } else {
+            config = .default
         }
 
         var groups: [CharacterScorecardGroup] = []
@@ -1773,7 +1802,7 @@ struct AgentStatus: AsyncParsableCommand {
             let group = groups.first { $0.characterId == target.id }
             let rows = group?.rows ?? []
             let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
-            let state = CharacterCompute.state(character: target, rows: rows, source: source)
+            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config)
             let party = Self.party(for: target, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             let log = Self.log(for: rows)
             let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
@@ -1793,6 +1822,8 @@ struct AgentStatus: AsyncParsableCommand {
                     xpNext: state.xpNext,
                     skills: state.skills,
                     stats: state.stats,
+                    tasksCompleted: state.tasksCompleted,
+                    tasksCompletedProvenance: state.tasksCompletedProvenance,
                     party: party.questId ?? "none",
                     sources: state.sources,
                     computedAt: state.computedAt
@@ -1816,7 +1847,7 @@ struct AgentStatus: AsyncParsableCommand {
             let group = groups.first { $0.characterId == character.id }
             let rows = group?.rows ?? []
             let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
-            let state = CharacterCompute.state(character: character, rows: rows, source: source)
+            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config)
             let party = Self.party(for: character, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             entries.append((character, state, party))
         }
@@ -1830,6 +1861,8 @@ struct AgentStatus: AsyncParsableCommand {
                     xpNext: entry.state.xpNext,
                     skills: entry.state.skills,
                     stats: entry.state.stats,
+                    tasksCompleted: entry.state.tasksCompleted,
+                    tasksCompletedProvenance: entry.state.tasksCompletedProvenance,
                     party: entry.party.questId ?? "none",
                     sources: entry.state.sources,
                     computedAt: entry.state.computedAt

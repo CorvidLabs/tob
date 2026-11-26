@@ -16,6 +16,10 @@ public enum CharacterError: Error, Equatable, CustomStringConvertible {
     case unknownPanel(String)
     case missingScorecard(String)
     case unreadableScorecard(String)
+    case missingProfile(String)
+    case unreadableProfile(String)
+    case profileParse(String)
+    case badConfig(key: String, value: String, hint: String)
 
     public var description: String {
         switch self {
@@ -25,6 +29,14 @@ public enum CharacterError: Error, Equatable, CustomStringConvertible {
             return "scorecard not found: \(path) (pass --scorecard <path>)"
         case .unreadableScorecard(let path):
             return "scorecard unreadable: \(path) (check the file is JSONL, or pass --scorecard <path>)"
+        case .missingProfile(let path):
+            return "profile not found: \(path) (pass --profile <path>)"
+        case .unreadableProfile(let path):
+            return "profile unreadable: \(path) (check the file is UTF-8 text)"
+        case .profileParse(let detail):
+            return "profile parse error: \(detail)"
+        case .badConfig(let key, let value, let hint):
+            return "invalid character_config \(key): \(value) (\(hint))"
         }
     }
 }
@@ -83,6 +95,62 @@ public struct CharacterStat: Sendable, Equatable, Codable {
     }
 }
 
+// MARK: - Character configuration (depth: design §11.1/§11.2)
+
+/// The level-curve and XP-economy configuration of a character (design
+/// §11.1/§11.2). 1.0 accepts only the `sqrt` curve (the approved §4 formula);
+/// `base` is a positive integer that drives both the level and the xp-to-next
+/// threshold. The v0 numbers are the defaults, so a profile without a
+/// `character_config:` block computes exactly what v0 computed.
+public struct CharacterConfig: Sendable, Equatable, Codable {
+    public let curve: String
+    public let base: Int
+    public let completionAward: Int
+    public let reviewVerdictAward: Int
+    public let completionMinChough: Int
+
+    /// The v0 defaults: sqrt curve, base 100, 40 completion, 15 review verdict,
+    /// completion threshold 50. Valid by construction (the literals satisfy
+    /// every check); a throw here would be a build-time-constant bug.
+    public static var `default`: CharacterConfig {
+        try! CharacterConfig(
+            curve: "sqrt", base: 100,
+            completionAward: 40, reviewVerdictAward: 15,
+            completionMinChough: 50)
+    }
+
+    /// The validating init: a bad value is a plain `CharacterError.badConfig`
+    /// naming the key and the value, never a silent fallback.
+    public init(
+        curve: String = CharacterConfig.default.curve,
+        base: Int = CharacterConfig.default.base,
+        completionAward: Int = CharacterConfig.default.completionAward,
+        reviewVerdictAward: Int = CharacterConfig.default.reviewVerdictAward,
+        completionMinChough: Int = CharacterConfig.default.completionMinChough
+    ) throws {
+        guard curve == "sqrt" else {
+            throw CharacterError.badConfig(key: "level_curve.curve", value: curve, hint: "1.0 accepts only \"sqrt\"")
+        }
+        guard base > 0 else {
+            throw CharacterError.badConfig(key: "level_curve.base", value: "\(base)", hint: "must be a positive integer")
+        }
+        guard completionAward >= 0 else {
+            throw CharacterError.badConfig(key: "xp_awards.completion", value: "\(completionAward)", hint: "must be ≥ 0")
+        }
+        guard reviewVerdictAward >= 0 else {
+            throw CharacterError.badConfig(key: "xp_awards.review_verdict", value: "\(reviewVerdictAward)", hint: "must be ≥ 0")
+        }
+        guard (0...100).contains(completionMinChough) else {
+            throw CharacterError.badConfig(key: "xp_awards.completion_min_chough", value: "\(completionMinChough)", hint: "must be 0–100")
+        }
+        self.curve = curve
+        self.base = base
+        self.completionAward = completionAward
+        self.reviewVerdictAward = reviewVerdictAward
+        self.completionMinChough = completionMinChough
+    }
+}
+
 // MARK: - Character state
 
 /// The computed character block for one character (design §3/§5): level, xp,
@@ -95,6 +163,7 @@ public struct CharacterState: Sendable, Equatable {
     public let skills: [CharacterSkill]
     public let stats: [CharacterStat]
     public let tasksCompleted: Int
+    public let tasksCompletedProvenance: [String]
     public let sources: CharacterSource
     public let computedAt: String?
 
@@ -106,6 +175,7 @@ public struct CharacterState: Sendable, Equatable {
         skills: [CharacterSkill],
         stats: [CharacterStat],
         tasksCompleted: Int,
+        tasksCompletedProvenance: [String] = [],
         sources: CharacterSource,
         computedAt: String? = nil
     ) {
@@ -116,6 +186,7 @@ public struct CharacterState: Sendable, Equatable {
         self.skills = skills
         self.stats = stats
         self.tasksCompleted = tasksCompleted
+        self.tasksCompletedProvenance = tasksCompletedProvenance
         self.sources = sources
         self.computedAt = computedAt
     }
@@ -142,6 +213,8 @@ public struct CharacterPanelJSONEntry: Sendable, Equatable, Codable {
     public let xpNext: Int
     public let skills: [CharacterSkill]
     public let stats: [CharacterStat]
+    public let tasksCompleted: Int
+    public let tasksCompletedProvenance: [String]
     public let party: String
     public let sources: CharacterSource
     public let computedAt: String?
@@ -154,6 +227,8 @@ public struct CharacterPanelJSONEntry: Sendable, Equatable, Codable {
         xpNext: Int,
         skills: [CharacterSkill],
         stats: [CharacterStat],
+        tasksCompleted: Int,
+        tasksCompletedProvenance: [String],
         party: String,
         sources: CharacterSource,
         computedAt: String? = nil
@@ -165,6 +240,8 @@ public struct CharacterPanelJSONEntry: Sendable, Equatable, Codable {
         self.xpNext = xpNext
         self.skills = skills
         self.stats = stats
+        self.tasksCompleted = tasksCompleted
+        self.tasksCompletedProvenance = tasksCompletedProvenance
         self.party = party
         self.sources = sources
         self.computedAt = computedAt
@@ -181,6 +258,7 @@ public struct CharacterStoredBlock: Sendable, Equatable, Codable {
     public let skills: [CharacterSkill]?
     public let stats: [CharacterStat]?
     public let tasksCompleted: Int?
+    public let tasksCompletedProvenance: [String]?
 
     public init(
         computed: String? = nil,
@@ -189,7 +267,8 @@ public struct CharacterStoredBlock: Sendable, Equatable, Codable {
         xpNext: Int? = nil,
         skills: [CharacterSkill]? = nil,
         stats: [CharacterStat]? = nil,
-        tasksCompleted: Int? = nil
+        tasksCompleted: Int? = nil,
+        tasksCompletedProvenance: [String]? = nil
     ) {
         self.computed = computed
         self.level = level
@@ -198,6 +277,7 @@ public struct CharacterStoredBlock: Sendable, Equatable, Codable {
         self.skills = skills
         self.stats = stats
         self.tasksCompleted = tasksCompleted
+        self.tasksCompletedProvenance = tasksCompletedProvenance
     }
 
     /// Whether the stored block differs from a freshly computed one.
@@ -206,6 +286,7 @@ public struct CharacterStoredBlock: Sendable, Equatable, Codable {
         if tasksCompleted != state.tasksCompleted { return true }
         if let storedSkills = skills, storedSkills != state.skills { return true }
         if let storedStats = stats, storedStats != state.stats { return true }
+        if let storedProvenance = tasksCompletedProvenance, storedProvenance != state.tasksCompletedProvenance { return true }
         return false
     }
 }
@@ -240,18 +321,29 @@ public struct Character: Sendable, Equatable, Codable {
 
 /// The pure XP / level / skill-band rules of design §4.
 public enum CharacterMath: Sendable {
-    /// `floor(sqrt(max(0, xp) / 100))` — the level formula, with the `max(0, …)`
-    /// clamp that keeps a negative XP total from producing a NaN level.
-    public static func level(forXp xp: Int) -> Int {
-        let value = (Double(max(0, xp)) / 100).squareRoot()
+    /// `floor(sqrt(max(0, xp) / base))` — the level formula with a configurable
+    /// base (design §11.2), with the `max(0, …)` clamp that keeps a negative
+    /// XP total from producing a NaN level.
+    public static func level(forXp xp: Int, base: Int) -> Int {
+        let value = (Double(max(0, xp)) / Double(base)).squareRoot()
         return Int(value.rounded(.down))
     }
 
-    /// The next level's xp threshold: `(level + 1)² · 100`.
-    public static func xpNext(forLevel level: Int) -> Int {
-        let base = Double(level) + 1
-        let threshold = base * base * 100
+    /// v0: the base-100 curve.
+    public static func level(forXp xp: Int) -> Int {
+        level(forXp: xp, base: 100)
+    }
+
+    /// The next level's xp threshold: `base * (level + 1)²` (design §11.2).
+    public static func xpNext(forLevel level: Int, base: Int) -> Int {
+        let next = Double(level) + 1
+        let threshold = next * next * Double(base)
         return Int(threshold)
+    }
+
+    /// v0: the base-100 curve.
+    public static func xpNext(forLevel level: Int) -> Int {
+        xpNext(forLevel: level, base: 100)
     }
 
     /// The skill band for a windowed evidence mean (0–100 scale): 0 = no rows,
@@ -485,32 +577,38 @@ public enum CharacterEvidence {
 
 /// The computed character block for one character from its evidence rows.
 public enum CharacterCompute {
-    /// Compute one character's block from its rows. v0 awards: a worker row
-    /// whose `scores.chough` is non-null and ≥ 50 earns 40 XP (the chough-session
-    /// done tie; the chough-10 LEFT UNCOMMITTED row earns nothing), and each
-    /// `reviewer` row earns 15 XP. One award per (beneficiary, evidence-kind,
-    /// work-item).
+    /// Compute one character's block from its rows. Awards (depth, design
+    /// §11.2/§11.3): a `worker` row whose `scores.chough` is non-null and at
+    /// least `config.completionMinChough` earns the completion award (one per
+    /// `task` — the chough-session done tie, under which the chough-10 LEFT
+    /// UNCOMMITTED row earns nothing), and each `reviewer` row earns the
+    /// review-verdict award. The level and xp-to-next follow the configured
+    /// curve (default: v0's base-100 sqrt). Every stat carries row-level
+    /// provenance citations; an empty list means unknown.
     public static func state(
         character: Character,
         rows: [ScorecardRow],
         source: CharacterSource,
+        config: CharacterConfig = .default,
         now: Date = Date()
     ) -> CharacterState {
         var xp = 0
         var tasksCompleted = 0
+        var tasksCompletedProvenance: [String] = []
         var completionWorkItems = Set<String>()
-        for row in rows {
-            if row.role == "worker", let chough = row.scores?.chough, chough >= 50 {
+        for (index, row) in rows.enumerated() {
+            if row.role == "worker", let chough = row.scores?.chough, chough >= config.completionMinChough {
                 let workItem = row.task ?? ""
                 if !workItem.isEmpty, !completionWorkItems.insert(workItem).inserted { continue }
-                xp += 40
+                xp += config.completionAward
                 tasksCompleted += 1
+                tasksCompletedProvenance.append(CharacterCompute.citation(index: index, row: row, source: source))
             }
-            if row.role == "reviewer" { xp += 15 }
+            if row.role == "reviewer" { xp += config.reviewVerdictAward }
         }
 
-        let level = CharacterMath.level(forXp: xp)
-        let xpNext = CharacterMath.xpNext(forLevel: level)
+        let level = CharacterMath.level(forXp: xp, base: config.base)
+        let xpNext = CharacterMath.xpNext(forLevel: level, base: config.base)
 
         let codeValues = rows.map { $0.scores?.code.flatMap { Double($0) } }
         let reviewValues = rows.map { $0.scores?.reviewAccuracy.flatMap { Double($0) } }
@@ -545,21 +643,28 @@ public enum CharacterCompute {
 
         // Skill bands come from the UNROUNDED means; the one-decimal rounding
         // is display only, so 89.96 stays in band 4 instead of landing in band
-        // 5 via its rounded 90.0.
+        // 5 via its rounded 90.0. The <3-row cap applies to every skill (the
+        // cap is a ceiling, never a floor).
         let skills = [
             CharacterSkill(name: "code", level: CharacterMath.skillLevel(mean: codeMean, rowCount: codeRowCount), mean: codeMeanValue, rowCount: codeRowCount, capped: codeRowCount > 0 && codeRowCount < 3),
             CharacterSkill(name: "review", level: CharacterMath.skillLevel(mean: reviewMean, rowCount: reviewRowCount), mean: reviewMeanValue, rowCount: reviewRowCount, capped: reviewRowCount > 0 && reviewRowCount < 3),
-            CharacterSkill(name: "process", level: CharacterMath.skillLevel(mean: processMean, rowCount: processRowCount), mean: processMeanValue, rowCount: processRowCount, capped: false),
+            CharacterSkill(name: "process", level: CharacterMath.skillLevel(mean: processMean, rowCount: processRowCount), mean: processMeanValue, rowCount: processRowCount, capped: processRowCount > 0 && processRowCount < 3),
             CharacterSkill(name: "writing", level: CharacterMath.skillLevel(mean: writingMean, rowCount: writingRowCount), mean: writingMeanValue, rowCount: writingRowCount, capped: writingRowCount > 0 && writingRowCount < 3),
-            CharacterSkill(name: "testing", level: CharacterMath.skillLevel(mean: testingMean, rowCount: testingRowCount), mean: testingMeanValue, rowCount: testingRowCount, capped: false),
+            CharacterSkill(name: "testing", level: CharacterMath.skillLevel(mean: testingMean, rowCount: testingRowCount), mean: testingMeanValue, rowCount: testingRowCount, capped: testingRowCount > 0 && testingRowCount < 3),
         ]
 
-        let reviewAccuracyValue = reviewRowCount > 0 ? CharacterMath.rounded((reviewMean ?? 0) / 100, to: 2) : nil
-        let reviewAccuracyProvenance = reviewRowCount > 0 ? [source.scorecardPath] : []
+        // Provenance (design §11.4): row-level citations — the rows behind the
+        // number, 1-based line number, the row's own `ts`. An empty list means
+        // unknown (design §1: absence of evidence is null, never an invented
+        // number).
+        let reviewRowIndices = rows.indices.filter { rows[$0].scores?.reviewAccuracy != nil }
+        let testRowIndices = rows.indices.filter { rows[$0].scores?.testPassRate != nil }
+        let reviewAccuracyValue = reviewRowIndices.isEmpty ? nil : CharacterMath.rounded((reviewMean ?? 0) / 100, to: 2)
+        let testPassRateValue = testRowIndices.isEmpty ? nil : CharacterMath.rounded((testingMean ?? 0) / 100, to: 2)
 
         let stats = [
-            CharacterStat(name: "review_accuracy", value: reviewAccuracyValue, provenance: reviewAccuracyProvenance),
-            CharacterStat(name: "test_pass_rate", value: nil, provenance: []),
+            CharacterStat(name: "review_accuracy", value: reviewAccuracyValue, provenance: reviewRowIndices.map { CharacterCompute.citation(index: $0, row: rows[$0], source: source) }),
+            CharacterStat(name: "test_pass_rate", value: testPassRateValue, provenance: testRowIndices.map { CharacterCompute.citation(index: $0, row: rows[$0], source: source) }),
             CharacterStat(name: "gate_discipline", value: nil, provenance: []),
             CharacterStat(name: "throughput_tok_s", value: nil, provenance: []),
         ]
@@ -572,9 +677,432 @@ public enum CharacterCompute {
             skills: skills,
             stats: stats,
             tasksCompleted: tasksCompleted,
+            tasksCompletedProvenance: tasksCompletedProvenance,
             sources: source,
             computedAt: CharacterMath.iso8601(now)
         )
+    }
+
+    /// The row-level citation of one scorecard row: `scorecard:<file>:<row>:<ts>`
+    /// (1-based line number, the row's own `ts`; a row without a `ts` cites `?`).
+    static func citation(index: Int, row: ScorecardRow, source: CharacterSource) -> String {
+        return "scorecard:\(source.scorecardPath):\(index + 1):\(row.ts ?? "?")"
+    }
+}
+
+// MARK: - Profile front matter (depth: design §3/§11.1)
+
+/// The computed `character:` block (exactly the design §3 shape): the
+/// timestamp, the level numbers, the five skills, the five stats and the
+/// five provenance lists. A null stat is `nil` with an empty provenance list
+/// (design §1/§3).
+public struct CharacterBlock: Sendable, Equatable, Codable {
+    public let computed: String?
+    public let level: Int
+    public let xp: Int
+    public let xpNext: Int
+    public let skills: [String: Int]
+    public let stats: [String: Double?]
+    public let provenance: [String: [String]]
+
+    public init(
+        computed: String?,
+        level: Int,
+        xp: Int,
+        xpNext: Int,
+        skills: [String: Int],
+        stats: [String: Double?],
+        provenance: [String: [String]]
+    ) {
+        self.computed = computed
+        self.level = level
+        self.xp = xp
+        self.xpNext = xpNext
+        self.skills = skills
+        self.stats = stats
+        self.provenance = provenance
+    }
+}
+
+/// One profile's front matter: the hand-written entries (opaque, preserved
+/// verbatim for round-trip), the parsed `character_config:` block, the parsed
+/// `character:` block, and the body after the closing `---` (verbatim).
+public struct CharacterFrontMatter: Sendable, Equatable {
+    /// A hand-written front-matter entry: the key, the rest of its line, and
+    /// the verbatim indented lines under it (lists, nested maps, comments).
+    public struct HandWritten: Sendable, Equatable {
+        public let key: String
+        public let value: String
+        public let indented: [String]
+
+        public init(key: String, value: String, indented: [String]) {
+            self.key = key
+            self.value = value
+            self.indented = indented
+        }
+    }
+
+    public let handWritten: [HandWritten]
+    public let config: CharacterConfig?
+    public let character: CharacterBlock?
+    public let body: String
+    public let hasFrontMatter: Bool
+
+    public init(
+        handWritten: [HandWritten] = [],
+        config: CharacterConfig? = nil,
+        character: CharacterBlock? = nil,
+        body: String = "",
+        hasFrontMatter: Bool = false
+    ) {
+        self.handWritten = handWritten
+        self.config = config
+        self.character = character
+        self.body = body
+        self.hasFrontMatter = hasFrontMatter
+    }
+}
+
+/// Parse and emit profile front matter (design §3/§11.1). Hand-written keys
+/// are lenient (any value, preserved verbatim); the `character_config:` and
+/// `character:` blocks are strict (unknown or duplicate keys inside are
+/// plain errors). The emitter is canonical: 2-space indent, fixed key order,
+/// hand-written entries in original order, structured blocks after them.
+/// Round-trip contract: for every parseable text `t`,
+/// `emit(parse(emit(parse(t)))) == emit(parse(t))`, and canonical text
+/// re-emits byte-identical.
+public enum CharacterFrontMatterParser {
+    /// Parse one profile's text. A file without a leading `---` parses as
+    /// empty front matter (the whole text is the body).
+    public static func parse(_ text: String) throws -> CharacterFrontMatter {
+        try parse(text, path: "<profile>")
+    }
+
+    public static func parse(_ text: String, path: String) throws -> CharacterFrontMatter {
+        let lines = text.components(separatedBy: "\n")
+        guard let first = lines.first, first.trimmingCharacters(in: .whitespaces) == "---" else {
+            return CharacterFrontMatter(body: text, hasFrontMatter: false)
+        }
+        guard let closing = lines.dropFirst().firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "---" }) else {
+            throw CharacterError.profileParse("\(path): unterminated front matter (no closing ---)")
+        }
+        let entries = Array(lines[1..<closing])
+        let body = lines.dropFirst(closing + 1).joined(separator: "\n")
+
+        var handWritten: [CharacterFrontMatter.HandWritten] = []
+        var config: CharacterConfig?
+        var character: CharacterBlock?
+        var seenKeys = Set<String>()
+        var i = 0
+        while i < entries.count {
+            let line = entries[i]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { i += 1; continue }
+            guard !line.hasPrefix(" "), !line.hasPrefix("\t") else {
+                throw CharacterError.profileParse("\(path): front matter line \(i + 2) is indented outside a block: \(trimmed)")
+            }
+            guard let colon = line.firstIndex(of: ":") else {
+                throw CharacterError.profileParse("\(path): front matter line \(i + 2) is not a `key: value` entry: \(trimmed)")
+            }
+            let key = line[..<colon].trimmingCharacters(in: .whitespaces)
+            guard !key.isEmpty, key.first.map({ $0.isLetter || $0 == "_" }) == true else {
+                throw CharacterError.profileParse("\(path): front matter line \(i + 2) has an invalid key: \(trimmed)")
+            }
+            if seenKeys.contains(key) {
+                throw CharacterError.profileParse("\(path): duplicate key \"\(key)\" in front matter")
+            }
+            seenKeys.insert(key)
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            i += 1
+            var indented: [String] = []
+            while i < entries.count {
+                let next = entries[i]
+                if next.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || next.hasPrefix(" ") || next.hasPrefix("\t") {
+                    indented.append(next)
+                    i += 1
+                    continue
+                }
+                break
+            }
+            switch key {
+            case "character_config":
+                config = try CharacterFrontMatterParser.parseConfig(indented, path: path)
+            case "character":
+                character = try CharacterFrontMatterParser.parseBlock(indented, path: path)
+            default:
+                handWritten.append(CharacterFrontMatter.HandWritten(key: key, value: value, indented: indented))
+            }
+        }
+        return CharacterFrontMatter(handWritten: handWritten, config: config, character: character, body: body, hasFrontMatter: true)
+    }
+
+    /// The canonical emit: `---`, the hand-written entries in original order,
+    /// the structured blocks (when present), `---`, the body verbatim. A file
+    /// parsed without front matter emits back exactly its body.
+    public static func emit(_ matter: CharacterFrontMatter) -> String {
+        guard matter.hasFrontMatter else { return matter.body }
+        var out: [String] = ["---"]
+        for entry in matter.handWritten {
+            out.append(entry.value.isEmpty ? "\(entry.key):" : "\(entry.key): \(entry.value)")
+            out.append(contentsOf: entry.indented)
+        }
+        if let config = matter.config {
+            out.append("character_config:")
+            out.append("  level_curve:")
+            out.append("    curve: \(config.curve)")
+            out.append("    base: \(config.base)")
+            out.append("  xp_awards:")
+            out.append("    completion: \(config.completionAward)")
+            out.append("    review_verdict: \(config.reviewVerdictAward)")
+            out.append("    completion_min_chough: \(config.completionMinChough)")
+        }
+        if let block = matter.character {
+            out.append("character:")
+            if let computed = block.computed {
+                out.append("  computed: \"\(CharacterFrontMatterParser.escapeString(computed))\"")
+            }
+            out.append("  level: \(block.level)")
+            out.append("  xp: \(block.xp)")
+            out.append("  xp_next: \(block.xpNext)")
+            out.append("  skills:")
+            for name in ["code", "review", "process", "writing", "testing"] where block.skills[name] != nil {
+                out.append("    \(name): \(block.skills[name]!)")
+            }
+            out.append("  stats:")
+            for name in ["review_accuracy", "test_pass_rate", "gate_discipline", "throughput_tok_s", "tasks_completed"] {
+                let value: Double? = block.stats[name] ?? nil
+                if let value {
+                    out.append("    \(name): \(CharacterFrontMatterParser.formatDouble(value))")
+                } else {
+                    out.append("    \(name): null")
+                }
+            }
+            out.append("  provenance:")
+            for name in ["review_accuracy", "test_pass_rate", "gate_discipline", "throughput_tok_s", "tasks_completed"] {
+                let list = block.provenance[name] ?? []
+                out.append("    \(name): [\(list.map { "\"\(CharacterFrontMatterParser.escapeString($0))\"" }.joined(separator: ", "))]")
+            }
+        }
+        out.append("---")
+        out.append(matter.body)
+        return out.joined(separator: "\n")
+    }
+
+    // MARK: strict block parsing
+
+    private static func parseConfig(_ lines: [String], path: String) throws -> CharacterConfig {
+        var curve: String?
+        var base: Int?
+        var completion: Int?
+        var reviewVerdict: Int?
+        var completionMinChough: Int?
+        var section: String?
+        var seen = Set<String>()
+        for raw in lines {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("#") { continue }
+            guard let colon = line.firstIndex(of: ":") else {
+                throw CharacterError.profileParse("\(path): character_config line is not `key: value`: \(line)")
+            }
+            let key = line[..<colon].trimmingCharacters(in: .whitespaces)
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            let indent = raw.prefix(while: { $0 == " " }).count
+            if indent <= 2 {
+                guard value.isEmpty else {
+                    throw CharacterError.profileParse("\(path): character_config.\"\(key)\" must be a section, not \(value)")
+                }
+                guard key == "level_curve" || key == "xp_awards" else {
+                    throw CharacterError.profileParse("\(path): unknown key \"\(key)\" in character_config")
+                }
+                if !seen.insert(key).inserted {
+                    throw CharacterError.profileParse("\(path): duplicate key \"\(key)\" in character_config")
+                }
+                section = key
+            } else {
+                guard let section else {
+                    throw CharacterError.profileParse("\(path): character_config key \"\(key)\" outside a section")
+                }
+                let field = "\(section).\(key)"
+                if !seen.insert(field).inserted {
+                    throw CharacterError.profileParse("\(path): duplicate key \"\(field)\" in character_config")
+                }
+                switch (section, key) {
+                case ("level_curve", "curve"):
+                    curve = CharacterFrontMatterParser.unquote(value, path: path, field: field)
+                case ("level_curve", "base"):
+                    base = try CharacterFrontMatterParser.intValue(value, path: path, field: field)
+                case ("xp_awards", "completion"):
+                    completion = try CharacterFrontMatterParser.intValue(value, path: path, field: field)
+                case ("xp_awards", "review_verdict"):
+                    reviewVerdict = try CharacterFrontMatterParser.intValue(value, path: path, field: field)
+                case ("xp_awards", "completion_min_chough"):
+                    completionMinChough = try CharacterFrontMatterParser.intValue(value, path: path, field: field)
+                default:
+                    throw CharacterError.profileParse("\(path): unknown key \"\(key)\" in character_config.\(section)")
+                }
+            }
+        }
+        // Validate through the throwing init: a bad value names key and value.
+        return try CharacterConfig(
+            curve: curve ?? CharacterConfig.default.curve,
+            base: base ?? CharacterConfig.default.base,
+            completionAward: completion ?? CharacterConfig.default.completionAward,
+            reviewVerdictAward: reviewVerdict ?? CharacterConfig.default.reviewVerdictAward,
+            completionMinChough: completionMinChough ?? CharacterConfig.default.completionMinChough
+        )
+    }
+
+    private static func parseBlock(_ lines: [String], path: String) throws -> CharacterBlock {
+        var computed: String?
+        var level: Int?
+        var xp: Int?
+        var xpNext: Int?
+        var skills: [String: Int] = [:]
+        var stats: [String: Double?] = [:]
+        var provenance: [String: [String]] = [:]
+        var section: String?
+        var seen = Set<String>()
+        for raw in lines {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("#") { continue }
+            guard let colon = line.firstIndex(of: ":") else {
+                throw CharacterError.profileParse("\(path): character line is not `key: value`: \(line)")
+            }
+            let key = line[..<colon].trimmingCharacters(in: .whitespaces)
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            let indent = raw.prefix(while: { $0 == " " }).count
+            if indent <= 2 {
+                if key == "computed" {
+                    if !seen.insert(key).inserted { throw duplicate(key, in: "character", path: path) }
+                    computed = CharacterFrontMatterParser.unquote(value, path: path, field: "character.computed")
+                } else if ["level", "xp", "xp_next"].contains(key) {
+                    if !seen.insert(key).inserted { throw duplicate(key, in: "character", path: path) }
+                    switch key {
+                    case "level": level = try intValue(value, path: path, field: "character.level")
+                    case "xp": xp = try intValue(value, path: path, field: "character.xp")
+                    case "xp_next": xpNext = try intValue(value, path: path, field: "character.xp_next")
+                    default: break
+                    }
+                } else if ["skills", "stats", "provenance"].contains(key) {
+                    guard value.isEmpty else {
+                        throw CharacterError.profileParse("\(path): character.\"\(key)\" must be a section, not \(value)")
+                    }
+                    if !seen.insert(key).inserted { throw duplicate(key, in: "character", path: path) }
+                    section = key
+                } else {
+                    throw CharacterError.profileParse("\(path): unknown key \"\(key)\" in character")
+                }
+            } else {
+                guard let section else {
+                    throw CharacterError.profileParse("\(path): character key \"\(key)\" outside a section")
+                }
+                let field = "character.\(section).\(key)"
+                switch section {
+                case "skills":
+                    skills[key] = try intValue(value, path: path, field: field)
+                case "stats":
+                    if value == "null" { stats[key] = nil } else {
+                        guard let double = Double(CharacterFrontMatterParser.unquote(value, path: path, field: field)) else {
+                            throw CharacterError.profileParse("\(path): invalid value for \(field): \(value) (expected a number or null)")
+                        }
+                        stats[key] = double
+                    }
+                case "provenance":
+                    provenance[key] = try parseInlineList(value, path: path, field: field)
+                default:
+                    throw CharacterError.profileParse("\(path): unknown section \"\(section)\" in character")
+                }
+            }
+        }
+        guard let level, let xp, let xpNext else {
+            throw CharacterError.profileParse("\(path): character block needs level, xp and xp_next")
+        }
+        return CharacterBlock(computed: computed, level: level, xp: xp, xpNext: xpNext, skills: skills, stats: stats, provenance: provenance)
+    }
+
+    // MARK: scalar helpers
+
+    private static func duplicate(_ key: String, in block: String, path: String) -> CharacterError {
+        CharacterError.profileParse("\(path): duplicate key \"\(key)\" in \(block)")
+    }
+
+    /// Strip one pair of surrounding double quotes (quoted scalars parse the
+    /// same as bare ones).
+    private static func unquote(_ value: String, path: String, field: String) -> String {
+        let v = value.trimmingCharacters(in: .whitespaces)
+        guard v.count >= 2, v.hasPrefix("\""), v.hasSuffix("\"") else { return v }
+        return String(v.dropFirst().dropLast())
+    }
+
+    private static func intValue(_ value: String, path: String, field: String) throws -> Int {
+        let v = unquote(value, path: path, field: field)
+        guard let int = Int(v) else {
+            throw CharacterError.profileParse("\(path): invalid integer for \(field): \(value)")
+        }
+        return int
+    }
+
+    /// An inline list of double-quoted strings: `[]` or `["a", "b"]`.
+    private static func parseInlineList(_ value: String, path: String, field: String) throws -> [String] {
+        let v = value.trimmingCharacters(in: .whitespaces)
+        guard v.hasPrefix("["), v.hasSuffix("]") else {
+            throw CharacterError.profileParse("\(path): invalid list for \(field): \(value) (expected [] or [\"a\", \"b\"])")
+        }
+        let inner = v.dropFirst().dropLast().trimmingCharacters(in: .whitespaces)
+        if inner.isEmpty { return [] }
+        var items: [String] = []
+        var current = ""
+        var inQuotes = false
+        var escaped = false
+        for ch in inner {
+            if escaped { current.append(ch); escaped = false; continue }
+            if ch == "\\" && inQuotes { current.append(ch); escaped = true; continue }
+            if ch == "\"" { inQuotes.toggle(); current.append(ch); continue }
+            if ch == "," && !inQuotes { items.append(current); current = ""; continue }
+            current.append(ch)
+        }
+        guard !inQuotes else {
+            throw CharacterError.profileParse("\(path): unterminated string in list for \(field): \(value)")
+        }
+        items.append(current)
+        var result: [String] = []
+        for item in items {
+            let t = item.trimmingCharacters(in: .whitespaces)
+            guard t.count >= 2, t.hasPrefix("\""), t.hasSuffix("\"") else {
+                throw CharacterError.profileParse("\(path): list entries for \(field) must be double-quoted strings: \(value)")
+            }
+            result.append(try unescapeQuoted(String(t.dropFirst().dropLast()), path: path, field: field))
+        }
+        return result
+    }
+
+    private static func unescapeQuoted(_ body: String, path: String, field: String) throws -> String {
+        var out = ""
+        var escaped = false
+        for ch in body {
+            if escaped { out.append(ch); escaped = false; continue }
+            if ch == "\\" { escaped = true; continue }
+            out.append(ch)
+        }
+        guard !escaped else {
+            throw CharacterError.profileParse("\(path): dangling escape in list entry for \(field)")
+        }
+        return out
+    }
+
+    /// Escape a string for a canonical double-quoted scalar.
+    static func escapeString(_ text: String) -> String {
+        var out = ""
+        for ch in text {
+            if ch == "\\" || ch == "\"" { out.append("\\") }
+            out.append(ch)
+        }
+        return out
+    }
+
+    /// The canonical shortest round-trip form of a double (`0.6`, not `0.600`).
+    static func formatDouble(_ value: Double) -> String {
+        return "\(value)"
     }
 }
 
@@ -621,16 +1149,18 @@ public enum CharacterPanelRenderer {
             return "\(skill.name) \(bar) \(skill.level)\(annotation)"
         }
         let skillsValue = skillParts.joined(separator: " · ")
-        let statsValue: String
-        if let stat = state.stats.first(where: { $0.name == "review_accuracy" }), let value = stat.value {
-            statsValue = "review-accuracy \(CharacterPanelRenderer.percent(value)) · tests n/a · gate-discipline n/a · throughput n/a"
-        } else {
-            statsValue = "review-accuracy n/a · tests n/a · gate-discipline n/a · throughput n/a"
-        }
+        let reviewStat = state.stats.first(where: { $0.name == "review_accuracy" })
+        let testsStat = state.stats.first(where: { $0.name == "test_pass_rate" })
+        let statsValue = "review-accuracy \(CharacterPanelRenderer.percent(reviewStat?.value)) · tests \(CharacterPanelRenderer.percent(testsStat?.value)) · gate-discipline n/a · throughput n/a"
         lines.append(ascii ? "+- skills   \(skillsValue)" : "├─ skills   \(skillsValue)")
         lines.append(ascii ? "+- stats    \(statsValue)" : "├─ stats    \(statsValue)")
-        if let stat = state.stats.first(where: { $0.name == "review_accuracy" }), !stat.provenance.isEmpty {
-            lines.append("│          provenance: \(stat.provenance.joined(separator: ", "))")
+        // Per-stat provenance lines (design §11.4/§11.5): one line per stat
+        // with a non-empty citation list, in stat order, then tasks_completed.
+        for stat in state.stats where !stat.provenance.isEmpty {
+            lines.append("│          \(stat.name): \(stat.provenance.joined(separator: ", "))")
+        }
+        if !state.tasksCompletedProvenance.isEmpty {
+            lines.append("│          tasks_completed: \(state.tasksCompletedProvenance.joined(separator: ", "))")
         }
         lines.append(ascii ? "+- party    party: \(party.questId ?? "none")" : "├─ party    party: \(party.questId ?? "none")")
         lines.append(ascii ? "+- log      \(log ?? "no recorded activity")" : "└─ log      \(log ?? "no recorded activity")")
