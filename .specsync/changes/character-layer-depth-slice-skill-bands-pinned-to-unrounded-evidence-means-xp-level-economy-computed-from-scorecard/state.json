@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard",
+  "slug": "character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard",
+  "title": "Character layer depth slice: skill bands pinned to unrounded evidence means, XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next), per-stat provenance in the profile front-matter schema, with level-curve boundary, provenance round-trip and golden panel tests",
+  "description": "Character layer depth slice: skill bands pinned to unrounded evidence means, XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next), per-stat provenance in the profile front-matter schema, with level-curve boundary, provenance round-trip and golden panel tests",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "8df3e203d9c509a7e2354a6df0461ce0701816d5",
+  "created_at": 1795675033,
+  "updated_at": 1795675093,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Character.swift",
+    "Sources/<redacted:host-name>/<redacted:host-name>.swift",
+    "Tests/TobKitTests/CharacterTests.swift",
+    "docs/DESIGN-character-layer.md",
+    "changelog.d",
+    ".chough/cases",
+    "specs/core/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "the agent status panel renders each character computed from scorecard rows: level, xp and xp-to-next, 0-5 skill bands and stats, every stat row carrying its provenance list; --panel <name> renders the full sheet, --ascii renders strict-ASCII glyphs, and an unknown character exits non-zero with a plain message. Skill bands are pinned to UNROUNDED evidence means: the committed flint scorecard extract yields code 4 (86.6), review 2 (59.7), process 4 (pooled 76.4 over 14 values), writing 2 (mean 90, n=2, capped at 2). XP from the same extract is 85 (one chough-tied completion x 40 plus three review verdicts x 15), level 0, xp_next 100, matching the design appendix; level-curve boundary tests cover xp 0, 99, 100, 399, 400, 899, 900, 10000 and the negative-xp clamp. A profile front-matter character block with per-stat provenance round-trips byte-identically (parse, re-emit), and the old input still parses and computes unchanged (docs/evidence/flint-scores.jsonl)."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design",
+    "research"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

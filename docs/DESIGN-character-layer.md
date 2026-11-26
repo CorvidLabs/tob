@@ -282,6 +282,145 @@ Design at `docs/DESIGN-character-layer.md`; worked example (flint from round-1
 scorecard data) in the implementation slice — the scorecard JSONL schema in
 The bake-off scorecard (the source of the committed extract) is the adapter
 contract. Review lane: qwen38-reviewer → glm53-reviewer → Leif's gate.
+
+## 11. Depth-slice schema (q-10, 2026-11-26)
+
+The depth slice implements §4 (XP/levels) and §6 (provenance) over the
+scorecard stores. The approved formulas and rules above are unchanged;
+this section is the implementation contract for `Sources/TobKit/Character.swift`
+(change `character-layer-depth-slice-…`, scope gate 2026-11-26).
+
+### 11.1 Profile front-matter schema (extended)
+
+The tracked `agents/<model>/profile.md` front matter gains two blocks;
+the existing keys (`title`, `date`, `author_model`, `family`, `role`,
+`kind`, `tags`, `sources`, `agent_review`, `human_review`) are unchanged.
+
+`character_config:` — the computed-economy configuration (defaults in
+parentheses), human-editable:
+
+```yaml
+character_config:
+  level_curve:
+    curve: sqrt          # the only value 1.0 accepts (§9 open question)
+    base: 100            # xp per level step (100)
+  xp_awards:
+    completion: 40       # scoped task completed (§4 table)
+    review_verdict: 15   # a review verdict delivered (pass or block)
+    completion_min_chough: 50   # adapter threshold, §11.3
+```
+
+`character:` — the computed block, exactly the §3 shape (`computed`,
+`level`, `xp`, `xp_next`, `skills`, `stats`, `provenance`). Computed
+blocks are not written into the tracked `profile.md` by this slice
+(deferred per §3): `tob agent status` computes them fresh from evidence
+and renders them; the block schema is what `tob agent update` will later
+write into the user-owned state store (§6, A8).
+
+### 11.2 Level curve (config in the profile schema)
+
+`level = floor(sqrt(max(0, xp) / base))`, 0-indexed; `xp_next = base * (level + 1)^2`.
+`curve` is the only knob 1.0 accepts — `sqrt`, the approved §4 formula; the
+other §9 options (linear, season resets) stay Leif's open question and are a
+plain validation error until chosen. `base` is a positive integer, default 100.
+Boundaries (base 100): xp 0 → 0 (next 100), 99 → 0, 100 → 1, 399 → 1, 400 → 2,
+899 → 2, 900 → 3, 10000 → 10. The `max(0, …)` clamp is the domain guard that
+keeps a −100 row from producing NaN (§4).
+
+### 11.3 Scorecard adapter contract
+
+The committed extract `docs/evidence/flint-scores.jsonl` is the adapter
+contract: one JSON object per line with `ts`, `role` (`worker` | `reviewer` |
+`writer`), `task`, `repo`, `scores` (nullable 0–100 fields: `tool_calls`,
+`chough`, `specsync`, `hi`, `code`, `swift`, `gates_safety`,
+`review_accuracy`, `writing_accuracy`, and `test_pass_rate` when a store
+has it), `minutes`, `tool_calls`, `tool_errors`, `notes`.
+
+Skill field mapping (mean computed **unrounded** over the window, then banded):
+
+| skill | fields |
+|---|---|
+| code | `code` |
+| review | `review_accuracy` |
+| writing | `writing_accuracy` |
+| testing | `test_pass_rate` |
+| process | pooled non-null values of `chough`, `specsync`, `gates_safety` (one pool, §4 appendix) |
+
+Skill level: the band of the unrounded mean — 0 = no values, 1 = <50,
+2 = 50–65, 3 = 65–75, 4 = 75–90, 5 = ≥90, so a mean of exactly 65 is band 3,
+exactly 75 is band 4, exactly 90 is band 5 (§4's integer phrasing read over
+real means; the band is computed from the unrounded mean, never a rounded one).
+With fewer than 3 scored values the skill is capped at level 2 (a single 95
+must not make a 5, §4).
+
+XP awards computable from scorecard rows (the full §4 table stays
+ledger-fed; these are the two kinds rows can evidence, display-only per §4):
+
+- **Review verdict (15):** a row whose `scores.review_accuracy` is non-null
+  is a delivered verdict; pass or block both count.
+- **Scoped task completion (40):** a row whose `scores.chough` is present and
+  `>= completion_min_chough` (default 50). This is the v0 adapter's
+  deterministic read of the ledger rule "only rows tied to a chough session
+  record that reached done count" (§4 appendix): a chough grade at or above
+  the passing line is a scoped task completed under chough, and the
+  LEFT-UNCOMMITTED row (chough 10) scores below it and earns nothing. When
+  the ledger ships (§6) it becomes the completion source and replaces this
+  proxy; scorecard rows and ledger rows never double-count because the §4
+  one-award-per-key rule applies to the union.
+
+Stats (windowed; every one carries a provenance list, §11.4):
+`review_accuracy` = mean of `review_accuracy` / 100 (two decimals; null
+without rows), `test_pass_rate` = mean of `test_pass_rate` / 100 (null without
+rows), `gate_discipline` = null in this slice (no decision records exist to
+cite; §6 rule: missing evidence is null, never a fabricated 1.00),
+`throughput_tok_s` = null (no ledger evidence yet, §1), `tasks_completed` =
+count of completion-qualifying rows (from chough session records once the
+ledger feeds them).
+
+### 11.4 Provenance citation grammar
+
+Every skill and stat carries a provenance list of citations; an empty list
+means unknown (the §3 schema rule: a null stat renders with an empty list).
+
+- `scorecard:<file>:<row>:<ts>` — one scorecard row (1-based line number).
+- `chough:<session-id>` — a chough session record.
+- `review:<session-id>` — a review verdict session.
+- `decision:<gate-id>` — a recorded human decision.
+
+A skill's provenance lists the rows that contributed to its mean; a stat's
+lists the rows behind its number. The `--explain <stat>` surface (deferred
+with the writer) prints exactly these citations.
+
+### 11.5 Panel render (golden output)
+
+`tob agent status` prints one line per character; `--panel <name>` renders
+the full sheet; `--ascii` swaps the box-drawing and block glyphs for strict
+ASCII (the §5 fallback, implemented as the v0 flag: default keeps the
+box-drawing form); `--json` prints the computed block for agents (TOB-8).
+Character data lives at `$TOB_CHARACTERS_DIR` (default
+`~/.local/share/tob/characters/`, §6 A8): `<dir>/<name>/profile.md` (front
+matter per §11.1; `author_model` and `family` feed the header) and
+`<dir>/<name>/scores.jsonl`. The sheet, with skills sorted level-descending
+(canonical order `code, review, process, writing, testing` breaks ties), zero
+skills omitted, and capped skills annotated:
+
+```
+FLINT Lv 0 · 85/100 xp                     flint-oQ4e · Recursive
+├─ skills   code ████░ 4 · process ████░ 4 · review ██░░░ 2 · writing ██░░░ 2 (capped, n=2)
+├─ stats    review-accuracy 60% · tests n/a · gate-discipline n/a (no recorded violations)
+└─ log      9 scored rows · 1 completion · 0 tool errors
+```
+
+Header: name (uppercased) + ` Lv <level> · <xp>/<xp_next> xp`, the left field
+padded to 44 characters, then `<author_model> · <family>`. Stats line:
+`review-accuracy <pct>%` (the stat's two-decimal value × 100, rounded),
+`tests n/a` (or the percent), `gate-discipline n/a (no recorded violations)`
+(or the value). Log line: `<rows> scored rows · <completions> completion(s) ·
+<tool_errors> tool errors` over the window. `--ascii` maps `├─`→`+--`,
+`└─`→`\--`, `█`→`#`, `░`→`.` (the `·` separator stays — it is not
+box-drawing and reads fine in any Unicode terminal; a pure-ASCII-only
+encoding of it is a later taste call).
+
 ## Appendix: worked example — FLINT's character block from real data
 
 Sources: [`docs/evidence/flint-scores.jsonl`](./evidence/flint-scores.jsonl) (the 9 Flint rows,
