@@ -1,0 +1,40 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795702777,
+      "digest": "dbdbdd55c37280240fc4102159b95b14cc6091c9d51ef16c0de7a8dad22dfcdd",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve + merge design doc (Recommended); where=pi chat t14z morning interview, 2026-11-26 (Leif's selection; relayed by pi-t14z); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate",
+        "title": "Party DPS meter: aggregate per-seat and per-character token generation rate",
+        "description": "Party DPS meter: aggregate per-seat and per-character token generation rate",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "tob"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Adds a `dps` object to `tob agent status --json`: per-seat generation tok/s sampled from live hc terminals, per-character session and lifetime token averages, and a party DPS figure equal to the combined generation tok/s of the party live seats.\nAdds a party-DPS line to `tob agent status`: combined generation tok/s of the party live seats plus each character average tok/s (session and lifetime).\nThe oMLX usage sampler decodes per-model generation_tps, prefill_tps, requests, prompt_tokens and completion_tokens from `tob omlx status --json` and feeds the aggregation.\nTests cover the sampler with fake fixtures, the aggregation with fake seats, and the oMLX decode through the real parse path; they pass with the change and fail without it."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "2db250959502227eb849167f6882e67df8b5cc99822879ef995b4eea3cd0358b"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
+  "reopenings": []
+}

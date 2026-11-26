@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate",
+  "slug": "party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate",
+  "title": "Party DPS meter: aggregate per-seat and per-character token generation rate",
+  "description": "Party DPS meter: aggregate per-seat and per-character token generation rate",
+  "kind": "feature",
+  "state": "approved",
+  "base_commit": "8df3e203d9c509a7e2354a6df0461ce0701816d5",
+  "created_at": 1795674718,
+  "updated_at": 1795702777,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "tob"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Adds a `dps` object to `tob agent status --json`: per-seat generation tok/s sampled from live hc terminals, per-character session and lifetime token averages, and a party DPS figure equal to the combined generation tok/s of the party live seats.\nAdds a party-DPS line to `tob agent status`: combined generation tok/s of the party live seats plus each character average tok/s (session and lifetime).\nThe oMLX usage sampler decodes per-model generation_tps, prefill_tps, requests, prompt_tokens and completion_tokens from `tob omlx status --json` and feeds the aggregation.\nTests cover the sampler with fake fixtures, the aggregation with fake seats, and the oMLX decode through the real parse path; they pass with the change and fail without it."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}
