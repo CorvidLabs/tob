@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795705658,
+      "commit": "aa62a4fbc7aae9d5ec1e0293232d9f4056934c2a",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-26, REQ-core-27; add a row for each to the `## Requirement evidence` table in .specsync/changes/character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard/testing.md"
+    },
+    {
+      "timestamp": 1795706452,
+      "commit": "aa62a4fbc7aae9d5ec1e0293232d9f4056934c2a",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "51d9799904c63d8f7ffd77f6a98db344a4c20b4e87e24d677a89ebd7d65dbd5b",
+      "workspace_digest": "b83816724ad161accadfaa369a28c3b279bc0d5110e8e1c3dd66d305ac298f9c",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795706592,
+      "commit": "aa62a4fbc7aae9d5ec1e0293232d9f4056934c2a",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "51d9799904c63d8f7ffd77f6a98db344a4c20b4e87e24d677a89ebd7d65dbd5b",
+      "workspace_digest": "150f25bc6fb647d841a99e9f6460682769773eaa9f8e8cf03f778bb9f458578a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    }
+  ]
+}
