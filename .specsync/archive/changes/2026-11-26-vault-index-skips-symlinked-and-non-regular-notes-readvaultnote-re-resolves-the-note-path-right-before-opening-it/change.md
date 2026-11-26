@@ -1,6 +1,6 @@
 ---
 id: vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 8df3e203d9c509a7e2354a6df0461ce0701816d5
 ---

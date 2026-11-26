@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it",
+  "implementation_commit": "33682be6192ae5a92aa5324f1f891701cccb2742",
+  "implementation_tree": "5824ef2bd200e971ba6968f9ee3aa6415323669a",
+  "contract_digest": "22f8d4545b5eee7a526f6681fff5191f363fccf14e79fcccb04898e7eb2df0e2",
+  "workspace_digest": "fd311f946422d73592ff142a88cdf22edeee4cfa991855f8e5cf018ee5226678",
+  "closing_digest": "8fa7e11ae5176bbfe8d8f2383785274e69fdc2e1b8bad684ae9569f5e9abb144",
+  "review_digest": "57a31e584e3f6b4016a0701809f068060c51168ece26fed9f0b8dd6fed584c98",
+  "finalization_digest": "09b38f6f46c4e398b348c0512639ab21d7c312fe7bee4219a02e41285fc11574",
+  "timestamp": 1795673137
+}

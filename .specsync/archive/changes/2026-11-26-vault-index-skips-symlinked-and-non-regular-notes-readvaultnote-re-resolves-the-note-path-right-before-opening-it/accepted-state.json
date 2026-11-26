@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it",
   "slug": "vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it",
   "title": "Vault index skips symlinked and non-regular notes; readVaultNote re-resolves the note path right before opening it (TOCTOU re-check); the hardlink policy boundary of the agents/ refusal is documented",
   "description": "vault index skips symlinked and non-regular notes; readVaultNote re-resolves the note path right before opening it (TOCTOU re-check); the hardlink policy boundary of the agents/ refusal is documented",
   "kind": "bug_fix",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "8df3e203d9c509a7e2354a6df0461ce0701816d5",
   "created_at": 1795662601,
-  "updated_at": 1795663522,
+  "updated_at": 1795673137,
   "affected_specs": [
     "vault",
     "core"
