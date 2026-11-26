@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795623155,
+      "commit": "07c7afcba2c57319b774b85ca3e2dc3c5d5d3b35",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 7 open tasks in `.specsync/changes/seats-harness/tasks.md` (line 7: \"T1 Shell.run streaming + timeout, unit test (200 KB child)\"; line 8: \"T2 Harness protocol + outcome types\"; line 9: \"T3 HerdrHarness over hc 0.1.22 (JSON decoding, positional send)\"; line 10: \"T4 Seat + tob.toml resolution + refusals\"; line 11: \"T5 tob harness/seat commands (minimal surface)\"; and 2 more) and mark each one `[x]`, then re-run `specsync change check seats-harness --commit`"
+    },
+    {
+      "timestamp": 1795623179,
+      "commit": "9cd0a1f3e9d438ee08d1141c58e317286834bf4e",
+      "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "execution_digest": "627294606bc5b78971069c13727cc01d76f2484c497e6bf1cdbc1a4083502bd0",
+      "workspace_digest": "884daf3ff5503afaf4320c33f71a52003ffce982ba6d5c841716bb36b762ab04",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-14",
+        "REQ-core-24",
+        "REQ-core-25"
+      ]
+    },
+    {
+      "timestamp": 1795623181,
+      "commit": "5bc39b279d4b9afbf0c7045d5d25e7c7f6f02d53",
+      "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "execution_digest": "627294606bc5b78971069c13727cc01d76f2484c497e6bf1cdbc1a4083502bd0",
+      "workspace_digest": "7839d6473d65b0dc5bdd4e6190c269116e6cc5503426a0755f8efe0cfdab9440",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-14",
+        "REQ-core-24",
+        "REQ-core-25"
+      ]
+    },
+    {
+      "timestamp": 1795623184,
+      "commit": "07d0c4f47061bb4d7412f32d53232f0a4cbd59b6",
+      "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "execution_digest": "627294606bc5b78971069c13727cc01d76f2484c497e6bf1cdbc1a4083502bd0",
+      "workspace_digest": "7839d6473d65b0dc5bdd4e6190c269116e6cc5503426a0755f8efe0cfdab9440",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-14",
+        "REQ-core-24",
+        "REQ-core-25"
+      ]
+    },
+    {
+      "timestamp": 1795623185,
+      "commit": "b92951979d6a2e3970a4dbb3f8f72312680f57c4",
+      "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "execution_digest": "627294606bc5b78971069c13727cc01d76f2484c497e6bf1cdbc1a4083502bd0",
+      "workspace_digest": "7839d6473d65b0dc5bdd4e6190c269116e6cc5503426a0755f8efe0cfdab9440",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-14",
+        "REQ-core-24",
+        "REQ-core-25"
+      ]
+    },
+    {
+      "timestamp": 1795623188,
+      "commit": "62176449d8f17eaab53beb41c36ed7f82eede1ea",
+      "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "execution_digest": "627294606bc5b78971069c13727cc01d76f2484c497e6bf1cdbc1a4083502bd0",
+      "workspace_digest": "7839d6473d65b0dc5bdd4e6190c269116e6cc5503426a0755f8efe0cfdab9440",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-14",
+        "REQ-core-24",
+        "REQ-core-25"
+      ]
+    },
+    {
+      "timestamp": 1795623190,
+      "commit": "7554122af393af6594dcdf22c8459a7e5677b508",
+      "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "execution_digest": "627294606bc5b78971069c13727cc01d76f2484c497e6bf1cdbc1a4083502bd0",
+      "workspace_digest": "7839d6473d65b0dc5bdd4e6190c269116e6cc5503426a0755f8efe0cfdab9440",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-14",
+        "REQ-core-24",
+        "REQ-core-25"
+      ]
+    },
+    {
+      "timestamp": 1795623190,
+      "commit": "b1eb559a5dfc795ee4df2de03498df06557ef253",
+      "contract_digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "execution_digest": "627294606bc5b78971069c13727cc01d76f2484c497e6bf1cdbc1a4083502bd0",
+      "workspace_digest": "7839d6473d65b0dc5bdd4e6190c269116e6cc5503426a0755f8efe0cfdab9440",
+      "acceptance_input_digest": "195205997cc3ad307c018144bd3c0123a1e2a5ba7b2583105c672942369753f0",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "Sources/TobKit/Harness.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f2658c10f9919c20eb116c1d4b5753d607f49db1518c2d63a13930cc8c833d01",
+            "entry_digest": "9328ee14dbeadf9a39081e2a59d02a258c3c315bad38796fba764e7ef9faab94",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Hc.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "49eabb428559ea3732610826bba958111f112e5828c5403c0cc852076fc38df9",
+            "entry_digest": "f8d2d79601adcb074ef261e16bf3a6d76b3b8e20e50445acaafe313bb7e95ca9",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/HerdrHarness.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f98b778a0972dcda89452bad1323e7fc53c5c282af2527cd16dbc3da68819ad5",
+            "entry_digest": "0d87b7bd052a25b0526385f1c02f74cdab55acb7a5d21f2ed9fb8826cf14d4cd",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Seat.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "127bd43dedf46a61bbdabba3cc28af6b7cbc7e7d91d04ef9a5068e376b78a52d",
+            "entry_digest": "1f192fff6bc90193749be9937fd04ae6e1197f703e01a1dafa3b106c59662ad8",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Shell.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "d33d14e61459fd9729d92580ccfdd1f4d46ac892c85ef5ffa5dbfbf4eca3c815",
+            "entry_digest": "a0433211f74996ff958d45194cd115fab4160de6045a9ef1e6127994b8b06085",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/tob/Tob.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "eabdb69d4ffd02b979593f299b04ffd73ca81b67952e072d1bfeaead2a437f1b",
+            "entry_digest": "c90bc8f56606b0acbd9269547ee87308e1a0bba837ded1f59f2ae1847644a00a",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/HarnessRealPathTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "68014ad1ddbeb1edd793fb44714f187e95b7a1dbe0548098de7ebc3695e4a9a6",
+            "entry_digest": "e7242b158e0ede983b5c3e408e455c0538788091b88b240ee80a0ac590a41ee9",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/ShellStreamingTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "9e80c22d92197a13252ad423842b536313ddbc16e1bb17232acb2e7cf8b00fe6",
+            "entry_digest": "7f4b259ab80ea0715e4a652b77b5402e9e2f1ef0cb9de360ed075b127a7f6052",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "docs/DESIGN-harness-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c751798055bde0e73122279b3c1495639ae21eaf6c26b385e24878a8be5c01a8",
+            "entry_digest": "79a6b8fd27703958389c38bd1e2463b90c926a2caa1447c8b39efa4480b964f5",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "herdr-templates/qwen38-worker.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "da432e0f686a7b75fb7176af449e25e4b41c77f41f4322a08026a2e43116eabb",
+            "entry_digest": "c0cb912e41cacf83689fe3b62e78fe982445025b666e884fb0b6786bd51a28e3",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/core/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+            "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/core.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e5477f95f86b8f5bbd4752742af9ffeda453c9330dcfe22ee1a164892c31dfd7",
+            "entry_digest": "a21da0c48c9e12ecba10d084753a26fa07d54316b2691de8219c76891c9c6930",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/quest-writes.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+            "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/release-0-3-1-prep.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+            "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/seats-harness.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "99f8ec9b36932728b08cc71c8e2fd01ded9bc2536823c4c9c96c3aec46324f38",
+            "entry_digest": "8dea4831a65d9a0f781cfaea5a0caf99797cb1e8c2bdce4880c8d3f31142ab76",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "980c820d6fd3b91494d68d31232fc2f10120ca7319bd68430edcf6828813ae84",
+            "entry_digest": "f03bfe45c559c7ca392b7d29e4c366bf1726bdc8906ac3fc2ea5e22dd5abd820",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+            "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "779b95f2580659b2033dfb486dfbada49dae77566269bf5270104563c120a548",
+            "entry_digest": "3799011ecee99346739728cd0b938f388066910325b00e97c949d8a4058faf76",
+            "owners": [
+              "core"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-14",
+        "REQ-core-24",
+        "REQ-core-25"
+      ]
+    }
+  ]
+}

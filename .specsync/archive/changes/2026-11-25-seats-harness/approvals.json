@@ -49,9 +49,9 @@
     {
       "gate": "definition",
       "actor": "leif",
-      "timestamp": 1795635903,
-      "digest": "92006245e29fb5423e472d89008e29ed843ddff6fe0684f213edb99cf1bab117",
-      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' to the numbering-collision question covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "timestamp": 1795623151,
+      "digest": "235fe9627df825c3e8a0d8bca17a4a5ac980216fe9dc025e6139218c4a2590c3",
+      "note": "relayed=pi chat; decided-by=leif; words=Renew scope (Recommended); where=pi chat t14z interview, 2026-11-25T16:15Z (question: seats-harness scope renewal... Renew?); recorded-by=pi-t14z",
       "approved_scope": {
         "schema_version": 1,
         "change_id": "seats-harness",
@@ -62,16 +62,17 @@
           "core"
         ],
         "affected_paths": [
-          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
           "Sources/TobKit/Harness.swift",
           "Sources/TobKit/Hc.swift",
           "Sources/TobKit/HerdrHarness.swift",
           "Sources/TobKit/Seat.swift",
           "Sources/TobKit/Shell.swift",
+          "Sources/tob/Tob.swift",
           "Tests/TobKitTests/HarnessRealPathTests.swift",
           "Tests/TobKitTests/ShellStreamingTests.swift",
           "docs/DESIGN-harness-layer.md",
-          "herdr-templates/qwen38-worker.md"
+          "herdr-templates/qwen38-worker.md",
+          "specs/core/core.spec.md"
         ],
         "no_spec_change": false,
         "no_spec_change_rationale": null,
@@ -91,6 +92,13 @@
       "approved_delta_bases": {
         "core: REQUIREMENT REQ-core-14": "d000983284cfadaadd898fb00d692a89da058a822810b1fb907313147739395d"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795623207,
+      "digest": "2ece56e17a2ee2301d4816fd65adf6d5de2cb29f991a57f853d3b6223deda0d4",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
