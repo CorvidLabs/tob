@@ -37,7 +37,29 @@ any folder containing a `people` or `..` component, `tob vault find <regex>` sea
 `agents/` only unless `--all` is passed (the human escape hatch), and `tob vault read
 <path>` resolves symlinks and refuses any path outside the resolved `agents/` directory
 — its refusal says the path was refused (agent notes only) rather than suggesting a new
-note.
+note. `tob vault index` lists regular notes only: a symlinked `.md` entry (or any other
+non-regular entry) under `agents/` is skipped, so the index never follows a link out of
+`agents/` and never titles a note it would refuse to read.
+
+### Boundary
+
+The `agents/` refusal is a **path-level policy gate** on a single-user Mac, not an OS
+permission boundary: it exists so that agents never read `people/`, not because the OS
+keeps the folders apart. Same reality sets its limits:
+
+- **Symlinks are caught** — on the read path (a symlinked note, or a symlinked parent
+  folder, resolving outside the resolved `agents/` is refused; the read re-checks the
+  resolved path at the last instant before opening) and on the index path (symlinked or
+  non-regular entries are skipped).
+- **Hardlinks pass by design.** A hardlink inside `agents/` to an outside file resolves
+  inside and is read: path-level checks cannot detect hardlinks at all.
+- **The read's check-then-open is not atomic.** The re-check narrows the window to the
+  instant between the re-check and the open; closing it fully would need
+  `O_NOFOLLOW`/fstat-on-fd semantics.
+
+On one user's Mac the gate is agent discipline (agents never read `people/`), not
+protection against a malicious same-user process — which could bypass any path-level
+gate.
 
 ## Adding a personal vault
 
@@ -57,7 +79,8 @@ not directories.
 - `tob vault index` rebuilds `agents/index.md` from the `title:` front matter (a
   value in surrounding YAML quotes, `title: "X"` or `title: 'X'`, is listed as
   `X`), falling back to the file name without its `.md` extension — the
-  extension, not one character; sections in models → projects → playbooks →
+  extension, not one character; regular notes only (symlinked and other
+  non-regular entries are skipped); sections in models → projects → playbooks →
   decisions → lessons → inbox order.
 
 ## Commands
