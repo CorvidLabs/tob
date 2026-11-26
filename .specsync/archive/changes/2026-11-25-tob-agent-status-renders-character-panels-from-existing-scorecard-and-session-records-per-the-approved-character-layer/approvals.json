@@ -1,0 +1,53 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795619372,
+      "digest": "786f8a70c5ecb2f78213cc90cb372b485ff0eb54c434a9a38514013a879f97a3",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve scope; where=pi chat t14z interview, 2026-11-25T15:12Z (question: Character panel (q-18): approve the definition scope as summarized, or hold?); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer",
+        "title": "Tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer-design",
+        "description": "tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer-design",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Character.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "docs/DESIGN-character-layer.md",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob agent status renders one line per character (name, level, xp bar, party) computed from the real scorecard/session evidence; --panel <name> renders the full sheet (skills bars, stats with provenance, party, log) per the approved character-layer design section 5; --json for agents; ASCII fallback when the terminal is not UTF-8; recomputed from evidence with a stale-computed warning, never hand-accumulated; swift build and swift test all green with real-path tests over the real scorecard file"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "31c3c5794c952c0a984eaf2d5aeeb8bd2fc45a9d736cb188e5894c19134e89b2"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "3f279f881d308bd610b062a1cc70ae05b4c3d5333c4233b0526a6978de78e690"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795624105,
+      "digest": "2c9f072b3b15f930ca561e7232edc6340449f93a01b0849ec3a608fb8a325093",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
