@@ -98,7 +98,7 @@ final class PartyDpsTests: XCTestCase {
     /// party DPS is not inflated while nothing is generating.
     func testPartyDpsIdleSeatAtZeroStaysZero() {
         let seats = [AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: 0)]
-        let dps = partyDps(seats: seats, status: ["t1": "idle"], models: [:])
+        let dps = partyDps(seats: [AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: nil, status: "idle")])
         XCTAssertEqual(dps.combinedGenerationTps, 0)
         XCTAssertEqual(dps.seats.count, 0)
         XCTAssertTrue(dps.perCharacter.isEmpty)
@@ -112,23 +112,27 @@ final class PartyDpsTests: XCTestCase {
         let models: [String: TobModelDps] = [
             "flint-oQ4e": TobModelDps(modelId: "flint-oQ4e", generationTps: 50.0, prefillTps: nil, requests: nil, promptTokens: nil, completionTokens: nil)
         ]
-        let idleFilled = fillUnknownTps(seats: seats, status: ["t1": "idle"], models: models)
-        XCTAssertNil(idleFilled[0].tokPerSecond)
-        let workingFilled = fillUnknownTps(seats: seats, status: ["t1": "working"], models: models)
-        XCTAssertEqual(workingFilled[0].tokPerSecond, 50.0)
+        let unknownFilled = fillUnknownTps(seats: seats, models: models)
+        XCTAssertNil(unknownFilled[0].tokPerSecond)
+        // Idle (status idle) with a nil tok/s is not filled.
+        let idle = fillUnknownTps(seats: [AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: nil, status: "idle")], models: models)
+        XCTAssertNil(idle[0].tokPerSecond)
+        // Working with a nil tok/s is filled from the per-model generation tps.
+        let working = fillUnknownTps(seats: [AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: nil, status: "working")], models: models)
+        XCTAssertEqual(working[0].tokPerSecond, 50.0)
     }
 
     /// Blocker 1 (2026-11-26 review): two seats on one model each get their own
     /// fill; the party aggregate sums per seat (no intra-seat double counting).
     func testPartyDpsTwoSeatsOnOneModelNotDoubleCounted() {
         let seats = [
-            AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: nil),
-            AgentSample(terminal: "t2", name: "flint", model: "flint-oQ4e", tokPerSecond: nil)
+            AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: nil, status: "working"),
+            AgentSample(terminal: "t2", name: "flint", model: "flint-oQ4e", tokPerSecond: nil, status: "working")
         ]
         let models: [String: TobModelDps] = [
             "flint-oQ4e": TobModelDps(modelId: "flint-oQ4e", generationTps: 50.0, prefillTps: nil, requests: nil, promptTokens: nil, completionTokens: nil)
         ]
-        let dps = partyDps(seats: seats, status: ["t1": "working", "t2": "working"], models: models)
+        let dps = partyDps(seats: seats, models: models)
         XCTAssertEqual(dps.seats.count, 2)
         XCTAssertEqual(dps.combinedGenerationTps, 100.0)
     }

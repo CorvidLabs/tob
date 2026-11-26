@@ -54,6 +54,7 @@ public struct AgentSample: Codable, Sendable, Equatable {
     public let tokPerSecond: Double?
     public let tokens: Int?
     public let gpuPercent: Double?
+    public var status: String?
 
     public init(
         terminal: String,
@@ -62,7 +63,8 @@ public struct AgentSample: Codable, Sendable, Equatable {
         model: String? = nil,
         tokPerSecond: Double? = nil,
         tokens: Int? = nil,
-        gpuPercent: Double? = nil
+        gpuPercent: Double? = nil,
+        status: String? = nil
     ) {
         self.terminal = terminal
         self.name = name
@@ -71,6 +73,7 @@ public struct AgentSample: Codable, Sendable, Equatable {
         self.tokPerSecond = tokPerSecond
         self.tokens = tokens
         self.gpuPercent = gpuPercent
+        self.status = status
     }
 }
 
@@ -170,10 +173,9 @@ public struct PartyStatusReport: Codable, Sendable {
 /// active seats (a seat that is not generating contributes nothing).
 public func partyDps(
     seats: [AgentSample],
-    status: [String: String] = [:],
     models: [String: TobModelDps] = [:]
 ) -> PartyDps {
-    let filled = fillUnknownTps(seats: seats, status: status, models: models)
+    let filled = fillUnknownTps(seats: seats, models: models)
     var liveSeats: [PartySeatDps] = []
     var combinedGenerationTps = 0.0
     for sample in filled {
@@ -219,14 +221,15 @@ public func partyDps(
 /// seat cannot inflate the party DPS.
 public func fillUnknownTps(
     seats: [AgentSample],
-    status: [String: String],
     models: [String: TobModelDps]
 ) -> [AgentSample] {
     var result = seats
     for (index, sample) in result.enumerated() {
+        // Fail closed: only fill when the seat's activity state is known and is
+        // "working"; a missing (nil) state never fills, so an idle or blocked seat
+        // cannot inherit the model's daily-average generation tok/s.
+        guard sample.status == "working" else { continue }
         if sample.tokPerSecond != nil { continue }
-        let state = status[sample.terminal] ?? "working"
-        guard state == "working" else { continue }
         let modelKey = sample.model ?? sample.name
         guard let dps = models[modelKey], let generationTps = dps.generationTps, generationTps > 0 else { continue }
         result[index] = AgentSample(
@@ -236,7 +239,8 @@ public func fillUnknownTps(
             model: sample.model,
             tokPerSecond: generationTps,
             tokens: sample.tokens,
-            gpuPercent: sample.gpuPercent
+            gpuPercent: sample.gpuPercent,
+            status: sample.status
         )
     }
     return result
@@ -322,7 +326,8 @@ public struct AgentSampler {
                     model: entry["model"] as? String,
                     tokPerSecond: tokPerSecond,
                     tokens: nil,
-                    gpuPercent: nil
+                    gpuPercent: nil,
+                    status: state
                 )
             )
         }

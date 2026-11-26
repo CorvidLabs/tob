@@ -1887,7 +1887,7 @@ struct AgentStatus: AsyncParsableCommand {
         // The unknown-tok/s fallback (idle seats must not inherit the model's
         // daily average) lives in TobKit: partyDps -> fillUnknownTps applies it
         // only to seats whose tokPerSecond is nil and whose status is "working".
-        return PartyStatusReport(dps: partyDps(seats: samples, status: [:], models: modelDps))
+        return PartyStatusReport(dps: partyDps(seats: samples, models: modelDps))
     }
 
     /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,
