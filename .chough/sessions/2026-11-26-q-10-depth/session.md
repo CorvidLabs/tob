@@ -19,13 +19,9 @@ files: []
 observations: []
 bugs: []
 blockers: []
-waiting_on_human:
-  - gate: Scope approval of character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
-    holds: plan
-    drives: approve
-    opened: 2026-11-26T06:51:35Z
+waiting_on_human: []
 run_consents: []
-next: "test path A: Sources/TobKit/Character.swift"
+next: "Gate \"Scope approval of character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard\" closed; record the next action the decision calls for with `chough checkpoint --next-action \"<action>\"`."
 ---
 # Character layer depth slice: pin skill bands to unrounded evidence means; XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next); provenance citing the source of every stat row in the profile front-matter schema; tests for level-curve boundaries, provenance round-trip and golden panel output
 
@@ -68,6 +64,7 @@ unchanged — the change ID is stable).
 - The golden sheet pins v0's actual layout (fixed skill order, zero
   skills rendered, whole-percent stats, `·` → `-` under `--ascii`) rather
   than §11.5's original idealized layout; §11.5 was corrected to match.
+- leif decided "Scope approval of character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard": "Approve + ratify calls (Recommended)" (pi chat t14z morning interview, 2026-11-26); recorded by pi-t14z; a relayed claim, not authenticated; no native approval ran (--no-native)
 
 ## What was verified
 
@@ -108,3 +105,14 @@ unchanged — the change ID is stable).
   - holds: plan
   - drives: approve
   - by: unknown agent (hc t19q)
+- 2026-11-26T14:24:11Z · gate-closed · plan → plan · Scope approval of character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard ^t-32b8a9
+  - native_change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
+  - revision: 47244b24c7bb353220e47f8a49842b7c46640640
+  - relayed_by:
+    - decided_by: leif
+    - words: Approve + ratify calls (Recommended)
+    - where: pi chat t14z morning interview, 2026-11-26
+    - recorded_by: pi-t14z
+    - summary_digest: cf0fa753f1a423aff1bf34b098f956a432029672d19a39ba99538022fb535b9b
+    - list: e5d45450e573
+  - by: unknown agent (hc t14z)
