@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "image-3d-restyle-finds-its-own-binary-via-bundle-main-executableurl-and-probes-comfyui-before-the-restyle",
+  "implementation_commit": "5ef774696848ed9973b95a38d2b020b27d5e344b",
+  "implementation_tree": "b59e5fe9e060d19ab459d6a94c214e7fe643a9fd",
+  "contract_digest": "8f89a6ef208fb829c07b3b833ea1b3c155796711ad32a5294749aa41bece9e3c",
+  "workspace_digest": "3a56d8c6ae14569a043fef6fc07f03c60eb605d9d4fbab4ec2e9b46c6f7e5f22",
+  "closing_digest": "21f2e04247492e9a02dddd1ea5a53394443a84599184d285b5ec03513a963dc1",
+  "review_digest": "1b67a8ed84f405d88416d74d76bca047690df559eb16c524b6e15344d4443b50",
+  "finalization_digest": "60c9e084d6f113283e769304843e4a02b3278020245e83626559d8874b6d52c2",
+  "timestamp": 1795662232
+}

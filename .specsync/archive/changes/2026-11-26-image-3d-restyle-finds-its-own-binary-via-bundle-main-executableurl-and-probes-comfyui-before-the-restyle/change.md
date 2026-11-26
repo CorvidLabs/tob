@@ -1,6 +1,6 @@
 ---
 id: image-3d-restyle-finds-its-own-binary-via-bundle-main-executableurl-and-probes-comfyui-before-the-restyle
-state: verifying
+state: archived
 type: feature
 base_commit: 4f2dfd76e7467ee80cf91269dd49c39b3c554d4c
 ---
