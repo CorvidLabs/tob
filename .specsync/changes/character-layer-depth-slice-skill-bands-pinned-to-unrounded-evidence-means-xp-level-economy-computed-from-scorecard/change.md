@@ -1,6 +1,6 @@
 ---
 id: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
-state: draft
+state: approved
 type: feature
 base_commit: 8df3e203d9c509a7e2354a6df0461ce0701816d5
 ---

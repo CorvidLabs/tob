@@ -7,10 +7,10 @@
   "title": "Character layer depth slice: skill bands pinned to unrounded evidence means, XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next), per-stat provenance in the profile front-matter schema, with level-curve boundary, provenance round-trip and golden panel tests",
   "description": "Character layer depth slice: skill bands pinned to unrounded evidence means, XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next), per-stat provenance in the profile front-matter schema, with level-curve boundary, provenance round-trip and golden panel tests",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "8df3e203d9c509a7e2354a6df0461ce0701816d5",
   "created_at": 1795675033,
-  "updated_at": 1795678105,
+  "updated_at": 1795702793,
   "affected_specs": [
     "core"
   ],

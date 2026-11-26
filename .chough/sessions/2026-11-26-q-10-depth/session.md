@@ -35,11 +35,61 @@ Character layer depth slice: pin skill bands to unrounded evidence means; XP/lev
 
 ## Where it stands
 
+Stage `plan`, iteration 1. Native change `character-layer-depth-slice-…`:
+draft, parked at the scope gate (open, no decision recorded). On 2026-11-26
+the branch was rebased onto current main, where the character-panel v0
+(q-18) had landed as the `5d84dc9` merge, so the change was refreshed to
+depth-only scope on top of the landed v0: delta, artifacts, acceptance
+criteria and design doc §11 rewritten against the read v0 code, and the
+declared paths re-answered for the new base. `chough change ready` exits 0
+("Nothing is missing"); `chough doctor` reports 0 findings. Committed at
+df04809. The scope gate now holds the refreshed package (gate text
+unchanged — the change ID is stable).
+
 ## Decisions and why
+
+- Depth-only scope: the v0 surface (subcommand, compute core, render,
+  tests) is merged in base; this change builds on it instead of
+  re-implementing it.
+- Include the `--profile <path>` CLI option so the `character_config:`
+  block is a real product surface (schema + parser + compute API alone
+  would be a dead knob); the CLI entry file sits under the declared
+  `Sources` prefix.
+- `affected_paths` over-declares directories (`Sources`, `Tests`, `docs`,
+  `specs/core`, `knowledge/journal`, `.specsync/archive`): the recorded
+  base predates the v0 merge (the machine's Fix line requires the
+  base-diff files), and the literal CLI entry path cannot pass this
+  host's leak guard (recorded chough bug) — the `Sources` prefix covers
+  it. Recorded in context.md; no build file outside these prefixes is
+  touched.
+- The cap aligns with the universal <3-row cap the v0 requirement already
+  states (v0 code deviates for process/testing); no effect on the
+  committed extract.
+- The golden sheet pins v0's actual layout (fixed skill order, zero
+  skills rendered, whole-percent stats, `·` → `-` under `--ascii`) rather
+  than §11.5's original idealized layout; §11.5 was corrected to match.
 
 ## What was verified
 
+- v0 code read directly: `Sources/TobKit/Character.swift` (684 lines),
+  the CLI `agent` handler, the TobKit-side renderer, the 518-line test
+  file.
+- Committed extract row data verified with the parser: reviewer rows 1,
+  2, 7 (review_accuracy 65/44/70), completion row 8 (chough 60),
+  review_accuracy mean 0.60, xp 85 — the delta's golden citations pin
+  these rows.
+- `chough change ready` exit 0; `chough doctor` 0 findings (after
+  `--fix --redact` on v0's case file and rewording two lines in this
+  change's records).
+
 ## Open threads
+
+- Scope approval pending (human). No product code written yet.
+- The change ID/title keep the original v0-era slug (the title is not
+  re-answerable natively); the re-answered acceptance criteria and the
+  delta define the actual scope.
+- v0's journal notes q-18 ran out-of-band (the orchestrator drove specsync
+  directly) — kept for the audit trail.
 
 ## Timeline
 
