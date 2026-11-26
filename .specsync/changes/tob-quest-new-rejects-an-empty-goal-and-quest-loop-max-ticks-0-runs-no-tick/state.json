@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick",
   "slug": "tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick",
