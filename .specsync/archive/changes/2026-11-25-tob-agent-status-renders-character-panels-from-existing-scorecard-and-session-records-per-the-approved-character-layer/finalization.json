@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer",
+  "implementation_commit": "f557233fa367a83ddd5e94f80002540ed2e38cca",
+  "implementation_tree": "c119c53550db18cd89e09791ad8d2c71d8046ae3",
+  "contract_digest": "786f8a70c5ecb2f78213cc90cb372b485ff0eb54c434a9a38514013a879f97a3",
+  "workspace_digest": "32690648fc7db45b3f4d733ebb336918a047188c8c798132e6bc5f7cb1bd8c2a",
+  "closing_digest": "2c9f072b3b15f930ca561e7232edc6340449f93a01b0849ec3a608fb8a325093",
+  "review_digest": "4996c8f420fd06b765e70e4b9ec65913dee797e1307dc5ef83dddf0b57bef43d",
+  "finalization_digest": "eea2c40fa9f8f1ffe0ec25137afba96780f10f479b5716b1830ea13204375776",
+  "timestamp": 1795624105
+}
