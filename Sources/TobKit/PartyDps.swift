@@ -253,12 +253,16 @@ public struct AgentSampler {
     public func liveSamples() async throws -> [AgentSample] {
         let listing = try take(["ls"])
         guard listing.exitCode == 0 else {
-            FileHandle.standardError.write(Data("tob agent status: hc ls failed (exit \(listing.exitCode))\n".utf8))
-            return []
+            // An unhealthy `hc ls` is a failure (TOB-6), not an empty party:
+            // surface hc's own stderr and fail the command non-zero.
+            let detail = listing.standardError.trimmingCharacters(in: .whitespacesAndNewlines)
+            throw PartyDpsError.hcUnavailable("hc ls failed (exit \(listing.exitCode))" + (detail.isEmpty ? "" : ": \(detail)"))
         }
         guard let data = listing.standardOutput.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let terminals = object["terminals"] as? [[String: Any]] else { return [] }
+              let terminals = object["terminals"] as? [[String: Any]] else {
+            throw PartyDpsError.hcUnavailable("hc ls output was not a terminal listing")
+        }
         var samples: [AgentSample] = []
         for entry in terminals {
             let status = entry["status"]
@@ -293,4 +297,5 @@ public struct AgentSampler {
 
 public enum PartyDpsError: Error {
     case encoding
+    case hcUnavailable(String)
 }

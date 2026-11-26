@@ -930,7 +930,16 @@ struct AgentStatus: AsyncParsableCommand {
             modelDps[model.modelId ?? ""] = TobModelDps(from: model)
         }
         let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
-        let samples = try await sampler.liveSamples()
+        let samples: [AgentSample]
+        do {
+            samples = try await sampler.liveSamples()
+        } catch let error as PartyDpsError {
+            let message: String
+            if case .hcUnavailable(let detail) = error { message = detail }
+            else { message = "\(error)" }
+            FileHandle.standardError.write(Data("tob agent status: \(message)\n".utf8))
+            throw ExitCode(1)
+        }
         var seats = samples
         for (index, sample) in seats.enumerated() {
             let known = sample.tokPerSecond != nil && sample.tokPerSecond! > 0
