@@ -25,7 +25,11 @@ observations:
   - 2026-11-26-tc-core-agent-panel-render
 bugs: []
 blockers: []
-waiting_on_human: []
+waiting_on_human:
+  - gate: "Review gate for quest q-10 (depth slice on landed v0): the depth build is committed (c3d0cb2 + redaction aa62a4f + native verification commits), 194/0 tests, all 5 Chough cases passed, native change check verified+committed. Leif: approve the review (or request fixes); the relay then ships (specsync ship via the change's native path, then the Chough relay)."
+    holds: accept
+    drives: review
+    opened: 2026-11-26T15:23:35Z
 run_consents: []
 next: "Build complete (T1-T10): advance to test stage; select and run the core.character cases, record evidence, run chough change check --commit, then open the review gate"
 ---
@@ -142,6 +146,12 @@ unchanged — the change ID is stable).
   - native_change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
   - gate: native:approved
   - revision: aa62a4fbc7aae9d5ec1e0293232d9f4056934c2a
+  - by: unknown agent (hc t19q)
+- 2026-11-26T15:23:35Z · gate-opened · accept → accept · Review gate for quest q-10 (depth slice on landed v0): the depth build is committed (c3d0cb2 + redaction aa62a4f + native verification commits), 194/0 tests, all 5 Chough cases passed, native change check verified+committed. Leif: approve the review (or request fixes); the relay then ships (specsync ship via the change's native path, then the Chough relay). ^t-dc80bb
+  - native_change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
+  - revision: dba06e8cad7157bff876463111780f29ed52434c
+  - holds: accept
+  - drives: review
   - by: unknown agent (hc t19q)
 
 # 2026-11-26 — checkpoint (test stage): cases run, review gate to open
