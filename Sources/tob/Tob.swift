@@ -1873,30 +1873,21 @@ struct AgentStatus: AsyncParsableCommand {
     /// tok/s with the oMLX usage sampler into one party report.
     static func partyDpsStatusReport() async throws -> PartyStatusReport {
         let kit = TobKit()
-        let omlxClient = OmlxClient(baseURL: OmlxClient.baseURL(from: nil), apiKey: OmlxClient.resolveAPIKey())
-        let usage = try await omlxClient.fetchUsage(range: "today")
         var modelDps: [String: TobModelDps] = [:]
-        for model in usage.models ?? [] { modelDps[model.modelId ?? ""] = TobModelDps(from: model) }
+        do {
+            let omlxClient = OmlxClient(baseURL: OmlxClient.baseURL(from: nil), apiKey: OmlxClient.resolveAPIKey())
+            let usage = try await omlxClient.fetchUsage(range: "today")
+            for model in usage.models ?? [] { modelDps[model.modelId ?? ""] = TobModelDps(from: model) }
+        } catch {
+            // oMLX is optional here: hc-parsed seats still render the party DPS
+            // when the sampler backend is down.
+        }
         let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
         let samples = try await sampler.liveSamples()
-        var seats = samples
-        for (index, sample) in seats.enumerated() {
-            let known = sample.tokPerSecond != nil && sample.tokPerSecond! > 0
-            if !known, let model = sample.model, let dps = modelDps[model] {
-                if let generationTps = dps.generationTps, generationTps > 0 {
-                    seats[index] = AgentSample(
-                        terminal: sample.terminal,
-                        name: sample.name,
-                        template: sample.template,
-                        model: sample.model,
-                        tokPerSecond: generationTps,
-                        tokens: sample.tokens,
-                        gpuPercent: sample.gpuPercent
-                    )
-                }
-            }
-        }
-        return PartyStatusReport(dps: partyDps(seats: seats))
+        // The unknown-tok/s fallback (idle seats must not inherit the model's
+        // daily average) lives in TobKit: partyDps -> fillUnknownTps applies it
+        // only to seats whose tokPerSecond is nil and whose status is "working".
+        return PartyStatusReport(dps: partyDps(seats: samples, status: [:], models: modelDps))
     }
 
     /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,

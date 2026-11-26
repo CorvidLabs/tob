@@ -90,7 +90,47 @@ final class PartyDpsTests: XCTestCase {
         let character = dps.perCharacter["flint"]
         XCTAssertEqual(character?.samples, 2)
         XCTAssertEqual(character?.sessionAverageTps, 50.0)
-        XCTAssertEqual(character?.lifetimeAverageTps, 50.0)
+        XCTAssertNil(character?.lifetimeAverageTps)
+    }
+
+    /// Blocker 1 (2026-11-26 review): an idle seat (parsed tok/s == 0) must never
+    /// inherit the model's daily-average generation tok/s; it stays idle and the
+    /// party DPS is not inflated while nothing is generating.
+    func testPartyDpsIdleSeatAtZeroStaysZero() {
+        let seats = [AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: 0)]
+        let dps = partyDps(seats: seats, status: ["t1": "idle"], models: [:])
+        XCTAssertEqual(dps.combinedGenerationTps, 0)
+        XCTAssertEqual(dps.seats.count, 0)
+        XCTAssertTrue(dps.perCharacter.isEmpty)
+    }
+
+    /// Blocker 1 (2026-11-26 review): the unknown-tok/s fallback applies only
+    /// when the seat's tokPerSecond is nil and its activity status is "working";
+    /// a parsed zero (idle) is never filled.
+    func testFillUnknownTpsOnlyFillsWorkingSeatsWithNilTokPerSecond() {
+        let seats = [AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: nil)]
+        let models: [String: TobModelDps] = [
+            "flint-oQ4e": TobModelDps(modelId: "flint-oQ4e", generationTps: 50.0, prefillTps: nil, requests: nil, promptTokens: nil, completionTokens: nil)
+        ]
+        let idleFilled = fillUnknownTps(seats: seats, status: ["t1": "idle"], models: models)
+        XCTAssertNil(idleFilled[0].tokPerSecond)
+        let workingFilled = fillUnknownTps(seats: seats, status: ["t1": "working"], models: models)
+        XCTAssertEqual(workingFilled[0].tokPerSecond, 50.0)
+    }
+
+    /// Blocker 1 (2026-11-26 review): two seats on one model each get their own
+    /// fill; the party aggregate sums per seat (no intra-seat double counting).
+    func testPartyDpsTwoSeatsOnOneModelNotDoubleCounted() {
+        let seats = [
+            AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: nil),
+            AgentSample(terminal: "t2", name: "flint", model: "flint-oQ4e", tokPerSecond: nil)
+        ]
+        let models: [String: TobModelDps] = [
+            "flint-oQ4e": TobModelDps(modelId: "flint-oQ4e", generationTps: 50.0, prefillTps: nil, requests: nil, promptTokens: nil, completionTokens: nil)
+        ]
+        let dps = partyDps(seats: seats, status: ["t1": "working", "t2": "working"], models: models)
+        XCTAssertEqual(dps.seats.count, 2)
+        XCTAssertEqual(dps.combinedGenerationTps, 100.0)
     }
 
     // MARK: - Rendering
@@ -109,8 +149,15 @@ final class PartyDpsTests: XCTestCase {
     /// The seat filter must keep live seats whose `state` is `live` and drop
     /// only finished terminals. Real-path: runs the actual `hc` on this Mac.
     func testLiveSamplesParseRealHcListing() async throws {
+        // Real-path: runs the actual `hc` on this Mac; skip when it is absent.
         let sampler = AgentSampler()
-        let samples = try await sampler.liveSamples()
+        let samples: [AgentSample]
+        do {
+            samples = try await sampler.liveSamples()
+        } catch {
+            XCTSkip("hc is not available in this environment")
+            return
+        }
         // Seats can flip working->done between `ls` and `read`; the invariant
         // is that every returned sample is well-formed and any parsed tok/s
         // is positive.

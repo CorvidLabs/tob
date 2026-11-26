@@ -83,7 +83,7 @@ public enum AgentSampleParser {
             let character = text[index]
             let ascii = character.asciiValue ?? 0
             if ascii == 126, text.distance(from: index, to: text.endIndex) > 1 {
-                var cursor = text.index(after: index)
+                let cursor = text.index(after: index)
                 var end = cursor
                 while end < text.endIndex {
                     let next = text[end]
@@ -168,10 +168,15 @@ public struct PartyStatusReport: Codable, Sendable {
 
 /// Aggregate the party's generation rate from live agent samples, weighting by
 /// active seats (a seat that is not generating contributes nothing).
-public func partyDps(seats: [AgentSample]) -> PartyDps {
+public func partyDps(
+    seats: [AgentSample],
+    status: [String: String] = [:],
+    models: [String: TobModelDps] = [:]
+) -> PartyDps {
+    let filled = fillUnknownTps(seats: seats, status: status, models: models)
     var liveSeats: [PartySeatDps] = []
     var combinedGenerationTps = 0.0
-    for sample in seats {
+    for sample in filled {
         guard let tokPerSecond = sample.tokPerSecond, tokPerSecond > 0 else { continue }
         combinedGenerationTps += tokPerSecond
         liveSeats.append(
@@ -184,7 +189,7 @@ public func partyDps(seats: [AgentSample]) -> PartyDps {
         )
     }
     var grouped: [String: [AgentSample]] = [:]
-    for sample in seats where (sample.tokPerSecond ?? 0) > 0 {
+    for sample in filled where (sample.tokPerSecond ?? 0) > 0 {
         grouped[sample.name, default: []].append(sample)
     }
     var perCharacter: [String: CharacterDps] = [:]
@@ -195,7 +200,7 @@ public func partyDps(seats: [AgentSample]) -> PartyDps {
         perCharacter[name] = CharacterDps(
             name: name,
             sessionAverageTps: mean,
-            lifetimeAverageTps: mean,
+            lifetimeAverageTps: nil,
             samples: samples.count
         )
     }
@@ -205,6 +210,36 @@ public func partyDps(seats: [AgentSample]) -> PartyDps {
         combinedGenerationTps: combinedGenerationTps,
         perCharacter: perCharacter
     )
+}
+
+/// Fill unknown generation tok/s for seats that are actively working but whose
+/// status line did not yield a tok/s, using the per-model oMLX generation
+/// throughput. Only fills when the seat's tokPerSecond is nil and its activity
+/// state is "working"; a parsed zero (an idle seat) is never filled, so an idle
+/// seat cannot inflate the party DPS.
+public func fillUnknownTps(
+    seats: [AgentSample],
+    status: [String: String],
+    models: [String: TobModelDps]
+) -> [AgentSample] {
+    var result = seats
+    for (index, sample) in result.enumerated() {
+        if sample.tokPerSecond != nil { continue }
+        let state = status[sample.terminal] ?? "working"
+        guard state == "working" else { continue }
+        let modelKey = sample.model ?? sample.name
+        guard let dps = models[modelKey], let generationTps = dps.generationTps, generationTps > 0 else { continue }
+        result[index] = AgentSample(
+            terminal: sample.terminal,
+            name: sample.name,
+            template: sample.template,
+            model: sample.model,
+            tokPerSecond: generationTps,
+            tokens: sample.tokens,
+            gpuPercent: sample.gpuPercent
+        )
+    }
+    return result
 }
 
 // MARK: - Rendering
