@@ -12,6 +12,14 @@ change: party-dps-meter-aggregate-per-seat-and-per-character-token-generation-ra
   a fake process result where no live terminal is available in CI.
 - Full gate: `fledge run fmt`, `fledge run test`, `fledge run lint`, `chough cases
   run`, then `chough change check <id> --no-commit`.
+- Live-sweep regression fix (2026-11-26): the seat filter read the terminal's
+  `state` field (liveness: `live`/`finished`) instead of the activity field `status`
+  (`working`/`idle`/`blocked`), so every live seat was dropped and the party DPS
+  printed 0.00 across 0 seats while 3 workers were building; the fix skips only
+  `state == "finished"` and gates activity on `status`. Regression test
+  `testLiveSamplesParseRealHcListing` (real `hc` on this Mac) added; suite went
+  151 → 152 tests, 152/152 green; live demo then reported 14.00 tok/s across 2 seats.
+  The `hc` executable is no longer hardcoded (TOB_HC env or PATH).
 
 ## Requirement evidence
 
