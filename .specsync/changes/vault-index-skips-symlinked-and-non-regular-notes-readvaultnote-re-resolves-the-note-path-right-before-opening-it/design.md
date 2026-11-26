@@ -5,8 +5,8 @@
 `Vault.indexEntries(agentsDir:)` currently filters directory entries by
 `pathExtension == "md"` only. The filter gains a regular-file check via
 `URL.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])`:
-an entry is indexed only when `isSymbolicLinkKey != true` **and**
-`isRegularFileKey == true`.
+an entry is indexed only when `isSymbolicLink != true` **and**
+`isRegularFile == true`.
 
 - Symlinked `.md` (dangling or not): skipped — following one could read
   a note outside `agents/`, including `people/`, which `vault read`

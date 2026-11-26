@@ -255,6 +255,10 @@ public struct TobKit {
     /// requested path are resolved with symlinks followed, and a path whose resolved
     /// location lies outside the resolved `agents/` directory is `.refused` before
     /// any file is opened; a note that is absent inside it is `.missing` (REQ-vault-5).
+    /// Because the check-then-open sequence is not atomic, containment is re-checked
+    /// at the last instant before the open (REQ-core-28): a symlink whose outside
+    /// target materialized between the existence check and the open is refused, not
+    /// followed.
     public static func readVaultNote(relativePath: String, root: URL) -> VaultNoteRead {
         var components = relativePath.split(separator: "/").map(String.init)
         if let first = components.first, first == "agents" { components.removeFirst() }
@@ -264,13 +268,27 @@ public struct TobKit {
         }
         let fileManager = FileManager.default
         let agents = root.appendingPathComponent("agents", isDirectory: true)
+        guard let targetPath = Self.resolvedVaultNotePath(agents: agents, components: components) else { return .refused }
+        guard fileManager.fileExists(atPath: targetPath) else { return .missing }
+        // TOCTOU re-check: re-resolve and re-contain immediately before opening, so a
+        // symlink whose outside target materialized since the first resolve is refused,
+        // not followed out of agents/.
+        guard let openPath = Self.resolvedVaultNotePath(agents: agents, components: components) else { return .refused }
+        guard let contents = try? String(contentsOf: URL(fileURLWithPath: openPath), encoding: .utf8) else { return .missing }
+        return .contents(contents)
+    }
+
+    /// Resolve a vault-relative note path against the vault root with symlinks
+    /// followed and check that the resolved location stays inside the resolved
+    /// `agents/` directory: the resolved path to read, or `nil` when it escapes
+    /// (refuse). The trailing-`/` prefix guard keeps sibling folders such as
+    /// `agents-evil` from masquerading as inside.
+    static func resolvedVaultNotePath(agents: URL, components: [String]) -> String? {
         let agentsPath = agents.resolvingSymlinksInPath().path
         let targetPath = agents.appendingPathComponent(components.joined(separator: "/"), isDirectory: false).resolvingSymlinksInPath().path
         let agentsPrefix = agentsPath.hasSuffix("/") ? agentsPath : agentsPath + "/"
-        guard targetPath.hasPrefix(agentsPrefix) else { return .refused }
-        guard fileManager.fileExists(atPath: targetPath) else { return .missing }
-        guard let contents = try? String(contentsOf: URL(fileURLWithPath: targetPath), encoding: .utf8) else { return .missing }
-        return .contents(contents)
+        guard targetPath.hasPrefix(agentsPrefix) else { return nil }
+        return targetPath
     }
 
     /// The `<YYYYmmdd-HHMMSS>-<slug>-comfyui.png` filename a comfyui text-to-image run saves to:
