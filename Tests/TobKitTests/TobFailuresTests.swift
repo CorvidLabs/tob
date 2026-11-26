@@ -138,6 +138,71 @@ final class TobFailuresTests: XCTestCase {
         XCTAssertEqual(TobKit.readVaultNote(relativePath: "agents/inbox/out.md", root: root), .refused, "the same path refuses once its target exists outside agents/")
     }
 
+    // MARK: - TOCTOU re-check: the resolve-and-contain decision, exercised directly
+
+    func testResolvedVaultNotePathIsTheContainmentDecision() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("tob-vault-read-recheck-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let agents = root.appendingPathComponent("agents", isDirectory: true)
+        let inbox = agents.appendingPathComponent("inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+
+        // A regular note resolves to its path inside agents/.
+        let note = inbox.appendingPathComponent("note.md", isDirectory: false)
+        try "agent note".write(to: note, atomically: true, encoding: .utf8)
+        XCTAssertEqual(TobKit.resolvedVaultNotePath(agents: agents, components: ["inbox", "note.md"]), note.resolvingSymlinksInPath().path, "a regular note resolves inside agents/")
+
+        // An escaping symlink whose target exists resolves outside: refuse (nil).
+        let people = root.appendingPathComponent("people/leif", isDirectory: true)
+        try FileManager.default.createDirectory(at: people, withIntermediateDirectories: true)
+        let outsideTarget = people.appendingPathComponent("n.md", isDirectory: false)
+        try "human note".write(to: outsideTarget, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(
+            at: inbox.appendingPathComponent("x.md", isDirectory: false),
+            withDestinationURL: outsideTarget
+        )
+        XCTAssertNil(TobKit.resolvedVaultNotePath(agents: agents, components: ["inbox", "x.md"]), "an escaping symlink with an existing target is refused")
+
+        // A dangling escaping symlink resolves to its own in-vault path while the
+        // target is absent: not a refusal — a missing note (documented semantics).
+        try FileManager.default.removeItem(at: outsideTarget)
+        XCTAssertEqual(TobKit.resolvedVaultNotePath(agents: agents, components: ["inbox", "x.md"]), inbox.appendingPathComponent("x.md").resolvingSymlinksInPath().path, "a dangling symlink resolves to its own path while its target is absent")
+
+        // A symlinked parent folder escaping resolves outside: refuse.
+        let outsideDir = root.appendingPathComponent("elsewhere", isDirectory: true)
+        try FileManager.default.createDirectory(at: outsideDir, withIntermediateDirectories: true)
+        try "human dir note".write(to: outsideDir.appendingPathComponent("d.md"), atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(
+            at: agents.appendingPathComponent("linked", isDirectory: true),
+            withDestinationURL: outsideDir
+        )
+        XCTAssertNil(TobKit.resolvedVaultNotePath(agents: agents, components: ["linked", "d.md"]), "a symlinked parent folder escaping is refused")
+    }
+
+    func testReadVaultNoteRecheckRefusesWhenTheOutsideTargetMaterializes() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("tob-vault-read-window-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let agents = root.appendingPathComponent("agents", isDirectory: true)
+        let inbox = agents.appendingPathComponent("inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let outsideTarget = root.appendingPathComponent("outside-note.md", isDirectory: false)
+        try FileManager.default.createSymbolicLink(
+            at: inbox.appendingPathComponent("x.md", isDirectory: false),
+            withDestinationURL: outsideTarget
+        )
+
+        // While the outside target is absent, the dangling symlink is a missing note.
+        XCTAssertEqual(TobKit.readVaultNote(relativePath: "inbox/x.md", root: root), .missing)
+
+        // Once the outside target materializes, the read is refused — the re-check
+        // re-contains the path at the last instant before the open — and never
+        // returns the outside contents.
+        try "human note".write(to: outsideTarget, atomically: true, encoding: .utf8)
+        let result = TobKit.readVaultNote(relativePath: "inbox/x.md", root: root)
+        XCTAssertEqual(result, .refused, "a materialized outside target is refused, never read")
+        if case .contents = result { XCTFail("the outside note's contents must never be returned") }
+    }
+
     // MARK: - refusal message: says refused, never suggests creating the note
 
     func testRefusedNoteFailureSaysRefusedAndNeverSuggestsCreate() {

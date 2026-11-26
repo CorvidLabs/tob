@@ -143,7 +143,9 @@ front-matter titles, falling back to the file name without its trailing
 `.md` extension (never the file name truncated by one character), and
 SHALL print `wrote <path>`. A front-matter title surrounded by a matching
 pair of YAML quotes — `title: "X"` or `title: 'X'` — SHALL be indexed
-without the surrounding quotes.
+without the surrounding quotes. The index SHALL list only regular files:
+an entry under `agents/` that is a symbolic link (or otherwise not a
+regular file) is skipped, and its target is never read or titled.
 
 Acceptance Criteria:
 
@@ -153,7 +155,12 @@ Acceptance Criteria:
   as `2026-11-25-hello-world`, never as `2026-11-25-hello-world.m`.
 - A note whose front matter is `title: "X"` (or `title: 'X'`) is listed
   as `X`, without the quotes; an unquoted `title: X` is unchanged.
-- Satisfies TOB-2, TOB-8.
+- A symlinked `.md` entry under `agents/` (e.g. `agents/inbox/x.md`
+  pointing at `people/leif/n.md`) is not listed, and its target's title
+  never appears in the rebuilt `agents/index.md`; regular notes are still
+  listed.
+- Satisfies TOB-2, TOB-8, and enforces REQ-vault-5 in code for
+  `tob vault index`.
 
 ### REQ-vault-13 — `tob vault sync`
 
