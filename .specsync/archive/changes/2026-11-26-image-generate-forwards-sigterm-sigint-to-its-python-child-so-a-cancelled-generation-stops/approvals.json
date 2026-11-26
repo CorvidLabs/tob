@@ -81,6 +81,13 @@
         "where": "pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); relayed by pi-t14z, who recorded it natively via chough change approve (commit 9b42a1b, approvals.json gate definition)",
         "recorded_by": "pi-t193 (flint worker, omlx/flint-oQ4e) — relay of the recorded decision"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795702723,
+      "digest": "5eb0e666397d725b078ec35114baccda62f772b14f0b90410e03c88d04cdcf0b",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
