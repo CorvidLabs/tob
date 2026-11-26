@@ -1,6 +1,6 @@
 ---
 id: party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate
-state: verifying
+state: archived
 type: feature
 base_commit: 8df3e203d9c509a7e2354a6df0461ce0701816d5
 ---

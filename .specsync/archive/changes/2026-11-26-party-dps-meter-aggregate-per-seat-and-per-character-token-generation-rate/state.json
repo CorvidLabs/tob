@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate",
   "slug": "party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate",
   "title": "Party DPS meter: aggregate per-seat and per-character token generation rate",
   "description": "Party DPS meter: aggregate per-seat and per-character token generation rate",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "8df3e203d9c509a7e2354a6df0461ce0701816d5",
   "created_at": 1795674718,
-  "updated_at": 1795715165,
+  "updated_at": 1795715752,
   "affected_specs": [
     "core"
   ],
