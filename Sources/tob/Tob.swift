@@ -32,7 +32,8 @@ struct Tob: AsyncParsableCommand {
             Harness.self,
             SeatCommand.self,
             Omlx.self,
-            Dashboard.self
+            Dashboard.self,
+            Agent.self
         ]
     )
 }
@@ -1697,6 +1698,214 @@ struct DashboardUninstall: ParsableCommand {
         print("Removed \(DashboardDefaults.label).")
     }
 }
+// MARK: - agent
+
+/**
+ * Character panels for the local agent team (design §5, quest q-18).
+ *
+ * `tob agent status` renders the character panel: one line per seated
+ * character (name, level, xp bar, party) computed read-only from the scorecard
+ * evidence and the quest store. `--panel <name>` renders the full sheet;
+ * `--json` prints one sorted-key JSON object for agents; `--ascii` forces the
+ * plain-ASCII fallback. Read-only: no ledger, no character state writes.
+ */
+struct Agent: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "agent",
+        abstract: "Character panels for the local agent team, computed from evidence.",
+        subcommands: [AgentStatus.self]
+    )
+}
+
+struct AgentStatus: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents, computed from the scorecard evidence and the quest store.")
+
+    @Option(name: .shortAndLong, help: "Character panel to render (glm53 | qwen38 | flint).")
+    var panel: String?
+
+    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default ~/Development/_tob/docs/evidence/flint-scores.jsonl).")
+    var scorecard: [String] = []
+
+    @Flag(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
+    var json: Bool = false
+
+    @Flag(name: .long, help: "Print the plain ASCII fallback (no emoji, +,-,| edges, #/. bars).")
+    var ascii: Bool = false
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        var scorecardPaths: [URL] = []
+        if scorecard.isEmpty {
+            scorecardPaths.append(kit.tobWorkspace.appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false))
+        }
+        for raw in scorecard {
+            scorecardPaths.append(URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: false))
+        }
+
+        var groups: [CharacterScorecardGroup] = []
+        for path in scorecardPaths {
+            let rows: [ScorecardRow]
+            do {
+                rows = try CharacterEvidence.loadScorecardRows(from: path)
+            } catch let error as CharacterError {
+                FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
+                throw ExitCode(1)
+            } catch {
+                FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
+                throw ExitCode(1)
+            }
+            groups.append(CharacterScorecardGroup(characterId: Self.characterId(forScorecardPath: path.path), scorecardPath: path.path, rows: rows))
+        }
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+
+        if let panel, !panel.isEmpty {
+            let character = Character.seated.first { $0.id == panel }
+            if character == nil {
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(panel).description)\n".utf8))
+                throw ExitCode(1)
+            }
+            let target = character!
+            // REQ-core-27: when the terminal is not UTF-8, degrade to plain
+            // ASCII (the --ascii flag forces it either way).
+            let useAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
+            let group = groups.first { $0.characterId == target.id }
+            let rows = group?.rows ?? []
+            let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            let state = CharacterCompute.state(character: target, rows: rows, source: source)
+            let party = Self.party(for: target, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
+            let log = Self.log(for: rows)
+            let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
+            var stale = false
+            if let stored = CharacterEvidence.loadStoredBlock(root: storeRoot, characterId: target.id) {
+                stale = stored.differsFrom(state)
+                if !stale, let computed = stored.computed, let computedDate = CharacterMath.date(fromISO: computed), let newest = CharacterMath.newestEvidenceDate(rows) {
+                    if computedDate < newest { stale = true }
+                }
+            }
+            if json {
+                let entry = CharacterPanelJSONEntry(
+                    name: state.name,
+                    modelId: target.modelId,
+                    level: state.level,
+                    xp: state.xp,
+                    xpNext: state.xpNext,
+                    skills: state.skills,
+                    stats: state.stats,
+                    party: party.questId ?? "none",
+                    sources: state.sources,
+                    computedAt: state.computedAt
+                )
+                let payload = CharacterPanelJSON(characters: [entry])
+                if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
+                    print(printed)
+                } else {
+                    throw ExitCode(1)
+                }
+                return
+            }
+            for line in CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: useAscii, stale: stale) { print(line) }
+            return
+        }
+
+        // Roster mode: one line per seated character, plus the computed sources.
+        let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
+        var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
+        for character in Character.seated.sorted(by: { $0.id < $1.id }) {
+            let group = groups.first { $0.characterId == character.id }
+            let rows = group?.rows ?? []
+            let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            let state = CharacterCompute.state(character: character, rows: rows, source: source)
+            let party = Self.party(for: character, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
+            entries.append((character, state, party))
+        }
+        if json {
+            let payload = CharacterPanelJSON(characters: entries.map { entry -> CharacterPanelJSONEntry in
+                CharacterPanelJSONEntry(
+                    name: entry.state.name,
+                    modelId: entry.character.modelId,
+                    level: entry.state.level,
+                    xp: entry.state.xp,
+                    xpNext: entry.state.xpNext,
+                    skills: entry.state.skills,
+                    stats: entry.state.stats,
+                    party: entry.party.questId ?? "none",
+                    sources: entry.state.sources,
+                    computedAt: entry.state.computedAt
+                )
+            })
+            if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
+                print(printed)
+            } else {
+                throw ExitCode(1)
+            }
+            return
+        }
+        for entry in entries {
+            let line = CharacterPanelRenderer.rosterLine(for: entry.state)
+            print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
+        }
+        if let first = entries.first {
+            print("computed from \(first.state.sources.scorecardPath) (\(first.state.sources.rowCount) rows)")
+        }
+    }
+
+    /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,
+    /// `LC_CTYPE`, `LANG` decides, case-insensitive (an unset, `C` or `POSIX`
+    /// locale means not UTF-8, and the render degrades to plain ASCII).
+    static func localeIsUTF8(_ env: [String: String]) -> Bool {
+        for key in ["LC_ALL", "LC_CTYPE", "LANG"] {
+            guard let value = env[key], !value.isEmpty else { continue }
+            let lower = value.lowercased()
+            if lower == "c" || lower == "posix" { return false }
+            return lower.contains("utf-8") || lower.contains("utf8")
+        }
+        return false
+    }
+
+    /// The character id a scorecard file belongs to: the filename stem minus a
+    /// trailing `-scores` (e.g. `flint-scores.jsonl` → `flint`).
+    static func characterId(forScorecardPath path: String) -> String {
+        let name = URL(fileURLWithPath: path).lastPathComponent
+        let stem = (name as NSString).deletingPathExtension
+        if stem.hasSuffix("-scores") { return String(stem.dropLast(7)) }
+        if stem.hasSuffix("-scorecard") { return String(stem.dropLast(10)) }
+        if stem.hasSuffix("-jsonl") { return String(stem.dropLast(6)) }
+        return stem
+    }
+
+    /// The party line for one character from the quest store (read-only): a
+    /// party is a quest with 2+ distinct assigned workers, and the character
+    /// joins when its mapped seat is among them.
+    static func party(for character: Character, questRoot: URL) -> CharacterPartyLine {
+        guard let seat = character.seat, seat != "none" else { return CharacterPartyLine(questId: nil, memberIds: []) }
+        let quests: [Quest]
+        do { quests = try Quest.listQuests(root: questRoot) } catch { return CharacterPartyLine(questId: nil, memberIds: []) }
+        for quest in quests.sorted(by: { $0.id < $1.id }) {
+            let subs = (try? Quest.subs(of: quest.id, root: questRoot)) ?? []
+            let workers = Set(subs.map { $0.worker }.filter { $0 == "qwen" || $0 == "flint" })
+            guard workers.count >= 2, workers.contains(seat) else { continue }
+            let members = Character.seated.filter { ($0.seat ?? "") != "" && workers.contains($0.seat ?? "") }
+            return CharacterPartyLine(questId: quest.id, memberIds: members.map { $0.id })
+        }
+        return CharacterPartyLine(questId: nil, memberIds: [])
+    }
+
+    /// The log line for one character from its rows.
+    static func log(for rows: [ScorecardRow]) -> String {
+        guard let last = rows.last else { return "no recorded activity" }
+        return last.task ?? "no recorded activity"
+    }
+}
+
+/// One scorecard file mapped to the character it belongs to.
+struct CharacterScorecardGroup: Equatable {
+    let characterId: String
+    let scorecardPath: String
+    let rows: [ScorecardRow]
+}
+
 // MARK: - quest
 
 /// `tob quest` — one goal per quest, with subquests that let one agent reset its context and resume.
