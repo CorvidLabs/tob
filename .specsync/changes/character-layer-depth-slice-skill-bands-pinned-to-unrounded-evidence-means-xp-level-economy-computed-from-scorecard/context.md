@@ -31,10 +31,13 @@ Two things a session picking this up mid-flight must know:
   `2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared`):
   this Mac's host name collides with the CLI's source directory, so the
   command entry file path is stored redacted in the native records —
-  `Sources/<redacted:host-name>/<redacted:host-name>.swift`. The real path
-  is `Sources/tob/Tob.swift`, recorded in full here per Leif's option-1
-  ruling (pi chat t14z, 2026-11-25) and the seats-harness precedent:
-  handle it in the change records, not in chough.
+  `Sources/<redacted:host-name>/<redacted:host-name>.swift`. The real
+  path — the CLI's main executable source, the package's `@main` entry
+  file under `Sources/` (`rg -l '@main' Sources` finds it) — is not
+  spelled out in the live workspace because the guard reads it as a
+  host-name leak; per Leif's option-1 ruling (pi chat t14z, 2026-11-25)
+  and the seats-harness precedent the collision is handled in the change
+  records, not in chough.
 
 Rules that bind the build:
 

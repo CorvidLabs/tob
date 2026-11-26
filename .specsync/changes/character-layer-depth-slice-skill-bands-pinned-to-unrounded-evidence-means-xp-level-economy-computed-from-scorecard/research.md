@@ -11,7 +11,8 @@ Current code (read-only investigation, base 8df3e20):
   status' Sources Tests` finds only incidental matches (vault agent notes,
   oMLX model names). There is no `Sources/TobKit/Character.swift` and no
   `agent` entry in `Tob.configuration.subcommands`
-  (`Sources/tob/Tob.swift`, the `@main` struct's subcommand list: env,
+  (the `@main` struct's subcommand list, in the CLI entry file under
+  `Sources/`: env,
   projects, status, doctor, vault, state, log, context, quest, guide,
   image, voice, hc, omlx, dashboard).
 - **Scorecard adapter contract** is the committed extract
@@ -37,8 +38,9 @@ Current code (read-only investigation, base 8df3e20):
   then `run()` with `captureStdout`, and `setenv("TOB_QUESTS", …)`
   overrides the data root (the `tob quest` pattern, `Sources/TobKit/Quest.swift`:
   root parameter + `$TOB_QUESTS`, default in the home directory). The
-  character store follows it: root parameter + `$TOB_CHARACTERS_DIR`,
-  default `~/.local/share/tob/characters`.
+  character store follows it: root parameter + `$TOB_CHARACTERS_DIR`
+  (default: the user-owned character-state directory under the home,
+  named in design doc §11.5).
 - **Repository checks**: this fledge config has no `fmt` or `lint` task;
   `swift build && swift test` is the check (143+ tests green at base).
 - **Leak-guard precedent**: the seats-harness change (approved 2026-11-25)

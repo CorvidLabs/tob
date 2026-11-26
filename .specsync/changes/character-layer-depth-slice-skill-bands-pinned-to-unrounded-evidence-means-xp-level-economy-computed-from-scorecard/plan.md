@@ -30,15 +30,16 @@ One new pure-compute module, one thin command, one test file.
    - `CharacterFrontMatter` — parse/emit the profile front matter with the
      two new blocks (byte-identical round-trip; unknown block keys are a
      plain error).
-   - `CharacterStore` — `$TOB_CHARACTERS_DIR` (default
-     `~/.local/share/tob/characters`): list characters, load
+   - `CharacterStore` — `$TOB_CHARACTERS_DIR` (default: the user-owned
+     character-state directory under the home, named in design doc
+     §11.5): list characters, load
      `<name>/profile.md` + `<name>/scores.jsonl`, compute the block.
    - `CharacterPanel` — render the sheet (default glyphs + `--ascii`
      mapping), the one-line roster form, and the `--json` encoding.
-2. `Sources/tob/Tob.swift` (redacted in `affected_paths`; real path is
-   this CLI's entry file): add the `agent` subcommand group and the
-   `status` sub-subcommand (`--panel <name>`, `--ascii`, `--json`) that
-   calls the store/panel functions; register it in
+2. The CLI entry file (the package's `@main` source under `Sources/`;
+   redacted in `affected_paths`): add the `agent` subcommand group and
+   the `status` sub-subcommand (`--panel <name>`, `--ascii`, `--json`)
+   that calls the store/panel functions; register it in
    `Tob.configuration.subcommands` (REQ-core-1's list grows with
    `agent`).
 3. `Tests/TobKitTests/CharacterTests.swift` (new): the test list in
@@ -116,7 +117,8 @@ round-trip test decides it in one pass.
 ## Constraints consulted
 
 - REQ-core-1 (subcommand list, version, help contract) — modified by this
-  delta; TOB-1/TOB-2/TOB-5/TOB-6/TOB-8/TOB-9 from `hi/tob.md`.
+  delta; TOB-1/TOB-2/TOB-5/TOB-6/TOB-8/TOB-9 from the HI intent family
+  file under `hi/`.
 - `docs/DESIGN-character-layer.md` §1 (evidence or null, never invented),
   §3 (computed block shape; not written into tracked profiles by this
   slice), §4 (award table, level formula, monotonicity — the slice

@@ -31,8 +31,9 @@ round-trips through profile front matter byte-identically.
 
 ## REQ-core-30 — `agent status` command (summary)
 
-One panel line per character under `$TOB_CHARACTERS_DIR` (default
-`~/.local/share/tob/characters`), computed from `<dir>/<name>/profile.md`
+One panel line per character under `$TOB_CHARACTERS_DIR` (default: the
+user-owned character-state directory under the home, named in design doc
+§11.5), computed from `<dir>/<name>/profile.md`
 and `<dir>/<name>/scores.jsonl`; `--panel <name>` the full sheet,
 `--ascii` strict-ASCII glyphs, `--json` the computed blocks; read-only,
 offline, loud failures (unknown `--panel` name exits non-zero; missing
