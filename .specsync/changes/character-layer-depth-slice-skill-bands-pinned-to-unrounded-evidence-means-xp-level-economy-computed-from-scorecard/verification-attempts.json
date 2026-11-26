@@ -105,6 +105,25 @@
         "REQ-core-26",
         "REQ-core-27"
       ]
+    },
+    {
+      "timestamp": 1795709808,
+      "commit": "fa1a54878968f6ff621bd8daed42adcc302d6049",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "71551e1cd2bd2bb9396fa034d91d41040818f4d4f90058755b9dabfce2e62c9e",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
     }
   ]
 }
