@@ -212,6 +212,10 @@ public enum Vault {
     }
 
     /// Collect the index entries for every agent-notes folder, sorted by filename.
+    /// Only regular files are indexed: a symlinked `.md` entry (or any other
+    /// non-regular entry) is skipped, so the index never follows a link out of
+    /// `agents/` — including into `people/` — and never reads a fifo or device
+    /// (REQ-vault-5, REQ-vault-12).
     public static func indexEntries(agentsDir: URL) -> [VaultIndexEntry] {
         var entries: [VaultIndexEntry] = []
         for folder in agentFolders {
@@ -221,7 +225,11 @@ public enum Vault {
                 includingPropertiesForKeys: [.nameKey],
                 options: [.skipsHiddenFiles]
             ) else { continue }
-            let mdFiles = files.filter { $0.pathExtension == "md" }.sorted { $0.path < $1.path }
+            let mdFiles = files.filter { file -> Bool in
+                guard file.pathExtension == "md" else { return false }
+                guard let values = try? file.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey]) else { return false }
+                return values.isSymbolicLink != true && values.isRegularFile == true
+            }.sorted { $0.path < $1.path }
             for file in mdFiles {
                 entries.append(VaultIndexEntry(folder: folder, filename: file.lastPathComponent, title: title(ofFile: file)))
             }
