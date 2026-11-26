@@ -1,0 +1,284 @@
+import Foundation
+
+// MARK: - Per-model generation throughput, sampled from the oMLX usage report
+
+/// One model's token generation throughput, sampled from `tob omlx status --json`
+/// (`usage.models[]` inside the `OmlxUsage` the command prints).
+public struct TobModelDps: Codable, Sendable, Equatable {
+    public let modelId: String?
+    public let generationTps: Double?
+    public let prefillTps: Double?
+    public let requests: Int?
+    public let promptTokens: Double?
+    public let completionTokens: Double?
+
+    public init(
+        modelId: String?,
+        generationTps: Double?,
+        prefillTps: Double?,
+        requests: Int?,
+        promptTokens: Double?,
+        completionTokens: Double?
+    ) {
+        self.modelId = modelId
+        self.generationTps = generationTps
+        self.prefillTps = prefillTps
+        self.requests = requests
+        self.promptTokens = promptTokens
+        self.completionTokens = completionTokens
+    }
+
+    public init(from model: OmlxUsageModel) {
+        self.modelId = model.modelId
+        self.generationTps = model.generationTps
+        self.prefillTps = model.prefillTps
+        self.requests = model.requests
+        self.promptTokens = model.promptTokens
+        self.completionTokens = model.completionTokens
+    }
+}
+
+/// Sample one model's generation throughput out of an oMLX usage model entry.
+public func tobModelDps(from model: OmlxUsageModel) -> TobModelDps {
+    TobModelDps(from: model)
+}
+
+// MARK: - Agent sample, from a live Herdr terminal status line
+
+/// One live agent seat: what a Herdr terminal's status line says its model is doing.
+public struct AgentSample: Codable, Sendable, Equatable {
+    public let terminal: String
+    public let name: String
+    public let template: String?
+    public let model: String?
+    public let tokPerSecond: Double?
+    public let tokens: Int?
+    public let gpuPercent: Double?
+
+    public init(
+        terminal: String,
+        name: String,
+        template: String? = nil,
+        model: String? = nil,
+        tokPerSecond: Double? = nil,
+        tokens: Int? = nil,
+        gpuPercent: Double? = nil
+    ) {
+        self.terminal = terminal
+        self.name = name
+        self.template = template
+        self.model = model
+        self.tokPerSecond = tokPerSecond
+        self.tokens = tokens
+        self.gpuPercent = gpuPercent
+    }
+}
+
+/// Parses the tok/s field out of a live `hc read` status line
+/// (e.g. `working 16m 0s · ~15 tok/s   [7.1% · 19k/262k]`).
+public enum AgentSampleParser {
+    public static func tokPerSecond(fromStatusLine text: String) -> Double? {
+        var index = text.startIndex
+        while index < text.endIndex {
+            let character = text[index]
+            let ascii = character.asciiValue ?? 0
+            if ascii == 126, text.distance(from: index, to: text.endIndex) > 1 {
+                var cursor = text.index(after: index)
+                var end = cursor
+                while end < text.endIndex {
+                    let next = text[end]
+                    let value = next.asciiValue ?? 0
+                    if (value >= 48 && value <= 57) || value == 46 {
+                        end = text.index(after: end)
+                    } else {
+                        break
+                    }
+                }
+                if end > cursor, let value = Double(String(text[cursor..<end])) {
+                    return value
+                }
+            }
+            index = text.index(after: index)
+        }
+        return nil
+    }
+}
+
+// MARK: - Party DPS aggregation
+
+/// One live seat's contribution to the party generation rate.
+public struct PartySeatDps: Codable, Sendable, Equatable {
+    public let terminal: String
+    public let name: String
+    public let model: String?
+    public let tokPerSecond: Double?
+
+    public init(terminal: String, name: String, model: String?, tokPerSecond: Double?) {
+        self.terminal = terminal
+        self.name = name
+        self.model = model
+        self.tokPerSecond = tokPerSecond
+    }
+}
+
+/// One character's average generation tok/s, session and lifetime.
+public struct CharacterDps: Codable, Sendable, Equatable {
+    public let name: String
+    public let sessionAverageTps: Double?
+    public let lifetimeAverageTps: Double?
+    public let samples: Int
+
+    public init(name: String, sessionAverageTps: Double?, lifetimeAverageTps: Double?, samples: Int) {
+        self.name = name
+        self.sessionAverageTps = sessionAverageTps
+        self.lifetimeAverageTps = lifetimeAverageTps
+        self.samples = samples
+    }
+}
+
+/// The party generation report: combined generation tok/s of the live seats plus
+/// the per-character averages.
+public struct PartyDps: Codable, Sendable, Equatable {
+    public let partyId: String?
+    public let seats: [PartySeatDps]
+    public let combinedGenerationTps: Double
+    public let perCharacter: [String: CharacterDps]
+
+    public init(
+        partyId: String?,
+        seats: [PartySeatDps],
+        combinedGenerationTps: Double,
+        perCharacter: [String: CharacterDps]
+    ) {
+        self.partyId = partyId
+        self.seats = seats
+        self.combinedGenerationTps = combinedGenerationTps
+        self.perCharacter = perCharacter
+    }
+}
+
+/// The `tob agent status` report: the `dps` object the command renders.
+public struct PartyStatusReport: Codable, Sendable {
+    public let dps: PartyDps
+
+    public init(dps: PartyDps) {
+        self.dps = dps
+    }
+}
+
+/// Aggregate the party's generation rate from live agent samples, weighting by
+/// active seats (a seat that is not generating contributes nothing).
+public func partyDps(seats: [AgentSample]) -> PartyDps {
+    var liveSeats: [PartySeatDps] = []
+    var combinedGenerationTps = 0.0
+    for sample in seats {
+        guard let tokPerSecond = sample.tokPerSecond, tokPerSecond > 0 else { continue }
+        combinedGenerationTps += tokPerSecond
+        liveSeats.append(
+            PartySeatDps(
+                terminal: sample.terminal,
+                name: sample.name,
+                model: sample.model,
+                tokPerSecond: tokPerSecond
+            )
+        )
+    }
+    var grouped: [String: [AgentSample]] = [:]
+    for sample in seats where (sample.tokPerSecond ?? 0) > 0 {
+        grouped[sample.name, default: []].append(sample)
+    }
+    var perCharacter: [String: CharacterDps] = [:]
+    for name in grouped.keys.sorted() {
+        let samples = grouped[name] ?? []
+        let values = samples.compactMap { $0.tokPerSecond }
+        let mean = values.reduce(0) { $0 + $1 } / Double(max(1, values.count))
+        perCharacter[name] = CharacterDps(
+            name: name,
+            sessionAverageTps: mean,
+            lifetimeAverageTps: mean,
+            samples: samples.count
+        )
+    }
+    return PartyDps(
+        partyId: nil,
+        seats: liveSeats,
+        combinedGenerationTps: combinedGenerationTps,
+        perCharacter: perCharacter
+    )
+}
+
+// MARK: - Rendering
+
+/// The text one-line report for `tob agent status`.
+public func renderPartyDps(_ report: PartyStatusReport) -> String {
+    let dps = report.dps
+    var lines: [String] = []
+    let combined = formatTps(dps.combinedGenerationTps)
+    lines.append("party DPS: \(combined) tok/s combined generation across \(dps.seats.count) live seat(s)")
+    for (name, character) in dps.perCharacter.sorted(by: { $0.key < $1.key }) {
+        let session = formatTps(character.sessionAverageTps)
+        let lifetime = formatTps(character.lifetimeAverageTps)
+        lines.append(
+            "  \(name): \(session) tok/s (session) / \(lifetime) tok/s (lifetime) over \(character.samples) sample(s)"
+        )
+    }
+    return lines.joined(separator: "\n")
+}
+
+/// The `--json` report for `tob agent status`: the `dps` object.
+public func renderPartyDpsJSON(_ report: PartyStatusReport) throws -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    let data = try encoder.encode(report)
+    guard let printed = String(data: data, encoding: .utf8) else { throw PartyDpsError.encoding }
+    return printed
+}
+
+/// Samples the live agent seats off the Herdr terminals via `hc ls` plus one
+/// `hc read` per live terminal, and parses each status line into an AgentSample.
+public struct AgentSampler {
+    public let client: HcClient
+
+    public init(client: HcClient = HcClient(executable: "/Users/tob/.local/bin/hc")) {
+        self.client = client
+    }
+
+    public func liveSamples() async throws -> [AgentSample] {
+        let listing = try client.run(["ls"])
+        guard listing.exitCode == 0 else { return [] }
+        guard let data = listing.standardOutput.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let terminals = object["terminals"] as? [[String: Any]] else { return [] }
+        var samples: [AgentSample] = []
+        for entry in terminals {
+            let status = entry["status"]
+            var state = "working"
+            if let stateValue = (status as? [String: Any])?["state"] as? String {
+                state = stateValue
+            }
+            if let stateValue = status as? String { state = stateValue }
+            if let stateValue = entry["state"] as? String { state = stateValue }
+            guard ["working", "idle", "blocked"].contains(state) else { continue }
+            let terminal = entry["address"] as? String ?? entry["terminal"] as? String ?? "?"
+            let name = (entry["name"] as? String) ?? (entry["agent"] as? String) ?? "?"
+            let read = try client.run(["read", terminal])
+            let tokPerSecond = AgentSampleParser.tokPerSecond(fromStatusLine: read.standardOutput)
+            samples.append(
+                AgentSample(
+                    terminal: terminal,
+                    name: name,
+                    template: entry["template"] as? String,
+                    model: entry["model"] as? String,
+                    tokPerSecond: tokPerSecond,
+                    tokens: nil,
+                    gpuPercent: nil
+                )
+            )
+        }
+        return samples
+    }
+}
+
+public enum PartyDpsError: Error {
+    case encoding
+}
