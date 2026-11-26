@@ -84,8 +84,8 @@ citations replace the path-only provenance line).
 
 ## Review fix round (iteration 2, 2026-11-26)
 
-GLM second-family review blocked with two mediums (report /tmp/reviews/
-chardepth-glm53.md; both verified by Leif). Fixed and pinned:
+GLM second-family review blocked with two mediums (scratch review
+report outside the repo; both verified by Leif). Fixed and pinned:
 
 - M1 (escape asymmetry): `unquote` now unescapes the body of quoted
   scalars (reusing `unescapeQuoted`), so parse and emit are symmetric and
