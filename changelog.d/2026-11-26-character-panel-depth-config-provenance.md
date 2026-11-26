@@ -22,3 +22,14 @@ and ASCII, `--profile` real-path with temp profiles, v0-era stored-block
 leniency) plus real-path runs of the built CLI (roster, `--profile`
 driving the computation, missing-profile and invalid-config plain errors,
 exit 1).
+
+Review fix round (iteration 2, both GLM second-family mediums): quoted
+front-matter scalars now unescape on parse, so a value containing a
+double-quote and a backslash round-trips byte-stably instead of growing
+per cycle (the byte-stable criterion now holds for every parseable text);
+the case files' literal project name is restored (an earlier redaction
+pass had corrupted their paths and steps) and all cases re-ran green;
+the level math is total on out-of-contract input, `CharacterConfig`
+decoding routes through the validating init, and the `character:`
+sub-sections are strict (canonical names only, duplicates refused).
+Suite: 199 tests, 0 failures; 5/5 Chough cases passed.

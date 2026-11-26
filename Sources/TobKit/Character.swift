@@ -149,6 +149,27 @@ public struct CharacterConfig: Sendable, Equatable, Codable {
         self.reviewVerdictAward = reviewVerdictAward
         self.completionMinChough = completionMinChough
     }
+
+    /// Decoding routes through the validating init: a decoded config can
+    /// never carry a bad value (synthesized decoding would bypass the
+    /// guards). Missing keys fall back to the v0 defaults.
+    public init(from decoder: Decoder) throws {
+        struct Flat: Decodable {
+            let curve: String?
+            let base: Int?
+            let completionAward: Int?
+            let reviewVerdictAward: Int?
+            let completionMinChough: Int?
+        }
+        let flat = try Flat(from: decoder)
+        try self.init(
+            curve: flat.curve ?? CharacterConfig.default.curve,
+            base: flat.base ?? CharacterConfig.default.base,
+            completionAward: flat.completionAward ?? CharacterConfig.default.completionAward,
+            reviewVerdictAward: flat.reviewVerdictAward ?? CharacterConfig.default.reviewVerdictAward,
+            completionMinChough: flat.completionMinChough ?? CharacterConfig.default.completionMinChough
+        )
+    }
 }
 
 // MARK: - Character state
@@ -321,10 +342,13 @@ public struct Character: Sendable, Equatable, Codable {
 
 /// The pure XP / level / skill-band rules of design §4.
 public enum CharacterMath: Sendable {
-    /// `floor(sqrt(max(0, xp) / base))` — the level formula with a configurable
-    /// base (design §11.2), with the `max(0, …)` clamp that keeps a negative
-    /// XP total from producing a NaN level.
+    /// `floor(sqrt(max(0, xp) / base))` — the level formula with a
+    /// configurable base (design §11.2), with the `max(0, …)` clamp that
+    /// keeps a negative XP total from producing a NaN level. An
+    /// out-of-contract base (≤ 0, which `CharacterConfig` refuses) is
+    /// total, not a trap: it computes level 0.
     public static func level(forXp xp: Int, base: Int) -> Int {
+        guard base > 0 else { return 0 }
         let value = (Double(max(0, xp)) / Double(base)).squareRoot()
         return Int(value.rounded(.down))
     }
@@ -335,9 +359,13 @@ public enum CharacterMath: Sendable {
     }
 
     /// The next level's xp threshold: `base * (level + 1)²` (design §11.2).
+    /// Total on out-of-contract input: base ≤ 0 gives 0, and a threshold
+    /// above `Int.max` clamps to `Int.max` instead of trapping in `Int(…)`.
     public static func xpNext(forLevel level: Int, base: Int) -> Int {
+        guard base > 0 else { return 0 }
         let next = Double(level) + 1
         let threshold = next * next * Double(base)
+        if threshold > Double(Int.max) { return Int.max }
         return Int(threshold)
     }
 
@@ -928,7 +956,7 @@ public enum CharacterFrontMatterParser {
                 }
                 switch (section, key) {
                 case ("level_curve", "curve"):
-                    curve = CharacterFrontMatterParser.unquote(value, path: path, field: field)
+                    curve = try CharacterFrontMatterParser.unquote(value, path: path, field: field)
                 case ("level_curve", "base"):
                     base = try CharacterFrontMatterParser.intValue(value, path: path, field: field)
                 case ("xp_awards", "completion"):
@@ -962,6 +990,7 @@ public enum CharacterFrontMatterParser {
         var provenance: [String: [String]] = [:]
         var section: String?
         var seen = Set<String>()
+        var seenSub = Set<String>()
         for raw in lines {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("#") { continue }
@@ -974,7 +1003,7 @@ public enum CharacterFrontMatterParser {
             if indent <= 2 {
                 if key == "computed" {
                     if !seen.insert(key).inserted { throw duplicate(key, in: "character", path: path) }
-                    computed = CharacterFrontMatterParser.unquote(value, path: path, field: "character.computed")
+                    computed = try CharacterFrontMatterParser.unquote(value, path: path, field: "character.computed")
                 } else if ["level", "xp", "xp_next"].contains(key) {
                     if !seen.insert(key).inserted { throw duplicate(key, in: "character", path: path) }
                     switch key {
@@ -997,12 +1026,22 @@ public enum CharacterFrontMatterParser {
                     throw CharacterError.profileParse("\(path): character key \"\(key)\" outside a section")
                 }
                 let field = "character.\(section).\(key)"
+                // Strict sub-sections: only the five canonical design §3 names,
+                // no duplicates — the emitter's fixed-name loops would drop
+                // anything else silently on re-emit.
+                let allowed = section == "skills" ? Self.skillNames : Self.statNames
+                if !allowed.contains(key) {
+                    throw CharacterError.profileParse("\(path): unknown key \"\(key)\" in character.\(section)")
+                }
+                if !seenSub.insert(field).inserted {
+                    throw CharacterError.profileParse("\(path): duplicate key \"\(field)\" in character.\(section)")
+                }
                 switch section {
                 case "skills":
                     skills[key] = try intValue(value, path: path, field: field)
                 case "stats":
                     if value == "null" { stats[key] = nil } else {
-                        guard let double = Double(CharacterFrontMatterParser.unquote(value, path: path, field: field)) else {
+                        guard let double = Double(try CharacterFrontMatterParser.unquote(value, path: path, field: field)) else {
                             throw CharacterError.profileParse("\(path): invalid value for \(field): \(value) (expected a number or null)")
                         }
                         stats[key] = double
@@ -1022,20 +1061,28 @@ public enum CharacterFrontMatterParser {
 
     // MARK: scalar helpers
 
+    /// The five canonical design §3 skill and stat names; the strict
+    /// sub-sections of `parseBlock` accept nothing else.
+    private static let skillNames = ["code", "review", "process", "writing", "testing"]
+    private static let statNames = ["review_accuracy", "test_pass_rate", "gate_discipline", "throughput_tok_s", "tasks_completed"]
+
     private static func duplicate(_ key: String, in block: String, path: String) -> CharacterError {
         CharacterError.profileParse("\(path): duplicate key \"\(key)\" in \(block)")
     }
 
-    /// Strip one pair of surrounding double quotes (quoted scalars parse the
-    /// same as bare ones).
-    private static func unquote(_ value: String, path: String, field: String) -> String {
+    /// Strip one pair of surrounding double quotes and unescape the body
+    /// (quoted scalars carry the same escapes as list entries, so parse and
+    /// emit are symmetric and the round-trip is byte-stable for every
+    /// parseable text). Bare values pass through literally; a dangling
+    /// escape inside a quoted scalar is a plain parse error.
+    private static func unquote(_ value: String, path: String, field: String) throws -> String {
         let v = value.trimmingCharacters(in: .whitespaces)
         guard v.count >= 2, v.hasPrefix("\""), v.hasSuffix("\"") else { return v }
-        return String(v.dropFirst().dropLast())
+        return try unescapeQuoted(String(v.dropFirst().dropLast()), path: path, field: field)
     }
 
     private static func intValue(_ value: String, path: String, field: String) throws -> Int {
-        let v = unquote(value, path: path, field: field)
+        let v = try unquote(value, path: path, field: field)
         guard let int = Int(v) else {
             throw CharacterError.profileParse("\(path): invalid integer for \(field): \(value)")
         }
@@ -1085,7 +1132,7 @@ public enum CharacterFrontMatterParser {
             out.append(ch)
         }
         guard !escaped else {
-            throw CharacterError.profileParse("\(path): dangling escape in list entry for \(field)")
+            throw CharacterError.profileParse("\(path): dangling escape in quoted string for \(field)")
         }
         return out
     }

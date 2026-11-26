@@ -894,6 +894,171 @@ final class CharacterTests: XCTestCase {
         XCTAssertEqual(entry.stats.first { $0.name == "test_pass_rate" }?.provenance, [], "unknown stays an empty list")
     }
 
+    // MARK: - depth fix round 2: review findings
+
+    func testQuotedScalarEscapesRoundTripByteStable() throws {
+        // M1: a value containing a double-quote AND a backslash. Hand-written
+        // keys are preserved verbatim (stable by construction); the strict
+        // `character:` block escapes on emit and must unescape on parse, so
+        // every parse→emit cycle is byte-stable (the glm53 growth probe).
+        let text = """
+        ---
+        title: a"b and c\\d
+        character:
+          computed: "a\"b and c\\\\d"
+          level: 1
+          xp: 100
+          xp_next: 400
+          skills:
+            code: 3
+          stats:
+            review_accuracy: 0.6
+          provenance:
+            review_accuracy: []
+        ---
+
+        # Flint
+        """
+        let parsed = try CharacterFrontMatterParser.parse(text)
+        let title = parsed.handWritten.first { $0.key == "title" }
+        XCTAssertEqual(title?.value, "a\"b and c\\d", "a bare hand-written value stays literal")
+        XCTAssertEqual(parsed.character?.computed, "a\"b and c\\d", "the quoted computed value unescapes to the bare value")
+
+        let once = CharacterFrontMatterParser.emit(parsed)
+        let expectedLine = "computed: \"a\\\"b and c\\\\d\""
+        XCTAssertTrue(once.contains(expectedLine), "emit re-escapes the strict scalar: \(once)")
+        let twice = CharacterFrontMatterParser.emit(try CharacterFrontMatterParser.parse(once))
+        XCTAssertEqual(once, twice, "the round-trip is byte-stable for values with escapes")
+        let thrice = CharacterFrontMatterParser.emit(try CharacterFrontMatterParser.parse(twice))
+        XCTAssertEqual(twice, thrice, "no growth on any further cycle (the M1 probe)")
+
+        // A dangling escape inside a quoted strict scalar is a plain error naming the field.
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            character:
+              computed: "a\\"
+              level: 1
+              xp: 10
+              xp_next: 100
+            ---
+            """)
+            XCTFail("a dangling escape must be refused")
+        } catch let error as CharacterError {
+            guard case .profileParse(let detail) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(detail.contains("character.computed") && detail.contains("dangling"), "the error names the field: \(detail)")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
+    }
+
+    func testLevelMathIsTotalOnOutOfContractInputs() {
+        // LOW 3: the public math must not trap on inputs the config would refuse.
+        XCTAssertEqual(CharacterMath.level(forXp: 100, base: 0), 0, "base 0 is total, not a trap")
+        XCTAssertEqual(CharacterMath.xpNext(forLevel: 0, base: 0), 0, "xpNext with base 0 is total, not a trap")
+        XCTAssertEqual(CharacterMath.xpNext(forLevel: Int.max, base: 100), Int.max, "a threshold above Int.max clamps instead of trapping")
+        XCTAssertEqual(CharacterMath.level(forXp: 1_000_000_000, base: 1), 31622, "a large-but-exact xp still computes (floor of sqrt(1e9))")
+    }
+
+    func testCharacterConfigDecodingRoutesThroughValidation() throws {
+        func expectBadJSON(_ json: String, key: String, value: String) {
+            do {
+                let config = try JSONDecoder().decode(CharacterConfig.self, from: json.data(using: .utf8) ?? Data())
+                return XCTFail("\(json) must be refused, got \(config)")
+            } catch let error as CharacterError {
+                guard case .badConfig(let k, let v, _) = error else { return XCTFail("expected badConfig, got \(error)") }
+                XCTAssertEqual(k, key)
+                XCTAssertEqual(v, value)
+            } catch {
+                XCTFail("expected CharacterError, got \(error)")
+            }
+        }
+        expectBadJSON("{\"base\": 0}", key: "level_curve.base", value: "0")
+        expectBadJSON("{\"curve\": \"linear\"}", key: "level_curve.curve", value: "linear")
+        expectBadJSON("{\"reviewVerdictAward\": -1}", key: "xp_awards.review_verdict", value: "-1")
+        expectBadJSON("{\"completionMinChough\": 101}", key: "xp_awards.completion_min_chough", value: "101")
+
+        // A valid partial JSON decodes with the v0 defaults for the missing keys.
+        let config = try JSONDecoder().decode(CharacterConfig.self, from: "{\"base\": 25}".data(using: .utf8) ?? Data())
+        XCTAssertEqual(config.base, 25)
+        XCTAssertEqual(config.curve, "sqrt")
+        XCTAssertEqual(config.completionAward, 40)
+        XCTAssertEqual(config.reviewVerdictAward, 15)
+        XCTAssertEqual(config.completionMinChough, 50)
+    }
+
+    func testCitationTimestampsWithColonsRoundTrip() throws {
+        // LOW 4: citations embed raw ts (and paths) that contain colons. The
+        // grammar stays display-only, but in the front matter every citation
+        // is a quoted string, so colons must survive the round-trip intact.
+        let citation = "scorecard:/tmp/a:b.jsonl:1:2026-11-20 20:30"
+        let text = """
+        ---
+        character:
+          computed: "2026-11-24T16:20:00Z"
+          level: 1
+          xp: 100
+          xp_next: 400
+          skills:
+            code: 3
+          stats:
+            review_accuracy: 0.6
+          provenance:
+            review_accuracy: ["\(citation)"]
+        ---
+
+        body
+        """
+        let parsed = try CharacterFrontMatterParser.parse(text)
+        XCTAssertEqual(parsed.character?.provenance["review_accuracy"], [citation], "the colon-bearing citation survives parse intact")
+        let once = CharacterFrontMatterParser.emit(parsed)
+        let twice = CharacterFrontMatterParser.emit(try CharacterFrontMatterParser.parse(once))
+        XCTAssertEqual(once, twice, "stable across cycles")
+    }
+
+    func testParseBlockRejectsDuplicateAndUnknownSubKeys() {
+        // LOW 6: the sub-sections are strict — duplicates and unknown keys
+        // are plain errors, not silent overwrites or drops.
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            character:
+              level: 1
+              xp: 10
+              xp_next: 100
+              skills:
+                code: 3
+                code: 4
+            ---
+            """)
+            XCTFail("a duplicate skills key must be refused")
+        } catch let error as CharacterError {
+            guard case .profileParse(let detail) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(detail.contains("code") && detail.contains("duplicate"), "the error names the key: \(detail)")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
+
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            character:
+              level: 1
+              xp: 10
+              xp_next: 100
+              stats:
+                bogus: 1
+            ---
+            """)
+            XCTFail("an unknown stats key must be refused")
+        } catch let error as CharacterError {
+            guard case .profileParse(let detail) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(detail.contains("bogus") && detail.contains("character.stats"), "the error names the key and section: \(detail)")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
+    }
+
     // MARK: - helpers
 
     /// Run `body` with each env var set to its value (or unset when nil),

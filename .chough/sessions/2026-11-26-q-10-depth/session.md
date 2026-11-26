@@ -23,6 +23,11 @@ observations:
   - 2026-11-26-tc-core-character-depth-golden-panel
   - 2026-11-26-tc-core-character-depth-level-curve-05a82a
   - 2026-11-26-tc-core-agent-panel-render
+  - 2026-11-26-tc-core-agent-panel-appendix-018bb2
+  - 2026-11-26-tc-core-character-depth-level-curve-1bc103
+  - 2026-11-26-tc-core-character-depth-provenance-74af28
+  - 2026-11-26-tc-core-character-depth-golden-panel-4f1554
+  - 2026-11-26-tc-core-agent-panel-render-3ed2e3
 bugs: []
 blockers: []
 waiting_on_human:
@@ -94,6 +99,11 @@ unchanged — the change ID is stable).
 - [Ran swift test --filter CharacterTests for TC-core-character-depth-golden-panel: passed (exit 0).](evidence/2026-11-26-tc-core-character-depth-golden-panel.md)
 - [Ran swift test --filter CharacterTests for TC-core-character-depth-level-curve: passed (exit 0).](evidence/2026-11-26-tc-core-character-depth-level-curve-05a82a.md)
 - [Verdicts 1=pass, 2=pass, 3=pass. Agent-assisted re-run on the depth build (c3d0cb2): .build/debug/<redacted:host-name> agent status roster shows FLINT Lv 0 · 85/100 xp with 'computed from … (9 rows)'; --panel flint renders the sheet with box-drawing edges, #/. bars, per-stat provenance lines (review_accuracy rows 1/2/7, tasks_completed row 8), party and log; --panel nosuchname exits 1 with 'unknown character panel: nosuchname (known panels: glm53, qwen38, flint)'. The automated TC-core-character-depth-* cases cover the same handler through swift test.](evidence/2026-11-26-tc-core-agent-panel-render.md)
+- [Ran swift test --filter CharacterTests for TC-core-agent-panel-appendix: passed (exit 0).](evidence/2026-11-26-tc-core-agent-panel-appendix-018bb2.md)
+- [Ran swift test --filter CharacterTests for TC-core-character-depth-level-curve: passed (exit 0).](evidence/2026-11-26-tc-core-character-depth-level-curve-1bc103.md)
+- [Ran swift test --filter CharacterTests for TC-core-character-depth-provenance: passed (exit 0).](evidence/2026-11-26-tc-core-character-depth-provenance-74af28.md)
+- [Ran swift test --filter CharacterTests for TC-core-character-depth-golden-panel: passed (exit 0).](evidence/2026-11-26-tc-core-character-depth-golden-panel-4f1554.md)
+- [Verdicts 1=pass, 2=pass, 3=pass. Agent-assisted re-run after the M2 restore (iteration 2): the case file now cites the runnable literal paths (.build/debug/<redacted:host-name> agent status). Steps executed on the rebuilt binary: roster shows FLINT Lv 0 · 85/100 xp with the computed-sources line (9 rows); --panel flint renders box-drawing edges, #/. bars, stats, per-stat provenance lines (review_accuracy rows 1/2/7, tasks_completed row 8), party and log; --panel nosuchname exits 1 with the plain message naming known panels (glm53, qwen38, flint). 199/0 suite green on this build.](evidence/2026-11-26-tc-core-agent-panel-render-3ed2e3.md)
 
 ## Open threads
 
