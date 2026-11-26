@@ -1,0 +1,50 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795663016,
+      "digest": "22f8d4545b5eee7a526f6681fff5191f363fccf14e79fcccb04898e7eb2df0e2",
+      "note": "relayed=pi chat; decided-by=leif; words=Dispatch fix round (Recommended); where=pi chat t14z verdict interview, 2026-11-26T03:01Z — Leif selected this exact option label in the structured interview (ask_user_question round 4; the option's description named the scope: vault-index symlink fix + planted test, readVaultNote TOCTOU re-check, hardlink policy-boundary docs, trailing newline); recorded by pi-t14z; recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it",
+        "title": "Vault index skips symlinked and non-regular notes; readVaultNote re-resolves the note path right before opening it (TOCTOU re-check); the hardlink policy boundary of the agents/ refusal is documented",
+        "description": "vault index skips symlinked and non-regular notes; readVaultNote re-resolves the note path right before opening it (TOCTOU re-check); the hardlink policy boundary of the agents/ refusal is documented",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core",
+          "vault"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/TobKit.swift",
+          "Sources/TobKit/Vault.swift",
+          "Tests/TobKitTests/TobFailuresTests.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "1) A planted agents/inbox/x.md symlink to ../../people/leif/n.md is skipped by tob vault index: it is not listed and agents/index.md never contains the outside note's title, while regular notes are still listed. 2) readVaultNote re-resolves the note's path and re-checks containment in the agents/ prefix immediately before opening the file (TOCTOU re-check), with a unit-level test of the re-check logic. 3) docs/VAULT.md carries a short Boundary note: the agents/ refusal is a path-level policy gate on a single-user Mac; hardlinks inside agents/ to outside files pass it by design because path checks cannot detect them. 4) Tests/TobKitTests/TobFailuresTests.swift ends with a trailing newline. 5) swift build and the full swift test suite stay green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "7bdef02ca5cdc75d696a105156a5b32688a3ba848d0695291c02ee7c8cb21409",
+        "vault": "1752a19a2170580b19d78d24d61834b32079824453671b99a8a0dd6a98957bc6"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-28": "7f950546e89f422e8c7a50faa3b0b5ec928c6cb10e752a04b5895d06f86577f5",
+        "vault: REQUIREMENT REQ-vault-12": "69878629cda34d0a2d5f063f66059c18573b0d14d337f71c3c8cb89cad7a92f2"
+      }
+    }
+  ],
+  "reopenings": []
+}
