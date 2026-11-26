@@ -10,4 +10,4 @@ change: party-dps-meter-aggregate-per-seat-and-per-character-token-generation-ra
 - [x] T4 `tob agent status` party-DPS line + `--json` `dps` object.
 - [x] T5 Tests: fake fixtures for sampler + aggregation, real-path omlx parse, real-path agent sampling.
 - [x] T6 Changelog + README command reference.
-- [ ] T7 `fledge run fmt`, `fledge run test`, `fledge run lint`; `chough cases run`; commit; `chough change check <id>`.
+- [x] T7 `fledge run fmt`, `fledge run test`, `fledge run lint`; `chough cases run`; commit; `chough change check <id>`.
