@@ -1821,7 +1821,13 @@ struct AgentStatus: AsyncParsableCommand {
             entries.append((character, state, party))
         }
         if json {
-            let partyDpsReport = try await Self.partyDpsStatusReport()
+            // Additive section: when oMLX or hc is unreachable the panels still
+            // render; the DPS section is skipped with a stderr note (read-only
+            // command must not fail because a sampler backend is down).
+            let partyDpsReport = try? await Self.partyDpsStatusReport()
+            if partyDpsReport == nil {
+                FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
+            }
             let payload = CharacterPanelJSON(characters: entries.map { entry -> CharacterPanelJSONEntry in
                 CharacterPanelJSONEntry(
                     name: entry.state.name,
@@ -1835,7 +1841,7 @@ struct AgentStatus: AsyncParsableCommand {
                     sources: entry.state.sources,
                     computedAt: entry.state.computedAt
                 )
-            }, dps: partyDpsReport.dps)
+            }, dps: partyDpsReport?.dps)
             if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
                 print(printed)
             } else {
@@ -1853,7 +1859,11 @@ struct AgentStatus: AsyncParsableCommand {
 
         // Party DPS additive section (quest q-9-7): combined generation tok/s of
         // the live seats, rendered after the roster.
-        let partyDpsReport = try await Self.partyDpsStatusReport()
+        let partyDpsReport = try? await Self.partyDpsStatusReport()
+        if partyDpsReport == nil {
+            FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
+        }
+        guard let partyDpsReport else { return }
         for line in renderPartyDps(partyDpsReport).split(separator: "\n") {
             print(String(line))
         }
