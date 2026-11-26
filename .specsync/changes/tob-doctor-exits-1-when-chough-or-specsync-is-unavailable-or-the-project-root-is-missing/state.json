@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing",
   "slug": "tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing",
