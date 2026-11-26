@@ -238,14 +238,24 @@ public func renderPartyDpsJSON(_ report: PartyStatusReport) throws -> String {
 /// `hc read` per live terminal, and parses each status line into an AgentSample.
 public struct AgentSampler {
     public let client: HcClient
+    public let take: @Sendable ([String]) throws -> Shell.Result
 
     public init(client: HcClient = HcClient(executable: ProcessInfo.processInfo.environment["TOB_HC"] ?? "hc")) {
         self.client = client
+        self.take = { arguments in try client.run(arguments) }
+    }
+
+    public init(take: @Sendable @escaping ([String]) throws -> Shell.Result) {
+        self.client = HcClient(executable: ProcessInfo.processInfo.environment["TOB_HC"] ?? "hc")
+        self.take = take
     }
 
     public func liveSamples() async throws -> [AgentSample] {
-        let listing = try client.run(["ls"])
-        guard listing.exitCode == 0 else { return [] }
+        let listing = try take(["ls"])
+        guard listing.exitCode == 0 else {
+            FileHandle.standardError.write(Data("tob agent status: hc ls failed (exit \(listing.exitCode))\n".utf8))
+            return []
+        }
         guard let data = listing.standardOutput.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let terminals = object["terminals"] as? [[String: Any]] else { return [] }
@@ -263,7 +273,7 @@ public struct AgentSampler {
             guard ["working", "idle", "blocked"].contains(state) else { continue }
             let terminal = entry["address"] as? String ?? entry["terminal"] as? String ?? "?"
             let name = (entry["name"] as? String) ?? (entry["agent"] as? String) ?? "?"
-            let read = try client.run(["read", terminal])
+            let read = try take(["read", terminal])
             let tokPerSecond = AgentSampleParser.tokPerSecond(fromStatusLine: read.standardOutput)
             samples.append(
                 AgentSample(

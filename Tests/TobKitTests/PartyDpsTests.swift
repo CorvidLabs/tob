@@ -121,4 +121,32 @@ final class PartyDpsTests: XCTestCase {
             if let tps = sample.tokPerSecond, tps != 0 { XCTAssertGreaterThan(tps, 0) }
         }
     }
+
+    /// Regression (review finding 2, live sweep 2026-11-26): the seat-filter fix
+    /// must keep a seat whose listing carries state live plus status working, so
+    /// the old filter reading state as the activity gate is guarded by this fixture.
+    func testSeatFilterKeepsLiveSeatWithWorkingStatus() async throws {
+        let listingJSON = """
+        { "terminals": [ { "address": "t9", "name": "flint", "state": "live", "status": "working" } ] }
+        """
+        let take: @Sendable ([String]) throws -> Shell.Result = { arguments in
+            if arguments == ["ls"] {
+                return Shell.Result(
+                    exitCode: 0,
+                    standardOutput: listingJSON,
+                    standardError: ""
+                )
+            }
+            return Shell.Result(
+                exitCode: 0,
+                standardOutput: "working 16m 0s · ~15 tok/s   [7.1% · 19k/262k]",
+                standardError: ""
+            )
+        }
+        let sampler = AgentSampler(take: take)
+        let samples = try await sampler.liveSamples()
+        XCTAssertEqual(samples.count, 1)
+        XCTAssertEqual(samples[0].terminal, "t9")
+        XCTAssertEqual(samples[0].name, "flint")
+    }
 }

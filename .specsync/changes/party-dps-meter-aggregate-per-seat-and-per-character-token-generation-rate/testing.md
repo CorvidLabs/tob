@@ -20,6 +20,12 @@ change: party-dps-meter-aggregate-per-seat-and-per-character-token-generation-ra
   `testLiveSamplesParseRealHcListing` (real `hc` on this Mac) added; suite went
   151 → 152 tests, 152/152 green; live demo then reported 14.00 tok/s across 2 seats.
   The `hc` executable is no longer hardcoded (TOB_HC env or PATH).
+- Primary-review fixes (2026-11-26): finding 1 (hcBinary) fixed centrally in
+  `TobKit.hcBinary` (TOB_HC -> PATH -> ~/.local/bin/hc); finding 2 added the fixture
+  regression test `testSeatFilterKeepsLiveSeatWithWorkingStatus` behind an injected
+  `take` closure seam on `AgentSampler` that reproduces the state live + status
+  working listing shape; finding 3 surfaces a stderr diagnostic when `hc ls` exits
+  non-zero instead of silently returning no seats. Suite: 153 tests, 153/153 green.
 
 ## Requirement evidence
 
