@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it",
+  "reviewer": "qwen38-reviewer-agent",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "33682be6192ae5a92aa5324f1f891701cccb2742",
+  "contract_digest": "22f8d4545b5eee7a526f6681fff5191f363fccf14e79fcccb04898e7eb2df0e2",
+  "execution_digest": "0cd567b947131f80760ce8c40a3133ad6f2e64f59d70e7daba95acb37630a27e",
+  "workspace_digest": "fd311f946422d73592ff142a88cdf22edeee4cfa991855f8e5cf018ee5226678",
+  "timestamp": 1795673132,
+  "relayed_by": {
+    "decided_by": "qwen38-reviewer-agent",
+    "words": "Verdict: pass. No blocking findings (primary + second-family reviews).",
+    "where": "primary review t19k + second-family glm53 review t19m (reports in the reviews scratch dir), 2026-11-26; relayed by pi-t14z",
+    "recorded_by": "pi-t14z"
+  }
+}

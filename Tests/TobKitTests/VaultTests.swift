@@ -275,6 +275,45 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(mine?.title, "My Note")
     }
 
+    func testIndexSkipsSymlinkedAndNonRegularNotes() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-index-boundary-\(UUID().uuidString)", isDirectory: true)
+        let agents = dir.appendingPathComponent("agents", isDirectory: true)
+        let inbox = agents.appendingPathComponent("inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let people = dir.appendingPathComponent("people/leif", isDirectory: true)
+        try FileManager.default.createDirectory(at: people, withIntermediateDirectories: true)
+        try "---\ntitle: Leif Human Note\ndate: 2026-11-20\n---\n\n# Leif Human Note\n"
+            .write(to: people.appendingPathComponent("n.md"), atomically: true, encoding: .utf8)
+
+        // A regular note: still listed, exactly as before.
+        try "---\ntitle: Regular Agent Note\ndate: 2026-11-25\n---\n\n# Regular Agent Note\n"
+            .write(to: inbox.appendingPathComponent("regular.md"), atomically: true, encoding: .utf8)
+
+        // The planted hole: a symlinked .md pointing at the people/ note.
+        try FileManager.default.createSymbolicLink(
+            at: inbox.appendingPathComponent("x.md", isDirectory: false),
+            withDestinationURL: people.appendingPathComponent("n.md", isDirectory: false)
+        )
+
+        let entries = Vault.indexEntries(agentsDir: agents)
+        XCTAssertEqual(entries.map(\.filename).sorted(), ["regular.md"], "the escaping symlink must not be indexed")
+        let content = Vault.indexContent(entries: entries)
+        XCTAssertTrue(content.contains("Regular Agent Note"))
+        XCTAssertFalse(content.contains("Leif Human Note"), "the rebuilt index must never carry the outside note's title:\n\(content)")
+
+        // A dangling escaping symlink is skipped as well.
+        try FileManager.default.createSymbolicLink(
+            at: inbox.appendingPathComponent("ghost.md", isDirectory: false),
+            withDestinationURL: people.appendingPathComponent("never.md", isDirectory: false)
+        )
+        // And a non-regular entry (fifo) is not a note: listing it would be a read trap.
+        let fifo = inbox.appendingPathComponent("pipe.md", isDirectory: false)
+        _ = try Shell.run("/usr/bin/mkfifo", arguments: [fifo.path])
+        let withExtras = Vault.indexEntries(agentsDir: agents)
+        XCTAssertEqual(withExtras.map(\.filename).sorted(), ["regular.md"], "dangling symlinks and non-regular files are skipped")
+    }
+
     func testFrontMatterTitleDropsSurroundingYamlQuotes() throws {
         // Double-quoted and single-quoted scalars index as their contents.
         XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: \"X\"\ndate: 2026-11-25\n---\n"), "X")
