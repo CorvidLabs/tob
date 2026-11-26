@@ -36,7 +36,7 @@ waiting_on_human:
     drives: review
     opened: 2026-11-26T15:23:35Z
 run_consents: []
-next: "Build complete (T1-T10): advance to test stage; select and run the core.character cases, record evidence, run chough change check --commit, then open the review gate"
+next: Iteration 2 fix round complete (both GLM mediums + cheap lows, 199/0, 5/5 cases, native check re-verified). Parked at the open review gate for re-review; ship relay is chough change ship with the gate digest 65178e51 on Leif approval.
 ---
 # Character layer depth slice: pin skill bands to unrounded evidence means; XP/level economy computed from scorecard rows (configurable level curve, level, xp-to-next); provenance citing the source of every stat row in the profile front-matter schema; tests for level-curve boundaries, provenance round-trip and golden panel output
 
