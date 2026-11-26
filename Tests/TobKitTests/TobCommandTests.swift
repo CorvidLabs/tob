@@ -266,6 +266,41 @@ final class TobCommandTests: XCTestCase {
         XCTAssertTrue(captured.stdout.isEmpty, "stdout must stay empty on failure; stdout: \(captured.stdout)")
     }
 
+    /// The vault read REFUSED line (path resolves outside agents/) also goes
+    /// to stderr with empty stdout (quest q-6-5 follow-up, tob#40 block):
+    /// a planted escaping symlink, the real-path test recorded as a merge-note
+    /// in the change's context.md, now that the refused branch is merged.
+    func testVaultReadRefusedLineGoesToStderr() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-read-refused-\(UUID().uuidString)", isDirectory: true)
+        let inbox = root.appendingPathComponent("agents/inbox", isDirectory: true)
+        let outside = root.appendingPathComponent("people-secret.md")
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        try "# must never be read\n".write(to: outside, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(
+            at: inbox.appendingPathComponent("evil.md"),
+            withDestinationURL: outside
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_VAULT", root.path, 1)
+        defer { setenv("TOB_VAULT", "", 1) }
+
+        var command = try VaultRead.parse(["agents/inbox/evil.md"])
+        let captured = await captureBothStreams { try command.run() }
+        guard let error = captured.error else {
+            return XCTFail("an escaping symlink must be refused, it was read: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the refused read must throw ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the refused read must exit 1")
+        XCTAssertTrue(captured.stderr.contains("✗ note read failed"),
+                      "the ✗ refused line must go to stderr; stderr: \(captured.stderr)")
+        XCTAssertTrue(captured.stderr.contains("refused"),
+                      "the refused line must name the refusal; stderr: \(captured.stderr)")
+        XCTAssertTrue(captured.stdout.isEmpty, "stdout must stay empty on refusal; stdout: \(captured.stdout)")
+    }
+
     /// Old input pinned: a successful `tob vault read` prints the note body on
     /// stdout and nothing on stderr.
     func testVaultReadSuccessPrintsNoteBodyOnStdout() async throws {
@@ -311,13 +346,11 @@ final class TobCommandTests: XCTestCase {
                       "the isn't-running line must not appear on stdout; stdout: \(captured.stdout)")
     }
 
-    /// Old input pinned: the `image generate` sibling's ComfyUI-down line is
-    /// outside this change's approved scope and stays on stdout, unchanged.
-    /// (The delta's AC described that line as "already stderr"; the probe
-    /// print in fact goes to stdout, and the stderr line in the generate flow
-    /// is the mid-wait unreachable — a different message site. Flagged in the
-    /// change record for the approver.)
-    func testImageGenerateComfyUINotRunningLineUnchangedOnStdout() async throws {
+    /// The `image generate` ComfyUI-down probe line now goes to stderr with
+    /// empty stdout (quest q-6-5 follow-up, tob#40 block: REQ-core-29's
+    /// general SHALL "failure lines SHALL go to stderr" covers it; the earlier
+    /// pin of the pre-fix stdout behaviour is superseded by that fix).
+    func testImageGenerateComfyUINotRunningLineGoesToStderr() async throws {
         let server = "http://127.0.0.1:\(try Image3DTests.freePort())"
         var command: GenerateImage = try GenerateImage.parse(["a cat", "--backend", "comfyui", "--server", server, "-t", "5"])
         let captured = await captureBothStreams { try await command.run() }
@@ -328,10 +361,10 @@ final class TobCommandTests: XCTestCase {
             return XCTFail("the generate failure must throw ExitCode, got \(error)")
         }
         XCTAssertEqual(exit.rawValue, 1, "the generate failure must exit 1")
-        XCTAssertTrue(captured.stdout.contains("ComfyUI isn't running at \(server)"),
-                      "the generate probe line must stay on stdout, unchanged; stdout: \(captured.stdout)")
-        XCTAssertTrue(!captured.stderr.contains("ComfyUI isn't running"),
-                      "the generate probe line must not move to stderr in this change; stderr: \(captured.stderr)")
+        XCTAssertTrue(captured.stderr.contains("ComfyUI isn't running at \(server)"),
+                      "the generate probe line must go to stderr; stderr: \(captured.stderr)")
+        XCTAssertTrue(!captured.stdout.contains("ComfyUI isn't running"),
+                      "stdout must stay clean; stdout: \(captured.stdout)")
     }
 
     // MARK: - `tob doctor` exit contract

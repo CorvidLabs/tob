@@ -8,8 +8,11 @@
   to stderr (exit 1, empty stdout). Message text and exit codes are
   unchanged.
 - Success output of both commands is unchanged, pinned by real-path tests.
-  Scope note: the `tob image generate` and `tob image status` ComfyUI-down
-  probe lines still print to stdout — they are outside this change's
-  approved scope (pinned unchanged by
-  `testImageGenerateComfyUINotRunningLineUnchangedOnStdout`); a follow-up
-  change can move them.
+- **Fixed** (follow-up to the tob#40 review block, same scope): the three
+  remaining failure lines moved to stderr so stdout carries data only —
+  `tob vault read`'s REFUSED line (path resolves outside agents/) and the
+  `tob image generate` / `tob image status` ComfyUI-down probe line
+  (`ComfyUIClient.unavailableMessage`); message text and exit codes
+  unchanged, pinned by `testVaultReadRefusedLineGoesToStderr` (planted
+  escaping symlink) and
+  `testImageGenerateComfyUINotRunningLineGoesToStderr`.
