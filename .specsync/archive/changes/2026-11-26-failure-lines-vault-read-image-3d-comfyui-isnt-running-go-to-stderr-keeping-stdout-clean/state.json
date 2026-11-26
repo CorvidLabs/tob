@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean",
   "slug": "failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean",
   "title": "Failure lines (vault read, image 3d ComfyUI-isnt-running) go to stderr, keeping stdout clean",
   "description": "Failure lines (vault read, image 3d ComfyUI-isnt-running) go to stderr, keeping stdout clean",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "2af7bbe75c80cdad601ad409a68d63edac4d7939",
   "created_at": 1795633126,
-  "updated_at": 1795662199,
+  "updated_at": 1795662207,
   "affected_specs": [
     "core"
   ],
