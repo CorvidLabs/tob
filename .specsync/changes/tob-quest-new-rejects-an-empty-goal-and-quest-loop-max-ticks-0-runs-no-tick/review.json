@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "ae3bb5042a1756cb9242242e0bea0998841e8c99",
+  "contract_digest": "5f0baee1218be847fc34898480f012c77143d3fc22e102b86a342f5f0de3f643",
+  "execution_digest": "9ceac2a5d1a969a5b525e4e071823fa728906ceb7b8d4d5ce88be87b75e98239",
+  "workspace_digest": "9ccd4b2776d490d2cbfd214853b535921ec475ec219692a1d281f8bddb0e3441",
+  "timestamp": 1795662270,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Pass all 5 (Recommended)",
+    "where": "pi chat t14z verdict interview, 2026-11-26T03:01Z",
+    "recorded_by": "pi-t14z"
+  }
+}
