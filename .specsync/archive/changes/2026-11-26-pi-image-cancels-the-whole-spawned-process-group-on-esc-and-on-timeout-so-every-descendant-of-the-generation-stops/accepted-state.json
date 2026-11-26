@@ -7,11 +7,11 @@
   "title": "Pi /image cancels the whole spawned process group on Esc and on timeout, so every descendant of the generation stops",
   "description": "Pi /image cancels the whole spawned process group on Esc and on timeout, so every descendant of the generation stops",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
   "created_at": 1795633914,
-  "updated_at": 1795702734,
+  "updated_at": 1795702740,
   "affected_specs": [
     "pi"
   ],

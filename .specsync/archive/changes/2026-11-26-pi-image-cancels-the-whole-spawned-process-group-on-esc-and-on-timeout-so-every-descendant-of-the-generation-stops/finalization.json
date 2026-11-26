@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "pi-image-cancels-the-whole-spawned-process-group-on-esc-and-on-timeout-so-every-descendant-of-the-generation-stops",
+  "implementation_commit": "ee9481884fa78fb5e443592cbca68791bee0a08d",
+  "implementation_tree": "9c390603591259731e503cadef3668cb03ebc7e7",
+  "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+  "workspace_digest": "8fbcac78f9568f2b6eb4564669aca1b57c43b3284a1f80ff8614e7a40ccc8ddf",
+  "closing_digest": "60643c2a8cb757d8da72912d4e4bdfbd851255eee79562d2f1e8e4e326c08b4b",
+  "review_digest": "15ede9e5b6ad009dc286446ac9751a0fcbab5de676cfd7be83bf960175a0b351",
+  "finalization_digest": "10d16787faea544457778be5b8879d484932ad0618579eedee48b542ec2cafc8",
+  "timestamp": 1795702740
+}
