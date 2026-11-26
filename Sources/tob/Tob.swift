@@ -903,70 +903,6 @@ struct OmlxStatus: AsyncParsableCommand {
     }
 }
 
-struct Agent: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "agent",
-        abstract: "Drive and observe the local agent pool, and read the party DPS.",
-        subcommands: [AgentStatus.self]
-    )
-}
-
-/// `tob agent status` — live agent status plus the party DPS across the local model team.
-struct AgentStatus: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "status",
-        abstract: "Live agent status and party DPS across the local model team."
-    )
-
-    @Flag(help: "Print one combined JSON object instead of the pretty report.")
-    var json: Bool = false
-
-    mutating func run() async throws {
-        let kit = TobKit()
-        let omlxClient = OmlxClient(baseURL: OmlxClient.baseURL(from: nil), apiKey: OmlxClient.resolveAPIKey())
-        let usage = try await omlxClient.fetchUsage(range: "today")
-        var modelDps: [String: TobModelDps] = [:]
-        for model in usage.models ?? [] {
-            modelDps[model.modelId ?? ""] = TobModelDps(from: model)
-        }
-        let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
-        let samples: [AgentSample]
-        do {
-            samples = try await sampler.liveSamples()
-        } catch let error as PartyDpsError {
-            let message: String
-            if case .hcUnavailable(let detail) = error { message = detail }
-            else { message = "\(error)" }
-            FileHandle.standardError.write(Data("tob agent status: \(message)\n".utf8))
-            throw ExitCode(1)
-        }
-        var seats = samples
-        for (index, sample) in seats.enumerated() {
-            let known = sample.tokPerSecond != nil && sample.tokPerSecond! > 0
-            if !known, let model = sample.model, let dps = modelDps[model] {
-                if let generationTps = dps.generationTps, generationTps > 0 {
-                    seats[index] = AgentSample(
-                        terminal: sample.terminal,
-                        name: sample.name,
-                        template: sample.template,
-                        model: sample.model,
-                        tokPerSecond: generationTps,
-                        tokens: sample.tokens,
-                        gpuPercent: sample.gpuPercent
-                    )
-                }
-            }
-        }
-        let report = PartyStatusReport(dps: partyDps(seats: seats))
-        if json {
-            print(try renderPartyDpsJSON(report))
-            return
-        }
-        print(renderPartyDps(report))
-        print("🏁 tob agent status complete")
-    }
-}
-
 // MARK: - image
 
 /// Resolve an executable name by searching PATH (so activated venvs are honored).
@@ -1885,6 +1821,7 @@ struct AgentStatus: AsyncParsableCommand {
             entries.append((character, state, party))
         }
         if json {
+            let partyDpsReport = try await Self.partyDpsStatusReport()
             let payload = CharacterPanelJSON(characters: entries.map { entry -> CharacterPanelJSONEntry in
                 CharacterPanelJSONEntry(
                     name: entry.state.name,
@@ -1898,7 +1835,7 @@ struct AgentStatus: AsyncParsableCommand {
                     sources: entry.state.sources,
                     computedAt: entry.state.computedAt
                 )
-            })
+            }, dps: partyDpsReport.dps)
             if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
                 print(printed)
             } else {
@@ -1913,6 +1850,43 @@ struct AgentStatus: AsyncParsableCommand {
         if let first = entries.first {
             print("computed from \(first.state.sources.scorecardPath) (\(first.state.sources.rowCount) rows)")
         }
+
+        // Party DPS additive section (quest q-9-7): combined generation tok/s of
+        // the live seats, rendered after the roster.
+        let partyDpsReport = try await Self.partyDpsStatusReport()
+        for line in renderPartyDps(partyDpsReport).split(separator: "\n") {
+            print(String(line))
+        }
+    }
+
+    /// Party DPS additive section (quest q-9-7): combine the live seats' generation
+    /// tok/s with the oMLX usage sampler into one party report.
+    static func partyDpsStatusReport() async throws -> PartyStatusReport {
+        let kit = TobKit()
+        let omlxClient = OmlxClient(baseURL: OmlxClient.baseURL(from: nil), apiKey: OmlxClient.resolveAPIKey())
+        let usage = try await omlxClient.fetchUsage(range: "today")
+        var modelDps: [String: TobModelDps] = [:]
+        for model in usage.models ?? [] { modelDps[model.modelId ?? ""] = TobModelDps(from: model) }
+        let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
+        let samples = try await sampler.liveSamples()
+        var seats = samples
+        for (index, sample) in seats.enumerated() {
+            let known = sample.tokPerSecond != nil && sample.tokPerSecond! > 0
+            if !known, let model = sample.model, let dps = modelDps[model] {
+                if let generationTps = dps.generationTps, generationTps > 0 {
+                    seats[index] = AgentSample(
+                        terminal: sample.terminal,
+                        name: sample.name,
+                        template: sample.template,
+                        model: sample.model,
+                        tokPerSecond: generationTps,
+                        tokens: sample.tokens,
+                        gpuPercent: sample.gpuPercent
+                    )
+                }
+            }
+        }
+        return PartyStatusReport(dps: partyDps(seats: seats))
     }
 
     /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,
