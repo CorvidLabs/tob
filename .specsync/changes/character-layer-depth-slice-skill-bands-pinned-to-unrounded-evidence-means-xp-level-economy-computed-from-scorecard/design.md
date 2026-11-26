@@ -1,53 +1,138 @@
----
-change: character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard
-artifact: design
----
+# Design (depth on the merged v0)
 
-# Design
+Build on `Sources/TobKit/Character.swift` as merged in base (`5d84dc9`).
+No renderer rework beyond the two sheet changes (per-stat provenance
+lines; dynamic `tests` stat). CLI: one new option in the `agent`
+subcommand handler.
 
-No new visuals: the sheet layout is the approved design's appendix render,
-now fixed byte-for-byte in `docs/DESIGN-character-layer.md` §11.5 (written
-design-first). This artifact records the render contract the code and the
-golden test share.
+## 1. `CharacterConfig` (new, TobKit)
 
-## Layout
+```swift
+public struct CharacterConfig: Sendable, Equatable, Codable {
+    public let curve: String        // "sqrt" (1.0; anything else → badConfig)
+    public let base: Int            // > 0; default 100
+    public let completionAward: Int // default 40, ≥ 0
+    public let reviewVerdictAward: Int // default 15, ≥ 0
+    public let completionMinChough: Int // default 50, 0...100
+    public static let `default` = CharacterConfig(
+        curve: "sqrt", base: 100,
+        completionAward: 40, reviewVerdictAward: 15,
+        completionMinChough: 50)
+    public init(...) // validating init; `characterConfig(curve:base:...)`
+}
+```
 
-Four lines per sheet; the default glyph set is box-drawing + blocks,
-`--ascii` swaps the four structural glyphs (`├─` → `+--`, `└─` → `\--`,
-`█` → `#`, `░` → `.`) and keeps everything else:
+- Validation (plain `CharacterError.badConfig` with the bad value's name,
+  no silent fallback): `curve != "sqrt"`; `base <= 0`; any award `< 0`;
+  `completionMinChough` outside 0...100.
+- `CharacterMath.level(forXp:base:)` / `xpNext(forLevel:base:)` added;
+  the existing `level(forXp:)` delegates with base 100 (v0 callers keep
+  compiling).
 
-1. Header: `<NAME>` (uppercased directory name) + ` Lv <level> ·
-   <xp>/<xp_next> xp`; the left field is padded to 44 characters, then
-   `<author_model> · <family>` (whichever of the two the profile carries).
-2. `├─ skills   ` + the non-zero skills, level-descending (canonical order
-   `code, review, process, writing, testing` breaks ties), each as
-   `<skill> <5 blocks> <level>` (blocks: `level` filled, `5 − level`
-   empty), joined by ` · `, capped skills annotated `(capped, n=<count>)`.
-3. `├─ stats    review-accuracy <pct>% · tests <n/a | pct>% ·
-   gate-discipline <n/a (no recorded violations) | value>` — the stats
-   line shows these three (the design §5 sample); the full stat set rides
-   in `--json`. `<pct>%` is the two-decimal stat multiplied by 100 and
-   rounded (0.60 → `60%`).
-4. `└─ log      <rows> scored rows · <completions> completion(s) ·
-   <tool_errors> tool errors` over the window (the sheet's log line is the
-   deterministic window summary; the narrative "round-1: …" style of the
-   appendix is a human edit, not a computed field).
+## 2. Compute (modified `CharacterCompute.state`)
 
-Skill bars render `<level>█` + `<5 − level>░` (level 0 never renders —
-omitted from the line). One-line roster output for `tob agent status`
-without `--panel` is the header line plus a short skill summary, one line
-per character (the design §5 "one line per character" rule).
+```swift
+public static func state(
+    character: Character, rows: [ScorecardRow],
+    source: CharacterSource,
+    config: CharacterConfig = .default,
+    now: Date = Date()
+) -> CharacterState
+```
 
-## Front-matter shape
+- Awards: worker row, `chough != nil && chough >= config.completionMinChough`,
+  deduplicated per `task` (v0 rule) → `+config.completionAward`;
+  `role == "reviewer"` → `+config.reviewVerdictAward` (v0 semantics, values
+  from config).
+- `level`/`xpToNext` via `CharacterMath` with `config.base`.
+- `test_pass_rate` stat: rows with non-nil `test_pass_rate` → mean/100
+  (two decimals), provenance = those rows' citations; otherwise nil with
+  `[]` (v0 committed-extract behavior preserved).
+- Cap: `capped: rowCount > 0 && rowCount < 3` for **all** skills
+  (v0 sets `false` for process/testing, deviating from the universal cap
+  the v0 requirement already states; align the code, test it).
+- Provenance: every stat gets row-level citations
+  `scorecard:<file>:<row>:<ts>` (1-based row, row's own `ts` string,
+  `<file>` = the loaded path): `review_accuracy` ← reviewer rows;
+  `test_pass_rate` ← rows carrying the field; `gate_discipline`/
+  `throughput_tok_s` ← `[]` (null, no cited record yet);
+  `tasksCompletedProvenance` (new field on `CharacterState`, lenient
+  decode default `[]`) ← completion rows.
+- Old call sites keep compiling (default parameters).
 
-Line-oriented (the existing profiles are not strict YAML): top-level
-`key: value` lines pass through untouched; `character_config:` and
-`character:` are indented `key: value` blocks (two spaces per level, the
-profile convention), parsed into typed values (`level_curve.curve` string,
-`level_curve.base` int, `xp_awards.*` ints, `character.level/xp/xp_next`
-ints, `character.computed` string, `skills`/`stats`/`provenance` as
-name → int/decimal/[citations] maps; stats values may be `null`). The
-emitter writes them back in a fixed key order with the same indentation,
-so parse → emit is byte-identical for any block it can parse. Unknown
-keys inside the two blocks are a plain validation error (loud failure),
-because a typo'd config must not silently fall back to defaults.
+## 3. Front matter (new — v0 has none)
+
+`Character.seated` is a hard-coded static and v0 parses no profile or
+front matter at all. New in TobKit:
+
+```swift
+public struct CharacterFrontMatter: Sendable, Equatable {
+    public let handWritten: [CharacterFrontMatterEntry] // opaque, preserved
+    public let config: CharacterConfig?
+    public let character: CharacterBlock?
+}
+public enum CharacterFrontMatterParser {
+    public static func parse(_ text: String) throws -> CharacterFrontMatter
+    public static func emit(_ matter: CharacterFrontMatter) -> String
+}
+```
+
+- `character_config:` block (design §11.1 shape — `level_curve:` `curve`/
+  `base`, nested `xp_awards:` `completion`/`review_verdict`/
+  `completion_min_chough`) maps to the flat `CharacterConfig`; absent
+  keys take defaults; a present block validates (`curve: sqrt` only,
+  `base > 0`, awards ≥ 0, `completion_min_chough` 0...100) — a bad value
+  is a plain error naming the key and value.
+- `character:` block: **exactly the design §3 shape** — `computed`,
+  `level`, `xp`, `xp_next`, `skills` (five, `capped`/`n` when capped),
+  `stats` (five: `review_accuracy`, `test_pass_rate`, `gate_discipline`,
+  `throughput_tok_s`, `tasks_completed`), `provenance` (five keys,
+  citation lists; empty list → `[]`).
+- Unknown hand-written keys pass through opaque (byte-stable on re-emit);
+  unknown keys **inside** `character:`/`character_config:` → plain error
+  (structured blocks are strict). Duplicate key in a block → plain error.
+- `emit` renders the canonical form (2-space indent, fixed key order
+  within blocks, hand-written entries in original order; citation lists as
+  inline `["a", "b"]` or `[]`).
+- Round-trip contract: for every parseable text `t`,
+  `emit(parse(emit(parse(t)))) == emit(parse(t))`, and canonical text
+  re-emits byte-identical. (The parser is lenient about surrounding
+  whitespace; the emitter is canonical — idempotency, not raw-text
+  identity, is the contract.)
+- The command never writes a profile: `--profile` reads; `character:`
+  blocks are not written into tracked files in this slice (design §3:
+  deferred).
+
+## 4. CLI (one option) + renderer (TobKit sheet changes)
+
+- `tob agent status [--panel NAME] [--scorecard PATH …] [--profile PATH]
+  [--json] [--ascii]`.
+- `--profile PATH`: read the file (missing → plain error naming the path),
+  `CharacterFrontMatterParser.parse` (error → plain error), use
+  `config ?? .default`; invalid config → plain error naming the bad
+  value. No `--profile` → `.default` (v0 numbers unchanged). Applied in
+  both the `--panel` branch and the roster branch (config affects level/
+  xp for every line rendered).
+- Sheet changes in `CharacterPanelRenderer.panelLines` (TobKit):
+  - provenance section: one line per stat with a non-empty citation list,
+    in stat order: `│          <stat_name>: <c1>, <c2>, …`; then
+    `│          tasks_completed: <…>` when it has citations. Replaces the
+    v0 single `provenance: <path>` line.
+  - stats line: `tests <pct>%` when `test_pass_rate` has a value (the
+    same whole-percent `percent` helper), else `tests n/a`.
+- `CharacterPanelJSONEntry` gains `tasksCompleted: Int` and
+  `tasksCompletedProvenance: [String]`; per-stat provenance lists now
+  carry row-level citations. Strict decode keeps old fields.
+
+## 5. Errors
+
+All plain text, exit 1, name the offending value/path:
+`badConfig(key: value)` for config; profile file missing/invalid. No
+stack traces, no invented data.
+
+## 6. What deliberately does not change
+
+- Band function, skill mapping/pooling, roster/party/log semantics,
+  `--scorecard` defaulting, read-only file behavior, `asciiify` glyph
+  map (including `·` → `-`), the `TOB_CHARACTERS` flat-file store.
+- `specs/core/core.spec.md` module listing (the file set is unchanged).

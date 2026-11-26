@@ -356,10 +356,11 @@ must not make a 5, §4).
 XP awards computable from scorecard rows (the full §4 table stays
 ledger-fed; these are the two kinds rows can evidence, display-only per §4):
 
-- **Review verdict (15):** a row whose `scores.review_accuracy` is non-null
-  is a delivered verdict; pass or block both count.
-- **Scoped task completion (40):** a row whose `scores.chough` is present and
-  `>= completion_min_chough` (default 50). This is the v0 adapter's
+- **Review verdict (15):** a row whose `role` is `reviewer` — a delivered
+  verdict; pass or block both count (v0 semantics).
+- **Scoped task completion (40):** a `worker` row whose `scores.chough` is
+  present and `>= completion_min_chough` (default 50), deduplicated per
+  `task`. This is the v0 adapter's
   deterministic read of the ledger rule "only rows tied to a chough session
   record that reached done count" (§4 appendix): a chough grade at or above
   the passing line is a scoped task completed under chough, and the
@@ -379,47 +380,68 @@ ledger feeds them).
 
 ### 11.4 Provenance citation grammar
 
-Every skill and stat carries a provenance list of citations; an empty list
-means unknown (the §3 schema rule: a null stat renders with an empty list).
+Every stat line — `review_accuracy`, `test_pass_rate`, `gate_discipline`,
+`throughput_tok_s`, and `tasks_completed` — carries a provenance list of
+citations; an empty list means unknown (the §3 schema rule: a null stat
+renders with an empty list). Skill means do not carry per-skill provenance
+(§3 puts provenance on the stat lines; a skill's input rows are recoverable
+from the scorecard plus the §11.3 mapping).
 
-- `scorecard:<file>:<row>:<ts>` — one scorecard row (1-based line number).
+- `scorecard:<file>:<row>:<ts>` — one scorecard row (1-based line number,
+  the row's own `ts` string; `<file>` is the path the store was loaded from).
 - `chough:<session-id>` — a chough session record.
 - `review:<session-id>` — a review verdict session.
 - `decision:<gate-id>` — a recorded human decision.
 
-A skill's provenance lists the rows that contributed to its mean; a stat's
-lists the rows behind its number. The `--explain <stat>` surface (deferred
-with the writer) prints exactly these citations.
+The scorecard kinds compute now (rows 1, 2, 7 cite `review_accuracy`; the
+completion row cites `tasks_completed`); the ledger kinds are grammar only
+until the ledger feeds them. The `--explain <stat>` surface (deferred with
+the writer) prints exactly these citations.
 
 ### 11.5 Panel render (golden output)
 
-`tob agent status` prints one line per character; `--panel <name>` renders
-the full sheet; `--ascii` swaps the box-drawing and block glyphs for strict
-ASCII (the §5 fallback, implemented as the v0 flag: default keeps the
-box-drawing form); `--json` prints the computed block for agents (TOB-8).
-Character data lives at `$TOB_CHARACTERS_DIR` (default
-`~/.local/share/tob/characters/`, §6 A8): `<dir>/<name>/profile.md` (front
-matter per §11.1; `author_model` and `family` feed the header) and
-`<dir>/<name>/scores.jsonl`. The sheet, with skills sorted level-descending
-(canonical order `code, review, process, writing, testing` breaks ties), zero
-skills omitted, and capped skills annotated:
+v0 (q-18, merged) ships the sheet layout this section pins; the depth slice
+adds the per-stat provenance lines, the `tests` stat, and `--profile`, and
+changes nothing else about the layout. `tob agent status` prints one line per
+seated character, then `computed from <scorecard path> (<n> rows)`;
+`--panel <name>` renders the full sheet; `--ascii` swaps the box-drawing and
+block glyphs for strict ASCII (the §5 fallback flag; default keeps the
+box-drawing form); `--json` prints one sorted-key JSON object per command
+(TOB-8). Scorecards come from `--scorecard <path>` (repeatable; default
+`<tob workspace>/docs/evidence/flint-scores.jsonl`); stored blocks, when
+present, live flat at `$TOB_CHARACTERS/<id>.json` (default
+`~/.local/share/tob/characters/`, §6 A8) and drive the stale `⚠` marker only.
+Seated characters are the hard-coded local team (`glm53`, `qwen38`,
+`flint`); `--profile <path>` (depth) reads the `character_config:` block from
+that profile's front matter (per §11.1) and drives the computation — it does
+not change who is seated.
+
+The sheet, on the committed extract (`--scorecard
+docs/evidence/flint-scores.jsonl --panel flint`): skills in fixed order
+(`code, review, process, writing, testing`; zero skills rendered, capped
+skills annotated), stats with their row-level provenance lines (one line per
+stat with a non-empty citation list, in stat order, then `tasks_completed`),
+party, log (the newest row's task):
 
 ```
-FLINT Lv 0 · 85/100 xp                     flint-oQ4e · Recursive
-├─ skills   code ████░ 4 · process ████░ 4 · review ██░░░ 2 · writing ██░░░ 2 (capped, n=2)
-├─ stats    review-accuracy 60% · tests n/a · gate-discipline n/a (no recorded violations)
-└─ log      9 scored rows · 1 completion · 0 tool errors
+FLINT Lv 0 · 85/100 xp
+├─ skills   code ████░ 4 · review ██░░░ 2 · process ████░ 4 · writing ██░░░ 2 (capped, n=2) · testing ░░░░░ 0
+├─ stats    review-accuracy 60% · tests n/a · gate-discipline n/a · throughput n/a
+│          review_accuracy: scorecard:docs/evidence/flint-scores.jsonl:1:2026-11-20 20:30, scorecard:docs/evidence/flint-scores.jsonl:2:2026-11-20 21:10, scorecard:docs/evidence/flint-scores.jsonl:7:2026-11-21 01:25
+│          tasks_completed: scorecard:docs/evidence/flint-scores.jsonl:8:2026-11-21 10:05
+├─ party    party: none
+└─ log      #55 review fixes (7 findings across 6 files)
 ```
 
-Header: name (uppercased) + ` Lv <level> · <xp>/<xp_next> xp`, the left field
-padded to 44 characters, then `<author_model> · <family>`. Stats line:
-`review-accuracy <pct>%` (the stat's two-decimal value × 100, rounded),
-`tests n/a` (or the percent), `gate-discipline n/a (no recorded violations)`
-(or the value). Log line: `<rows> scored rows · <completions> completion(s) ·
-<tool_errors> tool errors` over the window. `--ascii` maps `├─`→`+--`,
-`└─`→`\--`, `█`→`#`, `░`→`.` (the `·` separator stays — it is not
-box-drawing and reads fine in any Unicode terminal; a pure-ASCII-only
-encoding of it is a later taste call).
+Roster line: name (uppercased) + ` Lv <level> · <xp>/<xp_next> xp`. Stats
+line: `review-accuracy <pct>%` (the stat value × 100, whole percent —
+`60%`), `tests <pct>%` when `test_pass_rate` has evidence else `tests n/a`,
+`gate-discipline n/a`, `throughput n/a` (both null in this slice, §11.3).
+`--ascii` maps `├`/`└`→`+`, `─`→`-`, `│`→`|`, `█`→`#`, `░`→`.`,
+`⚔`→`F`, `🌑`→`Q`, `🔮`→`G`, `⚠`→`?`, and **every other non-ASCII byte
+(including the `·` separator) → `-`**; the output is byte-<0x80.
+The golden test pins the exact sheet (default and `--ascii`) from an actual
+run, never hand-typed arithmetic.
 
 ## Appendix: worked example — FLINT's character block from real data
 

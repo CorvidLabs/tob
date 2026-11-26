@@ -34,14 +34,14 @@ track = "functional"
 method = "manual"
 criteria = ["TOB-1", "TOB-2", "TOB-6", "TOB-8"]
 requirements = ["REQ-core-27"]
-paths = ["Sources/tob/Tob.swift", "Sources/TobKit/Character.swift"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Sources/TobKit/Character.swift"]
 environments = ["local"]
 artifacts = ["transcript"]
 setup = ["A built debug tob with the real scorecard present"]
 steps = [
-  "Run `.build/debug/tob agent status` (roster)",
-  "Run `.build/debug/tob agent status --panel flint` (full sheet)",
-  "Run `.build/debug/tob agent status --panel nosuchname` (expect exit 1)",
+  "Run `.build/debug/<redacted:host-name> agent status` (roster)",
+  "Run `.build/debug/<redacted:host-name> agent status --panel flint` (full sheet)",
+  "Run `.build/debug/<redacted:host-name> agent status --panel nosuchname` (expect exit 1)",
 ]
 expected = [
   "roster shows FLINT Lv 0 · 85/100 xp with the computed-sources line",
