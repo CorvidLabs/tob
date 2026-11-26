@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "abc8d86fb6e8113e12e58fa039963e2a4dbcc07b",
+      "contract_digest": "3eb0028c69bbb1f8b5c9e5fa1077d0ffb65c661d3b045a00bb5961a45489b9ab",
+      "execution_digest": "983b87cc6a8cb77fbb287a220a6901ae5b742779b95bde6b773fbf0e12d9865b",
+      "workspace_digest": "1324b8db32ad7773ce067471e5306090b42e2e2f43e684f098608e1b0de8ac8f",
+      "timestamp": 1795702684,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Pass all 3 (Recommended)",
+        "where": "pi chat t14z morning interview, 2026-11-26 (Leif's selections; relayed by pi-t14z); relay acceptance: Accept relays (Recommended)",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ]
+}
