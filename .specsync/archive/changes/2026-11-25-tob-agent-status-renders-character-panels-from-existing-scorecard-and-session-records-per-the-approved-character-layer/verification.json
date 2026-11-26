@@ -1,0 +1,146 @@
+{
+  "timestamp": 1795624095,
+  "commit": "f557233fa367a83ddd5e94f80002540ed2e38cca",
+  "contract_digest": "786f8a70c5ecb2f78213cc90cb372b485ff0eb54c434a9a38514013a879f97a3",
+  "execution_digest": "8607365f51108c28e694381b90e72b0ef03b83fa5270b2860535b5c43522086f",
+  "workspace_digest": "32690648fc7db45b3f4d733ebb336918a047188c8c798132e6bc5f7cb1bd8c2a",
+  "acceptance_input_digest": "9034add4db2ea3bc2770467d8fff0719752d520e6614daac3cdcd114b88510d4",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "Sources/TobKit/Character.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "40a238e667669411649a571ffcc3062a0000782fdaa59322b426cbf1d60085be",
+        "entry_digest": "33a112b348fd3aa08f6b497ddd5c1eba91e7c825baa5be3b9266f23b0aa40af6",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Sources/tob/Tob.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "70dbec3ba371d752fa73688f012ed25bf7a60c973032fac55a09615f7f45efa3",
+        "entry_digest": "4f4ffd522f0542fd581bc2f0fb89f48998d3d6c32e258939790fb5660dd1f810",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/CharacterTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4836006419f4c3dd3add513a17c2afa2c9b4959368915c427d772ff8e7b1652f",
+        "entry_digest": "8203d36abbe71a423369149e72f71f3718089f61787fc58cbfcbd20756a26c7c",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "docs/DESIGN-character-layer.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7c351720f0e8fe6fefcc9b0a387192c715f4ae6aa9a87d02d2d5fef59c5bc548",
+        "entry_digest": "d636bfd4d2a3ee8baafbe70035a8ff10a7d3c8286b5a9729c60c7b2cbbc68313",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/core/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+        "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/core.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "05e02730e2cf93776b7c5b02223ab3d104a6e90b366e4bdd0a8b44d792073969",
+        "entry_digest": "6a37ad37a1351fa5a8c9d750cf8e62765e89cb7cf386079bae9b3218db3028a6",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/quest-writes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+        "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/release-0-3-1-prep.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+        "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "648cba11eab2282b7947e52e78d1d5670a00b264fcb7856a1b399011f457dfe9",
+        "entry_digest": "88f9e0b66208f64ec0f16b412ab4af65926cccacf50f48e7ac6b508d18238f9f",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ea6106619bdb86fde07026f0ce8668ab323b2f264d36c3309df118ad7b27f68e",
+        "entry_digest": "4f210be8976796be935dbbc77bb0b2e3ec60f1ff2705baca90b6c44387a589d7",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+        "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "779b95f2580659b2033dfb486dfbada49dae77566269bf5270104563c120a548",
+        "entry_digest": "3799011ecee99346739728cd0b938f388066910325b00e97c949d8a4058faf76",
+        "owners": [
+          "core"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-core-1",
+    "REQ-core-26",
+    "REQ-core-27"
+  ]
+}

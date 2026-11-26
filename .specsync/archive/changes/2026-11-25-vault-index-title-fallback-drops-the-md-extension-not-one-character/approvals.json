@@ -1,0 +1,92 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635911,
+      "digest": "3ec2f4a4fa5d88e132d7af3e3796daa8170a7dd2208e992f88f6a68dea41af98",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "vault-index-title-fallback-drops-the-md-extension-not-one-character",
+        "title": "Vault index title fallback drops the .md extension, not one character",
+        "description": "Vault index title fallback drops the .md extension, not one character",
+        "kind": "feature",
+        "affected_specs": [
+          "vault"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Vault.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A note file without a front-matter title is listed in agents/index.md by its file name without the trailing .md extension (inbox/2026-11-25-hello-world.md indexes as 2026-11-25-hello-world), never truncated to 2026-11-25-hello-world.m; notes with a front-matter title are indexed unchanged; a new unit test covers the fallback on the real title function, and the existing VaultTests stay green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "vault": "17f83506a1ac3efa7844d52534a33aef0a335f8db333319ff320c643644fb095"
+      },
+      "approved_delta_bases": {
+        "vault: REQUIREMENT REQ-vault-12": "d0e96d4bc850fd23b11f9b7ca4fb7536fbabfb66c8149b0fad6f0dd668794096"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795637213,
+      "digest": "3ec2f4a4fa5d88e132d7af3e3796daa8170a7dd2208e992f88f6a68dea41af98",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); relayed to worker t194 via the orchestrator's hc t14z dispatch, 2026-11-25; recorded-by=pi t194 worker (Qwen3.8-27B-oQ6e-mtp)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "vault-index-title-fallback-drops-the-md-extension-not-one-character",
+        "title": "Vault index title fallback drops the .md extension, not one character",
+        "description": "Vault index title fallback drops the .md extension, not one character",
+        "kind": "feature",
+        "affected_specs": [
+          "vault"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Vault.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A note file without a front-matter title is listed in agents/index.md by its file name without the trailing .md extension (inbox/2026-11-25-hello-world.md indexes as 2026-11-25-hello-world), never truncated to 2026-11-25-hello-world.m; notes with a front-matter title are indexed unchanged; a new unit test covers the fallback on the real title function, and the existing VaultTests stay green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "vault": "17f83506a1ac3efa7844d52534a33aef0a335f8db333319ff320c643644fb095"
+      },
+      "approved_delta_bases": {
+        "vault: REQUIREMENT REQ-vault-12": "d0e96d4bc850fd23b11f9b7ca4fb7536fbabfb66c8149b0fad6f0dd668794096"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795640682,
+      "digest": "eca46640cb572e06420a94b922baba976eaf8ff4c6f84b142774b91c92979679",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

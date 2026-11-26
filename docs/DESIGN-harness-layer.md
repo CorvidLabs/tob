@@ -3,10 +3,13 @@
 agent_review: pass  # council delta round 9 (Astra + Fable)
 human_review: approved  # Leif, pi chat, 2026-11-24: 'I approve'
 
-- **Status:** design only — quest **q-13**, subquest **q-13-1** (tob issue **#35**); task prepared, no
-  product code in this change. **Design fix round applied 2026-11-24** from the design-batch-1 council
-  findings: durable turn handle via `send`, detached supervisor ownership, protocol versioning,
-  DEFERRED PlainPTY and Swift rune embed (adopted sequencing).
+- **Status:** implemented (v0) — quest **q-13** design; implementation under quest **q-17**
+  (seats-harness change, PR tob#37): `Sources/TobKit/Harness.swift` (six-op trait,
+  TurnHandle, typed outcomes), `HerdrHarness.swift` (hc 0.1.22 backend), `Seat.swift`
+  (explicit-only resolution), `tob harness` / `tob seat` CLI. Cross-process outcome
+  persistence and the PlainPTY / rune backends remain deferred (adopted sequencing).
+  Design fix round applied 2026-11-24: durable turn handle via `send`, detached supervisor
+  ownership, protocol versioning, DEFERRED PlainPTY and Swift rune embed.
 - **Companion:** [`DESIGN-rune-swift-port.md`](./DESIGN-rune-swift-port.md) — the rune side of the
   second backend named here.
 - **Alignment source:** [`tob/docs/ARCHITECTURE.md`](./ARCHITECTURE.md) at

@@ -33,8 +33,11 @@ Agents never read `people/`. `tob vault find '<regex>'` searches `agents/` only 
 `--all` is passed; `--all` is for humans.
 
 The rule is code-enforced, not only documented: `tob vault new <folder> "<title>"` refuses
-any folder containing a `people` or `..` component, and `tob vault find <regex>` searches
-`agents/` only unless `--all` is passed (the human escape hatch).
+any folder containing a `people` or `..` component, `tob vault find <regex>` searches
+`agents/` only unless `--all` is passed (the human escape hatch), and `tob vault read
+<path>` resolves symlinks and refuses any path outside the resolved `agents/` directory
+— its refusal says the path was refused (agent notes only) rather than suggesting a new
+note.
 
 ## Adding a personal vault
 
@@ -51,9 +54,11 @@ not directories.
 - `tob vault new <folder> "<title>"` creates `<yyyy-MM-dd>-<slug>.md` in a folder
   relative to `agents/` (agent notes only — `people/` writes go in the person's own
   vault via `tob vault add`).
-- `tob vault index` rebuilds `agents/index.md` from the `title:` front matter (falling
-  back to the file name), sections in models → projects → playbooks → decisions →
-  lessons → inbox order.
+- `tob vault index` rebuilds `agents/index.md` from the `title:` front matter (a
+  value in surrounding YAML quotes, `title: "X"` or `title: 'X'`, is listed as
+  `X`), falling back to the file name without its `.md` extension — the
+  extension, not one character; sections in models → projects → playbooks →
+  decisions → lessons → inbox order.
 
 ## Commands
 

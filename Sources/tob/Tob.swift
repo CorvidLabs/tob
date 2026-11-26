@@ -29,8 +29,11 @@ struct Tob: AsyncParsableCommand {
             Image.self,
             Voice.self,
             Hc.self,
+            Harness.self,
+            SeatCommand.self,
             Omlx.self,
-            Dashboard.self
+            Dashboard.self,
+            Agent.self
         ]
     )
 }
@@ -1415,6 +1418,166 @@ struct Hc: AsyncParsableCommand {
 }
 
 
+// MARK: - harness
+
+/** 
+ Drive agent harnesses through the conductor-facing `Harness` trait.
+
+ The `herdr` backend shells out to Herdr Core (`hc`); this is the herdr-only
+ backend slice (docs/DESIGN-harness-layer.md §3.1, REQ-core-24).
+ */
+struct Harness: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "harness",
+        abstract: "Drive agent harnesses through the conductor-facing harness trait (Herdr Core backend here).",
+        discussion: """
+        The conductor-facing trait (`Harness`) has six operations — spawn, send,
+        read, wait, ls, kill — implemented here by the `herdr` backend, which
+        shells out to Herdr Core (`hc`).
+        """,
+        subcommands: [
+            HarnessRun.self
+        ]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct HarnessRun: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr).")
+
+    @Argument(help: "Seat name, e.g. flint-worker.")
+    var seat: String
+
+    @Argument(help: "Task text.")
+    var task: String
+
+    @Option(name: .long, help: "Project working directory for the terminal (default: the current directory).")
+    var cwd: String?
+
+    @Option(name: .long, help: "Bound on the wait after the launch (seconds).")
+    var timeout: Double?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let home = SeatConfig.homeDirectory
+        let resolved: Seat
+        do {
+            resolved = try SeatConfig.resolve(name: seat, inHome: home)
+        } catch let error as SeatError {
+            FileHandle.standardError.write(Data("harness run: seat \(seat) refused: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("harness run: seat resolution failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        guard resolved.harness == "herdr" else {
+            FileHandle.standardError.write(Data("harness run: seat \(resolved.name) binds harness \(resolved.harness), which is not implemented in this slice (herdr only)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+        let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let (sessionID, turn) = try harness.spawn(
+            name: resolved.template ?? resolved.name,
+            task: task,
+            cwd: cwdURL,
+            options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+        )
+        let outcome = try harness.wait(turn, timeout: timeout)
+        switch outcome {
+        case .done:
+            print("\(sessionID) done")
+        case .blocked:
+            print("\(sessionID) blocked")
+            throw ExitCode(9)
+        case .error(let reason):
+            print("harness run: \(sessionID) error: \(reason)")
+            throw ExitCode(1)
+        case .message(let text):
+            print("\(sessionID) message: \(text)")
+        case .noTurn:
+            print("\(sessionID) no turn")
+        case .unobserved:
+            print("\(sessionID) unobserved")
+        }
+    }
+}
+
+// MARK: - seat
+
+/**
+ Seats: the conductor-facing seat noun — agent runtime + model + provider +
+ harness binding, resolved from the user config by explicit binding only.
+ */
+struct SeatCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "seat",
+        abstract: "Seats: agent runtime + model + provider + harness bindings from the user config.",
+        discussion: """
+        A seat lives in `~/.config/tob/tob.toml` under `[seats.<name>]` with the
+        fields `runtime`, `model`, `provider` and `harness`. Resolution is by
+        explicit binding only — no environment variable and no global pointer.
+        Unknown seat, harness or provider names refuse with a plain non-zero
+        message.
+        """,
+        subcommands: [
+            SeatList.self,
+            SeatShow.self
+        ]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct SeatList: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "list", abstract: "List configured seats, or a plain empty-state line.")
+
+    mutating func run() throws {
+        let home = SeatConfig.homeDirectory
+        let seats: [Seat]
+        do {
+            seats = try SeatConfig.seats(inHome: home)
+        } catch {
+            seats = []
+        }
+        if seats.isEmpty {
+            print("no seats configured at \(home.path)/tob.toml")
+            return
+        }
+        for seat in seats {
+            print("\(seat.name)  runtime: \(seat.runtime)  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider)  harness: \(seat.harness)")
+        }
+    }
+}
+
+struct SeatShow: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "show", abstract: "Resolve one seat by name; refuse unknown or incomplete seats plainly.")
+
+    @Argument(help: "Seat name, e.g. flint-worker.")
+    var name: String
+
+    mutating func run() throws {
+        let home = SeatConfig.homeDirectory
+        let seat: Seat
+        do {
+            seat = try SeatConfig.resolve(name: name, inHome: home)
+        } catch let error as SeatError {
+            FileHandle.standardError.write(Data("seat show: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("seat show: seat resolution failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        print("\(seat.name)  runtime: \(seat.runtime)  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider)  harness: \(seat.harness)")
+    }
+}
+
 
 // MARK: - dashboard
 
@@ -1550,6 +1713,214 @@ struct DashboardUninstall: ParsableCommand {
         print("Removed \(DashboardDefaults.label).")
     }
 }
+// MARK: - agent
+
+/**
+ * Character panels for the local agent team (design §5, quest q-18).
+ *
+ * `tob agent status` renders the character panel: one line per seated
+ * character (name, level, xp bar, party) computed read-only from the scorecard
+ * evidence and the quest store. `--panel <name>` renders the full sheet;
+ * `--json` prints one sorted-key JSON object for agents; `--ascii` forces the
+ * plain-ASCII fallback. Read-only: no ledger, no character state writes.
+ */
+struct Agent: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "agent",
+        abstract: "Character panels for the local agent team, computed from evidence.",
+        subcommands: [AgentStatus.self]
+    )
+}
+
+struct AgentStatus: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents, computed from the scorecard evidence and the quest store.")
+
+    @Option(name: .shortAndLong, help: "Character panel to render (glm53 | qwen38 | flint).")
+    var panel: String?
+
+    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default ~/Development/_tob/docs/evidence/flint-scores.jsonl).")
+    var scorecard: [String] = []
+
+    @Flag(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
+    var json: Bool = false
+
+    @Flag(name: .long, help: "Print the plain ASCII fallback (no emoji, +,-,| edges, #/. bars).")
+    var ascii: Bool = false
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        var scorecardPaths: [URL] = []
+        if scorecard.isEmpty {
+            scorecardPaths.append(kit.tobWorkspace.appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false))
+        }
+        for raw in scorecard {
+            scorecardPaths.append(URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: false))
+        }
+
+        var groups: [CharacterScorecardGroup] = []
+        for path in scorecardPaths {
+            let rows: [ScorecardRow]
+            do {
+                rows = try CharacterEvidence.loadScorecardRows(from: path)
+            } catch let error as CharacterError {
+                FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
+                throw ExitCode(1)
+            } catch {
+                FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
+                throw ExitCode(1)
+            }
+            groups.append(CharacterScorecardGroup(characterId: Self.characterId(forScorecardPath: path.path), scorecardPath: path.path, rows: rows))
+        }
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+
+        if let panel, !panel.isEmpty {
+            let character = Character.seated.first { $0.id == panel }
+            if character == nil {
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(panel).description)\n".utf8))
+                throw ExitCode(1)
+            }
+            let target = character!
+            // REQ-core-27: when the terminal is not UTF-8, degrade to plain
+            // ASCII (the --ascii flag forces it either way).
+            let useAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
+            let group = groups.first { $0.characterId == target.id }
+            let rows = group?.rows ?? []
+            let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            let state = CharacterCompute.state(character: target, rows: rows, source: source)
+            let party = Self.party(for: target, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
+            let log = Self.log(for: rows)
+            let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
+            var stale = false
+            if let stored = CharacterEvidence.loadStoredBlock(root: storeRoot, characterId: target.id) {
+                stale = stored.differsFrom(state)
+                if !stale, let computed = stored.computed, let computedDate = CharacterMath.date(fromISO: computed), let newest = CharacterMath.newestEvidenceDate(rows) {
+                    if computedDate < newest { stale = true }
+                }
+            }
+            if json {
+                let entry = CharacterPanelJSONEntry(
+                    name: state.name,
+                    modelId: target.modelId,
+                    level: state.level,
+                    xp: state.xp,
+                    xpNext: state.xpNext,
+                    skills: state.skills,
+                    stats: state.stats,
+                    party: party.questId ?? "none",
+                    sources: state.sources,
+                    computedAt: state.computedAt
+                )
+                let payload = CharacterPanelJSON(characters: [entry])
+                if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
+                    print(printed)
+                } else {
+                    throw ExitCode(1)
+                }
+                return
+            }
+            for line in CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: useAscii, stale: stale) { print(line) }
+            return
+        }
+
+        // Roster mode: one line per seated character, plus the computed sources.
+        let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
+        var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
+        for character in Character.seated.sorted(by: { $0.id < $1.id }) {
+            let group = groups.first { $0.characterId == character.id }
+            let rows = group?.rows ?? []
+            let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            let state = CharacterCompute.state(character: character, rows: rows, source: source)
+            let party = Self.party(for: character, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
+            entries.append((character, state, party))
+        }
+        if json {
+            let payload = CharacterPanelJSON(characters: entries.map { entry -> CharacterPanelJSONEntry in
+                CharacterPanelJSONEntry(
+                    name: entry.state.name,
+                    modelId: entry.character.modelId,
+                    level: entry.state.level,
+                    xp: entry.state.xp,
+                    xpNext: entry.state.xpNext,
+                    skills: entry.state.skills,
+                    stats: entry.state.stats,
+                    party: entry.party.questId ?? "none",
+                    sources: entry.state.sources,
+                    computedAt: entry.state.computedAt
+                )
+            })
+            if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
+                print(printed)
+            } else {
+                throw ExitCode(1)
+            }
+            return
+        }
+        for entry in entries {
+            let line = CharacterPanelRenderer.rosterLine(for: entry.state)
+            print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
+        }
+        if let first = entries.first {
+            print("computed from \(first.state.sources.scorecardPath) (\(first.state.sources.rowCount) rows)")
+        }
+    }
+
+    /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,
+    /// `LC_CTYPE`, `LANG` decides, case-insensitive (an unset, `C` or `POSIX`
+    /// locale means not UTF-8, and the render degrades to plain ASCII).
+    static func localeIsUTF8(_ env: [String: String]) -> Bool {
+        for key in ["LC_ALL", "LC_CTYPE", "LANG"] {
+            guard let value = env[key], !value.isEmpty else { continue }
+            let lower = value.lowercased()
+            if lower == "c" || lower == "posix" { return false }
+            return lower.contains("utf-8") || lower.contains("utf8")
+        }
+        return false
+    }
+
+    /// The character id a scorecard file belongs to: the filename stem minus a
+    /// trailing `-scores` (e.g. `flint-scores.jsonl` → `flint`).
+    static func characterId(forScorecardPath path: String) -> String {
+        let name = URL(fileURLWithPath: path).lastPathComponent
+        let stem = (name as NSString).deletingPathExtension
+        if stem.hasSuffix("-scores") { return String(stem.dropLast(7)) }
+        if stem.hasSuffix("-scorecard") { return String(stem.dropLast(10)) }
+        if stem.hasSuffix("-jsonl") { return String(stem.dropLast(6)) }
+        return stem
+    }
+
+    /// The party line for one character from the quest store (read-only): a
+    /// party is a quest with 2+ distinct assigned workers, and the character
+    /// joins when its mapped seat is among them.
+    static func party(for character: Character, questRoot: URL) -> CharacterPartyLine {
+        guard let seat = character.seat, seat != "none" else { return CharacterPartyLine(questId: nil, memberIds: []) }
+        let quests: [Quest]
+        do { quests = try Quest.listQuests(root: questRoot) } catch { return CharacterPartyLine(questId: nil, memberIds: []) }
+        for quest in quests.sorted(by: { $0.id < $1.id }) {
+            let subs = (try? Quest.subs(of: quest.id, root: questRoot)) ?? []
+            let workers = Set(subs.map { $0.worker }.filter { $0 == "qwen" || $0 == "flint" })
+            guard workers.count >= 2, workers.contains(seat) else { continue }
+            let members = Character.seated.filter { ($0.seat ?? "") != "" && workers.contains($0.seat ?? "") }
+            return CharacterPartyLine(questId: quest.id, memberIds: members.map { $0.id })
+        }
+        return CharacterPartyLine(questId: nil, memberIds: [])
+    }
+
+    /// The log line for one character from its rows.
+    static func log(for rows: [ScorecardRow]) -> String {
+        guard let last = rows.last else { return "no recorded activity" }
+        return last.task ?? "no recorded activity"
+    }
+}
+
+/// One scorecard file mapped to the character it belongs to.
+struct CharacterScorecardGroup: Equatable {
+    let characterId: String
+    let scorecardPath: String
+    let rows: [ScorecardRow]
+}
+
 // MARK: - quest
 
 /// `tob quest` — one goal per quest, with subquests that let one agent reset its context and resume.
@@ -2130,14 +2501,20 @@ struct VaultRead: AsyncParsableCommand {
     mutating func run() throws {
         let kit = TobKit()
         let root = Vault.resolvedRoot(Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory))
-        guard let contents = TobKit.readVaultNote(relativePath: path, root: root) else {
+        switch TobKit.readVaultNote(relativePath: path, root: root) {
+        case let .contents(contents):
+            print(contents)
+        case .refused:
+            let failure = TobFailure(failed: "note read", subject: path, nextAction: "refused — the path resolves outside the agent vault's agents/ directory (agent notes only)")
+            print("✗ \(failure.message)")
+            throw ExitCode(1)
+        case .missing:
             let failure = TobFailure(failed: "note read", subject: path, nextAction: "run 'tob vault new <folder> \"<title>\"' to create the note")
             // Failure diagnostics go to stderr; stdout carries the note body
             // (data) only, so agents can parse it (quest q-6-5).
             FileHandle.standardError.write(Data("✗ \(failure.message)\n".utf8))
             throw ExitCode(1)
         }
-        print(contents)
     }
 }
 

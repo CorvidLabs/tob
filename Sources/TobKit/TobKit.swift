@@ -248,20 +248,37 @@ public struct TobKit {
         return true
     }
 
+    /// The outcome of reading one agent-vault note by its vault-relative path:
+    /// the note's contents, a missing note inside the vault, or a refused path
+    /// (a `people` or `..` component, or a path that resolves outside the resolved
+    /// `agents/` directory, including through symlinks — REQ-vault-5).
+    public enum VaultNoteRead: Equatable {
+        case contents(String)
+        case missing
+        case refused
+    }
+
     /// Read one agent-vault note by its vault-relative path (a leading `agents/` is
-    /// accepted, as in `tob vault new`). Returns the note's contents, or nil when the
-    /// note is not in the vault.
-    public static func readVaultNote(relativePath: String, root: URL) -> String? {
+    /// accepted, as in `tob vault new`). Both the `agents/` directory and the
+    /// requested path are resolved with symlinks followed, and a path whose resolved
+    /// location lies outside the resolved `agents/` directory is `.refused` before
+    /// any file is opened; a note that is absent inside it is `.missing` (REQ-vault-5).
+    public static func readVaultNote(relativePath: String, root: URL) -> VaultNoteRead {
         var components = relativePath.split(separator: "/").map(String.init)
         if let first = components.first, first == "agents" { components.removeFirst() }
-        guard !components.isEmpty else { return nil }
+        guard !components.isEmpty else { return .missing }
         for component in components where component == "people" || component == ".." || component.hasPrefix("../") {
-            return nil
+            return .refused
         }
+        let fileManager = FileManager.default
         let agents = root.appendingPathComponent("agents", isDirectory: true)
-        let url = agents.appendingPathComponent(components.joined(separator: "/"), isDirectory: false)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return try? String(contentsOf: url, encoding: .utf8)
+        let agentsPath = agents.resolvingSymlinksInPath().path
+        let targetPath = agents.appendingPathComponent(components.joined(separator: "/"), isDirectory: false).resolvingSymlinksInPath().path
+        let agentsPrefix = agentsPath.hasSuffix("/") ? agentsPath : agentsPath + "/"
+        guard targetPath.hasPrefix(agentsPrefix) else { return .refused }
+        guard fileManager.fileExists(atPath: targetPath) else { return .missing }
+        guard let contents = try? String(contentsOf: URL(fileURLWithPath: targetPath), encoding: .utf8) else { return .missing }
+        return .contents(contents)
     }
 
     /// The `<YYYYmmdd-HHMMSS>-<slug>-comfyui.png` filename a comfyui text-to-image run saves to:

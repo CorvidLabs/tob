@@ -1,0 +1,50 @@
+# .chough/cases/core.agent-panel.cases.toml — character panel cases (quest q-18, module core).
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-agent-panel-appendix"
+title = "Real-path computation reproduces the design appendix"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-core-26"]
+paths = ["Sources/TobKit/Character.swift", "Tests/TobKitTests/CharacterTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["The real scorecard at docs/evidence/flint-scores.jsonl"]
+steps = ["Run the CharacterTests suite over the real scorecard file"]
+expected = [
+  "Flint level 0, xp 85, xp_next 100",
+  "skills code 4 / review 2 / process 4 / writing 2 (capped, n=2)",
+  "review_accuracy 0.60, tasks_completed 1, null stats with empty provenance",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "CharacterTests"]
+expect_output = ["0 failures"]
+
+[[case]]
+id = "TC-core-agent-panel-render"
+title = "The command renders and refuses per REQ-core-27"
+status = "active"
+track = "functional"
+method = "manual"
+criteria = ["TOB-1", "TOB-2", "TOB-6", "TOB-8"]
+requirements = ["REQ-core-27"]
+paths = ["Sources/tob/Tob.swift", "Sources/TobKit/Character.swift"]
+environments = ["local"]
+artifacts = ["transcript"]
+setup = ["A built debug tob with the real scorecard present"]
+steps = [
+  "Run `.build/debug/tob agent status` (roster)",
+  "Run `.build/debug/tob agent status --panel flint` (full sheet)",
+  "Run `.build/debug/tob agent status --panel nosuchname` (expect exit 1)",
+]
+expected = [
+  "roster shows FLINT Lv 0 · 85/100 xp with the computed-sources line",
+  "the sheet renders box-drawing, bars, stats with provenance, party, log",
+  "the unknown panel exits 1 with a plain message naming known panels",
+]

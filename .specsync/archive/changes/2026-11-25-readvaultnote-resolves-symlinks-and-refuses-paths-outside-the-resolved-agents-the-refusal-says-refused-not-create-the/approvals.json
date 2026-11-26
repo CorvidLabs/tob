@@ -1,0 +1,98 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635910,
+      "digest": "79aec91710586b06dafcbaca69145869bd160dedf5a027708689b778d135e418",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the",
+        "title": "ReadVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
+        "description": "readVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "vault"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Tests/TobKitTests/TobFailuresTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob vault read still reads a note inside the resolved agents/ (with or without the leading agents/ component); a note whose resolved path escapes the resolved agents/ directory (symlink, or symlinked parent, pointing outside, including people/) is refused: exit 1 with a message saying the path was refused, never the create-the-note hint; a missing note inside agents/ still exits 1 with the create-the-note next action; the existing tests (present note, missing note, people path) pass against the new API; a new test builds a temp vault with a symlink escaping agents/ and asserts refusal."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "77e14157cbd8453973943e74c55243e2c2a19a3c07668a4f452dfe868e10df20",
+        "vault": "ba12d40ea1fcc7b6e96b36ceb09541977e02f67c29657f60a9b82bdbe6f6f0b8"
+      },
+      "approved_delta_bases": {
+        "vault: REQUIREMENT REQ-vault-5": "b10b225b78ab124b544ad9f3e972b4a18457961df430fa4d624ad2064b3a66ff"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795636913,
+      "digest": "79aec91710586b06dafcbaca69145869bd160dedf5a027708689b778d135e418",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' covering all 11 dogfood definitions); relayed to worker t194 via the orchestrator's hc t14z dispatch, 2026-11-25; recorded-by=pi t194 worker (Qwen3.8-27B-oQ6e-mtp)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the",
+        "title": "ReadVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
+        "description": "readVaultNote resolves symlinks and refuses paths outside the resolved agents/; the refusal says refused, not 'create the note'",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "vault"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Tests/TobKitTests/TobFailuresTests.swift",
+          "changelog.d/",
+          "docs/VAULT.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob vault read still reads a note inside the resolved agents/ (with or without the leading agents/ component); a note whose resolved path escapes the resolved agents/ directory (symlink, or symlinked parent, pointing outside, including people/) is refused: exit 1 with a message saying the path was refused, never the create-the-note hint; a missing note inside agents/ still exits 1 with the create-the-note next action; the existing tests (present note, missing note, people path) pass against the new API; a new test builds a temp vault with a symlink escaping agents/ and asserts refusal."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "e0177a4fe6817ecb27169a767b87f649c91713a6bcd7a1714c97dbcc7be4a004",
+        "vault": "ba12d40ea1fcc7b6e96b36ceb09541977e02f67c29657f60a9b82bdbe6f6f0b8"
+      },
+      "approved_delta_bases": {
+        "vault: REQUIREMENT REQ-vault-5": "b10b225b78ab124b544ad9f3e972b4a18457961df430fa4d624ad2064b3a66ff"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795640231,
+      "digest": "67d591ac5477665290698bb34215270de4c05235324f0208fe8ae08a5005b38b",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
