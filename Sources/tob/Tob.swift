@@ -1044,7 +1044,9 @@ struct GenerateImage: AsyncParsableCommand {
         do {
             _ = try await client.systemStats()
         } catch {
-            print(ComfyUIClient.unavailableMessage(baseURL: baseURL))
+            // Failure diagnostics go to stderr; stdout carries data only
+            // (quest q-6-5 follow-up, tob#40 block — REQ-core-29's general SHALL).
+            FileHandle.standardError.write(Data("\(ComfyUIClient.unavailableMessage(baseURL: baseURL))\n".utf8))
             throw ExitCode(1)
         }
         let modelValue = model ?? "sdxl"
@@ -1141,7 +1143,9 @@ struct StatusImage: AsyncParsableCommand {
                     print(printed)
                 }
             } else {
-                print(ComfyUIClient.unavailableMessage(baseURL: baseURL))
+                // Failure diagnostics go to stderr; stdout carries data only
+                // (quest q-6-5 follow-up, tob#40 block — REQ-core-29's general SHALL).
+                FileHandle.standardError.write(Data("\(ComfyUIClient.unavailableMessage(baseURL: baseURL))\n".utf8))
             }
             throw ExitCode(1)
         }
@@ -2545,7 +2549,10 @@ struct VaultRead: AsyncParsableCommand {
             print(contents)
         case .refused:
             let failure = TobFailure(failed: "note read", subject: path, nextAction: "refused — the path resolves outside the agent vault's agents/ directory (agent notes only)")
-            print("✗ \(failure.message)")
+            // Failure diagnostics go to stderr; stdout carries the note body
+            // (data) only, so agents can parse it (quest q-6-5, follow-up to
+            // the tob#40 block: the refused branch moved with the missing one).
+            FileHandle.standardError.write(Data("✗ \(failure.message)\n".utf8))
             throw ExitCode(1)
         case .missing:
             let failure = TobFailure(failed: "note read", subject: path, nextAction: "run 'tob vault new <folder> \"<title>\"' to create the note")
