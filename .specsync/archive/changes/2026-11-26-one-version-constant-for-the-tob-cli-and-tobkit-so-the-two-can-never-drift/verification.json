@@ -1,0 +1,174 @@
+{
+  "timestamp": 1795662253,
+  "commit": "62ae1e7e487deb23e53ead3b06813844786d95b9",
+  "contract_digest": "7a4e80c96a9eb7d106f5025077980be13a65f6f2ca90f9e6b6eca897196987f2",
+  "execution_digest": "17d23dfea24d6e2b8d4c132377830e675458cfbeb49390eacab6a2eb6f691d89",
+  "workspace_digest": "b82483ed99d0eac13b854b4f3c0ed1f9830156a878af4a88359de2a0439b1ddf",
+  "acceptance_input_digest": "b0f2cab7b129a965e965b2b324d748ac271634e8fa38e976f969f78f9ca9dde2",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+        "kind": "missing",
+        "mode": 0,
+        "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "entry_digest": "d385e5483cca915a5e025696fb6cfef2ef50a5a06271d1aae5374a94ae43b011",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "Sources/TobKit/TobKit.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "18e4b59a19d63f06224fa3bf46b42892896fe9fee784ff3625005cc97ab6bb8f",
+        "entry_digest": "962c57f0da756620ba1ed5cfb03a1dec301b2e6894eb43d5ef5724e38b399677",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/TobCommandTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8a96e56e70c3c0f50fcc8cb8183ad65975f8650a24d8d3902a82d4b52c3d91ef",
+        "entry_digest": "2662fb34866582a9273195819c31b014859401fc70dd45de1866972603ef9a08",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "specs/core/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+        "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/core.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "46043591918cf60ebd6ca2aab111ef34e21525cf7affa9c3201525507848c1ed",
+        "entry_digest": "127b3df7efabe97f3b27eed5ca74a7c0d3c248e5463d2322c97e96e817e4acf0",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8665b03e1f641483e1db11473c005aa2c6f94edb4a694d8524cb695ac87eb954",
+        "entry_digest": "f7923068c200d49102ef242036d298f34d7f5de714266a21e3ba24a7ccd1b930",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/image-3d-restyle-finds-its-own-binary-via-bundle-main-executableurl-and-probes-comfyui-before-the-restyle.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "14da8ad55690734be90dbab5c83f031af976c415f10afbdb5a17a68d95939f93",
+        "entry_digest": "25c08f1cedd13f5c90ed1b82640b55f2eb2dc4f820a7a7997b1dc270d480b7a7",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/one-version-constant-for-the-tob-cli-and-tobkit-so-the-two-can-never-drift.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8f9c1bf2c6fa8b0c4a79ce9d0816ad804067356a78c9ed93c3d6ac552dddb51c",
+        "entry_digest": "27aff1fbbcca1218cc10166035f16b476842419e82b3059cccf2854a98e29a17",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/quest-writes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+        "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/release-0-3-1-prep.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+        "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "56e4f9f78c414193fa62df97a6c5aad9c7465c0d8860eab32a7a44f3328e36c0",
+        "entry_digest": "b4ba96fc59705f7c87db44ecfcb21d6c0d263d933cfeaa891225204b4d3744bb",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "d2e479f628da6bf3ad6b81416eb763d870fe616b6d0f18fd951954fbc0e89da1",
+        "entry_digest": "27396297c5a721f714ac77c0ee51f9ec9bd250da89a64b831090c85a2d584a85",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7134f117a52f35da59ad5112eb9029c81524105a3bf7a097d845ef22a54ea517",
+        "entry_digest": "713c30abb0d50094420f2c61b6c6faa49438d65277d8ef89b05faa531e255a4f",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+        "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "779b95f2580659b2033dfb486dfbada49dae77566269bf5270104563c120a548",
+        "entry_digest": "3799011ecee99346739728cd0b938f388066910325b00e97c949d8a4058faf76",
+        "owners": [
+          "core"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-core-1"
+  ]
+}

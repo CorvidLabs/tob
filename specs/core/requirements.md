@@ -18,13 +18,19 @@ binaries plus the agent vault and HI files. The command handlers for `env`, `pro
 `tob` SHALL be a Swift 6 executable named `tob`, version `0.3.1`, whose
 subcommands are exactly: `env`, `projects`, `status`, `doctor`, `vault`,
 `state`, `log`, `context`, `quest`, `guide`, `image`, `voice`, `hc`, `omlx`,
-`dashboard`, `agent`. Satisfies TOB-1 (readable help) and TOB-7 (Swift first).
+`dashboard`, `agent`. The version SHALL be held in a single shared constant —
+`TobKit.version`, public static in the TobKit target — which the CLI's
+`CommandConfiguration` version, the `TobKit` instance `version` property,
+and every other version print (e.g. `tob env`) SHALL read; no second
+literal version string SHALL live in the CLI target. Satisfies TOB-1
+(readable help) and TOB-7 (Swift first).
 
 Acceptance Criteria:
-- `tob --version` prints `0.3.1` (set in `CommandConfiguration`,
-  `Sources/tob/Tob.swift`).
-- `tob --help` prints the abstract and one line per subcommand, each with its
-  own `--help`.
+- `tob --version` prints `0.3.1`.
+- `Tob.configuration.version`, `TobKit().version`, and `TobKit.version`
+  are equal in a test, and the current value is pinned to `0.3.1`.
+- `tob --help` prints the abstract and one line per subcommand, each with
+  its own `--help`.
 - The top-level discussion states that `tob hc` forwards to Herdr Core and
   that `chough`, `specsync`, and `hi` are not forwarded.
 
@@ -80,18 +86,29 @@ Acceptance criteria:
 
 ### REQ-core-5 — `tob doctor`
 
-`tob doctor` SHALL run `chough status` and `specsync check` for one project root and print
-a combined report. The root defaults to the CorvidLabs chough project
-(`~/Development/CorvidLabs/chough`); `-r/--root` overrides it. Missing or failing
-binaries are annotated (`(chough unavailable: …)`, `(specsync unavailable: …)`,
-`(specsync exited N)`) and the report still completes with `═══ doctor complete ═══`.
+`tob doctor` SHALL run `chough status` and `specsync check` for one project
+root and print a combined report. The root defaults to the CorvidLabs
+chough project (`~/Development/CorvidLabs/chough`); `-r/--root` overrides
+it. When the root does not exist the command SHALL fail fast: exit 1 with a
+plain one-line message naming the missing root, before any child process is
+launched. When the `chough` or `specsync` binary cannot be launched the
+existing annotation (`(chough unavailable: …)`, `(specsync unavailable: …)`)
+SHALL be kept, a failure SHALL be recorded per missing binary, its `✗` line
+printed like any other failure, and the command SHALL exit 1. When the root
+exists and both binaries launch, the report completes as before: `specsync
+check` stdout is printed verbatim (its stderr goes to the terminal's
+stderr), the command exits 0 when both children succeed — printing `═══
+doctor complete ═══` — and exits 1 when a child reports failure. Satisfies
+TOB-1, TOB-2 and TOB-6.
 
-Acceptance criteria:
+Acceptance Criteria:
 - Header `═══ Tob doctor — <root name> ═══`, then `— chough status —` and
   `— specsync check —` sections.
-- `specsync check` stdout is printed verbatim; its stderr goes to the terminal's stderr.
-- Like `tob status`, the command itself exits 0 when a child reports failure (current
-  behaviour; TOB-6 tension noted in `testing.md`). Satisfies TOB-1.
+- Missing root: exit 1, one plain line naming the root, no child launched.
+- Unavailable binary: the existing annotation plus a `✗` failure line, exit
+  1, and no `═══ doctor complete ═══`.
+- Success: exit 0 and `═══ doctor complete ═══`; child-reported failure:
+  exit 1 (both pinned by tests).
 
 ### REQ-core-6 — chough status rendering
 
@@ -256,31 +273,46 @@ Acceptance criteria:
 
 ### REQ-core-18 — `tob quest`
 
-`tob quest` SHALL store one goal per quest under `TOB_QUESTS` (default `~/.tob/quests`).
-Subcommands are `new`, `side`, `sub`, `list`, `handoff`, `loop`, `log`, `done`,
-`sub-done`, and `block`. Every write of a quest record SHALL be atomic (write to a
-temp file, then rename over the target), and any operation touching more than one
-record file SHALL hold an exclusive lock on a lock file under `TOB_QUESTS` for the
-operation's duration, so concurrent `tob quest` processes never lose a write.
-`sub` SHALL work on a side quest as well as on a quest; a side quest still SHALL NOT
-change any other quest. A quest or subquest SHALL carry status `blocked` with a
-reason, set by `tob quest block <id> <reason>`, rendered by `handoff`, `loop`, and
-`list`, and cleared by `done`/`sub-done`. `loop` SHALL print the goal and the open
-subquests until the quest is done, and SHALL NOT start an agent. A subquest records
-its worker as `qwen`, `flint`, or `none`. Satisfies TOB-1, TOB-2, TOB-5, and TOB-8.
+`tob quest` SHALL store one goal per quest under `TOB_QUESTS` (default
+`~/.tob/quests`). Subcommands are `new`, `side`, `sub`, `list`, `handoff`,
+`loop`, `log`, `done`, `sub-done`, and `block`. Every write of a quest
+record SHALL be atomic (write to a temp file, then rename over the target),
+and any operation touching more than one record file SHALL hold an
+exclusive lock on a lock file under `TOB_QUESTS` for the operation's
+duration, so concurrent `tob quest` processes never lose a write. `sub`
+SHALL work on a side quest as well as on a quest; a side quest still SHALL
+NOT change any other quest. A quest or subquest SHALL carry status
+`blocked` with a reason, set by `tob quest block <id> <reason>`, rendered
+by `handoff`, `loop`, and `list`, and cleared by `done`/`sub-done`. `loop`
+SHALL print the goal and the open subquests until the quest is done, and
+SHALL NOT start an agent. A subquest records its worker as `qwen`, `flint`,
+or `none`. `new` SHALL reject an empty goal — empty or whitespace-only —
+as a plain usage error with a non-zero exit and SHALL NOT create a quest
+record; a non-empty goal is stored exactly as given. `loop`'s
+`--max-ticks` SHALL accept 0 or more: a value of 0 runs zero ticks (no tick
+line printed, exit 0, quest status unchanged), and a value below 0 SHALL be
+a plain usage error. Satisfies TOB-1, TOB-2, TOB-5, and TOB-8.
 
 Acceptance Criteria:
 - Two concurrent writers to the same quest record both land; no lost update.
-- The quests root holds no `.tmp-*` debris after runs; listings ignore dotfiles.
-- `tob quest block <id> <reason>` sets status `blocked` with the reason; `handoff`,
-  `loop`, and `list` show it; `done`/`sub-done` clear it; unknown id exits non-zero
-  with a plain message.
-- `tob quest side` creates a second record and leaves the first quest's goal and
-  status unchanged.
-- `tob quest sub` works on a side quest; other quests' files are byte-identical.
-- `tob quest loop` prints `GOAL` or `SIDE` and each open subquest, and does not start
-  a process.
+- The quests root holds no `.tmp-*` debris after runs; listings ignore
+  dotfiles.
+- `tob quest block <id> <reason>` sets status `blocked` with the reason;
+  `handoff`, `loop`, and `list` show it; `done`/`sub-done` clear it;
+  unknown id exits non-zero with a plain message.
+- `tob quest side` creates a second record and leaves the first quest's
+  goal and status unchanged.
+- `tob quest sub` works on a side quest; other quests' files are
+  byte-identical.
+- `tob quest loop` prints `GOAL` or `SIDE` and each open subquest, and does
+  not start a process.
 - Records written by previous versions read unchanged (no migration).
+- `tob quest new ""` (and a whitespace-only goal) exits non-zero with a
+  plain message and creates no record (pinned by a test).
+- `tob quest loop <id> --max-ticks 0` prints no tick line, exits 0, and
+  leaves the quest's status unchanged; `--max-ticks -1` is a plain usage
+  error; `--max-ticks 1` on a waiting quest prints exactly one tick line
+  (pinned by tests).
 
 ## Constraints
 
@@ -476,6 +508,55 @@ Acceptance Criteria:
   dangling symlink (whose target is absent); an escaping symlink whose
   outside target is created after the note first reported missing is
   refused by a later read, never read as contents.
+
+### REQ-core-29
+
+`tob` command failure lines SHALL go to the terminal's stderr so stdout
+carries data only. `tob vault read` SHALL write its `✗` failure line (note
+not readable) to stderr and exit 1, with empty stdout on failure; a
+successful read prints the note body on stdout. `tob image 3d` SHALL write
+the `ComfyUI isn't running at <base url>; start it in the comfyui terminal`
+line to stderr and exit 1. `tob image generate --backend comfyui` and
+`tob image status` SHALL write the same isn't-running line to stderr and
+exit 1 when the server is unreachable. Success output of these commands is
+unchanged. Satisfies TOB-2 and TOB-6.
+
+Acceptance Criteria:
+- `tob vault read <missing note>`: exit 1, the `✗` line on stderr, stdout
+  empty (pinned by a real-path test on the command handler with a temp
+  `TOB_VAULT` root).
+- `tob image 3d <img>` against an unreachable server: exit 1, the
+  isn't-running line on stderr and not on stdout (pinned by a real-path
+  test with a dead `--server` port and a real temp image).
+- A successful `tob vault read` prints the note body on stdout unchanged.
+- `tob vault read` of a path that resolves outside `agents/` (refused):
+  exit 1, the `✗` line on stderr, stdout empty.
+- `tob image generate --backend comfyui` and `tob image status` against an
+  unreachable server: exit 1, the isn't-running line on stderr, not stdout.
+
+### REQ-core-30
+
+`tob image 3d <img> --restyle "<desc>"` SHALL probe the ComfyUI server
+(`GET /system_stats`, honouring `--server`) before starting the restyle
+render. When the server is unreachable the command SHALL exit 1 with the
+existing `ComfyUI isn't running at <base url>; start it in the comfyui
+terminal` line, without spawning the restyle `image generate` subprocess and
+without creating its temp directory. The restyle subprocess SHALL run this
+binary's own executable as resolved by `Bundle.main.executableURL` (falling
+back to the invocation string only where the bundle carries no executable),
+never the raw `CommandLine.arguments[0]`. Runs without `--restyle` and the
+upload → queue → poll → download flow against a reachable server are
+unchanged. Satisfies TOB-2, TOB-6 and TOB-9.
+
+Acceptance Criteria:
+- With `--restyle` and a dead `--server` port, the command exits 1 with the
+  isn't-running line, prints no `restyled:` line, and creates no
+  `tob-restyle-*` temp directory (real-path test on the command handler).
+- The executable used for the restyle subprocess equals
+  `Bundle.main.executableURL` (unit test on the resolution helper the
+  command uses).
+- `image 3d` without `--restyle` against a dead server still exits 1 with
+  the isn't-running line (existing behaviour pinned).
 
 ### REQ-core-31
 

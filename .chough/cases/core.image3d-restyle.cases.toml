@@ -1,0 +1,53 @@
+# .chough/cases/core.image3d-restyle.cases.toml — test-case definitions for the
+# image 3d --restyle probe-order and self-location work (quest q-6-1).
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-image3d-restyle-probe-first"
+title = "image 3d --restyle probes ComfyUI before the restyle render"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6", "TOB-9"]
+requirements = ["REQ-core-30"]
+paths = ["Sources/<redacted:host-name>/Image3D.swift", "Tests/TobKitTests/Image3DTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A real 1x1 PNG in a temp dir; a dead --server port"]
+steps = [
+  "Run the Image3DTests probe-order case (real command handler, --restyle, dead server)",
+]
+expected = [
+  "the command exits 1 with the ComfyUI isn't-running line",
+  "no restyle render starts (no restyled line, no image generate subprocess)",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testRestyleProbesComfyUIBeforeStartingTheRender"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-image3d-executable-bundle"
+title = "the restyle subprocess runs the bundle executable"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-core-30"]
+paths = ["Sources/<redacted:host-name>/Image3D.swift", "Tests/TobKitTests/Image3DTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = [
+  "Run the Image3DTests executable-resolution case (helper identity with Bundle.main.executableURL)",
+]
+expected = [
+  "tobExecutablePath() equals Bundle.main.executableURL and the file exists",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testTobExecutablePathIsTheBundleExecutable"]
+expect_output = ["Executed 1 test, with 0 failures"]
