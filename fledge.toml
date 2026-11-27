@@ -54,10 +54,6 @@ description = "Run the Pi extension completion tests (node --test pi-extensions/
 cmd = "~/.local/bin/tob hc $@"
 description = "Drive Herdr Core (`hc`) terminals natively from TOB"
 
-[tasks.notes]
-cmd = "~/.local/bin/tob notes $@"
-description = "Read/append notes in the Obsidian vault"
-
 [tasks.log]
 cmd = "~/.local/bin/tob log $@"
 description = "Emit a log line through Scribe"
@@ -90,10 +86,6 @@ description = "Recall a domain's memory"
 [tasks.context-list-domains]
 cmd = "~/.local/bin/tob context list-domains"
 description = "List all memory domains"
-
-[tasks.context-search]
-cmd = "~/.local/bin/tob context search $@"
-description = "Full-text Obsidian vault search"
 
 # --- Image generation ------------------------------------------------------
 [tasks.image-list]

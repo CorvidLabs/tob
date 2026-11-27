@@ -1,0 +1,69 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795790382,
+      "digest": "fd3ffe782a707885184e8b2dab6ef780e40d26dd239c876032522accc48c71d4",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "public-readiness-1",
+        "title": "Public-readiness-1",
+        "description": "public-readiness-1",
+        "kind": "feature",
+        "affected_specs": [
+          "ci",
+          "core"
+        ],
+        "affected_paths": [
+          ".github/workflows/chough-labels.yml",
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "LICENSE",
+          "Package.swift",
+          "README.md",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "docs/DEVELOPERS.md",
+          "fledge.toml",
+          "hi/tob.md",
+          "scripts/install.sh",
+          "specs/ci/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "LICENSE (MIT, Leif-picked) present; chough/specsync/hc resolve via TOB_* env, PATH, then conventional locations (no ~ or /opt/homebrew hardcoded); tob projects scans --root for project markers (no hardcoded list, no personal vault paths in code); tob status scans likewise; tob doctor degrades with plain messages when chough/specsync missing; Package.swift + README clone over HTTPS (Leif 2026-11-27 decision), swift package resolve works without SSH keys; REQ-ci-1 in new specs/ci module: pull_request jobs on hosted macos-15, release on hosted macos-15 with SHA-256 checksum published, actions pinned to SHAs, persist-credentials false, insteadOf mutations dropped; install.sh arm64-only with checksum verify + clear Intel message; README stranger opening + command table matches real subcommands (harness run only, one agent-status row, vault read + quest block present); fledge.toml retired tasks removed; DEVELOPERS.md main.swift/oMLX-test claims fixed; hi/tob.md amended (intent); swift test 248/0; specsync check 100% coverage"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "7d18e3b680091921a7bace2d85852e27382038ea685b87a88e1f60ae5d4c8726",
+        "core": "170bd00efca70f9d6053ba44e1044b3467f02ca8f2b8f1e2d11057c32e1181fe"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-10": "78ab09c8f959c0919442c2a7dee3edb962df6b4e3ce879acf7a86e38fbfe7f53"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "this is a handoff... Your job is to get it ready, up to but not including the visibility switch",
+        "where": "pi chat t14z 2026-11-27, Leif's handoff relaying the outside review; MIT + HTTPS-for-tob + amend-intent decisions in the same chat",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795790411,
+      "digest": "a77b197eb72887efcea9fbd595e356c98ab8583993c79f41ac3a2ee0844982f0",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
