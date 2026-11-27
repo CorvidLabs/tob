@@ -93,6 +93,16 @@ final class PartyDpsTests: XCTestCase {
         XCTAssertNil(character?.lifetimeAverageTps)
     }
 
+    /// Fable external review (2026-11-27) finding 4: a nil lifetime average is
+    /// honest absence — the rendered line must say n/a, never "0.00 tok/s".
+    func testRenderPartyDpsNilLifetimeRendersNA() {
+        let seats = [AgentSample(terminal: "t1", name: "flint", model: "flint-oQ4e", tokPerSecond: 53.0)]
+        let report = PartyStatusReport(dps: partyDps(seats: seats))
+        let rendered = renderPartyDps(report)
+        XCTAssertTrue(rendered.contains("n/a tok/s (lifetime)"), rendered)
+        XCTAssertFalse(rendered.contains("0.00 tok/s (lifetime)"), rendered)
+    }
+
     /// Blocker 1 (2026-11-26 review): an idle seat (parsed tok/s == 0) must never
     /// inherit the model's daily-average generation tok/s; it stays idle and the
     /// party DPS is not inflated while nothing is generating.
