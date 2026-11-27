@@ -10,7 +10,15 @@ import Foundation
  */
 public struct TobKit {
     public let name = "TobKit"
-    public let version = "0.3.1"
+
+    /// The single source of truth for the version (the 0.3.0 drift finding,
+    /// quest q-6-3): the CLI's `CommandConfiguration`, the instance
+    /// `version` property, and every version print read this one constant.
+    public static let version = "0.3.1"
+
+    /// Instance accessor on the shared constant, so existing `kit.version`
+    /// call sites keep working while the second literal is gone.
+    public var version: String { TobKit.version }
 
     public init() {}
 
@@ -224,8 +232,26 @@ public struct TobKit {
     }
 
     /// Path to the installed `hc` (Herdr Core) binary, if present.
+    /// Resolution: `TOB_HC` env override, then `hc` on `PATH`, then the
+    /// conventional `~/.local/bin/hc` install location (tob#38's resolveHc
+    /// pattern; the machine-specific absolute path is a fallback, not the
+    /// primary answer).
     public var hcBinary: String {
-        "/Users/tob/.local/bin/hc"
+        let env = ProcessInfo.processInfo.environment
+        if let override = env["TOB_HC"], !override.isEmpty { return override }
+        if let path = env["PATH"] {
+            for dir in path.split(separator: ":") {
+                let candidate = URL(fileURLWithPath: String(dir)).appendingPathComponent("hc")
+                var isDirectory: ObjCBool = false
+                if FileManager.default.fileExists(atPath: candidate.path, isDirectory: &isDirectory),
+                   !isDirectory.boolValue,
+                   FileManager.default.isExecutableFile(atPath: candidate.path) {
+                    return candidate.path
+                }
+            }
+        }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return home.appendingPathComponent(".local/bin/hc").path
     }
 
     // MARK: - Failure reporting
@@ -240,20 +266,55 @@ public struct TobKit {
         return true
     }
 
+    /// The outcome of reading one agent-vault note by its vault-relative path:
+    /// the note's contents, a missing note inside the vault, or a refused path
+    /// (a `people` or `..` component, or a path that resolves outside the resolved
+    /// `agents/` directory, including through symlinks — REQ-vault-5).
+    public enum VaultNoteRead: Equatable {
+        case contents(String)
+        case missing
+        case refused
+    }
+
     /// Read one agent-vault note by its vault-relative path (a leading `agents/` is
-    /// accepted, as in `tob vault new`). Returns the note's contents, or nil when the
-    /// note is not in the vault.
-    public static func readVaultNote(relativePath: String, root: URL) -> String? {
+    /// accepted, as in `tob vault new`). Both the `agents/` directory and the
+    /// requested path are resolved with symlinks followed, and a path whose resolved
+    /// location lies outside the resolved `agents/` directory is `.refused` before
+    /// any file is opened; a note that is absent inside it is `.missing` (REQ-vault-5).
+    /// Because the check-then-open sequence is not atomic, containment is re-checked
+    /// at the last instant before the open (REQ-core-28): a symlink whose outside
+    /// target materialized between the existence check and the open is refused, not
+    /// followed.
+    public static func readVaultNote(relativePath: String, root: URL) -> VaultNoteRead {
         var components = relativePath.split(separator: "/").map(String.init)
         if let first = components.first, first == "agents" { components.removeFirst() }
-        guard !components.isEmpty else { return nil }
+        guard !components.isEmpty else { return .missing }
         for component in components where component == "people" || component == ".." || component.hasPrefix("../") {
-            return nil
+            return .refused
         }
+        let fileManager = FileManager.default
         let agents = root.appendingPathComponent("agents", isDirectory: true)
-        let url = agents.appendingPathComponent(components.joined(separator: "/"), isDirectory: false)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return try? String(contentsOf: url, encoding: .utf8)
+        guard let targetPath = Self.resolvedVaultNotePath(agents: agents, components: components) else { return .refused }
+        guard fileManager.fileExists(atPath: targetPath) else { return .missing }
+        // TOCTOU re-check: re-resolve and re-contain immediately before opening, so a
+        // symlink whose outside target materialized since the first resolve is refused,
+        // not followed out of agents/.
+        guard let openPath = Self.resolvedVaultNotePath(agents: agents, components: components) else { return .refused }
+        guard let contents = try? String(contentsOf: URL(fileURLWithPath: openPath), encoding: .utf8) else { return .missing }
+        return .contents(contents)
+    }
+
+    /// Resolve a vault-relative note path against the vault root with symlinks
+    /// followed and check that the resolved location stays inside the resolved
+    /// `agents/` directory: the resolved path to read, or `nil` when it escapes
+    /// (refuse). The trailing-`/` prefix guard keeps sibling folders such as
+    /// `agents-evil` from masquerading as inside.
+    static func resolvedVaultNotePath(agents: URL, components: [String]) -> String? {
+        let agentsPath = agents.resolvingSymlinksInPath().path
+        let targetPath = agents.appendingPathComponent(components.joined(separator: "/"), isDirectory: false).resolvingSymlinksInPath().path
+        let agentsPrefix = agentsPath.hasSuffix("/") ? agentsPath : agentsPath + "/"
+        guard targetPath.hasPrefix(agentsPrefix) else { return nil }
+        return targetPath
     }
 
     /// The `<YYYYmmdd-HHMMSS>-<slug>-comfyui.png` filename a comfyui text-to-image run saves to:

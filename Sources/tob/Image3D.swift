@@ -43,6 +43,11 @@ struct Image3D: AsyncParsableCommand {
     var open: Bool = false
 
     mutating func run() async throws {
+        // Arm the signal watch for the whole run so a SIGTERM/SIGINT stops the own ComfyUI job
+        // (and the restyle child, while it runs) and the command exits 128+signum (REQ-core-35).
+        let watchToken = SignalWatch.arm()
+        defer { watchToken.disarm() }
+
         let kit = TobKit()
         let fm = FileManager.default
         let imageURL = URL(fileURLWithPath: image)
@@ -65,6 +70,18 @@ struct Image3D: AsyncParsableCommand {
 
         let timeoutSeconds = max(timeout ?? 1800, 1)
 
+        // Probe the server before the expensive restyle render, so a down
+        // ComfyUI fails fast instead of after the minutes-long `image generate`
+        // subprocess has finished.
+        let baseURL = ComfyUIClient.baseURL(from: server)
+        let client = ComfyUIClient(baseURL: baseURL)
+        do {
+            _ = try await client.systemStats()
+        } catch {
+            FileHandle.standardError.write(Data("ComfyUI isn't running at \(baseURL.absoluteString); start it in the comfyui terminal\n".utf8))
+            throw ExitCode(1)
+        }
+
         var restyledImage: URL?
         var restyleTempDir: URL?
         defer {
@@ -76,18 +93,9 @@ struct Image3D: AsyncParsableCommand {
             let tempDir = fm.temporaryDirectory.appendingPathComponent("tob-restyle-\(UUID().uuidString)", isDirectory: true)
             try fm.createDirectory(at: tempDir, withIntermediateDirectories: true, attributes: nil)
             restyleTempDir = tempDir
-            let restyledURL = try await restyleImage(description: restyle, in: tempDir, timeout: timeoutSeconds)
+            let restyledURL = try await restyleImage(description: restyle, in: tempDir, timeout: timeoutSeconds, signalToken: watchToken)
             print("[tob image 3d] restyled: \(restyledURL.path)")
             restyledImage = restyledURL
-        }
-
-        let baseURL = ComfyUIClient.baseURL(from: server)
-        let client = ComfyUIClient(baseURL: baseURL)
-        do {
-            _ = try await client.systemStats()
-        } catch {
-            print("ComfyUI isn't running at \(baseURL.absoluteString); start it in the comfyui terminal")
-            throw ExitCode(1)
         }
 
         let sourceURL = restyledImage ?? imageURL
@@ -118,6 +126,14 @@ struct Image3D: AsyncParsableCommand {
         var state = ComfyUIHistoryState.notDone
         var consecutiveFailures = 0
         while state == .notDone {
+            // A signal on the command ends the run after stopping the own job: one plain line
+            // naming the signal and the stop outcome, then 128+signum.
+            let signum = watchToken.current()
+            if signum != 0 {
+                let note = await client.stopOutcomeNote(for: promptId, clientId: "tob")
+                FileHandle.standardError.write(Data("[tob image 3d] cancelled by \(Shell.signalName(signum)); \(note)\n".utf8))
+                throw ExitCode(Int32(128 + signum))
+            }
             var history: ComfyUIHistoryResponse?
             do {
                 history = try await client.fetchHistory(promptId: promptId)
@@ -142,12 +158,17 @@ struct Image3D: AsyncParsableCommand {
                     lastProgressAt = elapsed
                 }
                 if now >= deadline {
-                    FileHandle.standardError.write(Data("[tob image 3d] timed out after \(timeoutSeconds) seconds waiting for ComfyUI.\n".utf8))
+                    // The existing line, extended with the stop outcome; still exit 1.
+                    let note = await client.stopOutcomeNote(for: promptId, clientId: "tob")
+                    FileHandle.standardError.write(Data("[tob image 3d] timed out after \(timeoutSeconds) seconds waiting for ComfyUI; \(note).\n".utf8))
                     throw ExitCode(1)
                 }
                 try await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
+        // The wait is over: the watch's job (stop the own job on a signal) is done, so a signal
+        // in the download/save phase gets the pre-change default behaviour.
+        watchToken.disarm()
 
         guard state == .success, let entry else {
             if state == .failed {
@@ -175,29 +196,65 @@ struct Image3D: AsyncParsableCommand {
         }
     }
 
+    /// This binary's own executable path, from the bundle instead of the
+    /// invocation string (which may be relative or a symlink). The result is
+    /// never resolved, and that is safe HERE because the path is only ever
+    /// exec'd — the restyle subprocess — and exec follows symlinks, so a
+    /// shim or `~/.local/bin` launch still spawns the real binary. Do not
+    /// reuse this helper to locate resources next to the binary; that use
+    /// would need a resolved path (the main bundle is not documented as
+    /// symlink-resolved).
+    internal static func tobExecutablePath() -> String {
+        Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
+    }
+
     /// Run this binary's own `image generate --model qwen-image-2.1` as a subprocess in `tempDir`,
     /// producing a shaded 3D-toy render; return the saved PNG path.
-    private func restyleImage(description: String, in tempDir: URL, timeout: Int) async throws -> URL {
-        let executable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
+    ///
+    /// The child's pid is registered with the signal watch while it runs, so a SIGTERM/SIGINT on
+    /// the command reaches the child (which forwards it to its own Python child). A child that
+    /// dies by the forwarded signal exits 128+signum — or the raw signum, when the signal lands
+    /// in the child's startup window, before the child has armed its own forwarding (Foundation
+    /// then reports the uncaught signal with the raw signum as status); the command propagates
+    /// the 128+signum exit with one plain line instead of the generic restyle-failure line.
+    private func restyleImage(description: String, in tempDir: URL, timeout: Int, signalToken: SignalWatch.Token) async throws -> URL {
+        let executable = URL(fileURLWithPath: Self.tobExecutablePath()).standardizedFileURL
         let prompt = RestylePrompt.prompt(for: description)
-        let (output, errorOutput) = try await runLocalSubprocess(
-            executable: executable.path,
-            arguments: ["image", "generate", "--model", "qwen-image-2.1", "--out", tempDir.path, prompt],
-            timeout: timeout
-        )
-        let savedPrefix = "[tob image] saved: "
-        let savedLine = output.split(separator: "\n").first { $0.hasPrefix(savedPrefix) }
-        guard let savedLine, !String(savedLine).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            if !output.isEmpty { print(output, terminator: "\n") }
-            if !errorOutput.isEmpty { FileHandle.standardError.write(Data(errorOutput.utf8)) }
-            FileHandle.standardError.write(Data("[tob image 3d] image generate printed no saved line for the restyle prompt.\n".utf8))
-            throw ExitCode(1)
+        do {
+            let (output, errorOutput) = try await runLocalSubprocess(
+                executable: executable.path,
+                arguments: ["image", "generate", "--model", "qwen-image-2.1", "--out", tempDir.path, prompt],
+                timeout: timeout,
+                onChildStarted: { pid in signalToken.forward(to: pid) }
+            )
+            signalToken.forward(to: nil)
+            let savedPrefix = "[tob image] saved: "
+            let savedLine = output.split(separator: "\n").first { $0.hasPrefix(savedPrefix) }
+            guard let savedLine, !String(savedLine).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                if !output.isEmpty { print(output, terminator: "\n") }
+                if !errorOutput.isEmpty { FileHandle.standardError.write(Data(errorOutput.utf8)) }
+                FileHandle.standardError.write(Data("[tob image 3d] image generate printed no saved line for the restyle prompt.\n".utf8))
+                throw ExitCode(1)
+            }
+            let savedPath = String(savedLine.dropFirst(savedPrefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !savedPath.isEmpty else {
+                FileHandle.standardError.write(Data("[tob image 3d] image generate printed an empty saved path for the restyle prompt.\n".utf8))
+                throw ExitCode(1)
+            }
+            return URL(fileURLWithPath: savedPath)
+        } catch let error as LocalSubprocessError {
+            signalToken.forward(to: nil)
+            if case .nonzeroExit(let status) = error {
+                let signum = signalToken.current()
+                if let exit = SignalWatch.exitCodeForSignalledChild(status: Int32(status), signum: signum) {
+                    // The child died by the forwarded signal: 128+signum when the child's own
+                    // handling mapped it, the raw signum when the signal landed in the child's
+                    // startup window. Either way the command exits 128+signum with one plain line.
+                    FileHandle.standardError.write(Data("[tob image 3d] restyle stopped by \(Shell.signalName(Int32(signum)))\n".utf8))
+                    throw ExitCode(exit)
+                }
+            }
+            throw error
         }
-        let savedPath = String(savedLine.dropFirst(savedPrefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !savedPath.isEmpty else {
-            FileHandle.standardError.write(Data("[tob image 3d] image generate printed an empty saved path for the restyle prompt.\n".utf8))
-            throw ExitCode(1)
-        }
-        return URL(fileURLWithPath: savedPath)
     }
 }

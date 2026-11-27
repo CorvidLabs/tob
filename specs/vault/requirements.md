@@ -14,24 +14,35 @@ pushes the agent vault. Agents never read or write `people/` (REQ-vault-5).
 
 ### REQ-vault-5 — Agents never touch `people/`
 
-**Agents SHALL never read or write `people/` inside the vault.** Human notes (one
-folder per person) are Leif's personal records. This rule is a SHALL of the vault
-contract (Leif, 2026-11-21: kept as a rule of the vault and package contracts rather
-than a tob-wide criterion — see the project's HI criteria file), and it binds every
-agent tool that reaches the vault by any means. `tob vault` now enforces the rule in
-code: `tob vault new` refuses any folder path containing a `people` or `..` component
-(agent notes only); `tob vault find` searches `agents/` only unless `--all` is passed,
-and `--all` is for humans; `tob vault ls` lists `agents/` by default.
+**Agents SHALL never read or write `people/` inside the vault.** Human notes
+(one folder per person) are Leif's personal records. This rule is a SHALL of
+the vault contract (Leif, 2026-11-21: kept as a rule of the vault and package
+contracts rather than a tob-wide criterion — see the project's HI criteria
+file), and it binds every agent tool that reaches the vault by any means.
+`tob vault` now enforces the rule in code: `tob vault new` refuses any folder
+path containing a `people` or `..` component (agent notes only); `tob vault
+find` searches `agents/` only unless `--all` is passed, and `--all` is for
+humans; `tob vault ls` lists `agents/` by default; `tob vault read` resolves
+symlinks and refuses any note whose resolved path lies outside the resolved
+`agents/` directory — a `people` or `..` component, or a symlink (or symlinked
+parent folder) pointing outside — and its refusal SHALL say the path was
+refused (agent notes only) and SHALL NOT suggest creating the note.
 
 Acceptance Criteria:
 
-- `tob vault new people/leif/x Title` (any folder containing `people` or `..`) fails
-  with `vault new: tob vault new writes agent notes only; people write in their own
-  vault (Obsidian)` and exits 1.
-- `tob vault find <regex>` without `--all` returns matches only from `agents/`;
-  content under `people/` is not searched.
+- `tob vault new people/leif/x Title` (any folder containing `people` or
+  `..`) fails with `vault new: tob vault new writes agent notes only; people
+  write in their own vault (Obsidian)` and exits 1.
+- `tob vault find <regex>` without `--all` returns matches only from
+  `agents/`; content under `people/` is not searched.
 - `tob vault find --all <regex>` also searches `people/` (human use).
 - `tob vault ls` lists `agents/` by default.
+- A note inside `agents/` that is, or sits under, a symlink resolving outside
+  the resolved `agents/` directory (e.g. into `people/`) is refused by
+  `tob vault read`: exit 1, a line saying the path was refused, no note
+  contents printed, no create-the-note suggestion.
+- A missing note inside `agents/` still exits 1 and keeps the
+  create-the-note next action.
 
 ### REQ-vault-6 — Vault root resolution
 
@@ -127,13 +138,29 @@ Acceptance Criteria:
 
 ### REQ-vault-12 — `tob vault index`
 
-`tob vault index` SHALL rebuild `agents/index.md` from the agent notes' front-matter
-titles (falling back to file names) and print `wrote <path>`.
+`tob vault index` SHALL rebuild `agents/index.md` from the agent notes'
+front-matter titles, falling back to the file name without its trailing
+`.md` extension (never the file name truncated by one character), and
+SHALL print `wrote <path>`. A front-matter title surrounded by a matching
+pair of YAML quotes — `title: "X"` or `title: 'X'` — SHALL be indexed
+without the surrounding quotes. The index SHALL list only regular files:
+an entry under `agents/` that is a symbolic link (or otherwise not a
+regular file) is skipped, and its target is never read or titled.
 
 Acceptance Criteria:
 
 - After adding a titled note, `index` lists that note in `agents/index.md`.
-- Satisfies TOB-2, TOB-8.
+- A note without a front-matter `title:` is listed by its file name
+  without the `.md` extension: `inbox/2026-11-25-hello-world.md` appears
+  as `2026-11-25-hello-world`, never as `2026-11-25-hello-world.m`.
+- A note whose front matter is `title: "X"` (or `title: 'X'`) is listed
+  as `X`, without the quotes; an unquoted `title: X` is unchanged.
+- A symlinked `.md` entry under `agents/` (e.g. `agents/inbox/x.md`
+  pointing at `people/leif/n.md`) is not listed, and its target's title
+  never appears in the rebuilt `agents/index.md`; regular notes are still
+  listed.
+- Satisfies TOB-2, TOB-8, and enforces REQ-vault-5 in code for
+  `tob vault index`.
 
 ### REQ-vault-13 — `tob vault sync`
 

@@ -9,9 +9,13 @@ files:
   - Sources/TobKit/Shell.swift
   - Sources/TobKit/Hc.swift
   - Sources/TobKit/Chough.swift
+  - Sources/TobKit/Harness.swift
+  - Sources/TobKit/HerdrHarness.swift
+  - Sources/TobKit/Seat.swift
   - Sources/TobKit/SpecSync.swift
   - Sources/TobKit/HumanIntent.swift
-  - Sources/TobKit/Quest.swift
+  - Sources/TobKit/Character.swift
+  - Sources/TobKit/PartyDps.swift
 
 db_tables: []
 depends_on: []
@@ -54,15 +58,10 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## Dependencies
 
-### Consumes
-
-| Module | What is used |
-|--------|-------------|
-
-### Consumed By
-
-| Module | What is used |
-|--------|-------------|
+- The quest store surface (`Sources/TobKit/Quest.swift`) moves out of core's owned
+  files into the new `quest` module; `Sources/TobKit/PartyDps.swift` (party DPS,
+  shipped in #44) joins core's owned files. Frontmatter `files:` edits applied
+  directly under the fix-19 precedent (REQ-image-9).
 
 ## Change Log
 

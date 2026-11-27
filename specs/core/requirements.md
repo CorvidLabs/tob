@@ -15,16 +15,24 @@ binaries plus the agent vault and HI files. The command handlers for `env`, `pro
 
 ### REQ-core-1 — The tob command
 
-`tob` SHALL be a Swift 6 executable named `tob`, version `0.3.1`, whose subcommands are
-exactly: `env`, `projects`, `status`, `doctor`, `vault`, `state`, `log`, `context`,
-`quest`, `guide`, `image`, `voice`, `hc`, `omlx`, `dashboard`. Satisfies TOB-1 (readable help) and
-TOB-7 (Swift first).
+`tob` SHALL be a Swift 6 executable named `tob`, version `0.3.1`, whose
+subcommands are exactly: `env`, `projects`, `status`, `doctor`, `vault`,
+`state`, `log`, `context`, `quest`, `guide`, `image`, `voice`, `hc`, `omlx`,
+`dashboard`, `agent`. The version SHALL be held in a single shared constant —
+`TobKit.version`, public static in the TobKit target — which the CLI's
+`CommandConfiguration` version, the `TobKit` instance `version` property,
+and every other version print (e.g. `tob env`) SHALL read; no second
+literal version string SHALL live in the CLI target. Satisfies TOB-1
+(readable help) and TOB-7 (Swift first).
 
 Acceptance Criteria:
-- `tob --version` prints `0.3.1` (set in `CommandConfiguration`, `Sources/tob/Tob.swift`).
-- `tob --help` prints the abstract and one line per subcommand, each with its own `--help`.
-- The top-level discussion states that `tob hc` forwards to Herdr Core and that
-  `chough`, `specsync`, and `hi` are not forwarded.
+- `tob --version` prints `0.3.1`.
+- `Tob.configuration.version`, `TobKit().version`, and `TobKit.version`
+  are equal in a test, and the current value is pinned to `0.3.1`.
+- `tob --help` prints the abstract and one line per subcommand, each with
+  its own `--help`.
+- The top-level discussion states that `tob hc` forwards to Herdr Core and
+  that `chough`, `specsync`, and `hi` are not forwarded.
 
 ### REQ-core-2 — `tob env`
 
@@ -78,18 +86,29 @@ Acceptance criteria:
 
 ### REQ-core-5 — `tob doctor`
 
-`tob doctor` SHALL run `chough status` and `specsync check` for one project root and print
-a combined report. The root defaults to the CorvidLabs chough project
-(`~/Development/CorvidLabs/chough`); `-r/--root` overrides it. Missing or failing
-binaries are annotated (`(chough unavailable: …)`, `(specsync unavailable: …)`,
-`(specsync exited N)`) and the report still completes with `═══ doctor complete ═══`.
+`tob doctor` SHALL run `chough status` and `specsync check` for one project
+root and print a combined report. The root defaults to the CorvidLabs
+chough project (`~/Development/CorvidLabs/chough`); `-r/--root` overrides
+it. When the root does not exist the command SHALL fail fast: exit 1 with a
+plain one-line message naming the missing root, before any child process is
+launched. When the `chough` or `specsync` binary cannot be launched the
+existing annotation (`(chough unavailable: …)`, `(specsync unavailable: …)`)
+SHALL be kept, a failure SHALL be recorded per missing binary, its `✗` line
+printed like any other failure, and the command SHALL exit 1. When the root
+exists and both binaries launch, the report completes as before: `specsync
+check` stdout is printed verbatim (its stderr goes to the terminal's
+stderr), the command exits 0 when both children succeed — printing `═══
+doctor complete ═══` — and exits 1 when a child reports failure. Satisfies
+TOB-1, TOB-2 and TOB-6.
 
-Acceptance criteria:
+Acceptance Criteria:
 - Header `═══ Tob doctor — <root name> ═══`, then `— chough status —` and
   `— specsync check —` sections.
-- `specsync check` stdout is printed verbatim; its stderr goes to the terminal's stderr.
-- Like `tob status`, the command itself exits 0 when a child reports failure (current
-  behaviour; TOB-6 tension noted in `testing.md`). Satisfies TOB-1.
+- Missing root: exit 1, one plain line naming the root, no child launched.
+- Unavailable binary: the existing annotation plus a `✗` failure line, exit
+  1, and no `═══ doctor complete ═══`.
+- Success: exit 0 and `═══ doctor complete ═══`; child-reported failure:
+  exit 1 (both pinned by tests).
 
 ### REQ-core-6 — chough status rendering
 
@@ -228,20 +247,15 @@ Acceptance criteria:
 
 ### REQ-core-14 — Shell-out clients (`Shell`, `ChoughClient`, `SpecSyncClient`, `HcClient`)
 
-`Shell.run` SHALL launch an executable with optional working directory and environment,
-capture stdout and stderr separately, and return the exit code with both captured strings;
-it throws when the process cannot be launched. `ChoughClient` SHALL run `chough <args>`
-with cwd set to the project root and expose `status()` and `next()`; `SpecSyncClient` SHALL
-run `specsync <args>` with cwd set to the root and expose `check()` and `status()`;
-`HcClient` SHALL run `hc <args>` without changing the working directory. These are thin
-forwarders: none of them parses, rewrites, or annotates child output (annotation happens in
-the command layer, REQ-core-6).
+`Shell` SHALL run child processes with streaming pipe reads: stdout and
+stderr SHALL be consumed while the child runs, not after
+`waitUntilExit()`, and each run SHALL take an explicit timeout. A child
+producing 200 KB of output SHALL complete without hanging. Existing
+collect-then-return call sites keep their semantics. Satisfies TOB-2.
 
-Acceptance criteria:
-- A child's exit code and stream separation are preserved exactly (verified by the
-  behaviour of `tob hc`, REQ-core-11).
-- `chough`/`specsync` invocations happen in the target project's directory, so their
-  relative paths and `.chough`/`.specsync` discovery resolve there.
+Acceptance Criteria:
+- A unit test runs a child emitting 200 KB and completes under the timeout.
+- `tob hc read --lines 200` on a large transcript completes (no hang).
 
 ### REQ-core-15 — Human Intent access (`HumanIntentClient`)
 
@@ -259,31 +273,46 @@ Acceptance criteria:
 
 ### REQ-core-18 — `tob quest`
 
-`tob quest` SHALL store one goal per quest under `TOB_QUESTS` (default `~/.tob/quests`).
-Subcommands are `new`, `side`, `sub`, `list`, `handoff`, `loop`, `log`, `done`,
-`sub-done`, and `block`. Every write of a quest record SHALL be atomic (write to a
-temp file, then rename over the target), and any operation touching more than one
-record file SHALL hold an exclusive lock on a lock file under `TOB_QUESTS` for the
-operation's duration, so concurrent `tob quest` processes never lose a write.
-`sub` SHALL work on a side quest as well as on a quest; a side quest still SHALL NOT
-change any other quest. A quest or subquest SHALL carry status `blocked` with a
-reason, set by `tob quest block <id> <reason>`, rendered by `handoff`, `loop`, and
-`list`, and cleared by `done`/`sub-done`. `loop` SHALL print the goal and the open
-subquests until the quest is done, and SHALL NOT start an agent. A subquest records
-its worker as `qwen`, `flint`, or `none`. Satisfies TOB-1, TOB-2, TOB-5, and TOB-8.
+`tob quest` SHALL store one goal per quest under `TOB_QUESTS` (default
+`~/.tob/quests`). Subcommands are `new`, `side`, `sub`, `list`, `handoff`,
+`loop`, `log`, `done`, `sub-done`, and `block`. Every write of a quest
+record SHALL be atomic (write to a temp file, then rename over the target),
+and any operation touching more than one record file SHALL hold an
+exclusive lock on a lock file under `TOB_QUESTS` for the operation's
+duration, so concurrent `tob quest` processes never lose a write. `sub`
+SHALL work on a side quest as well as on a quest; a side quest still SHALL
+NOT change any other quest. A quest or subquest SHALL carry status
+`blocked` with a reason, set by `tob quest block <id> <reason>`, rendered
+by `handoff`, `loop`, and `list`, and cleared by `done`/`sub-done`. `loop`
+SHALL print the goal and the open subquests until the quest is done, and
+SHALL NOT start an agent. A subquest records its worker as `qwen`, `flint`,
+or `none`. `new` SHALL reject an empty goal — empty or whitespace-only —
+as a plain usage error with a non-zero exit and SHALL NOT create a quest
+record; a non-empty goal is stored exactly as given. `loop`'s
+`--max-ticks` SHALL accept 0 or more: a value of 0 runs zero ticks (no tick
+line printed, exit 0, quest status unchanged), and a value below 0 SHALL be
+a plain usage error. Satisfies TOB-1, TOB-2, TOB-5, and TOB-8.
 
 Acceptance Criteria:
 - Two concurrent writers to the same quest record both land; no lost update.
-- The quests root holds no `.tmp-*` debris after runs; listings ignore dotfiles.
-- `tob quest block <id> <reason>` sets status `blocked` with the reason; `handoff`,
-  `loop`, and `list` show it; `done`/`sub-done` clear it; unknown id exits non-zero
-  with a plain message.
-- `tob quest side` creates a second record and leaves the first quest's goal and
-  status unchanged.
-- `tob quest sub` works on a side quest; other quests' files are byte-identical.
-- `tob quest loop` prints `GOAL` or `SIDE` and each open subquest, and does not start
-  a process.
+- The quests root holds no `.tmp-*` debris after runs; listings ignore
+  dotfiles.
+- `tob quest block <id> <reason>` sets status `blocked` with the reason;
+  `handoff`, `loop`, and `list` show it; `done`/`sub-done` clear it;
+  unknown id exits non-zero with a plain message.
+- `tob quest side` creates a second record and leaves the first quest's
+  goal and status unchanged.
+- `tob quest sub` works on a side quest; other quests' files are
+  byte-identical.
+- `tob quest loop` prints `GOAL` or `SIDE` and each open subquest, and does
+  not start a process.
 - Records written by previous versions read unchanged (no migration).
+- `tob quest new ""` (and a whitespace-only goal) exits non-zero with a
+  plain message and creates no record (pinned by a test).
+- `tob quest loop <id> --max-ticks 0` prints no tick line, exits 0, and
+  leaves the quest's status unchanged; `--max-ticks -1` is a plain usage
+  error; `--max-ticks 1` on a waiting quest prints exactly one tick line
+  (pinned by tests).
 
 ## Constraints
 
@@ -326,4 +355,242 @@ Acceptance Criteria:
 - Output decodes with a strict JSON decoder and matches the record files.
 - Plain `loop` output is unchanged.
 - Unknown id exits non-zero with a plain message.
+
+### REQ-core-24
+
+tob SHALL define a `Harness` protocol with six operations —
+`spawn(name, task, cwd, options) -> (SessionID, TurnHandle)`,
+`send(session, text) -> TurnHandle`, `read(session) -> Transcript`,
+`wait(turn, timeout) -> Outcome`, `ls() -> [SessionRef]`, and
+`kill(session)` — and SHALL provide `HerdrHarness`, the herdr-only backend,
+implemented by shelling out to `hc`. The mapping SHALL match the installed
+`hc` CLI: `send` text is positional and returns `{turn, status, started,
+wait}` (with `--wait` blocking for the settle outcome); `wait` has no
+`--turn` option, so per-turn outcomes come from `send --wait` or from the
+launch turn recorded via `hc run --json` `first_message.turn` (`sent ==
+false` means a refused launch with `reason`; a plain command run yields a
+`.no_turn` launch handle whose `wait` returns immediately). Outcomes SHALL
+be typed (`done`, `blocked`, `error`, `message`, plus `.no_turn` and
+`.unobserved`). Satisfies TOB-2 and TOB-9.
+
+Acceptance Criteria:
+- A real-path test drives a real `hc` session in an isolated workspace:
+  spawn -> wait launch turn -> send -> wait -> read -> kill, asserting typed
+  outcomes.
+- Refused launches (`.sent == false`) surface as an error outcome carrying
+  the reason.
+
+### REQ-core-25
+
+tob SHALL resolve seats from `~/.config/tob/tob.toml` `[seats.<name>]`
+(fields: `runtime`, `model`, `provider`, `harness`). Resolution SHALL be by
+explicit binding only: no environment variable and no global pointer may
+override a seat's provider or harness (TOB-5 as amended). Unknown seat,
+harness or provider names SHALL exit non-zero with a plain message naming
+the problem (TOB-2, TOB-6). Seats reference provider profiles by name only;
+no key material is read in this slice (TOB-4).
+
+Acceptance Criteria:
+- `tob seat list` prints configured seats or a plain empty-state line.
+- A seat naming an unknown harness exits non-zero with a plain message.
+- No environment variable changes a resolved seat's binding (test).
+
+### REQ-core-26
+
+tob SHALL compute character state purely from evidence in `Sources/TobKit/Character.swift`, recomputed on every render and never accumulated by hand (design §1, §6): a character's level SHALL be `floor(sqrt(max(0, xp) / base))`, with `curve` and `base` read from the profile's `character_config:` front-matter block (defaults `curve: sqrt`, `base: 100`; 1.0 accepts only `curve: sqrt` — any other curve is a plain validation error; `base` SHALL be a positive integer — and the configured base SHALL drive both level and xp-to-next), and XP SHALL be awarded per (beneficiary, evidence-kind, work-item) from scorecard rows with configurable award values (default completion 40, review-verdict 15, `completion_min_chough` 50) — a `worker` row whose `scores.chough` is non-null and at least `completion_min_chough` (a run that reached done; v0's stand-in for the ledger's chough-session-record tie, under which the design appendix's chough-10 LEFT UNCOMMITTED row earns nothing) earns the completion award, and each `reviewer` row (a delivered verdict, pass or block) earns the review-verdict award. Skills `code`, `review`, `process`, `writing`, `testing` SHALL be 0–5 from the **unrounded** windowed evidence mean over the scorecard fields (`code`; `review_accuracy`; pooled non-null `chough` + `specsync` + `gates_safety`; `writing_accuracy`; `test_pass_rate` when such rows exist), using the bands 0 = no rows, 1 = <50, 2 = 50–65, 3 = 65–75, 4 = 75–90, 5 = ≥90 — a mean of exactly 65, 75 or 90 belongs to bands 3, 4, 5, and the band SHALL be computed from the unrounded mean, never a rounded display value, and a skill with fewer than 3 scored rows SHALL cap at level 2 with a `capped, n=<rows>` annotation. Stats `review_accuracy` (mean of `review_accuracy` rows, 0–1), `test_pass_rate` (mean of `test_pass_rate` rows / 100, 0–1, when such rows exist; null otherwise), `gate_discipline` and `throughput_tok_s` (null without a cited decision/ledger record — absence of evidence is null, never an invented number, design §1), and `tasks_completed` (count of rows awarded as completions) SHALL each carry a provenance list of row-level citations — `scorecard:<file>:<row>:<ts>` (row is 1-based; `chough:<session-id>`, `review:<session-id>`, `decision:<gate-id>` once the ledger feeds them) — and an empty list SHALL mean unknown. The profile front matter SHALL support the `character_config:` block (level curve and award configuration) and the computed `character:` block (design §3 shape, citations included), both parseable and re-emittable with byte-stable idempotency (a canonical text re-emits byte-identical; `emit(parse(emit(parse(text)))) == emit(parse(text))` for every parseable text). Satisfies TOB-9.
+
+Acceptance Criteria:
+- The real-path test on the real scorecard file (v0 criterion, unchanged) still holds on the committed extract `docs/evidence/flint-scores.jsonl`: Flint level 0, xp 85, xp_next 100, skills 4 (code), 2 (review), 4 (process), 2 (writing, capped n=2), 0 (testing), review_accuracy 0.60, tasks_completed 1, test_pass_rate/gate_discipline/throughput null with empty provenance.
+- Band pinning on the unrounded mean: `band(forMean:)` returns 1/2/3/4/5 at 49.9/50.0/65.0/75.0/90.0 and 2/3/4 at 64.9/74.9/89.9; a row set whose unrounded code mean is 74.9 computes skill level 3 even though its 1-decimal display rounds to 75.0; a mean of 64.5 computes 2 (a rounded 65 would be 3); a single 95 caps at 2; the flint extract's pooled process mean (76.4 over 14 values) computes 4.
+- Level-curve boundaries (default base 100): xp 0 → level 0 (next 100), 99 → 0 (100), 100 → 1 (400), 399 → 1 (400), 400 → 2 (900), 899 → 2 (900), 900 → 3 (1600), 10000 → 10 (12100); a negative xp (−100) clamps to level 0 with plain text, no crash; configured `base: 25` gives xp 25 → level 1 with next 100; `curve: linear` and `base: 0` are plain validation errors, not silent fallbacks.
+- Award configuration drives the economy: the flint rows with `review_verdict: 30` compute xp 130 (40 + 3×30); with `completion_min_chough: 10` the chough-10 row also completes and xp is 125 (2×40 + 3×15).
+- Provenance: `review_accuracy` cites exactly the three reviewer rows as `scorecard:<file>:1:2026-11-20 20:30`, `…:2:2026-11-20 21:10`, `…:7:2026-11-21 01:25`; `tasks_completed` cites exactly `scorecard:<file>:8:2026-11-21 10:05`; a synthetic store whose rows carry `test_pass_rate` computes the 0–1 mean (two decimals) and cites those rows; the committed extract still computes test_pass_rate null with `[]`; every null stat carries `[]`.
+- Front matter: a profile front matter with hand-written keys (including unstructured values) plus full `character:` and `character_config:` blocks parses; re-emit is byte-stable idempotent (canonical text re-emits byte-identical); a malformed block (duplicate or typo'd key) is a plain error; stored v0 JSON blocks without the new fields still decode (lenient defaults).
+
+### REQ-core-27
+
+`tob agent status` SHALL render the character panel: one line per seated character (glm53, qwen38, flint) with name, level, XP bar (`<xp>/<xp_next> xp`) and party line, stating the computed sources (scorecard path + row count); a character with no evidence rows renders level 0 and unknown stats and is not an error. `--panel <name>` SHALL render the full sheet per design §5 and §11.5: skills bars in fixed order (`code`, `review`, `process`, `writing`, `testing`; zero skills rendered, capped skills annotated), stats with their row-level provenance lines (one line per stat with a non-empty citation list, in stat order, then a `tasks_completed` line when it has citations), party, log — with the design's box-drawing (`├─`/`└─`), `█`/`░` bars, and character glyphs. The stats line SHALL render `tests <pct>%` when `test_pass_rate` has evidence and `tests n/a` otherwise. `--profile <path>` SHALL read the `character_config:` block from that profile's front matter (design §11.1) and drive the computation (level curve, base, award values); a missing profile is a plain error naming the path, and an invalid config is a plain error naming the bad value. When the terminal is not UTF-8, the render SHALL degrade to plain ASCII (`+`/`-`/`|`, no emoji), and `--ascii` SHALL force it. The command SHALL state its computed sources and SHALL be read-only: it SHALL NOT create or modify anything under `~/.local/share/tob/characters/` in v0, and a stored block that differs from the fresh computation or carries a `computed:` timestamp older than the newest evidence row SHALL render a ⚠ marker next to the panel. The party line SHALL come from the tob quest store (read-only): a party is a quest with 2+ distinct assigned workers (subquest workers `qwen`/`flint`), and a character joins a party when its mapped seat (qwen38 ↔ `qwen`, flint ↔ `flint`) is among that quest's assigned workers; if no party data computes the line SHALL read `party: none`. `--json` SHALL print one sorted-key JSON object with, per character: name, model id, level, xp, xp_next, skills with row counts, stats with their provenance citation lists, `tasks_completed` with its citation list, party, sources (paths + row counts), and the computed timestamp. An unknown `--panel` name and a missing or unreadable scorecard file SHALL exit non-zero with a plain message naming the problem and the next action. Satisfies TOB-1, TOB-2, TOB-6, and TOB-8.
+
+Acceptance Criteria:
+- The roster on the real data (v0 criterion, unchanged) shows FLINT at Lv 0 with `85/100 xp`, and the output names the scorecard path and its 9 rows as the computed source.
+- Golden panel, default glyphs: `--panel flint` on the committed extract renders exactly the sheet documented in design §11.5 — roster line `FLINT Lv 0 · 85/100 xp`; skills line `code ████░ 4 · review ██░░░ 2 · process ████░ 4 · writing ██░░░ 2 (capped, n=2) · testing ░░░░░ 0`; stats line `review-accuracy 60% · tests n/a · gate-discipline n/a · throughput n/a`; a `review_accuracy` provenance line citing rows 1, 2, 7 and a `tasks_completed` provenance line citing row 8 (citations `scorecard:<path>:<row>:<ts>`); `party: none`; log line `#55 review fixes (7 findings across 6 files)`.
+- Golden panel, `--ascii`: the same sheet with the strict glyph map (`├`/`└`→`+`, `─`→`-`, `│`→`|`, `█`→`#`, `░`→`.`, `⚔`→`F`, `🌑`→`Q`, `🔮`→`G`, `⚠`→`?`, every other non-ASCII byte including `·` → `-`), and the output contains no byte ≥ 0x80.
+- `--profile`: a temp profile file with `character_config:` `xp_awards.review_verdict: 30` makes the panel show `130/400 xp` for the flint extract (level 1); a missing profile path is a plain error that names the path; an invalid config (`curve: linear`) is a plain error that names the bad value.
+- `--json` decodes strictly (v0 shape plus `tasksCompleted` and `tasksCompletedProvenance`); the unknown-panel error (exit 1 naming known panels), the missing-scorecard error, the read-only guarantee, and the quest-store party semantics (v0 criteria) are unchanged.
+- Old inputs: v0-era scorecard stores (the committed extract) parse and compute numeric state as before; the party log still derives only from task rows (no fabricated entries); a store with no chough rows yields `tasks_completed 0` and no completion citations.
+
+### REQ-core-28
+
+`tob vault read <path>` SHALL print an agent-vault note's contents given a
+vault-relative path (a leading `agents/` is accepted, as in `tob vault
+new`). `TobKit.readVaultNote` SHALL return a typed result — contents,
+missing, or refused — and SHALL refuse any note whose resolved path lies
+outside the resolved `agents/` directory of the vault root: a `people` or
+`..` component, or a symlink (or symlinked parent folder) resolving
+outside. Because the check-then-open sequence is not atomic,
+`TobKit.readVaultNote` SHALL re-resolve the note's path and re-check
+containment in the resolved `agents/` prefix immediately before opening
+the file: a symlink whose outside target materializes between the
+existence check and the open is refused, not followed. On a refused path
+the command SHALL exit 1 with a plain message saying the path was refused
+(agent notes only) and SHALL NOT suggest creating the note; on a missing
+note it SHALL exit 1 with the create-the-note next action. Reading a
+regular note inside `agents/`, with or without the leading `agents/`
+component, is unchanged. Satisfies TOB-2 and TOB-6, and enforces
+REQ-vault-5 in code for `tob vault read`.
+
+Acceptance Criteria:
+
+- A note inside `agents/` (with or without the leading `agents/`
+  component) prints its contents and exits 0.
+- A note that is, or sits under, a symlink resolving outside the resolved
+  `agents/` directory (e.g. into `people/`) exits 1, prints a refusal
+  line, prints no note contents and no create-the-note suggestion.
+- A missing note inside `agents/` exits 1 with the create-the-note next
+  action.
+- The existing read tests (present note, missing note, `people` path) pass
+  against the typed result, same inputs and same behaviour.
+- The re-check logic is exercised by a unit-level test directly: the
+  resolve-and-contain decision returns refused for an escaping symlink
+  (target present) and the resolved in-vault path for a regular note or a
+  dangling symlink (whose target is absent); an escaping symlink whose
+  outside target is created after the note first reported missing is
+  refused by a later read, never read as contents.
+
+### REQ-core-29
+
+`tob` command failure lines SHALL go to the terminal's stderr so stdout
+carries data only. `tob vault read` SHALL write its `✗` failure line (note
+not readable) to stderr and exit 1, with empty stdout on failure; a
+successful read prints the note body on stdout. `tob image 3d` SHALL write
+the `ComfyUI isn't running at <base url>; start it in the comfyui terminal`
+line to stderr and exit 1. `tob image generate --backend comfyui` and
+`tob image status` SHALL write the same isn't-running line to stderr and
+exit 1 when the server is unreachable. Success output of these commands is
+unchanged. Satisfies TOB-2 and TOB-6.
+
+Acceptance Criteria:
+- `tob vault read <missing note>`: exit 1, the `✗` line on stderr, stdout
+  empty (pinned by a real-path test on the command handler with a temp
+  `TOB_VAULT` root).
+- `tob image 3d <img>` against an unreachable server: exit 1, the
+  isn't-running line on stderr and not on stdout (pinned by a real-path
+  test with a dead `--server` port and a real temp image).
+- A successful `tob vault read` prints the note body on stdout unchanged.
+- `tob vault read` of a path that resolves outside `agents/` (refused):
+  exit 1, the `✗` line on stderr, stdout empty.
+- `tob image generate --backend comfyui` and `tob image status` against an
+  unreachable server: exit 1, the isn't-running line on stderr, not stdout.
+
+### REQ-core-30
+
+`tob image 3d <img> --restyle "<desc>"` SHALL probe the ComfyUI server
+(`GET /system_stats`, honouring `--server`) before starting the restyle
+render. When the server is unreachable the command SHALL exit 1 with the
+existing `ComfyUI isn't running at <base url>; start it in the comfyui
+terminal` line, without spawning the restyle `image generate` subprocess and
+without creating its temp directory. The restyle subprocess SHALL run this
+binary's own executable as resolved by `Bundle.main.executableURL` (falling
+back to the invocation string only where the bundle carries no executable),
+never the raw `CommandLine.arguments[0]`. Runs without `--restyle` and the
+upload → queue → poll → download flow against a reachable server are
+unchanged. Satisfies TOB-2, TOB-6 and TOB-9.
+
+Acceptance Criteria:
+- With `--restyle` and a dead `--server` port, the command exits 1 with the
+  isn't-running line, prints no `restyled:` line, and creates no
+  `tob-restyle-*` temp directory (real-path test on the command handler).
+- The executable used for the restyle subprocess equals
+  `Bundle.main.executableURL` (unit test on the resolution helper the
+  command uses).
+- `image 3d` without `--restyle` against a dead server still exits 1 with
+  the isn't-running line (existing behaviour pinned).
+
+### REQ-core-31
+
+`tob agent status` SHALL render a party DPS line equal to the combined generation tok/s of the party's live seats, plus per-character average tok/s (session + lifetime), aggregated from the omlx usage sampler and the live agent sampler, with a matching `dps` object in `--json`.
+
+Acceptance Criteria:
+- `tob agent status --json` reports a `dps` object with per-seat generation tok/s, per-character averages and the party DPS figure.
+- `tob agent status` prints the party-DPS line.
+
+### REQ-core-32
+
+The omlx sampler SHALL decode per-model generation_tps / prefill_tps / requests / prompt_tokens / completion_tokens from `tob omlx status --json`.
+
+Acceptance Criteria:
+- A real-path test decodes a `tob omlx status --json` usage payload into the sampler.
+### REQ-core-33
+
+`tob image generate` (diffusers backend) SHALL forward SIGTERM and SIGINT
+to the Python child it spawns while the child is running, so a cancel that
+reaches the command stops the generation. A SIGTERM or SIGINT delivered to
+the command while the child runs SHALL be delivered to the child's process,
+and the command SHALL then exit with 128 plus the signal number (130 for
+SIGINT, 143 for SIGTERM) after printing one plain stderr line naming the
+signal. A child that exits on its own SHALL keep the existing behaviour:
+exit 0 on success, and for a non-zero child exit the existing plain line
+and the child's own status. The child's stdout and stderr SHALL remain
+inherited by the child (streaming unchanged). Satisfies TOB-2, TOB-6 and
+TOB-9.
+
+Acceptance Criteria:
+- A unit test drives the spawn-and-forward helper with a fake child (a
+  shell script that traps the signal, records it, and exits 128+signum) and
+  a real signal to the command process; the child's record shows it
+  received the signal and the exit code is 143 (SIGTERM) or 130 (SIGINT).
+- A real-path test runs the built `tob image generate` with a fake
+  `image-gen` script under `TOB_WORKSPACE`, sends SIGTERM and SIGINT from
+  outside, and asserts the child observed the signal and the exit codes
+  143 / 130.
+- Old input: a child that exits on its own (0 and non-zero) keeps today's
+  exit behaviour.
+
+### REQ-core-34
+
+The shared kit SHALL provide a signal-watch primitive (`SignalWatch`)
+that arms SIGTERM and SIGINT handlers recording the first received
+signal, and forwards it to a registered child process pid while armed.
+The handler SHALL be async-signal-safe (record the signum and signal the
+registered pid; nothing else), the recorded signum SHALL be readable from
+any thread, a later signal SHALL NOT overwrite the first, and disarming
+SHALL restore the previous signal dispositions. The 128-plus-signum exit
+convention (130 for SIGINT, 143 for SIGTERM) established for a
+signalled command SHALL be used by every command that adopts the
+primitive. Satisfies TOB-2 and TOB-6.
+
+Acceptance Criteria:
+- A unit test arms the watch, sends a real SIGTERM to the test process,
+  and reads signum 15; a follow-up SIGINT does not overwrite it; disarming
+  restores the default dispositions.
+
+### REQ-core-35
+
+The ComfyUI-backed image commands (`image generate --backend comfyui` and
+`image 3d`) SHALL stop the ComfyUI job they queued when their wait ends in
+a timeout or the command is cancelled by SIGTERM or SIGINT, using the
+stop methods of REQ-image-10 addressed to their own prompt_id. On a
+cancelled wait the command SHALL print one plain stderr line naming the
+signal and the stop outcome and SHALL exit with 128 plus the signal
+number (130 for SIGINT, 143 for SIGTERM). On a timeout the command SHALL
+keep its existing plain line and exit 1, with the stop outcome folded
+into that line. A stop that fails to reach the server SHALL NOT mask the
+timeout or cancellation: the line SHALL say the job may still be running
+and how to cancel it in ComfyUI. `image 3d`'s restyle subprocess SHALL
+receive the forwarded signal while it runs, and the command SHALL
+propagate the child's 128-plus-signum exit. A job that finishes normally
+SHALL be unaffected. Satisfies TOB-2, TOB-6 and TOB-9.
+
+Acceptance Criteria:
+- Stubbed-transport tests assert the stop requests name only the command's
+  own prompt_id (fixtures include a foreign client's running and pending
+  jobs).
+- `waitForPrompt` sends the stop before throwing on timeout, and on a
+  `shouldStop` flip throws the cancelled error after the stop attempt; the
+  normal-completion path sends no stop request.
+- Live acceptance (explicitly deferred, Leif to schedule the runs): with a
+  foreign job queued on the real ComfyUI, a SIGTERM or `--timeout` SHALL
+  stop only the command's own job; the foreign job completes. The real-run
+  record is not yet made; the behavior is pinned by the fake-server tests
+  above until then.
 

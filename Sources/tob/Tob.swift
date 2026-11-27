@@ -14,7 +14,7 @@ struct Tob: AsyncParsableCommand {
         specsync, and hi are not forwarded — run those binaries directly.
         TobKit links AppState, Scribe and Plugin (local Swift packages).
         """,
-        version: "0.3.1",
+        version: TobKit.version,
         subcommands: [
             Env.self,
             Projects.self,
@@ -29,8 +29,11 @@ struct Tob: AsyncParsableCommand {
             Image.self,
             Voice.self,
             Hc.self,
+            Harness.self,
+            SeatCommand.self,
             Omlx.self,
-            Dashboard.self
+            Dashboard.self,
+            Agent.self
         ]
     )
 }
@@ -97,12 +100,25 @@ struct Doctor: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Project root (default: the CorvidLabs chough project).")
     var root: String?
 
+    // Test seams: real-path tests point these at executables that cannot be
+    // launched (or at fake zero-exit children) without touching the machine's
+    // real chough/specsync. nil keeps the canonical TobKit resolution.
+    var choughExecutableOverride: String?
+    var specsyncExecutableOverride: String?
+
     mutating func run() async throws {
         let kit = TobKit()
         let rootURL = root.map { URL(fileURLWithPath: $0) } ?? kit.choughProject
 
-        let chough = ChoughClient(executable: kit.choughBinary, root: rootURL)
-        let specsync = SpecSyncClient(executable: kit.specsyncBinary, root: rootURL)
+        // Fail fast before any child process is launched (TOB-6): a missing
+        // root is the failure, and naming it plainly is the whole report.
+        guard FileManager.default.fileExists(atPath: rootURL.path) else {
+            FileHandle.standardError.write(Data("tob doctor: no such project root at \(rootURL.path)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let chough = ChoughClient(executable: choughExecutableOverride ?? kit.choughBinary, root: rootURL)
+        let specsync = SpecSyncClient(executable: specsyncExecutableOverride ?? kit.specsyncBinary, root: rootURL)
 
         print("═══ Tob doctor — \(rootURL.lastPathComponent) ═══")
         print()
@@ -118,6 +134,7 @@ struct Doctor: AsyncParsableCommand {
             }
         } catch {
             print("(chough unavailable: \(error))")
+            failures.append(TobFailure(failed: "chough binary", subject: chough.executable, nextAction: "install or repair the binary at \(chough.executable)"))
         }
         print()
 
@@ -135,6 +152,7 @@ struct Doctor: AsyncParsableCommand {
             }
         } catch {
             print("(specsync unavailable: \(error))")
+            failures.append(TobFailure(failed: "specsync binary", subject: specsync.executable, nextAction: "install or repair the binary at \(specsync.executable)"))
         }
 
         print()
@@ -975,16 +993,28 @@ struct GenerateImage: AsyncParsableCommand {
             if let seed { args += ["--seed", "\(seed)"] }
             args += ["--out", outDir.path]
             // Resolve python3 from the local image venv when present, else from PATH.
+            // SIGTERM/SIGINT are forwarded to the child so a cancel that reaches the
+            // command stops the generation (REQ-core-33); the child decides how it
+            // dies, and the parent maps the signal exit below.
             let pythonPath = TobKit.ImageBackend.resolvePython()
-            let task = Process()
-            task.executableURL = URL(fileURLWithPath: pythonPath)
-            task.arguments = [script.path] + args
-            try task.run()
-            task.waitUntilExit()
-            if task.terminationStatus != 0 {
-                print("image-gen.py exited with status \(task.terminationStatus) using \(pythonPath)")
+            let run = try Shell.runForwardingSignals(executable: pythonPath, arguments: [script.path] + args)
+            if run.process.terminationReason == .uncaughtSignal {
+                let signum = Int(run.process.terminationStatus)
+                FileHandle.standardError.write(Data("[tob image] generation stopped by \(Shell.signalName(Int32(signum))) (forwarded to image-gen.py)\n".utf8))
+                throw ExitCode(Int32(128 + signum))
             }
-            throw ExitCode(task.terminationStatus)
+            if run.forwardedSignum != 0 {
+                // A signal reached the command while the child ran, so the
+                // command exits 128 + signum with one plain line naming the
+                // signal (REQ-core-33), whatever the child did with it.
+                let signum = Int(run.forwardedSignum)
+                FileHandle.standardError.write(Data("[tob image] generation stopped by \(Shell.signalName(run.forwardedSignum)) (forwarded to image-gen.py)\n".utf8))
+                throw ExitCode(Int32(128 + signum))
+            }
+            if run.process.terminationStatus != 0 {
+                print("image-gen.py exited with status \(run.process.terminationStatus) using \(pythonPath)")
+            }
+            throw ExitCode(run.process.terminationStatus)
         } else {
             print("🖼️  image generate — Python/diffusers backend not yet set up.")
             print("   prompt: \(promptValue)")
@@ -1026,7 +1056,9 @@ struct GenerateImage: AsyncParsableCommand {
         do {
             _ = try await client.systemStats()
         } catch {
-            print(ComfyUIClient.unavailableMessage(baseURL: baseURL))
+            // Failure diagnostics go to stderr; stdout carries data only
+            // (quest q-6-5 follow-up, tob#40 block — REQ-core-29's general SHALL).
+            FileHandle.standardError.write(Data("\(ComfyUIClient.unavailableMessage(baseURL: baseURL))\n".utf8))
             throw ExitCode(1)
         }
         let modelValue = model ?? "sdxl"
@@ -1038,6 +1070,11 @@ struct GenerateImage: AsyncParsableCommand {
             throw ExitCode(1)
         }
         let saveNodeId = try ComfyUIWorkflow.saveNodeId(ofClassType: "SaveImage", in: nodes)
+        // Arm the signal watch around the queue+wait: a SIGTERM/SIGINT on the command is
+        // recorded (and, for the child, forwarded) so the wait can stop the own job and exit
+        // 128+signum (REQ-core-35). Disarmed on every exit path.
+        let watchToken = SignalWatch.arm()
+        defer { watchToken.disarm() }
         let queue = try await client.queuePrompt(workflow: nodes, clientId: "tob")
         if let nodeErrors = queue.nodeErrors, !nodeErrors.isEmpty {
             for (nodeId, error) in nodeErrors.sorted(by: { $0.key < $1.key }) {
@@ -1057,23 +1094,38 @@ struct GenerateImage: AsyncParsableCommand {
                 timeoutSeconds: max(timeout ?? 1800, 1),
                 onProgress: { elapsed in
                     print("[tob image] waiting for ComfyUI… \(Int(elapsed.rounded(.toNearestOrAwayFromZero)))s elapsed")
-                }
+                },
+                clientId: "tob",
+                shouldStop: { watchToken.current() != 0 }
             )
         } catch let error as ComfyUIClient.ComfyUIClientError {
-            // One plain line naming the next action, then exit 1 (TOB-6); never a bare ArgumentParser error.
+            // One plain line naming the next action, then exit; never a bare ArgumentParser error.
             switch error {
-            case .timedOut:
-                FileHandle.standardError.write(Data("[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI.\n".utf8))
+            case .cancelled(_, let note):
+                // The command was signalled: one plain line naming the signal and the stop
+                // outcome, then 128+signum (130 for SIGINT, 143 for SIGTERM).
+                let signum = watchToken.current()
+                FileHandle.standardError.write(Data("[tob image] cancelled by \(Shell.signalName(signum)); \(note ?? "ComfyUI job \(promptId) stop unknown")\n".utf8))
+                throw ExitCode(Int32(128 + signum))
+            case .timedOut(_, let note):
+                // The existing line, extended with the stop outcome; still exit 1.
+                let line = "[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI" + (note.map { "; \($0)" } ?? "")
+                FileHandle.standardError.write(Data("\(line).\n".utf8))
+                throw ExitCode(1)
             case .unreachable(let url):
                 FileHandle.standardError.write(Data("ComfyUI isn't running at \(url); start it in the comfyui terminal\n".utf8))
+                throw ExitCode(1)
             case .httpError(let code, let body):
                 FileHandle.standardError.write(Data("ComfyUI returned HTTP \(code): \(body)\n".utf8))
+                throw ExitCode(1)
             }
-            throw ExitCode(1)
         } catch {
             FileHandle.standardError.write(Data("[tob image] timed out after \(max(timeout ?? 1800, 1)) seconds waiting for ComfyUI.\n".utf8))
             throw ExitCode(1)
         }
+        // The wait is over: the watch's job (stop the own job on a signal) is done, so a signal
+        // in the save phase gets the pre-change default behaviour.
+        watchToken.disarm()
         let state = comfyHistoryState(for: entry)
         guard state == .success else {
             if state == .failed {
@@ -1123,7 +1175,9 @@ struct StatusImage: AsyncParsableCommand {
                     print(printed)
                 }
             } else {
-                print(ComfyUIClient.unavailableMessage(baseURL: baseURL))
+                // Failure diagnostics go to stderr; stdout carries data only
+                // (quest q-6-5 follow-up, tob#40 block — REQ-core-29's general SHALL).
+                FileHandle.standardError.write(Data("\(ComfyUIClient.unavailableMessage(baseURL: baseURL))\n".utf8))
             }
             throw ExitCode(1)
         }
@@ -1400,6 +1454,166 @@ struct Hc: AsyncParsableCommand {
 }
 
 
+// MARK: - harness
+
+/** 
+ Drive agent harnesses through the conductor-facing `Harness` trait.
+
+ The `herdr` backend shells out to Herdr Core (`hc`); this is the herdr-only
+ backend slice (docs/DESIGN-harness-layer.md §3.1, REQ-core-24).
+ */
+struct Harness: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "harness",
+        abstract: "Drive agent harnesses through the conductor-facing harness trait (Herdr Core backend here).",
+        discussion: """
+        The conductor-facing trait (`Harness`) has six operations — spawn, send,
+        read, wait, ls, kill — implemented here by the `herdr` backend, which
+        shells out to Herdr Core (`hc`).
+        """,
+        subcommands: [
+            HarnessRun.self
+        ]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct HarnessRun: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr).")
+
+    @Argument(help: "Seat name, e.g. flint-worker.")
+    var seat: String
+
+    @Argument(help: "Task text.")
+    var task: String
+
+    @Option(name: .long, help: "Project working directory for the terminal (default: the current directory).")
+    var cwd: String?
+
+    @Option(name: .long, help: "Bound on the wait after the launch (seconds).")
+    var timeout: Double?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let home = SeatConfig.homeDirectory
+        let resolved: Seat
+        do {
+            resolved = try SeatConfig.resolve(name: seat, inHome: home)
+        } catch let error as SeatError {
+            FileHandle.standardError.write(Data("harness run: seat \(seat) refused: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("harness run: seat resolution failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        guard resolved.harness == "herdr" else {
+            FileHandle.standardError.write(Data("harness run: seat \(resolved.name) binds harness \(resolved.harness), which is not implemented in this slice (herdr only)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+        let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let (sessionID, turn) = try harness.spawn(
+            name: resolved.template ?? resolved.name,
+            task: task,
+            cwd: cwdURL,
+            options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+        )
+        let outcome = try harness.wait(turn, timeout: timeout)
+        switch outcome {
+        case .done:
+            print("\(sessionID) done")
+        case .blocked:
+            print("\(sessionID) blocked")
+            throw ExitCode(9)
+        case .error(let reason):
+            print("harness run: \(sessionID) error: \(reason)")
+            throw ExitCode(1)
+        case .message(let text):
+            print("\(sessionID) message: \(text)")
+        case .noTurn:
+            print("\(sessionID) no turn")
+        case .unobserved:
+            print("\(sessionID) unobserved")
+        }
+    }
+}
+
+// MARK: - seat
+
+/**
+ Seats: the conductor-facing seat noun — agent runtime + model + provider +
+ harness binding, resolved from the user config by explicit binding only.
+ */
+struct SeatCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "seat",
+        abstract: "Seats: agent runtime + model + provider + harness bindings from the user config.",
+        discussion: """
+        A seat lives in `~/.config/tob/tob.toml` under `[seats.<name>]` with the
+        fields `runtime`, `model`, `provider` and `harness`. Resolution is by
+        explicit binding only — no environment variable and no global pointer.
+        Unknown seat, harness or provider names refuse with a plain non-zero
+        message.
+        """,
+        subcommands: [
+            SeatList.self,
+            SeatShow.self
+        ]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct SeatList: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "list", abstract: "List configured seats, or a plain empty-state line.")
+
+    mutating func run() throws {
+        let home = SeatConfig.homeDirectory
+        let seats: [Seat]
+        do {
+            seats = try SeatConfig.seats(inHome: home)
+        } catch {
+            seats = []
+        }
+        if seats.isEmpty {
+            print("no seats configured at \(home.path)/tob.toml")
+            return
+        }
+        for seat in seats {
+            print("\(seat.name)  runtime: \(seat.runtime)  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider)  harness: \(seat.harness)")
+        }
+    }
+}
+
+struct SeatShow: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "show", abstract: "Resolve one seat by name; refuse unknown or incomplete seats plainly.")
+
+    @Argument(help: "Seat name, e.g. flint-worker.")
+    var name: String
+
+    mutating func run() throws {
+        let home = SeatConfig.homeDirectory
+        let seat: Seat
+        do {
+            seat = try SeatConfig.resolve(name: name, inHome: home)
+        } catch let error as SeatError {
+            FileHandle.standardError.write(Data("seat show: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("seat show: seat resolution failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        print("\(seat.name)  runtime: \(seat.runtime)  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider)  harness: \(seat.harness)")
+    }
+}
+
 
 // MARK: - dashboard
 
@@ -1535,6 +1749,286 @@ struct DashboardUninstall: ParsableCommand {
         print("Removed \(DashboardDefaults.label).")
     }
 }
+// MARK: - agent
+
+/**
+ * Character panels for the local agent team (design §5, quest q-18).
+ *
+ * `tob agent status` renders the character panel: one line per seated
+ * character (name, level, xp bar, party) computed read-only from the scorecard
+ * evidence and the quest store. `--panel <name>` renders the full sheet;
+ * `--json` prints one sorted-key JSON object for agents; `--ascii` forces the
+ * plain-ASCII fallback. Read-only: no ledger, no character state writes.
+ */
+struct Agent: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "agent",
+        abstract: "Character panels for the local agent team, computed from evidence.",
+        subcommands: [AgentStatus.self]
+    )
+}
+
+struct AgentStatus: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents, computed from the scorecard evidence and the quest store.")
+
+    @Option(name: .shortAndLong, help: "Character panel to render (glm53 | qwen38 | flint).")
+    var panel: String?
+
+    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default ~/Development/_tob/docs/evidence/flint-scores.jsonl).")
+    var scorecard: [String] = []
+
+    @Flag(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
+    var json: Bool = false
+
+    @Flag(name: .long, help: "Print the plain ASCII fallback (no emoji, +,-,| edges, #/. bars).")
+    var ascii: Bool = false
+
+    @Option(name: .long, help: "Profile markdown path: the character_config: front-matter block (level curve, base, award values) drives the computation.")
+    var profile: String?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        var scorecardPaths: [URL] = []
+        if scorecard.isEmpty {
+            scorecardPaths.append(kit.tobWorkspace.appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false))
+        }
+        for raw in scorecard {
+            scorecardPaths.append(URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: false))
+        }
+
+        // --profile (depth, design §11.1/§11.2): read the character_config:
+        // block from the profile's front matter. Plain errors name the path
+        // (missing/unreadable) or the bad value (invalid config).
+        let config: CharacterConfig
+        if let profile, !profile.isEmpty {
+            let profilePath = (profile as NSString).expandingTildeInPath
+            let profileURL = URL(fileURLWithPath: profilePath, isDirectory: false)
+            guard FileManager.default.fileExists(atPath: profileURL.path) else {
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.missingProfile(profilePath).description)\n".utf8))
+                throw ExitCode(1)
+            }
+            do {
+                let contents = try String(contentsOf: profileURL, encoding: .utf8)
+                let matter = try CharacterFrontMatterParser.parse(contents, path: profilePath)
+                config = matter.config ?? .default
+            } catch let error as CharacterError {
+                FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
+                throw ExitCode(1)
+            } catch {
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.unreadableProfile(profilePath).description)\n".utf8))
+                throw ExitCode(1)
+            }
+        } else {
+            config = .default
+        }
+
+        var groups: [CharacterScorecardGroup] = []
+        for path in scorecardPaths {
+            let rows: [ScorecardRow]
+            do {
+                rows = try CharacterEvidence.loadScorecardRows(from: path)
+            } catch let error as CharacterError {
+                FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
+                throw ExitCode(1)
+            } catch {
+                FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
+                throw ExitCode(1)
+            }
+            groups.append(CharacterScorecardGroup(characterId: Self.characterId(forScorecardPath: path.path), scorecardPath: path.path, rows: rows))
+        }
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+
+        if let panel, !panel.isEmpty {
+            let character = Character.seated.first { $0.id == panel }
+            if character == nil {
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(panel).description)\n".utf8))
+                throw ExitCode(1)
+            }
+            let target = character!
+            // REQ-core-27: when the terminal is not UTF-8, degrade to plain
+            // ASCII (the --ascii flag forces it either way).
+            let useAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
+            let group = groups.first { $0.characterId == target.id }
+            let rows = group?.rows ?? []
+            let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config)
+            let party = Self.party(for: target, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
+            let log = Self.log(for: rows)
+            let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
+            var stale = false
+            if let stored = CharacterEvidence.loadStoredBlock(root: storeRoot, characterId: target.id) {
+                stale = stored.differsFrom(state)
+                if !stale, let computed = stored.computed, let computedDate = CharacterMath.date(fromISO: computed), let newest = CharacterMath.newestEvidenceDate(rows) {
+                    if computedDate < newest { stale = true }
+                }
+            }
+            if json {
+                let entry = CharacterPanelJSONEntry(
+                    name: state.name,
+                    modelId: target.modelId,
+                    level: state.level,
+                    xp: state.xp,
+                    xpNext: state.xpNext,
+                    skills: state.skills,
+                    stats: state.stats,
+                    tasksCompleted: state.tasksCompleted,
+                    tasksCompletedProvenance: state.tasksCompletedProvenance,
+                    party: party.questId ?? "none",
+                    sources: state.sources,
+                    computedAt: state.computedAt
+                )
+                let payload = CharacterPanelJSON(characters: [entry])
+                if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
+                    print(printed)
+                } else {
+                    throw ExitCode(1)
+                }
+                return
+            }
+            for line in CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: useAscii, stale: stale) { print(line) }
+            return
+        }
+
+        // Roster mode: one line per seated character, plus the computed sources.
+        let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
+        var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
+        for character in Character.seated.sorted(by: { $0.id < $1.id }) {
+            let group = groups.first { $0.characterId == character.id }
+            let rows = group?.rows ?? []
+            let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config)
+            let party = Self.party(for: character, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
+            entries.append((character, state, party))
+        }
+        if json {
+            // Additive section: when oMLX or hc is unreachable the panels still
+            // render; the DPS section is skipped with a stderr note (read-only
+            // command must not fail because a sampler backend is down).
+            let partyDpsReport = try? await Self.partyDpsStatusReport()
+            if partyDpsReport == nil {
+                FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
+            }
+            let payload = CharacterPanelJSON(characters: entries.map { entry -> CharacterPanelJSONEntry in
+                CharacterPanelJSONEntry(
+                    name: entry.state.name,
+                    modelId: entry.character.modelId,
+                    level: entry.state.level,
+                    xp: entry.state.xp,
+                    xpNext: entry.state.xpNext,
+                    skills: entry.state.skills,
+                    stats: entry.state.stats,
+                    tasksCompleted: entry.state.tasksCompleted,
+                    tasksCompletedProvenance: entry.state.tasksCompletedProvenance,
+                    party: entry.party.questId ?? "none",
+                    sources: entry.state.sources,
+                    computedAt: entry.state.computedAt
+                )
+            }, dps: partyDpsReport?.dps)
+            if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
+                print(printed)
+            } else {
+                throw ExitCode(1)
+            }
+            return
+        }
+        for entry in entries {
+            let line = CharacterPanelRenderer.rosterLine(for: entry.state)
+            print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
+        }
+        if let first = entries.first {
+            print("computed from \(first.state.sources.scorecardPath) (\(first.state.sources.rowCount) rows)")
+        }
+
+        // Party DPS additive section (quest q-9-7): combined generation tok/s of
+        // the live seats, rendered after the roster.
+        let partyDpsReport = try? await Self.partyDpsStatusReport()
+        if partyDpsReport == nil {
+            FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
+        }
+        guard let partyDpsReport else { return }
+        for line in renderPartyDps(partyDpsReport).split(separator: "\n") {
+            print(String(line))
+        }
+    }
+
+    /// Party DPS additive section (quest q-9-7): combine the live seats' generation
+    /// tok/s with the oMLX usage sampler into one party report.
+    static func partyDpsStatusReport() async throws -> PartyStatusReport {
+        let kit = TobKit()
+        var modelDps: [String: TobModelDps] = [:]
+        do {
+            let omlxClient = OmlxClient(baseURL: OmlxClient.baseURL(from: nil), apiKey: OmlxClient.resolveAPIKey())
+            let usage = try await omlxClient.fetchUsage(range: "today")
+            for model in usage.models ?? [] { modelDps[model.modelId ?? ""] = TobModelDps(from: model) }
+        } catch {
+            // oMLX is optional here: hc-parsed seats still render the party DPS
+            // when the sampler backend is down.
+        }
+        let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
+        let samples = try await sampler.liveSamples()
+        // The unknown-tok/s fallback (idle seats must not inherit the model's
+        // daily average) lives in TobKit: partyDps -> fillUnknownTps applies it
+        // only to seats whose tokPerSecond is nil and whose status is "working".
+        return PartyStatusReport(dps: partyDps(seats: samples, models: modelDps))
+    }
+
+    /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,
+    /// `LC_CTYPE`, `LANG` decides, case-insensitive (an unset, `C` or `POSIX`
+    /// locale means not UTF-8, and the render degrades to plain ASCII).
+    static func localeIsUTF8(_ env: [String: String]) -> Bool {
+        for key in ["LC_ALL", "LC_CTYPE", "LANG"] {
+            guard let value = env[key], !value.isEmpty else { continue }
+            let lower = value.lowercased()
+            if lower == "c" || lower == "posix" { return false }
+            return lower.contains("utf-8") || lower.contains("utf8")
+        }
+        return false
+    }
+
+    /// The character id a scorecard file belongs to: the filename stem minus a
+    /// trailing `-scores` (e.g. `flint-scores.jsonl` → `flint`).
+    static func characterId(forScorecardPath path: String) -> String {
+        let name = URL(fileURLWithPath: path).lastPathComponent
+        let stem = (name as NSString).deletingPathExtension
+        if stem.hasSuffix("-scores") { return String(stem.dropLast(7)) }
+        if stem.hasSuffix("-scorecard") { return String(stem.dropLast(10)) }
+        if stem.hasSuffix("-jsonl") { return String(stem.dropLast(6)) }
+        return stem
+    }
+
+    /// The party line for one character from the quest store (read-only): a
+    /// party is a quest with 2+ distinct assigned workers, and the character
+    /// joins when its mapped seat is among them.
+    static func party(for character: Character, questRoot: URL) -> CharacterPartyLine {
+        guard let seat = character.seat, seat != "none" else { return CharacterPartyLine(questId: nil, memberIds: []) }
+        let quests: [Quest]
+        do { quests = try Quest.listQuests(root: questRoot) } catch { return CharacterPartyLine(questId: nil, memberIds: []) }
+        for quest in quests.sorted(by: { $0.id < $1.id }) {
+            let subs = (try? Quest.subs(of: quest.id, root: questRoot)) ?? []
+            let workers = Set(subs.map { $0.worker }.filter { $0 == "qwen" || $0 == "flint" })
+            guard workers.count >= 2, workers.contains(seat) else { continue }
+            let members = Character.seated.filter { ($0.seat ?? "") != "" && workers.contains($0.seat ?? "") }
+            return CharacterPartyLine(questId: quest.id, memberIds: members.map { $0.id })
+        }
+        return CharacterPartyLine(questId: nil, memberIds: [])
+    }
+
+    /// The log line for one character from its rows.
+    static func log(for rows: [ScorecardRow]) -> String {
+        guard let last = rows.last else { return "no recorded activity" }
+        return last.task ?? "no recorded activity"
+    }
+}
+
+/// One scorecard file mapped to the character it belongs to.
+struct CharacterScorecardGroup: Equatable {
+    let characterId: String
+    let scorecardPath: String
+    let rows: [ScorecardRow]
+}
+
 // MARK: - quest
 
 /// `tob quest` — one goal per quest, with subquests that let one agent reset its context and resume.
@@ -1564,6 +2058,11 @@ struct QuestNew: AsyncParsableCommand {
     var goal: String
 
     mutating func run() throws {
+        // An empty goal would create a goal-less quest record; reject it as a
+        // plain usage error before anything is written (quest q-6-4).
+        guard !goal.trimmingCharacters(in: .whitespaces).isEmpty else {
+            throw ValidationError("quest new: a goal is required (got an empty goal)")
+        }
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
         do {
@@ -1717,6 +2216,15 @@ struct QuestLoop: AsyncParsableCommand {
     mutating func run() throws {
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        // Validate --max-ticks before ANY output path (including --json): an
+        // invalid argument is a usage error no matter which branch runs. A
+        // value of 0 runs zero ticks (nothing printed, exit 0, the quest is
+        // untouched); a negative value is a plain usage error (quest q-6-4,
+        // review round 4 item 7).
+        if let maxTicks, maxTicks < 0 {
+            throw ValidationError("quest loop: --max-ticks must be 0 or more (got \(maxTicks))")
+        }
+        if let maxTicks, maxTicks == 0 { return }
         if json {
             do {
                 let payload = try Quest.loopJSON(root: root, questId: id)
@@ -2101,12 +2609,23 @@ struct VaultRead: AsyncParsableCommand {
     mutating func run() throws {
         let kit = TobKit()
         let root = Vault.resolvedRoot(Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory))
-        guard let contents = TobKit.readVaultNote(relativePath: path, root: root) else {
+        switch TobKit.readVaultNote(relativePath: path, root: root) {
+        case let .contents(contents):
+            print(contents)
+        case .refused:
+            let failure = TobFailure(failed: "note read", subject: path, nextAction: "refused — the path resolves outside the agent vault's agents/ directory (agent notes only)")
+            // Failure diagnostics go to stderr; stdout carries the note body
+            // (data) only, so agents can parse it (quest q-6-5, follow-up to
+            // the tob#40 block: the refused branch moved with the missing one).
+            FileHandle.standardError.write(Data("✗ \(failure.message)\n".utf8))
+            throw ExitCode(1)
+        case .missing:
             let failure = TobFailure(failed: "note read", subject: path, nextAction: "run 'tob vault new <folder> \"<title>\"' to create the note")
-            print("✗ \(failure.message)")
+            // Failure diagnostics go to stderr; stdout carries the note body
+            // (data) only, so agents can parse it (quest q-6-5).
+            FileHandle.standardError.write(Data("✗ \(failure.message)\n".utf8))
             throw ExitCode(1)
         }
-        print(contents)
     }
 }
 

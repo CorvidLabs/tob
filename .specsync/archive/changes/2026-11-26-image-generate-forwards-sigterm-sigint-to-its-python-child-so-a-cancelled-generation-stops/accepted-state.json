@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops",
+  "slug": "image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops",
+  "title": "Image generate forwards SIGTERM/SIGINT to its Python child so a cancelled generation stops",
+  "description": "image generate forwards SIGTERM/SIGINT to its Python child so a cancelled generation stops",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "4f2dfd76e7467ee80cf91269dd49c39b3c554d4c",
+  "created_at": 1795631516,
+  "updated_at": 1795702723,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/<redacted:host-name>/<redacted:host-name>.swift",
+    "Sources/TobKit/Shell.swift",
+    "Tests/TobKitTests/ShellStreamingTests.swift",
+    "Tests/TobKitTests/TobCommandTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "SIGTERM sent to a running 'tob image generate' (diffusers backend) reaches the Python child (the child observes the signal and stops) and tob exits non-zero (128+signum); SIGINT is forwarded the same way (130); a generation that finishes normally is unaffected (exit 0, image saved); when the child exits on its own with non-zero, the current behaviour (plain line + same non-zero exit) is unchanged. A unit test exercises the forwarder with a fake child process and a real signal, and a real-path test runs the built tob binary with a fake image-gen script under TOB_WORKSPACE and signals it."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

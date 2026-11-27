@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "one-version-constant-for-the-tob-cli-and-tobkit-so-the-two-can-never-drift",
+  "implementation_commit": "62ae1e7e487deb23e53ead3b06813844786d95b9",
+  "implementation_tree": "48f40c4246f2792eafbadb7d2401a2c4ac76e209",
+  "contract_digest": "7a4e80c96a9eb7d106f5025077980be13a65f6f2ca90f9e6b6eca897196987f2",
+  "workspace_digest": "b82483ed99d0eac13b854b4f3c0ed1f9830156a878af4a88359de2a0439b1ddf",
+  "closing_digest": "a32d92946d3ed0c6580d0c3391e79a0160a40bab24389e7052409d229145e3fd",
+  "review_digest": "858f33f4618fc5f4e9048cf20b8db85ebd9da98658752adc07fed54b3e49580e",
+  "finalization_digest": "1f26a3c4ebec12b19065d805ac50f7bd7fcdfd253627bef8f39c09467d0caa8e",
+  "timestamp": 1795662260
+}

@@ -181,12 +181,18 @@ public enum Vault {
     }
 
     /// The `title:` front matter value, or nil when the note has none/empty. Only a
-    /// line that starts with `title: ` counts (as the old script did).
+    /// line that starts with `title: ` counts (as the old script did). A value
+    /// surrounded by one matching pair of YAML quotes (`"X"` or `'X'`) is the
+    /// quoted scalar's contents, without the quotes.
     public static func frontMatterTitle(ofContents contents: String) -> String? {
         for line in contents.components(separatedBy: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.hasPrefix("title: ") {
-                let value = String(trimmed.dropFirst("title: ".count).trimmingCharacters(in: .whitespacesAndNewlines))
+                var value = String(trimmed.dropFirst("title: ".count).trimmingCharacters(in: .whitespacesAndNewlines))
+                if value.count >= 2,
+                   (value.first == "\"" && value.last == "\"") || (value.first == "'" && value.last == "'") {
+                    value = String(value.dropFirst().dropLast())
+                }
                 if !value.isEmpty { return value }
                 return nil
             }
@@ -201,11 +207,15 @@ public enum Vault {
             return title
         }
         let name = url.lastPathComponent
-        let fallback = name.hasSuffix(".md") ? String(name.dropLast()) : name
+        let fallback = name.hasSuffix(".md") ? String(name.dropLast(3)) : name
         return fallback.isEmpty ? name : fallback
     }
 
     /// Collect the index entries for every agent-notes folder, sorted by filename.
+    /// Only regular files are indexed: a symlinked `.md` entry (or any other
+    /// non-regular entry) is skipped, so the index never follows a link out of
+    /// `agents/` — including into `people/` — and never reads a fifo or device
+    /// (REQ-vault-5, REQ-vault-12).
     public static func indexEntries(agentsDir: URL) -> [VaultIndexEntry] {
         var entries: [VaultIndexEntry] = []
         for folder in agentFolders {
@@ -215,7 +225,11 @@ public enum Vault {
                 includingPropertiesForKeys: [.nameKey],
                 options: [.skipsHiddenFiles]
             ) else { continue }
-            let mdFiles = files.filter { $0.pathExtension == "md" }.sorted { $0.path < $1.path }
+            let mdFiles = files.filter { file -> Bool in
+                guard file.pathExtension == "md" else { return false }
+                guard let values = try? file.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey]) else { return false }
+                return values.isSymbolicLink != true && values.isRegularFile == true
+            }.sorted { $0.path < $1.path }
             for file in mdFiles {
                 entries.append(VaultIndexEntry(folder: folder, filename: file.lastPathComponent, title: title(ofFile: file)))
             }

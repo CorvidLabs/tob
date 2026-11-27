@@ -81,6 +81,7 @@ tob image 3d input.png --restyle "a shaded 3D-toy render of a baby bird"
 tob voice speak "hello world"
 
 tob omlx status --json    # local model server: memory, usage, live requests
+tob agent status --json    # party DPS: combined generation tok/s of live seats + per-character averages
 tob dashboard open        # the live HTML status page
 tob guide                 # copy-pasteable reference for chough/specsync/hi/models
 tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
@@ -97,10 +98,14 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob vault <init\|add\|new\|find\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
 | `tob context <remember\|recall\|list-domains>` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
+| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from scorecard + quest evidence (read-only, XP display-only; `--profile` reads the `character_config:` level-curve/award config from a profile's front matter) |
+| `tob harness <spawn\|send\|wait\|read\|ls\|kill>` | Drive agent seats through a harness backend (herdr-core today) |
+| `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
 | `tob hc …` | Forward to Herdr Core (agent terminals); `tob hc -- --help` for its flags |
 | `tob omlx status [--range <r>] [--json]` | Local oMLX server report (no secrets) |
+| `tob agent status [--json]` | Live agent seats plus the party DPS: combined generation tok/s of the live seats + per-character averages |
 | `tob dashboard <install\|open\|run\|uninstall>` | The live one-screen HTML status page |
 | `tob guide [topic]` | Copy-pasteable reference (hi, specsync, chough, models) |
 | `tob state` | Confirm AppState is wired in |
@@ -162,6 +167,7 @@ See [docs/AGENTS.md](docs/AGENTS.md) for the agent-side details.
 
 | Doc | Contents |
 |---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The stack, harness/provider/character layers, rook and CorvidLabs diagrams |
 | [docs/VAULT.md](docs/VAULT.md) | Vault layout, the agent rule, git scope |
 | [docs/QUEST.md](docs/QUEST.md) | Quest concepts and commands |
 | [docs/COMFYUI.md](docs/COMFYUI.md) | ComfyUI workflows: image, image→3D, restyle |

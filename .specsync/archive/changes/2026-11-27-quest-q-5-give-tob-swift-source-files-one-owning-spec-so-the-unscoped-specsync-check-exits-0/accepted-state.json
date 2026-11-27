@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
+  "slug": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
+  "title": "Quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
+  "description": "quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
+  "kind": "documentation",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "158ddc76ceb211b0123e9d78d5cb51b8a3f9e520",
+  "created_at": 1795760158,
+  "updated_at": 1795788544,
+  "affected_specs": [
+    "core",
+    "quest"
+  ],
+  "affected_paths": [
+    "specs/core/core.spec.md",
+    "specs/quest/quest.spec.md",
+    "specs/quest/context.md",
+    "specs/quest/tasks.md",
+    "specs/quest/requirements.md",
+    "specs/quest/testing.md",
+    ".specsync/changes/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0/context.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "unscoped `specsync check` exits 0 from the repo root with no duplicate ownership and 100% file coverage, `swift test` is green, and no product code changed"
+  ],
+  "selected_artifacts": [
+    "context"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

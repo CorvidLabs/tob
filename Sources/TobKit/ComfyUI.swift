@@ -1088,7 +1088,10 @@ public enum LocalSubprocessError: Error, CustomStringConvertible, @unchecked Sen
 /// The watchdog starts before the pipes are drained, so a child that hangs cannot stall the drain
 /// forever. Returns the child's stdout and stderr; throws `LocalSubprocessError.nonzeroExit` when
 /// the child exited with a non-zero status (e.g. the watchdog killed it).
-public func runLocalSubprocess(executable: String, arguments: [String], timeout: Int) async throws -> (String, String) {
+///
+/// - `onChildStarted`: called once with the child's pid after it is spawned, so a caller can
+///   register it for signal forwarding; nil by default (the child's pid stays private).
+public func runLocalSubprocess(executable: String, arguments: [String], timeout: Int, onChildStarted: (@Sendable (Int32) -> Void)? = nil) async throws -> (String, String) {
     let task = Process()
     task.executableURL = URL(fileURLWithPath: executable)
     task.arguments = arguments
@@ -1097,6 +1100,7 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     task.standardOutput = outPipe
     task.standardError = errPipe
     try task.run()
+    onChildStarted?(task.processIdentifier)
 
     // Watchdog: kill the child when it runs past the timeout.
     let watchdog = Task {
@@ -1624,6 +1628,67 @@ public struct ComfyUIStatusReport: Codable, Equatable, @unchecked Sendable {
     }
 }
 
+// MARK: - Queue and stop
+
+/// One entry of a `GET /queue` array (`queue_running` / `queue_pending`): an array whose second
+/// element (index 1) is the prompt id. Only that field is read; the rest of the entry is
+/// ignored, so a shape change elsewhere in the entry does not break the stop path.
+public struct ComfyUIQueueEntry: Decodable, @unchecked Sendable {
+    /// The prompt id of the queued job, or nil when the entry is not shaped as expected.
+    public let promptId: String?
+
+    public init(promptId: String? = nil) {
+        self.promptId = promptId
+    }
+
+    public init(from decoder: Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        _ = try? container.decodeIfPresent(Int.self)
+        promptId = try? container.decodeIfPresent(String.self)
+    }
+}
+
+/// The reply of `GET /queue`: the running and the pending entries.
+public struct ComfyUIQueueInfo: Decodable, @unchecked Sendable {
+    public let queueRunning: [ComfyUIQueueEntry]
+    public let queuePending: [ComfyUIQueueEntry]
+
+    public init(queueRunning: [ComfyUIQueueEntry] = [], queuePending: [ComfyUIQueueEntry] = []) {
+        self.queueRunning = queueRunning
+        self.queuePending = queuePending
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case queueRunning = "queue_running"
+        case queuePending = "queue_pending"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        queueRunning = try container.decodeIfPresent([ComfyUIQueueEntry].self, forKey: .queueRunning) ?? []
+        queuePending = try container.decodeIfPresent([ComfyUIQueueEntry].self, forKey: .queuePending) ?? []
+    }
+}
+
+/// The outcome of a `stopPrompt` attempt: whether the job was stopped, plus a plain note when
+/// there is something worth saying (e.g. a pending job that was deliberately left queued).
+public struct ComfyUIStopReport: Equatable, @unchecked Sendable {
+    /// True when the server confirmed the job was interrupted or dequeued.
+    public let cancelled: Bool
+    /// A plain note for the caller's line, when the stop did not simply succeed (e.g. left-pending).
+    public let note: String?
+
+    public init(cancelled: Bool, note: String? = nil) {
+        self.cancelled = cancelled
+        self.note = note
+    }
+}
+
+/// The reply of `POST /api/jobs/{prompt_id}/cancel`.
+private struct ComfyUIStopReply: Decodable {
+    let cancelled: Bool?
+}
+
 // MARK: - Client
 
 /// Talks to the local ComfyUI server (`http://127.0.0.1:8188` by default).
@@ -1677,8 +1742,12 @@ public actor ComfyUIClient {
         case unreachable(String)
         /// The ComfyUI server answered with a non-2xx status code.
         case httpError(Int, String)
-        /// The job did not finish within the wait budget.
-        case timedOut(String)
+        /// The job did not finish within the wait budget; the stop note says what happened to
+        /// the job's stop attempt (nil when no stop was attempted).
+        case timedOut(String, String?)
+        /// The wait ended because the caller's stop predicate flipped; the stop note says what
+        /// happened to the stop attempt.
+        case cancelled(String, String?)
 
         public var description: String {
             switch self {
@@ -1686,8 +1755,10 @@ public actor ComfyUIClient {
                 return "ComfyUI is not reachable at \(url)"
             case .httpError(let code, let body):
                 return "ComfyUI returned HTTP \(code): \(body)"
-            case .timedOut(let promptId):
-                return "ComfyUI job \(promptId) timed out"
+            case .timedOut(let promptId, let note):
+                return "ComfyUI job \(promptId) timed out" + (note.map { "; \($0)" } ?? "")
+            case .cancelled(let promptId, let note):
+                return "ComfyUI job \(promptId) was cancelled" + (note.map { "; \($0)" } ?? "")
             }
         }
     }
@@ -1821,14 +1892,107 @@ public actor ComfyUIClient {
         return try Self.decode(ComfyUIHistoryResponse.self, data: data)
     }
 
+    /// `POST /api/jobs/{prompt_id}/cancel` (ComfyUI v0.46+) — stop the named job and nothing
+    /// else.
+    ///
+    /// The stop is addressed strictly to `promptId`: the server matches the job by prompt id,
+    /// so no request in this path can name or remove another client's job. The endpoint is
+    /// state-agnostic and idempotent: running jobs are interrupted, pending jobs dequeued, and
+    /// finished or unknown ids are a no-op, replying `{"cancelled": bool}`.
+    ///
+    /// When the endpoint answers HTTP 404 (a server without it), the client falls back to a
+    /// `GET /queue` snapshot: if the job is the running one, a targeted `POST /interrupt` whose
+    /// body carries the prompt id; if it is only pending, no request is sent and the report
+    /// carries a plain left-pending notice (an index delete could race the queue and hit a
+    /// foreign job, so it is never used). The global interrupt form (no prompt id in the body)
+    /// is never sent.
+    ///
+    /// Transport failures (unreachable, non-2xx other than the 404 fallback trigger) throw; the
+    /// caller treats the stop as best-effort and folds the failure into its own plain line.
+    public func stopPrompt(promptId: String, clientId: String) async throws -> ComfyUIStopReport {
+        var request = URLRequest(url: ComfyUIClient.endpointURL(base: baseURL, path: "/api/jobs/\(promptId)/cancel"))
+        request.httpMethod = "POST"
+        let (data, response) = try await perform(path: "/api/jobs/\(promptId)/cancel", method: "POST", request: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw ComfyUIClientError.unreachable(baseURL.absoluteString)
+        }
+        if http.statusCode == 404 {
+            // A server without the jobs API: fall back, addressed to this prompt id only.
+            return try await fallbackStop(promptId: promptId, clientId: clientId)
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            throw ComfyUIClientError.httpError(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+        let reply = try? Self.decode(ComfyUIStopReply.self, data: data)
+        return ComfyUIStopReport(cancelled: reply?.cancelled ?? false)
+    }
+
+    /// The `GET /queue` fallback for servers without `/api/jobs`: a targeted interrupt for the
+    /// running own job, a plain notice for a pending one, and a no-op when the job is gone.
+    private func fallbackStop(promptId: String, clientId: String) async throws -> ComfyUIStopReport {
+        let (data, response) = try await perform(path: "/queue", method: "GET")
+        try Self.validate(response: response, data: data, base: baseURL)
+        let queue = try Self.decode(ComfyUIQueueInfo.self, data: data)
+        if queue.queueRunning.contains(where: { $0.promptId == promptId }) {
+            // Targeted interrupt: the body carries this prompt id, so the server interrupts
+            // only this job. A body without a prompt id would be a global interrupt — never sent.
+            var request = URLRequest(url: ComfyUIClient.endpointURL(base: baseURL, path: "/interrupt"))
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: ["prompt_id": promptId], options: [])
+            let (interruptData, interruptResponse) = try await perform(path: "/interrupt", method: "POST", request: request)
+            try Self.validate(response: interruptResponse, data: interruptData, base: baseURL)
+            return ComfyUIStopReport(cancelled: true)
+        }
+        if queue.queuePending.contains(where: { $0.promptId == promptId }) {
+            // Only pending: nothing is sent. Deleting by index could race the queue and remove a
+            // foreign job, so the pending job is left in place with a plain notice.
+            return ComfyUIStopReport(
+                cancelled: false,
+                note: "\(promptId) is still pending in the ComfyUI queue and was left in place; cancel it in ComfyUI if you do not want it"
+            )
+        }
+        return ComfyUIStopReport(cancelled: false)
+    }
+
+    /// Attempt to stop the command's own job and describe the outcome in one plain phrase for
+    /// the caller's line. The stop is best-effort: a failure here is folded into the phrase and
+    /// must never mask the timeout or the cancellation.
+    public func stopOutcomeNote(for promptId: String, clientId: String) async -> String {
+        do {
+            let report = try await stopPrompt(promptId: promptId, clientId: clientId)
+            if report.cancelled {
+                return "ComfyUI job \(promptId) stopped"
+            }
+            if let note = report.note {
+                // The note already names the job (e.g. the left-pending notice).
+                return note
+            }
+            return "ComfyUI job \(promptId) no longer in the queue"
+        } catch {
+            return "stopping ComfyUI job \(promptId) failed (\(error)) — the job may still be running; cancel it in the ComfyUI UI"
+        }
+    }
+
     /// Poll `GET /history/<promptId>` every 2 s until the job is done, bounded by `timeoutSeconds`.
     ///
     /// Returns the final history entry; throws `ComfyUIClientError.timedOut` when the budget is
-    /// exhausted, and tolerates a few consecutive unreadable polls before giving up.
+    /// exhausted (after a best-effort stop of the own job) and `ComfyUIClientError.cancelled`
+    /// when `shouldStop` flips (after the stop attempt), and tolerates a few consecutive
+    /// unreadable polls before giving up. A job that composes normally sends no stop request.
     ///
-    /// - `onProgress`: called with the elapsed seconds once per progress interval (30 s) while the
-    ///   job is still running, so callers can print their own progress line.
-    public func waitForPrompt(promptId: String, timeoutSeconds: Int, onProgress: (@Sendable (Double) -> Void)? = nil) async throws -> ComfyUIHistoryEntry {
+    /// - `clientId`: used only for the stop call, so the stop keeps its prompt-scoped contract.
+    /// - `shouldStop`: called once per poll iteration; when it returns true the wait stops the
+    ///   own job and throws the cancelled error.
+    /// - `onProgress`: called with the elapsed seconds once per progress interval (30 s) while
+    ///   the job is still running, so callers can print their own progress line.
+    public func waitForPrompt(
+        promptId: String,
+        timeoutSeconds: Int,
+        onProgress: (@Sendable (Double) -> Void)? = nil,
+        clientId: String = "tob",
+        shouldStop: (@Sendable () -> Bool)? = nil
+    ) async throws -> ComfyUIHistoryEntry {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutSeconds))
         let startedAt = Date()
         var lastProgressAt: Double = 0
@@ -1836,6 +2000,11 @@ public actor ComfyUIClient {
         var state = ComfyUIHistoryState.notDone
         var consecutiveFailures = 0
         while state == .notDone {
+            // A cancel ends the wait after stopping the command's own job.
+            if let shouldStop, shouldStop() {
+                let note = await stopOutcomeNote(for: promptId, clientId: clientId)
+                throw ComfyUIClientError.cancelled(promptId, note)
+            }
             var history: ComfyUIHistoryResponse?
             do {
                 history = try await fetchHistory(promptId: promptId)
@@ -1844,7 +2013,7 @@ public actor ComfyUIClient {
                 consecutiveFailures += 1
                 // Re-throw the real failure so the wait can tell a timeout, an unreachable server
                 // and an HTTP error apart instead of collapsing every poll failure into a timeout.
-                let failure: ComfyUIClientError = (error as? ComfyUIClientError) ?? ComfyUIClientError.timedOut(promptId)
+                let failure: ComfyUIClientError = (error as? ComfyUIClientError) ?? ComfyUIClientError.timedOut(promptId, nil)
                 if consecutiveFailures >= 5 || Date() >= deadline {
                     throw failure
                 }
@@ -1861,12 +2030,13 @@ public actor ComfyUIClient {
                     lastProgressAt = elapsed
                 }
                 if now >= deadline {
-                    throw ComfyUIClientError.timedOut(promptId)
+                    let note = await stopOutcomeNote(for: promptId, clientId: clientId)
+                    throw ComfyUIClientError.timedOut(promptId, note)
                 }
                 try await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
-        guard let entry else { throw ComfyUIClientError.timedOut(promptId) }
+        guard let entry else { throw ComfyUIClientError.timedOut(promptId, nil) }
         return entry
     }
 

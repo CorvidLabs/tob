@@ -1,0 +1,22 @@
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-version-single-constant"
+title = "CLI, instance and static version all equal and pinned to 0.3.1"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-7"]
+requirements = ["REQ-core-1"]
+paths = ["Sources/TobKit/TobKit.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the version-constant test"]
+expected = ["three version sources equal", "pinned to 0.3.1"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testCLIVersionLiteralAndTobKitVersionAreBothThreePointOneAndMatch"]
+expect_output = ["Executed 1 test, with 0 failures"]

@@ -243,6 +243,100 @@ final class VaultTests: XCTestCase {
         XCTAssertNil(Vault.frontMatterTitle(ofContents: "---\nsource: leif\n---\n"))
     }
 
+    func testIndexTitleFallbackDropsTheMdExtensionNotOneCharacter() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-title-fallback-\(UUID().uuidString)", isDirectory: true)
+        let inbox = dir.appendingPathComponent("agents/inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+
+        // No title line: the file name loses only the ".md" extension, not one character.
+        let untitled = inbox.appendingPathComponent("My Note.md")
+        try "\n# My Note\n\nBody.\n".write(to: untitled, atomically: true, encoding: .utf8)
+        XCTAssertEqual(Vault.title(ofFile: untitled), "My Note")
+
+        // The pre-fix behavior kept everything but the last character ("My Not").
+        let short = inbox.appendingPathComponent("note.md")
+        try "body only\n".write(to: short, atomically: true, encoding: .utf8)
+        XCTAssertEqual(Vault.title(ofFile: short), "note")
+
+        // Front matter still wins over the file name.
+        let titled = inbox.appendingPathComponent("raw-name.md")
+        try "---\ntitle: Front Title\ndate: 2026-11-25\n---\n\n# Front Title\n".write(to: titled, atomically: true, encoding: .utf8)
+        XCTAssertEqual(Vault.title(ofFile: titled), "Front Title")
+
+        // A name that is only the extension keeps its name rather than becoming empty.
+        let bare = inbox.appendingPathComponent(".md")
+        try "x\n".write(to: bare, atomically: true, encoding: .utf8)
+        XCTAssertEqual(Vault.title(ofFile: bare), ".md")
+
+        // End to end: the rebuilt index lists the untitled note under its full stem.
+        let entries = Vault.indexEntries(agentsDir: dir.appendingPathComponent("agents", isDirectory: true))
+        let mine = entries.first { $0.filename == "My Note.md" }
+        XCTAssertEqual(mine?.title, "My Note")
+    }
+
+    func testIndexSkipsSymlinkedAndNonRegularNotes() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-index-boundary-\(UUID().uuidString)", isDirectory: true)
+        let agents = dir.appendingPathComponent("agents", isDirectory: true)
+        let inbox = agents.appendingPathComponent("inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let people = dir.appendingPathComponent("people/leif", isDirectory: true)
+        try FileManager.default.createDirectory(at: people, withIntermediateDirectories: true)
+        try "---\ntitle: Leif Human Note\ndate: 2026-11-20\n---\n\n# Leif Human Note\n"
+            .write(to: people.appendingPathComponent("n.md"), atomically: true, encoding: .utf8)
+
+        // A regular note: still listed, exactly as before.
+        try "---\ntitle: Regular Agent Note\ndate: 2026-11-25\n---\n\n# Regular Agent Note\n"
+            .write(to: inbox.appendingPathComponent("regular.md"), atomically: true, encoding: .utf8)
+
+        // The planted hole: a symlinked .md pointing at the people/ note.
+        try FileManager.default.createSymbolicLink(
+            at: inbox.appendingPathComponent("x.md", isDirectory: false),
+            withDestinationURL: people.appendingPathComponent("n.md", isDirectory: false)
+        )
+
+        let entries = Vault.indexEntries(agentsDir: agents)
+        XCTAssertEqual(entries.map(\.filename).sorted(), ["regular.md"], "the escaping symlink must not be indexed")
+        let content = Vault.indexContent(entries: entries)
+        XCTAssertTrue(content.contains("Regular Agent Note"))
+        XCTAssertFalse(content.contains("Leif Human Note"), "the rebuilt index must never carry the outside note's title:\n\(content)")
+
+        // A dangling escaping symlink is skipped as well.
+        try FileManager.default.createSymbolicLink(
+            at: inbox.appendingPathComponent("ghost.md", isDirectory: false),
+            withDestinationURL: people.appendingPathComponent("never.md", isDirectory: false)
+        )
+        // And a non-regular entry (fifo) is not a note: listing it would be a read trap.
+        let fifo = inbox.appendingPathComponent("pipe.md", isDirectory: false)
+        _ = try Shell.run("/usr/bin/mkfifo", arguments: [fifo.path])
+        let withExtras = Vault.indexEntries(agentsDir: agents)
+        XCTAssertEqual(withExtras.map(\.filename).sorted(), ["regular.md"], "dangling symlinks and non-regular files are skipped")
+    }
+
+    func testFrontMatterTitleDropsSurroundingYamlQuotes() throws {
+        // Double-quoted and single-quoted scalars index as their contents.
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: \"X\"\ndate: 2026-11-25\n---\n"), "X")
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: 'X'\ndate: 2026-11-25\n---\n"), "X")
+        // Unquoted is unchanged; quotes must match on both ends to be stripped.
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: My Title\ndate: 2026-11-25\n---\n"), "My Title")
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: \"X\ndate: 2026-11-25\n---\n"), "\"X")
+        XCTAssertEqual(Vault.frontMatterTitle(ofContents: "---\ntitle: X\"\ndate: 2026-11-25\n---\n"), "X\"")
+        // A pair of nothing is empty, so the note falls back to its file name.
+        XCTAssertNil(Vault.frontMatterTitle(ofContents: "---\ntitle: \"\"\ndate: 2026-11-25\n---\n"))
+
+        // End to end: a quoted front-matter title reaches the index without quotes.
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-quote-title-\(UUID().uuidString)", isDirectory: true)
+        let inbox = dir.appendingPathComponent("agents/inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let url = inbox.appendingPathComponent("raw-name.md")
+        try "---\ntitle: \"Quoted Note\"\ndate: 2026-11-25\n---\n\n# Quoted Note\n".write(to: url, atomically: true, encoding: .utf8)
+        let entry = Vault.indexEntries(agentsDir: dir.appendingPathComponent("agents", isDirectory: true))
+            .first { $0.filename == "raw-name.md" }
+        XCTAssertEqual(entry?.title, "Quoted Note")
+    }
+
     func testVaultErrorDescriptionsAreReadable() {
         XCTAssertEqual(VaultError.invalidName("Bad").description, "invalid name: Bad")
         XCTAssertEqual(VaultError.missingFolder("nope").description, "missing folder: nope")
