@@ -43,6 +43,10 @@ description = "Print this machine's local tooling environment summary"
 cmd = "~/.local/bin/tob status"
 description = "Workspace dashboard (chough + specsync across known projects)"
 
+[tasks.test]
+cmd = "swift test"
+description = "Run the full Swift test suite"
+
 [tasks.test-pi]
 cmd = "node --test pi-extensions/tob.test.ts"
 description = "Run the Pi extension completion tests (node --test pi-extensions/tob.test.ts)"
@@ -119,6 +123,10 @@ cmd = "python3 tools/bench_cli.py glm-4.7-flash qwen3.8-128k qwen3.8:27b flint-1
 description = "Benchmark all locally-hosted Ollama models (Ollama retired 2026-11-20; porting to oMLX is #18)."
 
 # --- Lanes (composable workflows) ------------------------------------------
+
+[lanes.pre-push]
+steps = ["build", "doctor", "test", "test-pi"]
+description = "SpecSync pre-push gate: build, doctor, full + Pi-extension test suites"
 
 [lanes.verify]
 steps = ["build", "doctor"]

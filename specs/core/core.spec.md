@@ -4,6 +4,7 @@ version: 1
 status: draft
 files:
   - Sources/tob/Tob.swift
+  - Sources/TobKit/ProjectScan.swift
   - Sources/TobKit/TobKit.swift
   - Sources/TobKit/Logging.swift
   - Sources/TobKit/Shell.swift
