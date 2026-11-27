@@ -241,21 +241,26 @@ struct Projects: AsyncParsableCommand {
         var found: [DiscoveredProject] = []
         let enumerator = fm.enumerator(at: rootURL, includingPropertiesForKeys: [.isDirectoryKey])
         var seen: Set<String> = [rootURL.path]
+        var visited = 0
+        let maxDepth = 4, maxEntries = 2000
+        let basePath = rootURL.standardizedFileURL.path
         while let item = enumerator?.nextObject() as? URL {
-            let path = item.path
-            // Bound the walk: skip hidden dirs (except .chough/.specsync markers checked
-            // via contents), skip dependencies and build dirs, depth-limit to 4 levels.
-            let rel = path.count - rootURL.path.count
-            if rel > 400 { enumerator?.skipDescendants(); continue }
+            visited += 1
+            if visited > maxEntries { break }
+            // Bound the walk: skip hidden/build dirs, cap depth at 4 levels below
+            // the root (REQ-core-10: bounded scan).
+            let depth = item.path.dropFirst(basePath.count)
+                .split(separator: "/").count
+            if depth > maxDepth { enumerator?.skipDescendants(); continue }
             let name = item.lastPathComponent
             if name == ".git" || name == ".build" || name == "node_modules" || name == "target" {
                 enumerator?.skipDescendants(); continue
             }
             var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else { continue }
+            guard fm.fileExists(atPath: item.path, isDirectory: &isDir), isDir.boolValue else { continue }
             for marker in markers where fm.fileExists(atPath: item.appendingPathComponent(marker).path) {
-                guard !seen.contains(path) else { continue }
-                seen.insert(path)
+                guard !seen.contains(item.path) else { continue }
+                seen.insert(item.path)
                 let hasPkg = fm.fileExists(atPath: item.appendingPathComponent("Package.swift").path)
                 let hasChough = fm.fileExists(atPath: item.appendingPathComponent(".chough").path)
                 let hasSpec = fm.fileExists(atPath: item.appendingPathComponent(".specsync").path)

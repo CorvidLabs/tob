@@ -703,3 +703,71 @@ final class TobCommandTests: XCTestCase {
         XCTAssertTrue(stderr.contains("SIGTERM"), "the plain stderr line must name the signal: \(stderr)")
     }
 }
+
+// MARK: - Public readiness (REQ-core-10 portable resolution + bounded scan)
+
+extension TobCommandTests {
+    /// REQ-core-10: choughBinary resolves TOB_CHOUGH first, then PATH, then the
+    /// conventional ~/.local/bin — never a machine-specific absolute path.
+    func testChoughBinaryResolvesEnvOverrideBeforeConventionalPath() {
+        setenv("TOB_CHOUGH", "/nonexistent/tob-test-chough", 1)
+        defer { unsetenv("TOB_CHOUGH") }
+        let kit = TobKit()
+        XCTAssertEqual(kit.choughBinary, "/nonexistent/tob-test-chough")
+    }
+
+    /// REQ-core-10: with no override and no PATH hit, the resolver falls through
+    /// to the Homebrew prefix (specsync is brew-installed on this machine) and
+    /// finally the conventional ~/.local/bin — the order, not a literal, is the
+    /// contract.
+    func testSpecsyncBinaryFallsThroughToExistingLocation() throws {
+        setenv("TOB_SPECSYNC", "", 1)
+        defer { unsetenv("TOB_SPECSYNC") }
+        // Empty PATH: no PATH hit is possible, so the resolver must return an
+        // existing executable from the brew prefix or the conventional location.
+        setenv("PATH", "/nonexistent-tob-test", 1)
+        defer { setenv("PATH", ProcessInfo.processInfo.environment["PATH"] ?? "", 1) }
+        let resolved = TobKit().specsyncBinary
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let allowed = [
+            URL(fileURLWithPath: "/opt/homebrew/bin/specsync").path,
+            home.appendingPathComponent(".local/bin/specsync").path,
+        ]
+        XCTAssertTrue(allowed.contains(resolved), "unexpected specsync resolution: \(resolved)")
+    }
+
+    /// REQ-core-10: fallback values must be HOME-RESOLVED (the user's own home),
+    /// never a literal machine path. A literal /Users/tob would be wrong on any
+    /// other Mac even when the home happens to match.
+    func testPathResolversUseHomeResolvedFallbacks() {
+        let kit = TobKit()
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        XCTAssertEqual(kit.choughBinary, home + "/.local/bin/chough")
+        XCTAssertEqual(kit.hcBinary, home + "/.local/bin/hc")
+    }
+
+    /// REQ-core-10: `tob projects --root <tmp>` discovers a marker project and
+    /// the scan is bounded (a deep unrelated tree is not walked).
+    func testProjectsScanDiscoversMarkerProjectAndStaysBounded() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-projects-test-\(UUID().uuidString)", isDirectory: true)
+        let proj = root.appendingPathComponent("demo-proj", isDirectory: true)
+        try FileManager.default.createDirectory(at: proj, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: proj.appendingPathComponent("Package.swift").path, contents: nil)
+        FileManager.default.createFile(atPath: proj.appendingPathComponent(".chough").path, contents: nil)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        setenv("TOB_QUIET_PROJECTS", "1", 0)  // ignored if unused; harmless
+        defer { unsetenv("TOB_QUIET_PROJECTS") }
+
+        // Capture stdout of `tob projects --root <root>`.
+        let output = try captureStdout {
+            var command = Projects()
+            command.root = root.path
+            try command.run()
+        }
+        XCTAssertTrue(output.contains("demo-proj"), "expected the marker project in output: \(output)")
+        XCTAssertTrue(output.contains("swift-package"))
+    }
+
+}

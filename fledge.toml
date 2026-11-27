@@ -87,8 +87,6 @@ description = "Recall a domain's memory"
 cmd = "~/.local/bin/tob context list-domains"
 description = "List all memory domains"
 
-description = "Full-text Obsidian vault search"
-
 # --- Image generation ------------------------------------------------------
 [tasks.image-list]
 cmd = "~/.local/bin/tob image list-models"

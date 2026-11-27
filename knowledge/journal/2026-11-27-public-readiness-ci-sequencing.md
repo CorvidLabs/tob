@@ -26,3 +26,10 @@ they hit the billing budget immediately.
 
 Source: tob#51 CI run 46018167142 annotations; Astra+Fable advisor reports
 (/tmp/reviews/public-ci-{astra,fable}.md).
+
+## Flip TODO location
+
+The hosted-runner flip is tracked in the tob quest store (tob quest, q-20) as a
+subquest tied to the visibility switch, and by the embedded instructions in each
+workflow file. The quest store lives outside the repo (~/.tob/quests), so the
+in-repo pointer is this paragraph plus the workflow comments.
