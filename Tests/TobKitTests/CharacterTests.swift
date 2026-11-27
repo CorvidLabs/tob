@@ -164,10 +164,14 @@ final class CharacterTests: XCTestCase {
         let reviewStat = state.stats.first { $0.name == "review_accuracy" }
         let reviewValue = reviewStat?.value ?? 0
         XCTAssertEqual(reviewValue, 0.6, "review_accuracy is the reviewer mean over 100")
-        XCTAssertEqual(reviewStat?.provenance.count, 1)
+        XCTAssertEqual(reviewStat?.provenance, [
+            "scorecard:/tmp/flint-scores.jsonl:1:2026-11-20 20:30",
+            "scorecard:/tmp/flint-scores.jsonl:2:2026-11-20 21:10",
+            "scorecard:/tmp/flint-scores.jsonl:3:2026-11-21 01:25",
+        ], "review_accuracy cites the three contributor rows (1-based, row ts)")
         for stat in state.stats where stat.name != "review_accuracy" {
             XCTAssertNil(stat.value, "\(stat.name) is unknown without evidence")
-            XCTAssertTrue(stat.provenance.isEmpty, "\(stat.name) has no evidence provenance in v0")
+            XCTAssertTrue(stat.provenance.isEmpty, "\(stat.name) unknown means an empty list")
         }
     }
 
@@ -252,7 +256,7 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(lines[0].contains("FLINT Lv 0 · 85/100 xp"))
         XCTAssertTrue(lines[1].contains("├─ skills"))
         XCTAssertTrue(lines[2].contains("├─ stats"))
-        XCTAssertTrue(lines[3].contains("provenance: /tmp/flint-scores.jsonl"))
+        XCTAssertTrue(lines[3].contains("review_accuracy: /tmp/flint-scores.jsonl"), "the provenance line names its stat: \(lines[3])")
         XCTAssertTrue(lines[4].contains("├─ party"))
         XCTAssertTrue(lines[5].contains("└─ log"))
     }
@@ -288,7 +292,8 @@ final class CharacterTests: XCTestCase {
         }
         XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "roster line: \(output)")
         XCTAssertTrue(output.contains("├─ skills"))
-        XCTAssertTrue(output.contains("provenance: \(url.path)"), "provenance list under stats: \(output)")
+        XCTAssertTrue(output.contains("review_accuracy: scorecard:\(url.path):1:2026-11-20 20:30, scorecard:\(url.path):2:2026-11-20 21:10, scorecard:\(url.path):7:2026-11-21 01:25"), "row-level citations under stats: \(output)")
+        XCTAssertTrue(output.contains("tasks_completed: scorecard:\(url.path):8:2026-11-21 10:05"), "tasks_completed cites the completion row: \(output)")
         XCTAssertTrue(output.contains("├─ party"))
         XCTAssertTrue(output.contains("└─ log"))
     }
@@ -446,6 +451,612 @@ final class CharacterTests: XCTestCase {
         }
         XCTAssertTrue(output.contains("⚠"), "a computed-older-than-newest-row block must mark the panel stale: \(output)")
         XCTAssertTrue(output.contains("stale"), "the stale line names the drift: \(output)")
+    }
+
+    // MARK: - depth: unrounded band boundaries and rounding traps
+
+    func testBandBoundariesOnUnroundedMeans() {
+        XCTAssertEqual(CharacterMath.band(forMean: 49.9), 1)
+        XCTAssertEqual(CharacterMath.band(forMean: 50.0), 2)
+        XCTAssertEqual(CharacterMath.band(forMean: 64.9), 2)
+        XCTAssertEqual(CharacterMath.band(forMean: 65.0), 3, "an unrounded mean of exactly 65 is band 3")
+        XCTAssertEqual(CharacterMath.band(forMean: 74.9), 3)
+        XCTAssertEqual(CharacterMath.band(forMean: 75.0), 4, "exactly 75 is band 4")
+        XCTAssertEqual(CharacterMath.band(forMean: 89.9), 4)
+        XCTAssertEqual(CharacterMath.band(forMean: 90.0), 5, "exactly 90 is band 5")
+        XCTAssertEqual(CharacterMath.band(forMean: nil), 0, "no rows is level 0")
+    }
+
+    func testRoundingTrapBandsOnTheUnroundedMeanThroughCompute() {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
+
+        // Ten code rows: nine 75s and one 74 — the unrounded mean is 74.9
+        // (display 74.9; integer rounding would give 75, band 4). The band
+        // must come from the unrounded 74.9: band 3.
+        let trapRows = (0..<10).map { i in
+            ScorecardRow(ts: "2026-11-20 20:00", role: "worker", task: "t\(i)",
+                         scores: ScorecardScores(code: i == 0 ? 74 : 75))
+        }
+        let trap = CharacterCompute.state(character: flint, rows: trapRows, source: CharacterSource(scorecardPath: "/tmp/t.jsonl", rowCount: trapRows.count))
+        let trapCode = trap.skills.first { $0.name == "code" }
+        XCTAssertEqual(trapCode?.mean, 74.9, "the display mean rounds to one decimal")
+        XCTAssertEqual(trapCode?.level, 3, "the band comes from the unrounded 74.9, not a rounded 75")
+
+        // (64+65+64+65)/4 = 64.5: band 2 (a rounded-to-int 65 would be 3).
+        let lowRows = [64, 65, 64, 65].map { v in
+            ScorecardRow(role: "worker", task: "t\(v)", scores: ScorecardScores(code: v))
+        }
+        let low = CharacterCompute.state(character: flint, rows: lowRows, source: CharacterSource(scorecardPath: "/tmp/t.jsonl", rowCount: lowRows.count))
+        XCTAssertEqual(low.skills.first { $0.name == "code" }?.level, 2, "the unrounded 64.5 stays in band 2")
+    }
+
+    // MARK: - depth: level curve config
+
+    func testLevelCurveBoundariesDefaultBase() {
+        let expectations: [(xp: Int, level: Int, next: Int)] = [
+            (0, 0, 100), (99, 0, 100), (100, 1, 400), (399, 1, 400),
+            (400, 2, 900), (899, 2, 900), (900, 3, 1600), (10_000, 10, 12_100),
+        ]
+        for (xp, level, next) in expectations {
+            XCTAssertEqual(CharacterMath.level(forXp: xp, base: 100), level, "xp \(xp)")
+            XCTAssertEqual(CharacterMath.xpNext(forLevel: level, base: 100), next, "xp \(xp)")
+        }
+        XCTAssertEqual(CharacterMath.level(forXp: -100, base: 100), 0, "the max(0, ·) clamp keeps a negative total at level 0")
+        XCTAssertEqual(CharacterMath.level(forXp: 85, base: 100), 0, "Flint's worked example still holds")
+    }
+
+    func testLevelCurveConfiguredBase() throws {
+        let config = try CharacterConfig(base: 25)
+        XCTAssertEqual(config.curve, "sqrt", "the curve defaults to sqrt")
+        XCTAssertEqual(CharacterMath.level(forXp: 25, base: config.base), 1, "xp 25 on a base-25 curve is level 1")
+        XCTAssertEqual(CharacterMath.xpNext(forLevel: 1, base: config.base), 100)
+    }
+
+    func testCharacterConfigValidationIsPlainAndNamesTheValue() {
+        func expectBadConfig(_ make: () throws -> CharacterConfig, key: String, value: String) {
+            do {
+                _ = try make()
+                XCTFail("\(key) = \(value) must be refused")
+            } catch let error as CharacterError {
+                guard case .badConfig(let k, let v, _) = error else {
+                    return XCTFail("expected badConfig(\(key), \(value)), got \(error)")
+                }
+                XCTAssertEqual(k, key)
+                XCTAssertEqual(v, value)
+            } catch {
+                XCTFail("expected CharacterError, got \(error)")
+            }
+        }
+        expectBadConfig({ try CharacterConfig(curve: "linear") }, key: "level_curve.curve", value: "linear")
+        expectBadConfig({ try CharacterConfig(base: 0) }, key: "level_curve.base", value: "0")
+        expectBadConfig({ try CharacterConfig(completionAward: -5) }, key: "xp_awards.completion", value: "-5")
+        expectBadConfig({ try CharacterConfig(reviewVerdictAward: -1) }, key: "xp_awards.review_verdict", value: "-1")
+        expectBadConfig({ try CharacterConfig(completionMinChough: 101) }, key: "xp_awards.completion_min_chough", value: "101")
+    }
+
+    func testAwardConfigDrivesTheEconomyOnFlintRows() throws {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
+        let rows = try CharacterEvidence.loadScorecardRows(from: Self.realScorecard)
+        let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: rows.count)
+
+        let v0 = CharacterCompute.state(character: flint, rows: rows, source: source)
+        XCTAssertEqual(v0.xp, 85, "the default config reproduces v0 exactly")
+
+        let raised = try CharacterConfig(reviewVerdictAward: 30)
+        let state30 = CharacterCompute.state(character: flint, rows: rows, source: source, config: raised)
+        XCTAssertEqual(state30.xp, 130, "40 + 3×30")
+        XCTAssertEqual(state30.level, 1, "130 xp is level 1 on the default curve")
+        XCTAssertEqual(state30.xpNext, 400)
+
+        let lowered = try CharacterConfig(completionMinChough: 10)
+        let stateLow = CharacterCompute.state(character: flint, rows: rows, source: source, config: lowered)
+        XCTAssertEqual(stateLow.xp, 125, "the chough-10 row completes too: 2×40 + 3×15")
+        XCTAssertEqual(stateLow.tasksCompleted, 2)
+    }
+
+    // MARK: - depth: row-level provenance
+
+    func testProvenanceCitesTheExactRowsOnFlintExtract() throws {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
+        let rows = try CharacterEvidence.loadScorecardRows(from: Self.realScorecard)
+        let source = CharacterSource(scorecardPath: "docs/evidence/flint-scores.jsonl", rowCount: rows.count)
+        let state = CharacterCompute.state(character: flint, rows: rows, source: source)
+
+        let review = state.stats.first { $0.name == "review_accuracy" }
+        XCTAssertEqual(review?.value ?? 0, 0.6)
+        XCTAssertEqual(review?.provenance, [
+            "scorecard:docs/evidence/flint-scores.jsonl:1:2026-11-20 20:30",
+            "scorecard:docs/evidence/flint-scores.jsonl:2:2026-11-20 21:10",
+            "scorecard:docs/evidence/flint-scores.jsonl:7:2026-11-21 01:25",
+        ], "the three reviewer rows, 1-based, with their own ts")
+
+        XCTAssertEqual(state.tasksCompleted, 1)
+        XCTAssertEqual(state.tasksCompletedProvenance, [
+            "scorecard:docs/evidence/flint-scores.jsonl:8:2026-11-21 10:05",
+        ], "the chough-60 completion row")
+
+        for name in ["test_pass_rate", "gate_discipline", "throughput_tok_s"] {
+            let stat = state.stats.first { $0.name == name }
+            XCTAssertNil(stat?.value, "\(name) is unknown on this extract")
+            XCTAssertTrue(stat?.provenance.isEmpty == true, "\(name) unknown means an empty list")
+        }
+    }
+
+    func testTestPassRateComputedFromEvidenceRows() {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
+        let rows = [
+            ScorecardRow(ts: "2026-11-21 09:00", role: "worker", task: "a", scores: ScorecardScores(testPassRate: 70)),
+            ScorecardRow(ts: "2026-11-21 09:30", role: "worker", task: "b", scores: ScorecardScores(testPassRate: 80)),
+        ]
+        let state = CharacterCompute.state(character: flint, rows: rows, source: CharacterSource(scorecardPath: "/tmp/t.jsonl", rowCount: rows.count))
+        let stat = state.stats.first { $0.name == "test_pass_rate" }
+        XCTAssertEqual(stat?.value, 0.75, "the mean of the test_pass_rate rows over 100, two decimals")
+        XCTAssertEqual(stat?.provenance, [
+            "scorecard:/tmp/t.jsonl:1:2026-11-21 09:00",
+            "scorecard:/tmp/t.jsonl:2:2026-11-21 09:30",
+        ])
+        let testing = state.skills.first { $0.name == "testing" }
+        XCTAssertEqual(testing?.level, 2, "the 75 mean is band 4 capped to 2 (n=2)")
+        XCTAssertEqual(testing?.capped, true)
+        XCTAssertEqual(testing?.capAnnotation, "capped, n=2")
+    }
+
+    func testCapAppliesToProcessAndTestingSkills() {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
+        // One row with chough 90: the process pool holds one value (90) — band
+        // 5, capped to 2. v0 left process uncapped; the v0 requirement caps
+        // every skill with fewer than 3 scored rows.
+        let rows = [ScorecardRow(role: "worker", task: "a", scores: ScorecardScores(chough: 90))]
+        let state = CharacterCompute.state(character: flint, rows: rows, source: CharacterSource(scorecardPath: "/tmp/t.jsonl", rowCount: rows.count))
+        let process = state.skills.first { $0.name == "process" }
+        XCTAssertEqual(process?.level, 2)
+        XCTAssertEqual(process?.capped, true)
+        XCTAssertEqual(process?.capAnnotation, "capped, n=1")
+    }
+
+    // MARK: - depth: profile front-matter round-trip
+
+    func testFrontMatterRoundTripIsByteStable() throws {
+        let text = """
+        ---
+        title: Flint
+        author_model: flint
+        family: Recursive
+        tags:
+          - character
+          - flint
+        character_config:
+          level_curve:
+            curve: sqrt
+            base: 25
+          xp_awards:
+            completion: 40
+            review_verdict: 30
+            completion_min_chough: 50
+        character:
+          computed: "2026-11-24T16:20:00Z"
+          level: 1
+          xp: 685
+          xp_next: 900
+          skills:
+            code: 3
+            review: 3
+            process: 4
+            writing: 2
+            testing: 2
+          stats:
+            review_accuracy: 0.6
+            test_pass_rate: null
+            gate_discipline: null
+            throughput_tok_s: null
+            tasks_completed: 17
+          provenance:
+            review_accuracy: ["scorecard:scores.jsonl:1:2026-11-20 20:30"]
+            test_pass_rate: []
+            gate_discipline: []
+            throughput_tok_s: []
+            tasks_completed: ["chough:sessions state=done"]
+        ---
+
+        # Flint
+        """
+        let parsed = try CharacterFrontMatterParser.parse(text)
+        XCTAssertEqual(parsed.hasFrontMatter, true)
+        XCTAssertEqual(parsed.handWritten.count, 4, "title, author_model, family, tags")
+        XCTAssertEqual(parsed.handWritten.first?.key, "title")
+        XCTAssertEqual(parsed.config?.base, 25)
+        XCTAssertEqual(parsed.config?.reviewVerdictAward, 30)
+        XCTAssertEqual(parsed.character?.xp, 685)
+        XCTAssertEqual(parsed.character?.xpNext, 900)
+        XCTAssertEqual(parsed.character?.skills["code"], 3)
+        XCTAssertEqual(parsed.character?.stats["tasks_completed"], 17)
+        XCTAssertEqual(parsed.character?.stats["review_accuracy"], 0.6)
+        XCTAssertNil(parsed.character?.stats["test_pass_rate"], "null stats parse as nil")
+        XCTAssertEqual(parsed.character?.provenance["tasks_completed"], ["chough:sessions state=done"])
+        XCTAssertEqual(parsed.character?.provenance["test_pass_rate"], [], "an empty list parses as []")
+        XCTAssertTrue(parsed.body.contains("# Flint"), "the body after the closing --- is preserved")
+
+        let once = CharacterFrontMatterParser.emit(parsed)
+        let twice = CharacterFrontMatterParser.emit(try CharacterFrontMatterParser.parse(once))
+        XCTAssertEqual(once, twice, "emit is byte-stable idempotent")
+        let thrice = CharacterFrontMatterParser.emit(try CharacterFrontMatterParser.parse(twice))
+        XCTAssertEqual(twice, thrice, "canonical text re-emits byte-identical")
+    }
+
+    func testFrontMatterRefusesMalformedBlocks() {
+        // Unknown key inside a structured block: plain error, names the key.
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            character:
+              level: 1
+              xp: 5
+              xp_next: 100
+              bogus: 1
+            ---
+            """, path: "/tmp/p.md")
+            XCTFail("an unknown key inside character: must be refused")
+        } catch let error as CharacterError {
+            guard case .profileParse(let detail) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(detail.contains("bogus"), "the error names the key: \(detail)")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
+
+        // Duplicate top-level key: plain error.
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            title: A
+            title: B
+            ---
+            """)
+            XCTFail("a duplicate key must be refused")
+        } catch let error as CharacterError {
+            guard case .profileParse(let detail) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(detail.contains("title"), "the error names the key: \(detail)")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
+
+        // An invalid curve value: badConfig naming the value.
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            character_config:
+              level_curve:
+                curve: linear
+            ---
+            """)
+            XCTFail("curve: linear must be refused")
+        } catch let error as CharacterError {
+            guard case .badConfig(let key, let value, _) = error else { return XCTFail("\(error)") }
+            XCTAssertEqual(key, "level_curve.curve")
+            XCTAssertEqual(value, "linear")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
+    }
+
+    func testFrontMatterAbsentParsesAsEmptyAndEmitsTheBody() throws {
+        let text = "# No front matter here\n"
+        let parsed = try CharacterFrontMatterParser.parse(text)
+        XCTAssertEqual(parsed.hasFrontMatter, false)
+        XCTAssertNil(parsed.config)
+        XCTAssertNil(parsed.character)
+        XCTAssertEqual(CharacterFrontMatterParser.emit(parsed), text, "a body-only file emits back unchanged")
+    }
+
+    func testV0EraStoredBlockDecodesWithoutTasksCompletedProvenance() throws {
+        let json = "{\"computed\": \"2020-01-01T00:00:00Z\", \"level\": 9, \"xp\": 500, \"xpNext\": 3600, \"tasksCompleted\": 7}"
+        let block = try JSONDecoder().decode(CharacterStoredBlock.self, from: json.data(using: .utf8) ?? Data())
+        XCTAssertEqual(block.level, 9)
+        XCTAssertNil(block.tasksCompletedProvenance, "v0-era stored blocks decode leniently")
+    }
+
+    // MARK: - depth: golden panel output (design §11.5)
+
+    func testGoldenPanelFlintDefaultGlyphs() async throws {
+        let url = Self.realScorecard
+        // A fresh, empty quest store pins the party line at `party: none`
+        // (the machine quest store is environment-dependent).
+        let questRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-golden-quests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: questRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: questRoot) }
+
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
+        }
+        let path = url.path
+        let expected = """
+        FLINT Lv 0 · 85/100 xp
+        ├─ skills   code ████░ 4 · review ██░░░ 2 · process ████░ 4 · writing ██░░░ 2 (capped, n=2) · testing ░░░░░ 0
+        ├─ stats    review-accuracy 60% · tests n/a · gate-discipline n/a · throughput n/a
+        │          review_accuracy: scorecard:\(path):1:2026-11-20 20:30, scorecard:\(path):2:2026-11-20 21:10, scorecard:\(path):7:2026-11-21 01:25
+        │          tasks_completed: scorecard:\(path):8:2026-11-21 10:05
+        ├─ party    party: none
+        └─ log      #55 review fixes (7 findings across 6 files)
+        """
+        XCTAssertEqual(output, expected + "\n", "the golden sheet (design §11.5)")
+    }
+
+    func testGoldenPanelFlintAscii() async throws {
+        let url = Self.realScorecard
+        let questRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-golden-quests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: questRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: questRoot) }
+
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--ascii"])
+        }
+        let path = url.path
+        let expected = """
+        FLINT Lv 0 - 85/100 xp
+        +- skills   code ####. 4 - review ##... 2 - process ####. 4 - writing ##... 2 (capped, n=2) - testing ..... 0
+        +- stats    review-accuracy 60% - tests n/a - gate-discipline n/a - throughput n/a
+        |          review_accuracy: scorecard:\(path):1:2026-11-20 20:30, scorecard:\(path):2:2026-11-20 21:10, scorecard:\(path):7:2026-11-21 01:25
+        |          tasks_completed: scorecard:\(path):8:2026-11-21 10:05
+        +- party    party: none
+        +- log      #55 review fixes (7 findings across 6 files)
+        """
+        XCTAssertEqual(output, expected + "\n", "the golden ASCII sheet")
+        XCTAssertTrue(output.utf8.allSatisfy { $0 < 128 }, "the ASCII golden stays inside ASCII bytes")
+    }
+
+    // MARK: - depth: --profile option, real path
+
+    func testAgentStatusProfileOptionDrivesTheComputation() async throws {
+        let url = Self.realScorecard
+        let profileDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-profiles-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: profileDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: profileDir) }
+
+        // review_verdict 30: the flint extract computes 40 + 3×30 = 130 (level 1).
+        let raised = profileDir.appendingPathComponent("flint.md")
+        try """
+        ---
+        title: Flint
+        character_config:
+          level_curve:
+            curve: sqrt
+            base: 100
+          xp_awards:
+            completion: 40
+            review_verdict: 30
+            completion_min_chough: 50
+        ---
+
+        # Flint
+        """.write(to: raised, atomically: true, encoding: .utf8)
+
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8"]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", raised.path])
+        }
+        XCTAssertTrue(output.contains("FLINT Lv 1 · 130/400 xp"), "the profile config drives the computation: \(output)")
+
+        // A profile without character_config: keeps the v0 defaults.
+        let bare = profileDir.appendingPathComponent("bare.md")
+        try """
+        ---
+        title: Flint
+        ---
+
+        # Flint
+        """.write(to: bare, atomically: true, encoding: .utf8)
+        let defaultOutput = try await withEnv(["LC_ALL": "en_US.UTF-8"]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", bare.path])
+        }
+        XCTAssertTrue(defaultOutput.contains("FLINT Lv 0 · 85/100 xp"), "no character_config keeps the v0 numbers: \(defaultOutput)")
+
+        do {
+            _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", "/nope/missing-profile.md"])
+            return XCTFail("a missing profile must exit non-zero")
+        } catch {
+            XCTAssertEqual((error as? ExitCode)?.rawValue, 1)
+        }
+
+        let bad = profileDir.appendingPathComponent("bad.md")
+        try """
+        ---
+        character_config:
+          level_curve:
+            curve: linear
+        ---
+        """.write(to: bad, atomically: true, encoding: .utf8)
+        do {
+            _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", bad.path])
+            return XCTFail("an invalid config must exit non-zero")
+        } catch {
+            XCTAssertEqual((error as? ExitCode)?.rawValue, 1)
+        }
+    }
+
+    func testProfileErrorMessagesNameTheProblem() {
+        let missing = CharacterError.missingProfile("/tmp/flint.md")
+        XCTAssertTrue(missing.description.contains("/tmp/flint.md"), "the missing-profile error names the path: \(missing)")
+        let config = CharacterError.badConfig(key: "level_curve.curve", value: "linear", hint: "1.0 accepts only \"sqrt\"")
+        XCTAssertTrue(config.description.contains("linear"), "the bad-config error names the value: \(config)")
+        XCTAssertTrue(config.description.contains("level_curve.curve"), "the bad-config error names the key: \(config)")
+    }
+
+    func testAgentStatusJSONCarriesTasksCompletedAndRowCitations() async throws {
+        let url = Self.realScorecard
+        let output = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
+        let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: output.data(using: .utf8) ?? Data())
+        let entry = payload.characters[0]
+        XCTAssertEqual(entry.tasksCompleted, 1)
+        XCTAssertEqual(entry.tasksCompletedProvenance, ["scorecard:\(url.path):8:2026-11-21 10:05"])
+        let review = entry.stats.first { $0.name == "review_accuracy" }
+        XCTAssertEqual(review?.provenance.count, 3, "row-level citations ride in the JSON")
+        XCTAssertEqual(entry.stats.first { $0.name == "test_pass_rate" }?.provenance, [], "unknown stays an empty list")
+    }
+
+    // MARK: - depth fix round 2: review findings
+
+    func testQuotedScalarEscapesRoundTripByteStable() throws {
+        // M1: a value containing a double-quote AND a backslash. Hand-written
+        // keys are preserved verbatim (stable by construction); the strict
+        // `character:` block escapes on emit and must unescape on parse, so
+        // every parse→emit cycle is byte-stable (the glm53 growth probe).
+        let text = """
+        ---
+        title: a"b and c\\d
+        character:
+          computed: "a\"b and c\\\\d"
+          level: 1
+          xp: 100
+          xp_next: 400
+          skills:
+            code: 3
+          stats:
+            review_accuracy: 0.6
+          provenance:
+            review_accuracy: []
+        ---
+
+        # Flint
+        """
+        let parsed = try CharacterFrontMatterParser.parse(text)
+        let title = parsed.handWritten.first { $0.key == "title" }
+        XCTAssertEqual(title?.value, "a\"b and c\\d", "a bare hand-written value stays literal")
+        XCTAssertEqual(parsed.character?.computed, "a\"b and c\\d", "the quoted computed value unescapes to the bare value")
+
+        let once = CharacterFrontMatterParser.emit(parsed)
+        let expectedLine = "computed: \"a\\\"b and c\\\\d\""
+        XCTAssertTrue(once.contains(expectedLine), "emit re-escapes the strict scalar: \(once)")
+        let twice = CharacterFrontMatterParser.emit(try CharacterFrontMatterParser.parse(once))
+        XCTAssertEqual(once, twice, "the round-trip is byte-stable for values with escapes")
+        let thrice = CharacterFrontMatterParser.emit(try CharacterFrontMatterParser.parse(twice))
+        XCTAssertEqual(twice, thrice, "no growth on any further cycle (the M1 probe)")
+
+        // A dangling escape inside a quoted strict scalar is a plain error naming the field.
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            character:
+              computed: "a\\"
+              level: 1
+              xp: 10
+              xp_next: 100
+            ---
+            """)
+            XCTFail("a dangling escape must be refused")
+        } catch let error as CharacterError {
+            guard case .profileParse(let detail) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(detail.contains("character.computed") && detail.contains("dangling"), "the error names the field: \(detail)")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
+    }
+
+    func testLevelMathIsTotalOnOutOfContractInputs() {
+        // LOW 3: the public math must not trap on inputs the config would refuse.
+        XCTAssertEqual(CharacterMath.level(forXp: 100, base: 0), 0, "base 0 is total, not a trap")
+        XCTAssertEqual(CharacterMath.xpNext(forLevel: 0, base: 0), 0, "xpNext with base 0 is total, not a trap")
+        XCTAssertEqual(CharacterMath.xpNext(forLevel: Int.max, base: 100), Int.max, "a threshold above Int.max clamps instead of trapping")
+        XCTAssertEqual(CharacterMath.level(forXp: 1_000_000_000, base: 1), 31622, "a large-but-exact xp still computes (floor of sqrt(1e9))")
+    }
+
+    func testCharacterConfigDecodingRoutesThroughValidation() throws {
+        func expectBadJSON(_ json: String, key: String, value: String) {
+            do {
+                let config = try JSONDecoder().decode(CharacterConfig.self, from: json.data(using: .utf8) ?? Data())
+                return XCTFail("\(json) must be refused, got \(config)")
+            } catch let error as CharacterError {
+                guard case .badConfig(let k, let v, _) = error else { return XCTFail("expected badConfig, got \(error)") }
+                XCTAssertEqual(k, key)
+                XCTAssertEqual(v, value)
+            } catch {
+                XCTFail("expected CharacterError, got \(error)")
+            }
+        }
+        expectBadJSON("{\"base\": 0}", key: "level_curve.base", value: "0")
+        expectBadJSON("{\"curve\": \"linear\"}", key: "level_curve.curve", value: "linear")
+        expectBadJSON("{\"reviewVerdictAward\": -1}", key: "xp_awards.review_verdict", value: "-1")
+        expectBadJSON("{\"completionMinChough\": 101}", key: "xp_awards.completion_min_chough", value: "101")
+
+        // A valid partial JSON decodes with the v0 defaults for the missing keys.
+        let config = try JSONDecoder().decode(CharacterConfig.self, from: "{\"base\": 25}".data(using: .utf8) ?? Data())
+        XCTAssertEqual(config.base, 25)
+        XCTAssertEqual(config.curve, "sqrt")
+        XCTAssertEqual(config.completionAward, 40)
+        XCTAssertEqual(config.reviewVerdictAward, 15)
+        XCTAssertEqual(config.completionMinChough, 50)
+    }
+
+    func testCitationTimestampsWithColonsRoundTrip() throws {
+        // LOW 4: citations embed raw ts (and paths) that contain colons. The
+        // grammar stays display-only, but in the front matter every citation
+        // is a quoted string, so colons must survive the round-trip intact.
+        let citation = "scorecard:/tmp/a:b.jsonl:1:2026-11-20 20:30"
+        let text = """
+        ---
+        character:
+          computed: "2026-11-24T16:20:00Z"
+          level: 1
+          xp: 100
+          xp_next: 400
+          skills:
+            code: 3
+          stats:
+            review_accuracy: 0.6
+          provenance:
+            review_accuracy: ["\(citation)"]
+        ---
+
+        body
+        """
+        let parsed = try CharacterFrontMatterParser.parse(text)
+        XCTAssertEqual(parsed.character?.provenance["review_accuracy"], [citation], "the colon-bearing citation survives parse intact")
+        let once = CharacterFrontMatterParser.emit(parsed)
+        let twice = CharacterFrontMatterParser.emit(try CharacterFrontMatterParser.parse(once))
+        XCTAssertEqual(once, twice, "stable across cycles")
+    }
+
+    func testParseBlockRejectsDuplicateAndUnknownSubKeys() {
+        // LOW 6: the sub-sections are strict — duplicates and unknown keys
+        // are plain errors, not silent overwrites or drops.
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            character:
+              level: 1
+              xp: 10
+              xp_next: 100
+              skills:
+                code: 3
+                code: 4
+            ---
+            """)
+            XCTFail("a duplicate skills key must be refused")
+        } catch let error as CharacterError {
+            guard case .profileParse(let detail) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(detail.contains("code") && detail.contains("duplicate"), "the error names the key: \(detail)")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
+
+        do {
+            _ = try CharacterFrontMatterParser.parse("""
+            ---
+            character:
+              level: 1
+              xp: 10
+              xp_next: 100
+              stats:
+                bogus: 1
+            ---
+            """)
+            XCTFail("an unknown stats key must be refused")
+        } catch let error as CharacterError {
+            guard case .profileParse(let detail) = error else { return XCTFail("\(error)") }
+            XCTAssertTrue(detail.contains("bogus") && detail.contains("character.stats"), "the error names the key and section: \(detail)")
+        } catch {
+            XCTFail("expected CharacterError, got \(error)")
+        }
     }
 
     // MARK: - helpers

@@ -98,7 +98,7 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob vault <init\|add\|new\|find\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
 | `tob context <remember\|recall\|list-domains>` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
-| `tob agent status [--panel <name>] [--json] [--ascii]` | Character panels from scorecard + quest evidence (read-only, XP display-only) |
+| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from scorecard + quest evidence (read-only, XP display-only; `--profile` reads the `character_config:` level-curve/award config from a profile's front matter) |
 | `tob harness <spawn\|send\|wait\|read\|ls\|kill>` | Drive agent seats through a harness backend (herdr-core today) |
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
