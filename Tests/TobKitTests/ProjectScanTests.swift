@@ -53,9 +53,9 @@ final class ProjectScanTests: XCTestCase {
         let stderr = (try? String(contentsOf: capURL, encoding: .utf8)) ?? ""
         try? FileManager.default.removeItem(at: capURL)
         XCTAssertTrue(stderr.contains("scan truncated at \(ProjectScan.maxEntries) entries"), stderr)
-        // The cap stops the walk; entries visited before the pad block (the
-        // a/ subtree, visited first alphabetically) are still reported.
-        XCTAssertTrue(found.contains { $0.url.lastPathComponent == "exact-four" })
+        // The cap stops the walk; enumerator order is not guaranteed, so only
+        // bound the result set (the stderr line above pins the cap itself).
+        XCTAssertLessThanOrEqual(found.count, ProjectScan.maxEntries)
     }
 
     /// The depth CAP itself is pinned, not just the skipDescendants rule: a

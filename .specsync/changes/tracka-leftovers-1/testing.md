@@ -26,13 +26,14 @@ numbers supersede earlier ones; earlier rows are kept as history.
 | Requirement | Evidence |
 |---|---|
 | REQ-core-5 | Doctor tests pass explicit -r (grep-verified); no-args default resolution read in Sources/tob/Tob.swift (cwd fallback); swift test 253/0 on this branch. |
-| REQ-core-10 | status scan now uses maxDepth=4/maxEntries=2000 with the stderr truncation line, same constants as projects (read both copies in Sources/tob/Tob.swift); swift test 253/0. |
+| REQ-core-10 | status scan now uses the ONE shared implementation Sources/TobKit/ProjectScan.swift (maxDepth=4/maxEntries=2000, stderr truncation line), unit-tested by ProjectScanTests; swift test 253/0 at the time, 257/0 final. |
 
 ## Follow-up evidence (r-56 round 2)
 
 - No-args doctor live run: in /tmp/tob-doctor-scratch, `tob doctor` printed
-  "═══ Tob doctor — tob-doctor-scratch ═══" and completed — default root is
-  the current directory (exit 0 with children unavailable-annotated).
+  "═══ Tob doctor — tob-doctor-scratch ═══", so the default root is the
+  current directory; children were unavailable-annotated, so it exited 1
+  with ✗ lines and no "doctor complete" (as REQ-core-5 requires).
 - fledge.toml added `tasks.test` (swift test) and `lanes.pre-push`
   (build, doctor, test, test-pi): SpecSync's `change pr` requires a
   `pre-push` lane; without it the push gate failed. Declared in scope.
