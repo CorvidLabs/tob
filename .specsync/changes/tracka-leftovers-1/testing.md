@@ -23,3 +23,15 @@
 |---|---|
 | REQ-core-5 | Doctor tests pass explicit -r (grep-verified); no-args default resolution read in Sources/tob/Tob.swift (cwd fallback); swift test 253/0 on this branch. |
 | REQ-core-10 | status scan now uses maxDepth=4/maxEntries=2000 with the stderr truncation line, same constants as projects (read both copies in Sources/tob/Tob.swift); swift test 253/0. |
+
+## Follow-up evidence (r-56 round 2)
+
+- No-args doctor live run: in /tmp/tob-doctor-scratch, `tob doctor` printed
+  "═══ Tob doctor — tob-doctor-scratch ═══" and completed — default root is
+  the current directory (exit 0 with children unavailable-annotated).
+- fledge.toml added `tasks.test` (swift test) and `lanes.pre-push`
+  (build, doctor, test, test-pi): SpecSync's `change pr` requires a
+  `pre-push` lane; without it the push gate failed. Declared in scope.
+- The bounded scan is now ONE implementation: TobKit/ProjectScan.swift,
+  used by both `tob projects` and `tob status` (finding 3 fixed properly).
+- swift test: 253/0 on this tree; TobCommand tests 28/0.

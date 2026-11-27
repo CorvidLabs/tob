@@ -237,52 +237,20 @@ struct Projects: AsyncParsableCommand {
 
         // Scan the root (bounded depth) for project markers instead of a hardcoded
         // machine-specific list: a stranger's Mac has different projects.
-        let fm = FileManager.default
-        let markers = ["Package.swift", ".chough", ".specsync", "Cargo.toml"]
-        var found: [DiscoveredProject] = []
-        let enumerator = fm.enumerator(at: rootURL, includingPropertiesForKeys: [.isDirectoryKey])
-        var seen: Set<String> = [rootURL.path]
-        var visited = 0
-        let maxDepth = 4, maxEntries = 2000
-        let basePath = rootURL.resolvingSymlinksInPath().standardizedFileURL.path
-        while let item = enumerator?.nextObject() as? URL {
-            visited += 1
-            if visited > maxEntries {
-                FileHandle.standardError.write(Data("scan truncated at \(maxEntries) entries under \(rootURL.path)\n".utf8))
-                break
-            }
-            // Bound the walk: skip hidden/build dirs, cap depth at 4 levels below
-            // the root (REQ-core-10: bounded scan). Depth comes from the
-            // enumerator's own level, which counts hierarchy steps regardless of
-            // symlinks (a symlinked folder inside the root gets the root's
-            // traversal depth, not its target's); symlink-resolution of the root
-            // itself keeps the base comparable on /var → /private/var.
-            let depth = (enumerator?.level ?? 0) - 1
-            if depth > maxDepth { enumerator?.skipDescendants(); continue }
-            let name = item.lastPathComponent
-            if name == ".git" || name == ".build" || name == "node_modules" || name == "target" {
-                enumerator?.skipDescendants(); continue
-            }
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: item.path, isDirectory: &isDir), isDir.boolValue else { continue }
-            for marker in markers where fm.fileExists(atPath: item.appendingPathComponent(marker).path) {
-                guard !seen.contains(item.path) else { continue }
-                seen.insert(item.path)
-                let hasPkg = fm.fileExists(atPath: item.appendingPathComponent("Package.swift").path)
-                let hasChough = fm.fileExists(atPath: item.appendingPathComponent(".chough").path)
-                let hasSpec = fm.fileExists(atPath: item.appendingPathComponent(".specsync").path)
-                let hasCargo = fm.fileExists(atPath: item.appendingPathComponent("Cargo.toml").path)
-                let kind = hasCargo ? "rust" : (hasPkg ? "swift-package" : "other")
-                found.append(DiscoveredProject(
-                    name: name,
-                    path: item,
-                    kind: kind,
-                    hasPackageSwift: hasPkg,
-                    hasChough: hasChough,
-                    hasSpecSync: hasSpec
-                ))
-                enumerator?.skipDescendants()  // don't descend into project dirs
-            }
+        let scanned = ProjectScan.find(root: rootURL)
+        let found: [DiscoveredProject] = scanned.compactMap { project in
+            let item = project.url
+            guard item.path != rootURL.path else { return nil }
+            let m = project.markers
+            let kind = m.contains("Cargo.toml") ? "rust" : (m.contains("Package.swift") ? "swift-package" : "other")
+            return DiscoveredProject(
+                name: item.lastPathComponent,
+                path: item,
+                kind: kind,
+                hasPackageSwift: m.contains("Package.swift"),
+                hasChough: m.contains(".chough"),
+                hasSpecSync: m.contains(".specsync")
+            )
         }
 
         print("📁 Workspace projects (root: \(rootURL.path))")
@@ -312,35 +280,11 @@ struct Status: AsyncParsableCommand {
 
     mutating func run() async throws {
         let kit = TobKit()
-        // Same discovery as `tob projects` — share its bounded scan (REQ-core-10):
-        // depth cap 4, entry cap 2000, truncation on stderr. The scan lives in
-        // TobKit so both commands stay one copy of the rule.
+        // Same discovery as `tob projects` — ONE shared bounded scan (REQ-core-10):
+        // depth cap 4, entry cap 2000, truncation on stderr, from TobKit.
         let rootURL = kit.homeDirectory.appendingPathComponent("Development", isDirectory: true)
-        var projects: [URL] = []
-        let fm = FileManager.default
-        let enumerator = fm.enumerator(at: rootURL, includingPropertiesForKeys: [.isDirectoryKey])
-        var visited = 0
-        let maxDepth = 4, maxEntries = 2000
-        while let item = enumerator?.nextObject() as? URL {
-            visited += 1
-            if visited > maxEntries {
-                FileHandle.standardError.write(Data("scan truncated at \(maxEntries) entries under \(rootURL.path)\n".utf8))
-                break
-            }
-            let depth = (enumerator?.level ?? 0) - 1
-            if depth > maxDepth { enumerator?.skipDescendants(); continue }
-            let name = item.lastPathComponent
-            if name == ".git" || name == ".build" || name == "node_modules" || name == "target" {
-                enumerator?.skipDescendants(); continue
-            }
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: item.path, isDirectory: &isDir), isDir.boolValue else { continue }
-            if fm.fileExists(atPath: item.appendingPathComponent(".chough").path)
-                || fm.fileExists(atPath: item.appendingPathComponent(".specsync").path) {
-                projects.append(item)
-                enumerator?.skipDescendants()
-            }
-        }
+        let scanned = ProjectScan.find(root: rootURL, markers: [".chough", ".specsync"])
+        var projects: [URL] = scanned.map(\.url)
 
         print("📋 Workspace status")
         var failures: [TobFailure] = []
