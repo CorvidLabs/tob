@@ -314,6 +314,51 @@
         "where": "pi chat t14z 2026-11-27 ~16:00Z, Leif's go-ahead; renewal after Removed-only restructure",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795796006,
+      "digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-ci-req-canonical-1",
+        "title": "Fix-ci-req-canonical-1",
+        "description": "fix-ci-req-canonical-1",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/chough-labels.yml",
+          ".github/workflows/release.yml",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specs/ci/requirements.md contains exactly ONE REQ-ci-1 definition — the two-phase contract materialized verbatim from the approved ci-two-phase-1 delta (Astra r8 F0: the unapproved paraphrase with a dropped checksum clause is removed). release.yml + chough-labels.yml header comments state the PRE-switch reality honestly and name the post-switch flip (Astra r8 F1: no more present-tense assertions above pre-switch code). YAML parses."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "63323379481b3c83df8f6b64300fe7b27ef4635fcf60eb7343cf2a6fdd74bc1b"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "dc9d7b3f5bd6e3f4d1d3fb0884656b382e39f054d841ef85d77a6af6666b0af2"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Ok now",
+        "where": "pi chat t14z 2026-11-27 ~16:00Z, Leif's go-ahead; renewal after AC evidence",
+        "recorded_by": "t14z"
+      }
     }
   ],
   "reopenings": []

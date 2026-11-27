@@ -40,6 +40,56 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796007,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796022,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796027,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796051,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796067,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
     }
   ]
 }

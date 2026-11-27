@@ -20,3 +20,12 @@ Acceptance Criteria:
 - specs/ci/requirements.md contains exactly one REQ-ci-1 definition: the
   approved two-phase contract, byte-matching
   .specsync/archive/changes/2026-11-27-ci-two-phase-1/deltas/ci.md.
+
+## Modified
+
+### SPEC SECTION Change Log
+
+- 2026-11-27 | fix-ci-req-canonical-1 | REQ-ci-1 collapsed to its one approved
+  definition: the unapproved paraphrase (unconditional post-switch wording,
+  checksum clause dropped, never materialized from an approved delta) removed
+  per Astra r8 F0. The two-phase contract is the binding text.

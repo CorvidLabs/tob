@@ -64,3 +64,4 @@ Not applicable — workflows and installer scripts, no Swift API.
 | Date | Change |
 |------|--------|
 | 2026-11-27 | Module created for the public-readiness work (REQ-ci-1). |
+| 2026-11-27 | fix-ci-req-canonical-1: REQ-ci-1 collapsed to its one approved definition (two-phase contract); the unapproved paraphrase removed (Astra r8 F0). |
