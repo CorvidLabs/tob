@@ -1,0 +1,154 @@
+{
+  "timestamp": 1795702716,
+  "commit": "222d2e8bc8c1afb65df318da9be42cbd8dbdcc8a",
+  "contract_digest": "3eb0028c69bbb1f8b5c9e5fa1077d0ffb65c661d3b045a00bb5961a45489b9ab",
+  "execution_digest": "983b87cc6a8cb77fbb287a220a6901ae5b742779b95bde6b773fbf0e12d9865b",
+  "workspace_digest": "a0bf531d69593eda7cedc393e966c9461c62a208ec965ce415088d58056b8045",
+  "acceptance_input_digest": "0547003fbb8cfd86ddca7ddc9f50be455d01aba2ad190980bd6178c9672def02",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "Sources/<redacted:host-name>/<redacted:host-name>.swift",
+        "kind": "missing",
+        "mode": 0,
+        "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "entry_digest": "9839c3db9b0a3fe7738d4431da212f7a3fbe1ab3b37d5747f5f60a3a662089a8",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "Sources/TobKit/Shell.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9841a44530aa76ede82db8081c4b5701a38ea1a232503402c4a9e0a53866d718",
+        "entry_digest": "f9146e148fb3e51bfc6004371831c01edae12eb3476e3a787979df95e7318dbc",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ShellStreamingTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "730a51b314e41c325e0d13ae4d1214b37dd621f92b309e6a11a88f9347f4fd47",
+        "entry_digest": "4813518b7b28d990bc82ff36a9ba999ccec5a88cd695760b8c47df8e24bb51ef",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/TobCommandTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "512dfa49d9e57a87dd1c6aae8a79657bd1251956f1ed27308607d40d5cb28360",
+        "entry_digest": "307271b97e8c9be62a55b9b87f7bafb374b34787d965d7c8bb3c5d489ef2ef11",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "specs/core/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+        "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/core.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "46043591918cf60ebd6ca2aab111ef34e21525cf7affa9c3201525507848c1ed",
+        "entry_digest": "127b3df7efabe97f3b27eed5ca74a7c0d3c248e5463d2322c97e96e817e4acf0",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a47c9e4c1463ea1084550a70167ec21d6d2e7b496e2fa6fe3dfaf6a6b94bb218",
+        "entry_digest": "69bb65b681fc9d7c220b4dd38e9c2668e58f13e469c749f73818e29601c6efc5",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "bc39e5db262550ac3d7845d5caae01f803d5b7222253c01f01ccf62958cccd01",
+        "entry_digest": "a3569fa97765407a3a1f8c1fd4c71655e345962a95d6947b1ff7634f75b7fd75",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/quest-writes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+        "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/release-0-3-1-prep.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+        "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "d0a6fa430d0c215a7d8d8310d1f490f6147b5c2f95c971c8e92be07fb4b29a2f",
+        "entry_digest": "76065cb788367b8efa3b21f8ba252f286cfc2d74f5dc270a8007a6137672a348",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+        "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "779b95f2580659b2033dfb486dfbada49dae77566269bf5270104563c120a548",
+        "entry_digest": "3799011ecee99346739728cd0b938f388066910325b00e97c949d8a4058faf76",
+        "owners": [
+          "core"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-core-26"
+  ]
+}
