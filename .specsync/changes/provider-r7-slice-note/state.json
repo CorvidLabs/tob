@@ -4,14 +4,14 @@
   "workflow_origin_version": 2,
   "id": "provider-r7-slice-note",
   "slug": "provider-r7-slice-note",
-  "title": "Provider design \u00a712: first implementation slice (Fable r7 scope)",
-  "description": "Records the 0.3.2-sized first implementation slice (ProviderRegistry, providers list, providers test with the generic probe) as \u00a712 of the approved design doc; additive only.",
+  "title": "Provider design §12: first implementation slice (Fable r7 scope)",
+  "description": "Records the 0.3.2-sized first implementation slice (ProviderRegistry, providers list, providers test with the generic probe) as §12 of the approved design doc; additive only.",
   "kind": "feature",
   "state": "verifying",
   "canonical_applied": true,
   "base_commit": "d86aa53712cd66368483b84f35ee67611809bc27",
   "created_at": 1795788981,
-  "updated_at": 1795789010,
+  "updated_at": 1795791592,
   "affected_specs": [
     "core"
   ],
@@ -21,7 +21,7 @@
   "no_spec_change": false,
   "no_spec_change_rationale": null,
   "acceptance_criteria": [
-    "DESIGN-provider-layer.md \u00a711 states the 0.3.2-sized first implementation slice exactly as Fable r7 scoped it: ProviderRegistry + providers list + providers test (generic /models probe), deferrals named (add, selection per F3, cloud examples, open questions), URLProtocol-fake testing. No other sections changed; council-approved decisions untouched."
+    "DESIGN-provider-layer.md §11 states the 0.3.2-sized first implementation slice exactly as Fable r7 scoped it: ProviderRegistry + providers list + providers test (generic /models probe), deferrals named (add, selection per F3, cloud examples, open questions), URLProtocol-fake testing. No other sections changed; council-approved decisions untouched."
   ],
   "selected_artifacts": [
     "context",

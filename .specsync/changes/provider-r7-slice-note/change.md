@@ -5,7 +5,11 @@ type: feature
 base_commit: d86aa53712cd66368483b84f35ee67611809bc27
 ---
 
-# Provider-r7-slice-note
+# Provider design §12: first implementation slice (Fable r7 scope)
+
+## Intent
+
+Records the 0.3.2-sized first implementation slice (ProviderRegistry, providers list, providers test with the generic probe) as §12 of the approved design doc; additive only.
 
 ## Affected Canonical Specs
 
@@ -13,14 +17,8 @@ base_commit: d86aa53712cd66368483b84f35ee67611809bc27
 
 ## Acceptance Criteria
 
-- DESIGN-provider-layer.md §12 states the 0.3.2-sized first implementation slice exactly as Fable r7 scoped it: ProviderRegistry + providers list + providers test (generic /models probe), deferrals named (add, selection per F3, cloud examples, open questions), URLProtocol-fake testing. No other sections changed; council-approved decisions untouched.
+- DESIGN-provider-layer.md §11 states the 0.3.2-sized first implementation slice exactly as Fable r7 scoped it: ProviderRegistry + providers list + providers test (generic /models probe), deferrals named (add, selection per F3, cloud examples, open questions), URLProtocol-fake testing. No other sections changed; council-approved decisions untouched.
 
 ## No-spec Rationale
 
 Not applicable
-
-## Intent
-
-Record Fable r7's first-implementation-slice scope as §12 of the approved design
-doc (additive delta). #48 was closed in favor of this delta per corvid-agent's
-correct block (the old branch would have rolled back the council-approved doc).
