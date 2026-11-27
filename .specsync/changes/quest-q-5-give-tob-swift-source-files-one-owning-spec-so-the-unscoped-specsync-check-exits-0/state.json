@@ -30,10 +30,7 @@
     "unscoped `specsync check` exits 0 from the repo root with no duplicate ownership and 100% file coverage, `swift test` is green, and no product code changed"
   ],
   "selected_artifacts": [
-    "context",
-    "docs",
-    "design",
-    "tasks"
+    "context"
   ],
   "dependencies": [],
   "answers": {

@@ -26,8 +26,8 @@ subquests that let a single agent reset its context and resume. Records live und
 | `Quest.questsRoot(env:home:)` | env, home | URL | Resolved quests root (`$TOB_QUESTS` or `~/.tob/quests`). |
 | `Quest.questFileURL(root:id:)` | root, id | URL | Quest record path. |
 | `Quest.handoffFileURL(root:id:)` | root, id | URL | Handoff note path. |
-| `Quest.subquestDirURL(root:questId:id:)` | root, questId, id | URL | Subquest directory path. |
-| `Quest.subquestFileURL(root:questId:id:subId:)` | root, questId, id, subId | URL | Subquest record path. |
+| `Quest.subquestDirURL(root:questId:)` | root, questId | URL | Subquest directory path. |
+| `Quest.subquestFileURL(root:questId:subId:)` | root, questId, subId | URL | Subquest record path. |
 | `Quest.newQuest(root:goal:kind:now:)` | root, goal, kind, now | Quest | Creates a quest record. |
 | `Quest.addSubquest(root:questId:goal:worker:)` | root, questId, goal, worker | Subquest | Adds a subquest. |
 | `Quest.loadQuest(root:id:)` | root, id | Quest | Loads one quest. |
@@ -45,6 +45,11 @@ subquests that let a single agent reset its context and resume. Records live und
 | `Quest.nextQuestID(root:)` | root | String | Next quest id. |
 | `Quest.nextSubID(questId:in:)` | questId, in | String | Next sub id. |
 | `Quest.withQuestLock<T>(_root:_body:)` | root, body | T | Lock-guarded write. |
+| `Quest.iso8601(_ date:)` | date | String | Renders a date as ISO-8601. |
+| `Quest.date(from iso:)` | iso | String | Parses an ISO-8601 date; nil when unparseable. |
+| `Quest.isValidWorker(_ worker:)` | worker | Bool | Whether the worker is `qwen`, `flint` or `none`. |
+| `Quest.questMarkdown(_ quest:)` | quest | Quest | Renders the `quest.md` body. |
+| `Quest.subquestMarkdown(_ sub:)` | sub | Subquest | Renders the `subquests/<id>.md` body. |
 
 ### Exported Types
 
@@ -56,8 +61,9 @@ subquests that let a single agent reset its context and resume. Records live und
 | `Substatus` | Sub-status vocabulary. |
 | `Subquest` | One sub goal with worker, status, terminal, result, blocked_reason. |
 | `QuestHandoff` | Quest, open subquests, handoff note, blocked reason. |
-| `Quest` | Quest record: id, goal, kind, status, subquests. |
+| `Quest` | Quest record: id, goal, kind, status, created, handoffNote, blockedReason. |
 | `QuestLoopSnapshot` | Loop snapshot: id, kind, goal, status, openSubquests. |
+| `QuestLoopSnapshot.OpenSubquest` | Open subquest in the loop snapshot: id, goal, worker, status. |
 
 ## Invariants
 
@@ -114,4 +120,4 @@ subquests that let a single agent reset its context and resume. Records live und
 
 | Date | Author | Change |
 |------|--------|--------|
-| 2026-11-27 | agent (q5-spec-ownership) | Created the quest module spec for `Sources/TobKit/Quest.swift` (quest q-5 spec ownership). |
+| 2026-11-27 | agent (q5-spec-ownership) | Created the quest module spec for `Sources/TobKit/Quest.swift` (quest q-5 spec ownership; change `quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0`). |

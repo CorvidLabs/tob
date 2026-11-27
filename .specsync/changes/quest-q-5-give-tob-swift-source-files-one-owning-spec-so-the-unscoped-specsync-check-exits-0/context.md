@@ -18,6 +18,10 @@ The duplicate-ownership failure the subquests describe was resolved on main duri
 fix-19 precedent ("file ownership and documentation are separate concerns"). Unscoped
 `specsync check` therefore exited 0 on main.
 
+Before this change, at the base revision, the unscoped `specsync check` was red on file
+coverage: 18/19 files covered, the only uncovered file being `Sources/TobKit/PartyDps.swift`
+(unowned); after this change the unscoped check exits 0 with 19/19 coverage.
+
 ## Decisions
 
 1. Tob.swift — one owning spec, core-only ownership justified. No new shell module, no

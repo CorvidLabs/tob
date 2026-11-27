@@ -15,7 +15,6 @@ quest q-5: give Tob Swift source files one owning spec so the unscoped specsync 
 
 - `core`
 - `quest`
-- `PartyDps`
 
 ## Acceptance Criteria
 
