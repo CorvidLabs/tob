@@ -138,11 +138,29 @@ global ranking across fields.
    (`[providers.<name>]` in `~/.config/tob/providers.toml`) > default (`omlx`).
 2. **Base URL** — flag (`--base-url <url>`) / `TOB_BASE_URL` > profile
    (`[providers.<name>].base_url`) > default (`http://127.0.0.1:8000/v1`).
-3. **Key** — `TOB_API_KEY` > profile (`[providers.<name>].api_key_ref`) > default ref
-   (`omlx-agents`); the legacy `OMLX_API_KEY` is scoped to the `omlx` profile only and never
-   enters the generic key chain, so it is not resolved when another provider is selected.
+3. **Key** — `TOB_API_KEY` > profile (`[providers.<name>].api_key_ref`) > default ref —
+   and the default ref (`omlx-agents`) applies ONLY when the resolved profile is `omlx`:
+   a non-omlx profile without a resolvable key fails loudly at resolve/test time, so the
+   oMLX sub key can never leak to a cloud endpoint by omission. The legacy `OMLX_API_KEY`
+   is likewise scoped to the `omlx` profile only and never enters the generic key chain.
 
 Within a field, the highest-ranked source that is set wins.
+
+**Keychain ref contract:** an `api_key_ref` resolves as exactly
+`security find-generic-password -s <ref> -w` — service equals the ref, no account field.
+A ref that resolves on one machine only is a portability bug; profiles meant to travel
+SHOULD say so in a comment.
+
+**Pointer file:** `providers use <name>` writes `~/.config/tob/provider.active` (the
+bare profile name); the precedence ordering is flag > env > pointer file > file default >
+built-in `omlx`, applied per field — env stays the per-session escape, the pointer is the
+persistent switch.
+
+**First implementation slice (0.3.2-sized):** `ProviderRegistry` (read + validate
+`providers.toml`, resolve with the precedence above incl. the omlx-only default key) +
+`tob providers list` + `tob providers test` (the generic `/models` probe), oMLX shipped
+as the default profile. `add`, `use`, and cloud worked examples are deferred. Tests use
+a URLProtocol-level fake — no live server, no mock server process.
 
 Design consequence: the file is the standing source of truth for Leif's machine; env and
 flags are per-session escapes.
@@ -182,12 +200,12 @@ was promised.
 
 | Feature | Precondition probe | Skip behaviour (current, to be preserved) |
 |---|---|---|
-| oMLX | design: `GET /health` then `GET /v1/models/status` with the resolved key (for `tob providers test`) | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
+| any profile | design: `GET <base>/models` with the resolved key (the OpenAI-compatible probe — works on oMLX, Ollama, llama.cpp, OpenAI; `tob providers test`) | `<name> is not reachable at <url>` / unauthorized variant; exit 1 |
 | ComfyUI | `GET /system_stats` | `ComfyUI isn't running at <url>; start it in the comfyui terminal`; exit 1 |
 | Kokoro | venv + helper script + weights exist | plain `🔊 …` message; design adds an explicit non-zero exit where output was requested (TOB-6) |
 
 The provider layer adds `tob providers test <name>`, which probes the selected profile the
-same way (oMLX: `GET /health` then `GET /v1/models/status` with the resolved key) and reports
+same way (the generic OpenAI-compatible `GET <base>/models` probe with the resolved key) and reports
 reachability, auth and model availability.
 
 ## 7. `tob providers` subcommand spec
