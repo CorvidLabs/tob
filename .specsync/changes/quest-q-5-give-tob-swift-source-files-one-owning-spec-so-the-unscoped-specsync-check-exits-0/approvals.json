@@ -1,4 +1,140 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795788449,
+      "digest": "a1a465854a008ea96f9abe8d6578486fc5cb7791ba118fff1e39e5422e50b785",
+      "note": "relayed=pi chat; decided-by=0xLeif; words=Pass — ship it; where=pi chat t14z 2026-11-27 morning interview, structured selection on tob#49; recorded-by=t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
+        "title": "Quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
+        "description": "quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
+        "kind": "documentation",
+        "affected_specs": [
+          "core",
+          "quest"
+        ],
+        "affected_paths": [
+          ".specsync/changes/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0/context.md",
+          "specs/core/core.spec.md",
+          "specs/quest/context.md",
+          "specs/quest/quest.spec.md",
+          "specs/quest/requirements.md",
+          "specs/quest/tasks.md",
+          "specs/quest/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "unscoped `specsync check` exits 0 from the repo root with no duplicate ownership and 100% file coverage, `swift test` is green, and no product code changed"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "47ac5e5e2b52b82c260bf0dafa10af8afe66e1c6076b0962897c2ecfc57d4068",
+        "quest": "531a4c3179612e22240aa34facd734fdb2fea21f0fe1e6fb5f30b7f7f1f64145"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION frontmatter files": "dbf32c8946a47bea7086d69a692feaf17ee366d6652dc49da69ee5340690df9b"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795788503,
+      "digest": "a1a465854a008ea96f9abe8d6578486fc5cb7791ba118fff1e39e5422e50b785",
+      "note": "relayed=pi chat; decided-by=0xLeif; words=Pass — ship it; where=pi chat t14z 2026-11-27 morning interview, structured selection on tob#49 (deltas re-approved after mechanical heading-format fixes; content unchanged); recorded-by=t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
+        "title": "Quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
+        "description": "quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
+        "kind": "documentation",
+        "affected_specs": [
+          "core",
+          "quest"
+        ],
+        "affected_paths": [
+          ".specsync/changes/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0/context.md",
+          "specs/core/core.spec.md",
+          "specs/quest/context.md",
+          "specs/quest/quest.spec.md",
+          "specs/quest/requirements.md",
+          "specs/quest/tasks.md",
+          "specs/quest/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "unscoped `specsync check` exits 0 from the repo root with no duplicate ownership and 100% file coverage, `swift test` is green, and no product code changed"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "a5b2731ecf745ebd92ab3f4f26614901370874e5127091868f33031badc9176b",
+        "quest": "531a4c3179612e22240aa34facd734fdb2fea21f0fe1e6fb5f30b7f7f1f64145"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION frontmatter": "32dd94c88e4c0cee7443c39e3ae938abc2e34326dc894b9411d1ee3258a08f89"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795788524,
+      "digest": "a1a465854a008ea96f9abe8d6578486fc5cb7791ba118fff1e39e5422e50b785",
+      "note": "relayed=pi chat; decided-by=0xLeif; words=Pass — ship it; where=pi chat t14z 2026-11-27 morning interview, structured selection on tob#49 (deltas re-approved after mechanical heading fixes; substance unchanged); recorded-by=t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
+        "title": "Quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
+        "description": "quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
+        "kind": "documentation",
+        "affected_specs": [
+          "core",
+          "quest"
+        ],
+        "affected_paths": [
+          ".specsync/changes/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0/context.md",
+          "specs/core/core.spec.md",
+          "specs/quest/context.md",
+          "specs/quest/quest.spec.md",
+          "specs/quest/requirements.md",
+          "specs/quest/tasks.md",
+          "specs/quest/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "unscoped `specsync check` exits 0 from the repo root with no duplicate ownership and 100% file coverage, `swift test` is green, and no product code changed"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "b4d2c80c65edc654167ce5444c77b653aef9dbe7ac6d5f2921cf1ef88e791921",
+        "quest": "531a4c3179612e22240aa34facd734fdb2fea21f0fe1e6fb5f30b7f7f1f64145"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION Dependencies": "70d65b59c9896433638bd043885a0965ca3a9b8d7e76ae7502b1b066bb278e7e"
+      }
+    }
+  ],
   "reopenings": []
 }

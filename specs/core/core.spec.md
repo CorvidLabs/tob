@@ -58,15 +58,10 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## Dependencies
 
-### Consumes
-
-| Module | What is used |
-|--------|-------------|
-
-### Consumed By
-
-| Module | What is used |
-|--------|-------------|
+- The quest store surface (`Sources/TobKit/Quest.swift`) moves out of core's owned
+  files into the new `quest` module; `Sources/TobKit/PartyDps.swift` (party DPS,
+  shipped in #44) joins core's owned files. Frontmatter `files:` edits applied
+  directly under the fix-19 precedent (REQ-image-9).
 
 ## Change Log
 

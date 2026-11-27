@@ -121,3 +121,10 @@ subquests that let a single agent reset its context and resume. Records live und
 | Date | Author | Change |
 |------|--------|--------|
 | 2026-11-27 | agent (q5-spec-ownership) | Created the quest module spec for `Sources/TobKit/Quest.swift` (quest q-5 spec ownership; change `quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0`). |
+
+## quest module
+
+- `Sources/TobKit/Quest.swift` — quest module spec `specs/quest/quest.spec.md` covering the
+  quest store surface: quests root, quest/subquest file URLs, create/read/list/handoff/loop/
+  log/done/block, markdown renderers and the loop snapshot.
+
