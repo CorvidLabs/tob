@@ -81,6 +81,7 @@ tob image 3d input.png --restyle "a shaded 3D-toy render of a baby bird"
 tob voice speak "hello world"
 
 tob omlx status --json    # local model server: memory, usage, live requests
+tob agent status --json    # party DPS: combined generation tok/s of live seats + per-character averages
 tob dashboard open        # the live HTML status page
 tob guide                 # copy-pasteable reference for chough/specsync/hi/models
 tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
@@ -104,6 +105,7 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
 | `tob hc …` | Forward to Herdr Core (agent terminals); `tob hc -- --help` for its flags |
 | `tob omlx status [--range <r>] [--json]` | Local oMLX server report (no secrets) |
+| `tob agent status [--json]` | Live agent seats plus the party DPS: combined generation tok/s of the live seats + per-character averages |
 | `tob dashboard <install\|open\|run\|uninstall>` | The live one-screen HTML status page |
 | `tob guide [topic]` | Copy-pasteable reference (hi, specsync, chough, models) |
 | `tob state` | Confirm AppState is wired in |
