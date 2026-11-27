@@ -46,10 +46,10 @@ subquests that let a single agent reset its context and resume. Records live und
 | `Quest.nextSubID(questId:in:)` | questId, in | String | Next sub id. |
 | `Quest.withQuestLock<T>(_root:_body:)` | root, body | T | Lock-guarded write. |
 | `Quest.iso8601(_ date:)` | date | String | Renders a date as ISO-8601. |
-| `Quest.date(from iso:)` | iso | String | Parses an ISO-8601 date; nil when unparseable. |
+| `Quest.date(from iso:)` | iso | Date? | Parses an ISO-8601 date; nil when unparseable. |
 | `Quest.isValidWorker(_ worker:)` | worker | Bool | Whether the worker is `qwen`, `flint` or `none`. |
-| `Quest.questMarkdown(_ quest:)` | quest | Quest | Renders the `quest.md` body. |
-| `Quest.subquestMarkdown(_ sub:)` | sub | Subquest | Renders the `subquests/<id>.md` body. |
+| `Quest.questMarkdown(_ quest:)` | quest | String | Renders the `quest.md` body. |
+| `Quest.subquestMarkdown(_ sub:)` | sub | String | Renders the `subquests/<id>.md` body. |
 
 ### Exported Types
 

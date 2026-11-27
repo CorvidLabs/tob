@@ -44,3 +44,11 @@ coverage: 18/19 files covered, the only uncovered file being `Sources/TobKit/Par
 ## Open questions
 
 None blocking this slice; the strict-mode companion fill is the named follow-up.
+
+## Erratum 2026-11-27 — orchestrator (t14z)
+
+Second-family review (r-q5b) found three Returns cells in the Public API table
+wrong (date→Date?, questMarkdown→String, subquestMarkdown→String), introduced by
+the fix commit 927fed3. Orchestrator corrected the three cells against
+Quest.swift:176/:189/:209 in commit r-q5b-fix. The worker's original fix round
+otherwise verified clean row-by-row.
