@@ -44,7 +44,7 @@ struct Image3D: AsyncParsableCommand {
 
     mutating func run() async throws {
         // Arm the signal watch for the whole run so a SIGTERM/SIGINT stops the own ComfyUI job
-        // (and the restyle child, while it runs) and the command exits 128+signum (REQ-core-28).
+        // (and the restyle child, while it runs) and the command exits 128+signum (REQ-core-35).
         let watchToken = SignalWatch.arm()
         defer { watchToken.disarm() }
 

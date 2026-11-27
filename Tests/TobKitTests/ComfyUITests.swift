@@ -995,9 +995,9 @@ final class ComfyUITests: XCTestCase {
         return try decoder.decode(ComfyUIHistoryResponse.self, from: data)
     }
 
-    // MARK: - SignalWatch (REQ-core-27)
+    // MARK: - SignalWatch (REQ-core-34)
 
-    /// REQ-core-27: while armed, SIGTERM is recorded (first wins) and a later SIGINT does
+    /// REQ-core-34: while armed, SIGTERM is recorded (first wins) and a later SIGINT does
     /// not overwrite it; disarming restores the previous disposition. Real signals to the
     /// test process; a marker handler stands in for "the previous disposition" so the restore
     /// is observable. (Lives in this file — the change's declared test path — not the q-3-1
@@ -1032,7 +1032,7 @@ final class ComfyUITests: XCTestCase {
         XCTAssertEqual(token.current(), 0, "a disarmed watch must not record signals")
     }
 
-    /// REQ-core-27 exit convention: a child's signal-caused exit maps to 128+signum whether the
+    /// REQ-core-34 exit convention: a child's signal-caused exit maps to 128+signum whether the
     /// child mapped it itself (128+signum) or the signal landed in its startup window (the raw
     /// signum); unrelated statuses and an unrecorded signal keep the caller's own handling.
     func testSignalExitCodeForSignalledChild() {

@@ -219,7 +219,7 @@ extension Shell {
     }
 }
 
-// MARK: - Signal watch (REQ-core-27)
+// MARK: - Signal watch (REQ-core-34)
 
 /// The first signum the watch recorded since arming; 0 when no signal arrived. A plain word
 /// because the C handler writes it and other threads read it; no locks are possible in a handler.

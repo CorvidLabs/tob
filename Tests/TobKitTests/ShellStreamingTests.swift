@@ -36,7 +36,7 @@ final class ShellStreamingTests: XCTestCase {
         XCTAssertEqual(result.standardOutput, "hello\n")
     }
 
-    // MARK: - runForwardingSignals (REQ-core-26)
+    // MARK: - runForwardingSignals (REQ-core-33)
 
     /// Wait until `url` contains `text`, or give up.
     private func fileContains(_ url: URL, text: String, within seconds: TimeInterval = 15) throws -> Bool {
@@ -50,7 +50,7 @@ final class ShellStreamingTests: XCTestCase {
         return false
     }
 
-    /// REQ-core-26: a SIGTERM to the command process is forwarded to the child
+    /// REQ-core-33: a SIGTERM to the command process is forwarded to the child
     /// (the child records it and exits 128+signum); the helper returns the
     /// finished process so the caller can map the exit. Real signal, fake child.
     func testForwardedSigtermReachesTheChild() throws {
@@ -89,7 +89,7 @@ final class ShellStreamingTests: XCTestCase {
         XCTAssertTrue(recorded.contains("sigterm"), "the child must have observed SIGTERM, recorded: \(recorded)")
     }
 
-    /// REQ-core-26: SIGINT is forwarded the same way (the caller maps it to 130).
+    /// REQ-core-33: SIGINT is forwarded the same way (the caller maps it to 130).
     func testForwardedSigintReachesTheChild() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tob-signal-int-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

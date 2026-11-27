@@ -994,7 +994,7 @@ struct GenerateImage: AsyncParsableCommand {
             args += ["--out", outDir.path]
             // Resolve python3 from the local image venv when present, else from PATH.
             // SIGTERM/SIGINT are forwarded to the child so a cancel that reaches the
-            // command stops the generation (REQ-core-26); the child decides how it
+            // command stops the generation (REQ-core-33); the child decides how it
             // dies, and the parent maps the signal exit below.
             let pythonPath = TobKit.ImageBackend.resolvePython()
             let run = try Shell.runForwardingSignals(executable: pythonPath, arguments: [script.path] + args)
@@ -1006,7 +1006,7 @@ struct GenerateImage: AsyncParsableCommand {
             if run.forwardedSignum != 0 {
                 // A signal reached the command while the child ran, so the
                 // command exits 128 + signum with one plain line naming the
-                // signal (REQ-core-26), whatever the child did with it.
+                // signal (REQ-core-33), whatever the child did with it.
                 let signum = Int(run.forwardedSignum)
                 FileHandle.standardError.write(Data("[tob image] generation stopped by \(Shell.signalName(run.forwardedSignum)) (forwarded to image-gen.py)\n".utf8))
                 throw ExitCode(Int32(128 + signum))
@@ -1072,7 +1072,7 @@ struct GenerateImage: AsyncParsableCommand {
         let saveNodeId = try ComfyUIWorkflow.saveNodeId(ofClassType: "SaveImage", in: nodes)
         // Arm the signal watch around the queue+wait: a SIGTERM/SIGINT on the command is
         // recorded (and, for the child, forwarded) so the wait can stop the own job and exit
-        // 128+signum (REQ-core-28). Disarmed on every exit path.
+        // 128+signum (REQ-core-35). Disarmed on every exit path.
         let watchToken = SignalWatch.arm()
         defer { watchToken.disarm() }
         let queue = try await client.queuePrompt(workflow: nodes, clientId: "tob")

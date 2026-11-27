@@ -547,7 +547,7 @@ final class TobCommandTests: XCTestCase {
         return captured.stdout
     }
 
-    // MARK: - `image generate` signal forwarding (REQ-core-26, real path)
+    // MARK: - `image generate` signal forwarding (REQ-core-33, real path)
 
     /// The fake `image-gen.py`: installs SIGTERM/SIGINT handlers that record
     /// the signal name in the marker file and exit 128+signum; otherwise it
@@ -648,7 +648,7 @@ final class TobCommandTests: XCTestCase {
         return (task.terminationStatus, stdout, stderr)
     }
 
-    /// REQ-core-26 real path: SIGTERM to the running command reaches the
+    /// REQ-core-33 real path: SIGTERM to the running command reaches the
     /// Python child (it records the signal) and the command exits 143 with a
     /// plain stderr line naming the signal.
     func testImageGenerateForwardsSigtermToThePythonChild() throws {
@@ -661,7 +661,7 @@ final class TobCommandTests: XCTestCase {
         XCTAssertTrue(stderr.contains("SIGTERM"), "the plain stderr line must name the signal: \(stderr)")
     }
 
-    /// REQ-core-26 real path: SIGINT the same way (exit 130).
+    /// REQ-core-33 real path: SIGINT the same way (exit 130).
     func testImageGenerateForwardsSigintToThePythonChild() throws {
         let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-int-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: marker) }
@@ -691,7 +691,7 @@ final class TobCommandTests: XCTestCase {
         XCTAssertTrue(stdout.contains("image-gen.py exited with status 3"), "the existing plain stdout line must stay: \(stdout)")
     }
 
-    /// REQ-core-26 real path, the primary real-world case: the Python child
+    /// REQ-core-33 real path, the primary real-world case: the Python child
     /// installs no trap, so the forwarded SIGTERM kills it by the default
     /// action (.uncaughtSignal); the command still exits 143 with the plain
     /// line naming the signal.
