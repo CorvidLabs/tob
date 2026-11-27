@@ -28,15 +28,16 @@ Not applicable — workflows and installer scripts, no Swift API.
 
 ## Invariants
 
-- A `pull_request`-triggered job always selects an ephemeral GitHub-hosted
-  runner. In-file guards are not enforcement: a fork PR supplies its own
-  workflow file (runs-on included).
+- Pre-switch (private repo): a `pull_request`-triggered job MAY run
+  self-hosted. Post-switch (public, tob#52): a `pull_request`-triggered job
+  always selects an ephemeral GitHub-hosted runner. In-file guards are not
+  enforcement: a fork PR supplies its own workflow file (runs-on included).
 - Third-party actions are pinned to full commit SHAs; checkouts drop
   persisted credentials.
 
 ## Behavioral Examples
 
-- Added: a reader of specs/ci/requirements.md finds exactly one REQ-ci-1 — the
+- A reader of specs/ci/requirements.md finds exactly one REQ-ci-1 — the
   two-phase contract. Any second REQ heading for the same id is a defect (a
   paraphrase once materialized as an append, leaving two contradictory
   definitions; caught by Astra r8 F0).
