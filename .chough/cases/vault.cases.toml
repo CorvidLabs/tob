@@ -64,7 +64,7 @@ artifacts = ["test-log"]
 setup = ["A scratch vault root whose people/ directory exists and an existing source folder"]
 steps = ["Run the VaultTests add-link case against scratch folders"]
 expected = [
-  "`tob vault add tob <path>` symlinks `people/leif` to the given folder",
+  "`tob vault add tob <path>` symlinks `people/tob` to the given folder",
   "an invalid name such as `Bad_Name` fails with the invalid-name line and exits 1",
 ]
 
