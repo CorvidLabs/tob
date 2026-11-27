@@ -65,6 +65,18 @@ struct Image3D: AsyncParsableCommand {
 
         let timeoutSeconds = max(timeout ?? 1800, 1)
 
+        // Probe the server before the expensive restyle render, so a down
+        // ComfyUI fails fast instead of after the minutes-long `image generate`
+        // subprocess has finished.
+        let baseURL = ComfyUIClient.baseURL(from: server)
+        let client = ComfyUIClient(baseURL: baseURL)
+        do {
+            _ = try await client.systemStats()
+        } catch {
+            FileHandle.standardError.write(Data("ComfyUI isn't running at \(baseURL.absoluteString); start it in the comfyui terminal\n".utf8))
+            throw ExitCode(1)
+        }
+
         var restyledImage: URL?
         var restyleTempDir: URL?
         defer {
@@ -79,15 +91,6 @@ struct Image3D: AsyncParsableCommand {
             let restyledURL = try await restyleImage(description: restyle, in: tempDir, timeout: timeoutSeconds)
             print("[tob image 3d] restyled: \(restyledURL.path)")
             restyledImage = restyledURL
-        }
-
-        let baseURL = ComfyUIClient.baseURL(from: server)
-        let client = ComfyUIClient(baseURL: baseURL)
-        do {
-            _ = try await client.systemStats()
-        } catch {
-            print("ComfyUI isn't running at \(baseURL.absoluteString); start it in the comfyui terminal")
-            throw ExitCode(1)
         }
 
         let sourceURL = restyledImage ?? imageURL
@@ -175,10 +178,22 @@ struct Image3D: AsyncParsableCommand {
         }
     }
 
+    /// This binary's own executable path, from the bundle instead of the
+    /// invocation string (which may be relative or a symlink). The result is
+    /// never resolved, and that is safe HERE because the path is only ever
+    /// exec'd — the restyle subprocess — and exec follows symlinks, so a
+    /// shim or `~/.local/bin` launch still spawns the real binary. Do not
+    /// reuse this helper to locate resources next to the binary; that use
+    /// would need a resolved path (the main bundle is not documented as
+    /// symlink-resolved).
+    internal static func tobExecutablePath() -> String {
+        Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
+    }
+
     /// Run this binary's own `image generate --model qwen-image-2.1` as a subprocess in `tempDir`,
     /// producing a shaded 3D-toy render; return the saved PNG path.
     private func restyleImage(description: String, in tempDir: URL, timeout: Int) async throws -> URL {
-        let executable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
+        let executable = URL(fileURLWithPath: Self.tobExecutablePath()).standardizedFileURL
         let prompt = RestylePrompt.prompt(for: description)
         let (output, errorOutput) = try await runLocalSubprocess(
             executable: executable.path,

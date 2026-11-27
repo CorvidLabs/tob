@@ -1,0 +1,62 @@
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-vault-read-failure-stderr"
+title = "vault read failure line goes to stderr, stdout stays empty"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6"]
+requirements = ["REQ-core-29"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the vault-read failure test"]
+expected = ["exit 1", "✗ line on stderr", "empty stdout"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testVaultReadFailureLineGoesToStderr"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-image3d-not-running-stderr"
+title = "image 3d isn't-running line goes to stderr, not stdout"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6"]
+requirements = ["REQ-core-29"]
+paths = ["Sources/<redacted:host-name>/Image3D.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the image-3d stderr test on a dead server port"]
+expected = ["exit 1", "isn't-running line on stderr", "absent from stdout"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testImage3DComfyUINotRunningLineGoesToStderr"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-vault-read-success-stdout"
+title = "successful vault read prints the note body on stdout"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2"]
+requirements = ["REQ-core-29"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the vault-read success test"]
+expected = ["exit 0", "note body on stdout", "empty stderr"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testVaultReadSuccessPrintsNoteBodyOnStdout"]
+expect_output = ["Executed 1 test, with 0 failures"]

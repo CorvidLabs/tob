@@ -1,0 +1,62 @@
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-doctor-missing-root"
+title = "doctor -r <missing> exits 1 with a plain line before any child runs"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2", "TOB-6"]
+requirements = ["REQ-core-5"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the missing-root doctor test"]
+expected = ["exit 1", "plain line naming the root", "no child section"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testDoctorMissingRootExitsOneBeforeRunningChildren"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-doctor-unavailable-binaries"
+title = "doctor with unlaunchable chough/specsync exits 1 with per-binary failure lines"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2", "TOB-6"]
+requirements = ["REQ-core-5"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the unavailable-binaries doctor test"]
+expected = ["exit 1", "both unavailable annotations kept", "a ✗ line per binary", "no doctor complete banner"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testDoctorUnavailableBinariesExitOneWithFailureLines"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-doctor-success"
+title = "doctor success path still exits 0 with the complete banner"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2"]
+requirements = ["REQ-core-5"]
+paths = ["Sources/<redacted:host-name>/<redacted:host-name>.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the success-path doctor test"]
+expected = ["exit 0", "child output printed", "doctor complete banner"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testDoctorSuccessPathStillExitsZero"]
+expect_output = ["Executed 1 test, with 0 failures"]

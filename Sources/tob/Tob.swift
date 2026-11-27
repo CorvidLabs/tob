@@ -14,7 +14,7 @@ struct Tob: AsyncParsableCommand {
         specsync, and hi are not forwarded — run those binaries directly.
         TobKit links AppState, Scribe and Plugin (local Swift packages).
         """,
-        version: "0.3.1",
+        version: TobKit.version,
         subcommands: [
             Env.self,
             Projects.self,
@@ -100,12 +100,25 @@ struct Doctor: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Project root (default: the CorvidLabs chough project).")
     var root: String?
 
+    // Test seams: real-path tests point these at executables that cannot be
+    // launched (or at fake zero-exit children) without touching the machine's
+    // real chough/specsync. nil keeps the canonical TobKit resolution.
+    var choughExecutableOverride: String?
+    var specsyncExecutableOverride: String?
+
     mutating func run() async throws {
         let kit = TobKit()
         let rootURL = root.map { URL(fileURLWithPath: $0) } ?? kit.choughProject
 
-        let chough = ChoughClient(executable: kit.choughBinary, root: rootURL)
-        let specsync = SpecSyncClient(executable: kit.specsyncBinary, root: rootURL)
+        // Fail fast before any child process is launched (TOB-6): a missing
+        // root is the failure, and naming it plainly is the whole report.
+        guard FileManager.default.fileExists(atPath: rootURL.path) else {
+            FileHandle.standardError.write(Data("tob doctor: no such project root at \(rootURL.path)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let chough = ChoughClient(executable: choughExecutableOverride ?? kit.choughBinary, root: rootURL)
+        let specsync = SpecSyncClient(executable: specsyncExecutableOverride ?? kit.specsyncBinary, root: rootURL)
 
         print("═══ Tob doctor — \(rootURL.lastPathComponent) ═══")
         print()
@@ -121,6 +134,7 @@ struct Doctor: AsyncParsableCommand {
             }
         } catch {
             print("(chough unavailable: \(error))")
+            failures.append(TobFailure(failed: "chough binary", subject: chough.executable, nextAction: "install or repair the binary at \(chough.executable)"))
         }
         print()
 
@@ -138,6 +152,7 @@ struct Doctor: AsyncParsableCommand {
             }
         } catch {
             print("(specsync unavailable: \(error))")
+            failures.append(TobFailure(failed: "specsync binary", subject: specsync.executable, nextAction: "install or repair the binary at \(specsync.executable)"))
         }
 
         print()
@@ -1029,7 +1044,9 @@ struct GenerateImage: AsyncParsableCommand {
         do {
             _ = try await client.systemStats()
         } catch {
-            print(ComfyUIClient.unavailableMessage(baseURL: baseURL))
+            // Failure diagnostics go to stderr; stdout carries data only
+            // (quest q-6-5 follow-up, tob#40 block — REQ-core-29's general SHALL).
+            FileHandle.standardError.write(Data("\(ComfyUIClient.unavailableMessage(baseURL: baseURL))\n".utf8))
             throw ExitCode(1)
         }
         let modelValue = model ?? "sdxl"
@@ -1126,7 +1143,9 @@ struct StatusImage: AsyncParsableCommand {
                     print(printed)
                 }
             } else {
-                print(ComfyUIClient.unavailableMessage(baseURL: baseURL))
+                // Failure diagnostics go to stderr; stdout carries data only
+                // (quest q-6-5 follow-up, tob#40 block — REQ-core-29's general SHALL).
+                FileHandle.standardError.write(Data("\(ComfyUIClient.unavailableMessage(baseURL: baseURL))\n".utf8))
             }
             throw ExitCode(1)
         }
@@ -1974,6 +1993,11 @@ struct QuestNew: AsyncParsableCommand {
     var goal: String
 
     mutating func run() throws {
+        // An empty goal would create a goal-less quest record; reject it as a
+        // plain usage error before anything is written (quest q-6-4).
+        guard !goal.trimmingCharacters(in: .whitespaces).isEmpty else {
+            throw ValidationError("quest new: a goal is required (got an empty goal)")
+        }
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
         do {
@@ -2127,6 +2151,15 @@ struct QuestLoop: AsyncParsableCommand {
     mutating func run() throws {
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        // Validate --max-ticks before ANY output path (including --json): an
+        // invalid argument is a usage error no matter which branch runs. A
+        // value of 0 runs zero ticks (nothing printed, exit 0, the quest is
+        // untouched); a negative value is a plain usage error (quest q-6-4,
+        // review round 4 item 7).
+        if let maxTicks, maxTicks < 0 {
+            throw ValidationError("quest loop: --max-ticks must be 0 or more (got \(maxTicks))")
+        }
+        if let maxTicks, maxTicks == 0 { return }
         if json {
             do {
                 let payload = try Quest.loopJSON(root: root, questId: id)
@@ -2516,11 +2549,16 @@ struct VaultRead: AsyncParsableCommand {
             print(contents)
         case .refused:
             let failure = TobFailure(failed: "note read", subject: path, nextAction: "refused — the path resolves outside the agent vault's agents/ directory (agent notes only)")
-            print("✗ \(failure.message)")
+            // Failure diagnostics go to stderr; stdout carries the note body
+            // (data) only, so agents can parse it (quest q-6-5, follow-up to
+            // the tob#40 block: the refused branch moved with the missing one).
+            FileHandle.standardError.write(Data("✗ \(failure.message)\n".utf8))
             throw ExitCode(1)
         case .missing:
             let failure = TobFailure(failed: "note read", subject: path, nextAction: "run 'tob vault new <folder> \"<title>\"' to create the note")
-            print("✗ \(failure.message)")
+            // Failure diagnostics go to stderr; stdout carries the note body
+            // (data) only, so agents can parse it (quest q-6-5).
+            FileHandle.standardError.write(Data("✗ \(failure.message)\n".utf8))
             throw ExitCode(1)
         }
     }

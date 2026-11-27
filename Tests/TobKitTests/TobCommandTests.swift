@@ -47,6 +47,9 @@ final class TobCommandTests: XCTestCase {
     func testCLIVersionLiteralAndTobKitVersionAreBothThreePointOneAndMatch() {
         XCTAssertEqual(Tob.configuration.version, "0.3.1", "the `tob --version` literal must be 0.3.1")
         XCTAssertEqual(TobKit().version, "0.3.1", "TobKit.version must be 0.3.1")
+        XCTAssertEqual(TobKit.version, "0.3.1", "the shared static constant must be 0.3.1")
+        XCTAssertEqual(Tob.configuration.version, TobKit().version, "the CLI and the TobKit instance version must agree")
+        XCTAssertEqual(TobKit().version, TobKit.version, "the instance property must read the shared constant")
     }
 
     // MARK: - `tob quest` subcommand contract (quest-writes follow-up)
@@ -130,6 +133,319 @@ final class TobCommandTests: XCTestCase {
         }
     }
 
+    // MARK: - `tob quest` goal and max-ticks contract (quest q-6-4)
+
+    /// `tob quest new ""` and a whitespace-only goal must be a plain usage
+    /// error and must create no quest record (pre-fix: both created a quest
+    /// with an empty goal).
+    func testQuestNewRejectsEmptyGoal() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-new-empty-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        for goal in ["", "   "] {
+            var command = try QuestNew.parseAsRoot([goal])
+            do {
+                try command.run()
+                XCTFail("`tob quest new` with an empty goal (\"\(goal)\") must fail, but it succeeded")
+            } catch {
+                // A usage error (ValidationError) or any non-zero throw is the contract.
+            }
+            let entries = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+            XCTAssertTrue(entries.isEmpty,
+                          "no quest record or debris may exist after an empty-goal rejection; found \(entries)")
+        }
+    }
+
+    /// `--max-ticks 0` runs zero ticks: nothing printed, exit 0, the quest is
+    /// still waiting (pre-fix: one tick line was printed).
+    func testQuestLoopMaxTicksZeroRunsNoTick() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-zero-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try Quest.newQuest(root: root, goal: "Zero tick quest")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        let output = try runQuestLoopCapture(["q-1", "--max-ticks", "0", "--interval", "0"])
+        XCTAssertEqual(output, "", "zero ticks must print nothing; got: \(output)")
+        let quest = try Quest.loadQuest(root: root, id: "q-1")
+        XCTAssertEqual(quest.status, .waiting, "zero ticks must leave the quest waiting")
+    }
+
+    /// `--max-ticks -1` is a plain usage error and the quest is untouched.
+    func testQuestLoopRejectsNegativeMaxTicks() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-negative-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try Quest.newQuest(root: root, goal: "Negative tick quest")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        do {
+            _ = try runQuestLoopCapture(["q-1", "--max-ticks", "-1"])
+            XCTFail("`tob quest loop q-1 --max-ticks -1` must fail, but it succeeded")
+        } catch {
+            // A usage error is the contract.
+        }
+        let quest = try Quest.loadQuest(root: root, id: "q-1")
+        XCTAssertEqual(quest.status, .waiting, "the rejected run must leave the quest waiting")
+    }
+
+    /// Review round 4 item 7: `--max-ticks` is validated before the `--json`
+    /// branch, so `quest loop <id> --json --max-ticks -1` is a usage error
+    /// (pre-fix: exit 0 with the JSON snapshot).
+    func testQuestLoopJSONRejectsNegativeMaxTicks() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-json-negative-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try Quest.newQuest(root: root, goal: "JSON negative tick quest")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        do {
+            let output = try runQuestLoopCapture(["q-1", "--json", "--max-ticks", "-1"])
+            XCTFail("`tob quest loop q-1 --json --max-ticks -1` must fail, but it succeeded: \(output)")
+        } catch {
+            // A usage error is the contract; no JSON may be printed.
+        }
+        let quest = try Quest.loadQuest(root: root, id: "q-1")
+        XCTAssertEqual(quest.status, .waiting, "the rejected run must leave the quest waiting")
+    }
+
+    /// Old input pinned: `--max-ticks 1` on a waiting quest prints exactly one
+    /// tick line and the quest is still waiting (the zero-tick change must not
+    /// break N ≥ 1).
+    func testQuestLoopMaxTicksOneStillPrintsOneTick() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-loop-one-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try Quest.newQuest(root: root, goal: "One tick quest")
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        let output = try runQuestLoopCapture(["q-1", "--max-ticks", "1", "--interval", "0"])
+        let lines = output.split(whereSeparator: { $0 == "\n" }).map(String.init)
+        XCTAssertEqual(lines.count, 1, "exactly one tick line; got: \(output)")
+        XCTAssertTrue(lines.first?.hasPrefix("GOAL q-1 One tick quest") ?? false,
+                      "the tick line must carry the goal; got: \(output)")
+        let quest = try Quest.loadQuest(root: root, id: "q-1")
+        XCTAssertEqual(quest.status, .waiting, "one tick on an open quest must leave it waiting")
+    }
+
+    // MARK: - failure lines on stderr, stdout clean (quest q-6-5)
+
+    /// `tob vault read <missing note>`: exit 1, the `✗` line on stderr, stdout
+    /// empty (pre-fix: the line went to stdout).
+    func testVaultReadFailureLineGoesToStderr() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-read-fail-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_VAULT", root.path, 1)
+        defer { setenv("TOB_VAULT", "", 1) }
+
+        var command = try VaultRead.parse(["agents/inbox/nope.md"])
+        let captured = await captureBothStreams { try command.run() }
+        guard let error = captured.error else {
+            return XCTFail("a missing note must fail the read, it succeeded: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the failed read must throw ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the failed read must exit 1")
+        XCTAssertTrue(captured.stderr.contains("✗ note read failed"),
+                      "the ✗ line must go to stderr; stderr: \(captured.stderr)")
+        XCTAssertTrue(captured.stdout.isEmpty, "stdout must stay empty on failure; stdout: \(captured.stdout)")
+    }
+
+    /// The vault read REFUSED line (path resolves outside agents/) also goes
+    /// to stderr with empty stdout (quest q-6-5 follow-up, tob#40 block):
+    /// a planted escaping symlink, the real-path test recorded as a merge-note
+    /// in the change's context.md, now that the refused branch is merged.
+    func testVaultReadRefusedLineGoesToStderr() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-read-refused-\(UUID().uuidString)", isDirectory: true)
+        let inbox = root.appendingPathComponent("agents/inbox", isDirectory: true)
+        let outside = root.appendingPathComponent("people-secret.md")
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        try "# must never be read\n".write(to: outside, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(
+            at: inbox.appendingPathComponent("evil.md"),
+            withDestinationURL: outside
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_VAULT", root.path, 1)
+        defer { setenv("TOB_VAULT", "", 1) }
+
+        var command = try VaultRead.parse(["agents/inbox/evil.md"])
+        let captured = await captureBothStreams { try command.run() }
+        guard let error = captured.error else {
+            return XCTFail("an escaping symlink must be refused, it was read: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the refused read must throw ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the refused read must exit 1")
+        XCTAssertTrue(captured.stderr.contains("✗ note read failed"),
+                      "the ✗ refused line must go to stderr; stderr: \(captured.stderr)")
+        XCTAssertTrue(captured.stderr.contains("refused"),
+                      "the refused line must name the refusal; stderr: \(captured.stderr)")
+        XCTAssertTrue(captured.stdout.isEmpty, "stdout must stay empty on refusal; stdout: \(captured.stdout)")
+    }
+
+    /// Old input pinned: a successful `tob vault read` prints the note body on
+    /// stdout and nothing on stderr.
+    func testVaultReadSuccessPrintsNoteBodyOnStdout() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-read-ok-\(UUID().uuidString)", isDirectory: true)
+        let inbox = root.appendingPathComponent("agents/inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        try "# A note\n\nbody line one\n".write(to: inbox.appendingPathComponent("note.md"), atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_VAULT", root.path, 1)
+        defer { setenv("TOB_VAULT", "", 1) }
+
+        var command = try VaultRead.parse(["agents/inbox/note.md"])
+        let captured = await captureBothStreams { try command.run() }
+        XCTAssertNil(captured.error, "a present note must read cleanly, got \(String(describing: captured.error))")
+        XCTAssertTrue(captured.stdout.contains("body line one"), "the note body must print on stdout; stdout: \(captured.stdout)")
+        XCTAssertTrue(captured.stderr.isEmpty, "stderr must stay empty on success; stderr: \(captured.stderr)")
+    }
+
+    /// `tob image 3d <img>` against an unreachable server: exit 1, the
+    /// isn't-running line on stderr and not on stdout (pre-fix: stdout).
+    func testImage3DComfyUINotRunningLineGoesToStderr() async throws {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-image3d-stderr-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let image = tmp.appendingPathComponent("input.png")
+        try Image3DTests.png1x1.write(to: image)
+        let server = "http://127.0.0.1:\(try Image3DTests.freePort())"
+
+        var command: Image3D = try Image3D.parse([image.path, "--server", server])
+        let captured = await captureBothStreams { try await command.run() }
+        guard let error = captured.error else {
+            return XCTFail("a down ComfyUI server must fail the command, it succeeded: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the probe failure must throw ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the probe failure must exit 1")
+        XCTAssertTrue(captured.stderr.contains("ComfyUI isn't running at \(server)"),
+                      "the isn't-running line must go to stderr; stderr: \(captured.stderr)")
+        XCTAssertTrue(!captured.stdout.contains("ComfyUI isn't running"),
+                      "the isn't-running line must not appear on stdout; stdout: \(captured.stdout)")
+    }
+
+    /// The `image generate` ComfyUI-down probe line now goes to stderr with
+    /// empty stdout (quest q-6-5 follow-up, tob#40 block: REQ-core-29's
+    /// general SHALL "failure lines SHALL go to stderr" covers it; the earlier
+    /// pin of the pre-fix stdout behaviour is superseded by that fix).
+    func testImageGenerateComfyUINotRunningLineGoesToStderr() async throws {
+        let server = "http://127.0.0.1:\(try Image3DTests.freePort())"
+        var command: GenerateImage = try GenerateImage.parse(["a cat", "--backend", "comfyui", "--server", server, "-t", "5"])
+        let captured = await captureBothStreams { try await command.run() }
+        guard let error = captured.error else {
+            return XCTFail("a down ComfyUI server must fail the generate, it succeeded: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the generate failure must throw ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the generate failure must exit 1")
+        XCTAssertTrue(captured.stderr.contains("ComfyUI isn't running at \(server)"),
+                      "the generate probe line must go to stderr; stderr: \(captured.stderr)")
+        XCTAssertTrue(!captured.stdout.contains("ComfyUI isn't running"),
+                      "stdout must stay clean; stdout: \(captured.stdout)")
+    }
+
+    // MARK: - `tob doctor` exit contract
+
+    /// A missing project root must fail fast: exit 1 with one plain line naming
+    /// the root, before any child process is launched (pre-fix: exit 0 with
+    /// annotations).
+    func testDoctorMissingRootExitsOneBeforeRunningChildren() async throws {
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-doctor-missing-root-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: temp) }
+        let missing = temp.appendingPathComponent("no-such-root")
+
+        var doctor = try Doctor.parse(["-r", missing.path])
+        let captured = await captureBothStreams { try await doctor.run() }
+        guard let error = captured.error else {
+            return XCTFail("`tob doctor -r <missing>` must exit non-zero; stdout: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the missing-root run must fail with ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the missing-root run must exit 1")
+        XCTAssertTrue(captured.stderr.contains("no such project root at \(missing.path)"),
+                      "the plain line must name the missing root; stderr: \(captured.stderr)")
+        XCTAssertTrue(!captured.stdout.contains("— chough status —"),
+                      "no child section may run before the fail-fast; stdout: \(captured.stdout)")
+    }
+
+    /// A binary that cannot be launched must keep its annotation, add a `✗`
+    /// failure line, and make the command exit 1 without `doctor complete`
+    /// (pre-fix: exit 0 with annotations only).
+    func testDoctorUnavailableBinariesExitOneWithFailureLines() async throws {
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-doctor-unavailable-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: temp) }
+
+        var doctor = try Doctor.parse(["-r", temp.path])
+        doctor.choughExecutableOverride = temp.appendingPathComponent("no-chough").path
+        doctor.specsyncExecutableOverride = temp.appendingPathComponent("no-specsync").path
+
+        let captured = await captureBothStreams { try await doctor.run() }
+        guard let error = captured.error else {
+            return XCTFail("`tob doctor` with unavailable binaries must exit non-zero; stdout: \(captured.stdout)")
+        }
+        guard let exit = error as? ExitCode else {
+            return XCTFail("the unavailable-binaries run must fail with ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1, "the unavailable-binaries run must exit 1")
+        XCTAssertTrue(captured.stdout.contains("(chough unavailable:"), "the chough annotation must be kept; stdout: \(captured.stdout)")
+        XCTAssertTrue(captured.stdout.contains("(specsync unavailable:"), "the specsync annotation must be kept; stdout: \(captured.stdout)")
+        XCTAssertTrue(captured.stdout.contains("✗ chough binary failed"), "a ✗ line must be recorded for the chough binary; stdout: \(captured.stdout)")
+        XCTAssertTrue(captured.stdout.contains("✗ specsync binary failed"), "a ✗ line must be recorded for the specsync binary; stdout: \(captured.stdout)")
+        XCTAssertTrue(!captured.stdout.contains("═══ doctor complete ═══"), "the complete banner must not print on failure; stdout: \(captured.stdout)")
+    }
+
+    /// Old input pinned: with an existing root and two launching children, the
+    /// report completes with exit 0 and the `doctor complete` banner.
+    func testDoctorSuccessPathStillExitsZero() async throws {
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-doctor-success-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: temp) }
+
+        func fake(_ name: String, _ line: String) throws -> String {
+            let url = temp.appendingPathComponent(name)
+            try "#!/bin/sh\necho \(line)\n".write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+            return url.path
+        }
+
+        var doctor = try Doctor.parse(["-r", temp.path])
+        doctor.choughExecutableOverride = try fake("fake-chough", "chough-ok")
+        doctor.specsyncExecutableOverride = try fake("fake-specsync", "specsync-ok")
+
+        let out = try await captureBothStreamsSimple { try await doctor.run() }
+        XCTAssertTrue(out.contains("chough-ok"), "the chough section must print the child output; stdout: \(out)")
+        XCTAssertTrue(out.contains("specsync-ok"), "the specsync section must print the child output; stdout: \(out)")
+        XCTAssertTrue(out.contains("═══ doctor complete ═══"), "the success banner must print; stdout: \(out)")
+    }
+
     // MARK: - helpers
 
     /// Run `tob quest loop <id> --json` the way the CLI runs it and capture the
@@ -170,5 +486,64 @@ final class TobCommandTests: XCTestCase {
         } catch {
             throw error
         }
+    }
+
+    /// Run `body` with stdout and stderr redirected into pipes and return what
+    /// each printed plus any error it threw, so a test can assert on both
+    /// streams of a failing run. Restores both fds and closes the write ends
+    /// before reading, on every path, so the reads cannot block.
+    private struct DoctorCapture {
+        var stdout = ""
+        var stderr = ""
+        var error: Error?
+    }
+
+    private func captureBothStreams(_ body: () async throws -> Void) async -> DoctorCapture {
+        var outPipe = [Int32](arrayLiteral: -1, -1)
+        var errPipe = [Int32](arrayLiteral: -1, -1)
+        precondition(outPipe.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) } == 0, "could not create the stdout capture pipe")
+        precondition(errPipe.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) } == 0, "could not create the stderr capture pipe")
+        fflush(stdout)
+        fflush(stderr)
+        let savedOut = dup(STDOUT_FILENO)
+        let savedErr = dup(STDERR_FILENO)
+        precondition(savedOut >= 0 && savedErr >= 0, "could not save the stdout/stderr fds")
+        defer {
+            close(savedOut)
+            close(savedErr)
+            close(outPipe[1])
+            close(outPipe[0])
+            close(errPipe[1])
+            close(errPipe[0])
+        }
+        precondition(dup2(outPipe[1], STDOUT_FILENO) >= 0, "could not redirect stdout")
+        precondition(dup2(errPipe[1], STDERR_FILENO) >= 0, "could not redirect stderr")
+        var captured = DoctorCapture()
+        do {
+            try await body()
+        } catch {
+            captured.error = error
+        }
+        fflush(stdout)
+        fflush(stderr)
+        // Both the dup2'd fds and the pipe write ends are writers of the pipes
+        // in this process; restore the real fds and close the write ends
+        // before reading, or readDataToEndOfFile blocks forever.
+        dup2(savedOut, STDOUT_FILENO)
+        dup2(savedErr, STDERR_FILENO)
+        close(outPipe[1])
+        close(errPipe[1])
+        let outData = FileHandle(fileDescriptor: outPipe[0], closeOnDealloc: false).readDataToEndOfFile()
+        let errData = FileHandle(fileDescriptor: errPipe[0], closeOnDealloc: false).readDataToEndOfFile()
+        captured.stdout = String(decoding: outData, as: UTF8.self)
+        captured.stderr = String(decoding: errData, as: UTF8.self)
+        return captured
+    }
+
+    /// The success-path variant of the capture: the run must not throw.
+    private func captureBothStreamsSimple(_ body: () async throws -> Void) async throws -> String {
+        let captured = await captureBothStreams { try await body() }
+        if let error = captured.error { throw error }
+        return captured.stdout
     }
 }

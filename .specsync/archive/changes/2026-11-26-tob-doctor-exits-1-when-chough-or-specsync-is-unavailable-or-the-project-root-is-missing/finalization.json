@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing",
+  "implementation_commit": "8e5a684dd878fddd5701b08112823fcadba16457",
+  "implementation_tree": "18e8e384d15b6ee765b5d94cc35256555483099c",
+  "contract_digest": "f2ed3064602d47d3406a3de4aaeb4abe7f9abb8e4ef8c976dc1244b1101605ea",
+  "workspace_digest": "9ccd4b2776d490d2cbfd214853b535921ec475ec219692a1d281f8bddb0e3441",
+  "closing_digest": "bdff9837c3797a83c2646a146469e344ed2da118513fd9354357bf1715ef8ccf",
+  "review_digest": "2e007917ebe361e2395a21a7873da246401d08e964964ec6459951242e5921ef",
+  "finalization_digest": "ce396c2ea981deb21f6b9018d86f9c44b8ccbcd923815c30fe3eab7049e13d2c",
+  "timestamp": 1795662289
+}
