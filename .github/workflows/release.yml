@@ -1,7 +1,9 @@
-# Release: build tob in release mode on an ephemeral GitHub-hosted runner
-# (macos-15) and attach a tar.gz + SHA-256 checksum as release assets.
-# REQ-ci-1: tags never build on a self-hosted runner — a trojanized tag would
-# otherwise publish compromised binaries. Public repos get free macOS minutes.
+# Release: build tob in release mode and attach a tar.gz + SHA-256 checksum
+# as release assets. PRE-SWITCH (private repo): self-hosted is acceptable —
+# only collaborators can push tags. POST-SWITCH (public): move to macos-15 —
+# tags on self-hosted would let a trojanized tag publish compromised binaries
+# from the Mac; the flip lands with the visibility switch (tob#52). Public
+# repos get free macOS minutes.
 name: Release
 
 on:

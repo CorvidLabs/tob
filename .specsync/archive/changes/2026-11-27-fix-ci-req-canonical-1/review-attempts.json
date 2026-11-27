@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "fix-ci-req-canonical-1",
+      "reviewer": "astra-r8",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "1d0cfc52f77a9bf19341e58fcb862941b23cafd4",
+      "contract_digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "execution_digest": "59d48f39bfb820250864fb811d963d3c4c2f352e14e641207d593febc0e509ac",
+      "workspace_digest": "d3164880db9ca502c13e21d221a515b15ae841f81be2d92a703a1a197026b602",
+      "timestamp": 1795796142,
+      "relayed_by": {
+        "decided_by": "astra-r8",
+        "words": "Block on the visibility-switch pre-flight: F0 two contradictory REQ-ci-1 definitions (verified by diff against the archived deltas), F1 present-tense post-switch comments above pre-switch code, F2 canonical-loss check no-op in work clones",
+        "where": "/tmp/reviews/astra-round8.md by Astra (qwen38, hc t1br), 2026-11-27",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}
