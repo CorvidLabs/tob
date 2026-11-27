@@ -6,8 +6,7 @@ on:
   pull_request:
     branches: [ main ]
 
-# One run per ref: a new push to the same PR cancels the superseded run
-# instead of queueing behind it (the self-hosted Mac runner serializes).
+# One run per ref: a new push to the same PR cancels the superseded run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -28,14 +27,11 @@ jobs:
   # change or an open Chough session does not build until both are archived.
   archive:
     name: Archive
-    # PRE-SWITCH: private repo, collaborators only, Actions budget caps hosted
-    # macOS ("The job was not started because an Actions budget is preventing
-    # further use") — so pull_request jobs run self-hosted until the visibility
-    # switch. THE VISIBILITY SWITCH MUST LAND THIS FLIP IN THE SAME CHANGE:
-    # macos-15 for archive/build here, chough-labels.yml label, release.yml.
-    # Post-switch the hole is real only for fork PRs, and the day-one gate is
-    # "Require approval for all external contributors" (repo settings).
-    runs-on: [self-hosted, macOS]
+    # PUBLIC REPO: pull_request jobs run on ephemeral GitHub-hosted runners
+    # (REQ-ci-1 post-switch phase). Hosted macOS minutes are free for public
+    # repos; the day-one gate is "Require approval for all external
+    # contributors" (repo settings).
+    runs-on: macos-15
     timeout-minutes: 5
     steps:
       - name: Check out the pull request head
@@ -75,7 +71,7 @@ jobs:
     # Hosted ephemeral runner on pull_request (stranger code never touches the
     # Mac); self-hosted only on push-to-main. A PR supplies its own workflow
     # file, so the choice is made by the event, not a guard.
-    runs-on: [self-hosted, macOS]
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - name: Checkout tob
