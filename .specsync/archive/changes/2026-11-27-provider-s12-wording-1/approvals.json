@@ -1,0 +1,56 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795792351,
+      "digest": "dd52c4e7cc23904a10c83ed532846a5d632779052e7219b039107e84f2c4a641",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "provider-s12-wording-1",
+        "title": "Provider-s12-wording-1",
+        "description": "provider-s12-wording-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "docs/DESIGN-provider-layer.md",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "§12 wording matches §4 (seat binding → built-in omlx default; no global selection, F3) and every slice reference says §12 (core.spec.md line 68 included); zero stale §11-as-slice references (rg verified); no other section touched."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "13d15797f6a0d5b8f370d11b12460f9b2cc8dcd7c154054f29c727824a841358"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION First implementation slice": "6817abc67057e256266de04f7ca402f2b00aaacf2e50cc1da68f6b53f400403a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve definition",
+        "where": "pi chat t14z 2026-11-27 morning interview on tob#48/#50 (wording-fix renewal; substance unchanged, corvid-agent's exact fix adopted)",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795792358,
+      "digest": "91b6b1e33799c55946bf5a1031c8e74c8824b1b8a93caa87c3b43fd82ccc3124",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
