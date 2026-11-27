@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "ci-two-phase-1",
+      "reviewer": "t14z",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "d4041ab65573b86fa415544efb06c5c12714d4ea",
+      "contract_digest": "6c9e56cc199f2d058b90da8fceac3755943f6b2ec81ee3416d5a2b8e691b3a49",
+      "execution_digest": "2833fb7508fe5e14ba4b3abd5fb42c116175ad433314ca07442228e1177050fe",
+      "workspace_digest": "7e96dfca20a7481960cea0686c851304172644de093c4c20061196495493f32a",
+      "timestamp": 1795790830,
+      "relayed_by": {
+        "decided_by": "t14z",
+        "words": "Sequencing revision verified against the real CI failure (tob#51 run 46018167142): workflows match the pre-switch phase, flip instructions embedded, all pins/checksum/no-dangerous-trigger clauses hold in both phases; advisor reports unchanged in substance (Astra F1 tag-hole fix = release leaves self-hosted — NOTE: release.yml stays self-hosted pre-switch because tags require write access; flip rides with the switch)",
+        "where": "orchestrator t14z 2026-11-27, tob#51 run 46018167142 + /tmp/reviews/public-ci-{astra,fable}.md",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}
