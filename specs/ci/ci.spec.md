@@ -36,9 +36,9 @@ keyed by YAML path. Each is a contract point REQ-ci-1 governs.
 | `jobs.build` | `.github/workflows/ci.yml` | Build/test job. |
 | `jobs.archive` | `.github/workflows/ci.yml` | Chough archive job. |
 | `jobs.release` | `.github/workflows/release.yml` | Tag-triggered release build + checksum upload. |
-| `permissions` | `.github/workflows/release.yml` | Least-privilege workflow permissions. |
-| `permissions.contents` | `.github/workflows/release.yml` | Contents write for asset upload only. |
-| `permissions.pull-requests` | `.github/workflows/chough-labels.yml` | Labeler PR read/write. |
+| `permissions.contents` | `.github/workflows/release.yml` | Job-level contents write for asset upload only (the release job's own block). |
+| `permissions` | `.github/workflows/chough-labels.yml` | Top-level least-privilege workflow permissions. |
+| `permissions.pull-requests` | `.github/workflows/chough-labels.yml` | Labeler PR write. |
 | `jobs.label` | `.github/workflows/chough-labels.yml` | Chough label application job. |
 
 ## Invariants
