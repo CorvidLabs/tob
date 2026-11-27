@@ -7,11 +7,11 @@
   "title": "Provider-s12-wording-1",
   "description": "provider-s12-wording-1",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "6baa588bd520de2429102e21adad924c72cf0f7f",
   "created_at": 1795792326,
-  "updated_at": 1795792354,
+  "updated_at": 1795792359,
   "affected_specs": [
     "core"
   ],

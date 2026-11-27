@@ -43,6 +43,13 @@
         "where": "pi chat t14z 2026-11-27 morning interview on tob#48/#50 (wording-fix renewal; substance unchanged, corvid-agent's exact fix adopted)",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795792358,
+      "digest": "91b6b1e33799c55946bf5a1031c8e74c8824b1b8a93caa87c3b43fd82ccc3124",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
