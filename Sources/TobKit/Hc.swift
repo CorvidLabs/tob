@@ -8,7 +8,7 @@ import Foundation
  * package, the `tob` CLI shells out to it and forwards its output and exit
  * code unchanged.
  */
-public struct HcClient {
+public struct HcClient: @unchecked Sendable {
     public let executable: String
 
     public init(executable: String) {
