@@ -725,8 +725,9 @@ extension TobCommandTests {
         defer { unsetenv("TOB_SPECSYNC") }
         // Empty PATH: no PATH hit is possible, so the resolver must return an
         // existing executable from the brew prefix or the conventional location.
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
         setenv("PATH", "/nonexistent-tob-test", 1)
-        defer { setenv("PATH", ProcessInfo.processInfo.environment["PATH"] ?? "", 1) }
+        defer { setenv("PATH", originalPATH, 1) }
         let resolved = TobKit().specsyncBinary
         let home = FileManager.default.homeDirectoryForCurrentUser
         let allowed = [
