@@ -255,8 +255,8 @@ public func renderPartyDps(_ report: PartyStatusReport) -> String {
     let combined = formatTps(dps.combinedGenerationTps)
     lines.append("party DPS: \(combined) tok/s combined generation across \(dps.seats.count) live seat(s)")
     for (name, character) in dps.perCharacter.sorted(by: { $0.key < $1.key }) {
-        let session = formatTps(character.sessionAverageTps)
-        let lifetime = formatTps(character.lifetimeAverageTps)
+        let session = character.sessionAverageTps.map { formatTps($0) } ?? "n/a"
+        let lifetime = character.lifetimeAverageTps.map { formatTps($0) } ?? "n/a"
         lines.append(
             "  \(name): \(session) tok/s (session) / \(lifetime) tok/s (lifetime) over \(character.samples) sample(s)"
         )
