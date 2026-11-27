@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [ main ]
 
+# One run per ref: a new push to the same PR cancels the superseded run
+# instead of queueing behind it (the self-hosted Mac runner serializes).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 # Archive runs on GitHub's Ubuntu runner and blocks the build. The build runs
 # on this Mac's self-hosted runner (Swift 6.4.2 preinstalled, Xcode 27.2).
 # Every dependency is a git@github.com SSH URL in Package.swift (never a local
