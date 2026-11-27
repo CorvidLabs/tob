@@ -289,6 +289,13 @@
         "where": "pi chat t14z, 2026-11-27 ~21:20Z — Leif's own typed message in this conversation, replying to the tob#56 report that named the open definition gate",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795815666,
+      "digest": "87f64413f43145ffee05ebaaf07ba79dcc0e13d2356e654d93546fca82b08928",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],
