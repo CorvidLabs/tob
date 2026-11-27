@@ -7,11 +7,11 @@
   "title": "Fix-ci-req-canonical-1",
   "description": "fix-ci-req-canonical-1",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "bd18eb57a27db4050319d161e644dd4b0cecd815",
   "created_at": 1795795906,
-  "updated_at": 1795796140,
+  "updated_at": 1795796146,
   "affected_specs": [
     "ci"
   ],

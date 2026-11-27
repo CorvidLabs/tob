@@ -405,6 +405,13 @@
         "where": "pi chat t14z 2026-11-27 ~16:00Z, Leif's go-ahead; renewal after Behavioral Examples item",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795796145,
+      "digest": "24c39fc2e1df828d3b146267033d14a94b22b9c669776641c471eb330f6aca4a",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
