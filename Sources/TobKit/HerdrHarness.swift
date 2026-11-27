@@ -38,6 +38,12 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
     public let client: HcClient
     public let environment: [String: String]
     public let sendTimeout: TimeInterval?
+    /// The cross-process session store the outcome records are written to and
+    /// read back from (party-cast-1 build step 2): one record per session under
+    /// the tob sessions root, so a turn settled by a previous tob process is
+    /// still answerable when the one-shot conductor command that settled it has
+    /// exited.
+    public let sessionStore: HarnessSessionStore
 
     private let queue = DispatchQueue(label: "tob.herdrharness")
 
@@ -46,10 +52,11 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
     /// Send-turn outcome per session address, keyed by turn number.
     private var turnOutcomes: [String: [Int: Outcome]] = [:]
 
-    public init(client: HcClient, environment: [String: String] = ProcessInfo.processInfo.environment, sendTimeout: TimeInterval? = nil) {
+    public init(client: HcClient, environment: [String: String] = ProcessInfo.processInfo.environment, sendTimeout: TimeInterval? = nil, sessionStore: HarnessSessionStore? = nil) {
         self.client = client
         self.environment = environment
         self.sendTimeout = sendTimeout
+        self.sessionStore = sessionStore ?? HarnessSessionStore(root: HarnessSessionStore.sessionStoreRoot(env: environment["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory))
     }
 
     public typealias SessionID = String
@@ -80,6 +87,8 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
 
         let plan = Self.launchPlan(from: decoded)
         let outcome = plan.outcome
+
+        try sessionStore.saveLaunch(session: sessionID, outcome: outcome, turn: plan.turn)
 
         queue.sync { () -> Void in
             if let outcome { self.launchOutcomes[sessionID] = outcome }
@@ -112,6 +121,7 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             if turnOutcomes[session] == nil { turnOutcomes[session] = [:] }
             turnOutcomes[session]?[turn] = outcome
         }
+        try sessionStore.saveTurn(session: session, turn: turn, outcome: outcome)
         return HarnessTurn(session: session, turn: turn)
     }
 
@@ -149,31 +159,28 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             let recorded = queue.sync { () -> Outcome? in
                 return launchOutcomes[turn.session]
             }
-            return recorded ?? .noTurn
+            if let recorded { return recorded }
+            // Cross-process: a launch outcome recorded by a previous tob process
+            // for this session is the answer; a session with no record launches
+            // without a turn (.noTurn).
+            return try sessionStore.load(session: turn.session)?.launchOutcome ?? .noTurn
         }
         let existing: Outcome? = queue.sync { () -> Outcome? in
             return turnOutcomes[turn.session]?[turn.turn!]
         }
-        if let existing = existing { return existing }
-
-        do {
-            var args: [String] = ["wait", turn.session]
-            if let timeout { args += ["--timeout", "\(Int(timeout))"] }
-            let result = try client.run(args, environment: environment, timeout: timeout)
-            let waitResult = try JSONDecoder().decode(HarnessWaitResult.self, from: Data(result.standardOutput.utf8))
-            // Attribute the settled outcome to the turn that actually settled;
-            // `hc wait` reports the terminal's current turn, so a re-wait may name
-            // a different turn than the one the caller asked about.
-            let settledTurn = waitResult.turn ?? turn.turn
-            let outcome = Self.outcome(from: waitResult, turn: settledTurn)
+        if let existing { return existing }
+        // Cross-process: a turn outcome recorded by a previous tob process for
+        // this turn is the recorded answer; retrying reads it without resending.
+        if let outcome = try sessionStore.load(session: turn.session)?.outcome(forTurn: turn.turn!) {
             queue.sync { () -> Void in
                 if turnOutcomes[turn.session] == nil { turnOutcomes[turn.session] = [:] }
-                if let settledTurn { turnOutcomes[turn.session]?[settledTurn] = outcome }
+                turnOutcomes[turn.session]?[turn.turn!] = outcome
             }
             return outcome
-        } catch {
-            return .error("hc wait failed on \(turn.session): \(error)")
         }
+        // No tob process ever settled this turn (no spawn/send settle reached it):
+        // the honest answer is `.unobserved`, never an invented state.
+        return .unobserved
     }
 
     // MARK: - ls

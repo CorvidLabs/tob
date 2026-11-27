@@ -170,6 +170,87 @@ final class HarnessRealPathTests: XCTestCase {
         XCTAssertEqual(sendOutcome, .error("turn exited with code 3"))
     }
 
+    // MARK: - cross-process outcome persistence (party-cast-1 build step 2)
+
+    /// A turn no tob process ever settled reports the honest `.unobserved`
+    /// outcome — never an invented state — when the session store holds no
+    /// record for it.
+    func testWaitOnTurnWithoutAnyRecordReportsHonestUnobservedOutcome() throws {
+        let store = HarnessSessionStore(
+            root: FileManager.default.temporaryDirectory
+                .appendingPathComponent("tob-harness-store-unobserved-\(UUID().uuidString)", isDirectory: true)
+        )
+        let harness = HerdrHarness(
+            client: HcClient(executable: Self.resolveHc() ?? "/usr/bin/hc"),
+            environment: ProcessInfo.processInfo.environment,
+            sessionStore: store
+        )
+        let outcome = try harness.wait(HarnessTurn(session: "tob-unobserved-0000", turn: 7), timeout: nil)
+        XCTAssertEqual(outcome, .unobserved)
+    }
+
+    /// Cross-process outcome persistence: a spawn + send settle written by one
+    /// harness instance (one tob process) is read back by a second harness
+    /// instance over the same session store (the next invocation) — the launch
+    /// outcome written at spawn and the turn outcome written at send both come
+    /// from the persisted session record.
+    func testOutcomeRecordsPersistAcrossHarnessInstancesThroughTheSessionStore() throws {
+        let storeRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-harness-store-persist-\(UUID().uuidString)", isDirectory: true)
+        let store = HarnessSessionStore(root: storeRoot)
+        let isolated = ProcessInfo.processInfo.environment
+        var env = isolated
+        env["HC_SESSION"] = "rp-\(UUID().uuidString.prefix(4))"
+        let harness = HerdrHarness(client: HcClient(executable: Self.resolveHc() ?? "/usr/bin/hc"), environment: env, sessionStore: store)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-harness-persist-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: cwd) }
+
+        let sessionAddress = Self.uniqueHarnessAddress()
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: sessionAddress,
+            task: "/bin/sh -c 'read line; echo \"got:$line\"'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true)
+        )
+        spawned.append(sessionID)
+
+        XCTAssertEqual(try harness.wait(launchHandle, timeout: 10), .noTurn, "a plain command run launches without a turn")
+
+        let sendHandle = try harness.send(sessionID, text: "persist-me")
+        XCTAssertEqual(try harness.wait(sendHandle, timeout: 60), .done, "the send turn was observed and settled")
+
+        // The next invocation: a fresh harness instance over the same store reads
+        // the recorded outcomes back instead of guessing.
+        let nextHarness = HerdrHarness(
+            client: HcClient(executable: Self.resolveHc() ?? "/usr/bin/hc"),
+            environment: env,
+            sessionStore: store
+        )
+        XCTAssertEqual(try nextHarness.wait(launchHandle, timeout: 10), .noTurn, "the launch outcome written at spawn is readable by a later invocation")
+        XCTAssertEqual(try nextHarness.wait(sendHandle, timeout: 60), .done, "the turn outcome written at send is readable by a later invocation")
+    }
+
+    /// The session record file itself is written under the sessions root and
+    /// read back by a second store instance over the same root.
+    func testSessionRecordRoundTripsThroughTheFileStore() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-harness-store-roundtrip-\(UUID().uuidString)", isDirectory: true)
+        let store = HarnessSessionStore(root: root)
+        try store.save(HarnessSessionRecord(session: "t77", launchOutcome: .noTurn, launchTurn: nil, turns: [:]))
+        let reloaded = try store.load(session: "t77")
+        XCTAssertEqual(reloaded?.session, "t77")
+        XCTAssertEqual(reloaded?.launchOutcome, .noTurn)
+        XCTAssertNil(reloaded?.launchTurn)
+        XCTAssertNil(reloaded?.outcome(forTurn: 3))
+
+        let nextStore = HarnessSessionStore(root: root)
+        XCTAssertEqual(try nextStore.load(session: "t77")?.launchOutcome, .noTurn)
+        XCTAssertEqual(try nextStore.load(session: "missing-session-xyz"), nil)
+    }
+
     // MARK: - helpers
 
     /// hc `--name` is 1-32 of a-z 0-9 - _ , starting with a letter or digit and
