@@ -34,3 +34,13 @@ Acceptance Criteria:
 Rationale: Astra r8 F0 — the canonical file held two contradictory definitions;
 the unapproved paraphrase (with a dropped checksum clause) was removed. F1 —
 honest phase labeling in workflow comments.
+
+## Removed
+
+### REQUIREMENT REQ-ci-1
+
+- The unapproved paraphrase definition ("## REQ-ci-1: no stranger-authored code
+  on a self-hosted runner", unconditional post-switch wording, checksum clause
+  dropped) — removed on purpose: it never materialized from an approved delta
+  and contradicted the approved two-phase text (Astra r8 F0). The surviving
+  definition above is the approved contract verbatim.

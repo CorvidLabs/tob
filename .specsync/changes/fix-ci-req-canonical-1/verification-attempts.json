@@ -10,6 +10,16 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "this branch lost canonical requirements that no approved `## REMOVED` delta names, compared with f4a8bd678874: REQ-ci-1 (specs/ci/requirements.md). Restore each block from f4a8bd678874 (`git show 'f4a8bd678874:specs/ci/requirements.md'` prints it), or remove it on purpose by naming it in a `## REMOVED` delta and approving the change again with `specsync change approve fix-ci-req-canonical-1`, then `specsync change check fix-ci-req-canonical-1`"
+    },
+    {
+      "timestamp": 1795795947,
+      "commit": "d8f7db4cbc57376158cfaaab541cfdcf0ccb55d7",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "this branch lost canonical requirements that no approved `## REMOVED` delta names, compared with f4a8bd678874: REQ-ci-1 (specs/ci/requirements.md). Restore each block from f4a8bd678874 (`git show 'f4a8bd678874:specs/ci/requirements.md'` prints it), or remove it on purpose by naming it in a `## REMOVED` delta and approving the change again with `specsync change approve fix-ci-req-canonical-1`, then `specsync change check fix-ci-req-canonical-1`"
     }
   ]
 }
