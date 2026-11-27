@@ -64,9 +64,9 @@ Sources/
     Hc.swift            (Herdr Core forwarding)
     Omlx.swift          (oMLX status client: server, memory, models, usage, SSD cache)
   tob/
-    main.swift          (argument-parser CLI with subcommands)
+    Tob.swift           (argument-parser CLI: the command tree and handlers)
 Tests/
-  TobKitTests/          (XCTest: oMLX status parsing and formatting)
+  Tests/                (XCTest: command handlers, oMLX parsing, vault/quest/HC — 248 tests)
 tools/
   image-gen.py          (Python/diffusers image generation backend)
   voice-kokoro.py       (Kokoro-82M speech)

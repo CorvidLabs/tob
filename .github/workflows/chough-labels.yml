@@ -12,7 +12,9 @@ permissions:
 
 jobs:
   label:
-    # A fork pull request has a read-only token, so creating labels would fail the job.
+    # REQ-ci-1: pull_request-triggered jobs are ephemeral hosted runners — a fork
+    # PR supplies its own workflow file, so the fork guard below is belt-and-
+    # braces (fork PRs have a read-only token and cannot set labels anyway).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, macOS]
     steps:

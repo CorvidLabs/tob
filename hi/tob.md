@@ -22,3 +22,14 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-7**  tob is written Swift first: Swift, then Rust, then shell glue, and Python or TypeScript only where the ecosystem requires it, such as diffusers or Pi extensions.
 - **TOB-8**  Each job is one tob command, such as `tob vault` or `tob image 3d`, not a separate script.
 - **TOB-9**  tob's tests exercise the real behaviour, such as the command handlers and the real search backend, not only pure helpers.
+
+
+## Amendment 2026-11-27 — tob serves other people's Macs too (Leif, pi chat t14z)
+
+The 2026-11-21 decision excluded "other people's Macs" from tob's criteria. On
+2026-11-27, in the morning interview (structured selection "Amend intent (Recommended)"
+on the public-readiness handoff), Leif amended that: tob is FOR other people's Macs
+too — that is the point of making the repository public. The README speaks to a
+stranger; the criteria below keep their meaning (never print a secret, local only,
+failures are loud, Swift first, one command each, tested real paths), now applied to
+anyone's Mac. Source: Leif, pi chat t14z, 2026-11-27 morning interview.

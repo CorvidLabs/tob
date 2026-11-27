@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795790819,
+      "commit": "d03f9745b0ea83b2d62fd2d291d90e3beba43ea0",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-ci-1; add a row for it to the `## Requirement evidence` table in .specsync/changes/ci-two-phase-1/testing.md"
+    },
+    {
+      "timestamp": 1795790828,
+      "commit": "d4041ab65573b86fa415544efb06c5c12714d4ea",
+      "contract_digest": "6c9e56cc199f2d058b90da8fceac3755943f6b2ec81ee3416d5a2b8e691b3a49",
+      "execution_digest": "2833fb7508fe5e14ba4b3abd5fb42c116175ad433314ca07442228e1177050fe",
+      "workspace_digest": "7e96dfca20a7481960cea0686c851304172644de093c4c20061196495493f32a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    },
+    {
+      "timestamp": 1795790828,
+      "commit": "d4041ab65573b86fa415544efb06c5c12714d4ea",
+      "contract_digest": "6c9e56cc199f2d058b90da8fceac3755943f6b2ec81ee3416d5a2b8e691b3a49",
+      "execution_digest": "2833fb7508fe5e14ba4b3abd5fb42c116175ad433314ca07442228e1177050fe",
+      "workspace_digest": "7e96dfca20a7481960cea0686c851304172644de093c4c20061196495493f32a",
+      "acceptance_input_digest": "63cd84f5a425b37d758fd850d8ba404bd6e81bfc9c5e617ece7cbb27189e3686",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": ".github/workflows/chough-labels.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ca8678747b2a973a7f9e03ca9ce6d5bcaa26192a6b28dbab57afd2b9378a4af0",
+            "entry_digest": "e6da11e6cdde2bf52b1ffc4bf8431f31426ab1a80137b7d69be1848ed5220a5c",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".github/workflows/ci.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "3735a074b60cfed316e68ca608d17e8497aff50fa7f90d1f9ed7ccf648d03433",
+            "entry_digest": "baf019a816b4fa0919e8e9acc457b6431d44c958fca4ed18ddb910e609963aef",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".github/workflows/release.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5ca3d07f8eb6a5742a77917caca1118c02e3ac76784a36e2af6a419485c7224d",
+            "entry_digest": "19721b13735b0410d9f6d26b9ebfc77b707d6c8e1ff5758c0610a418ca3d4115",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/ci/ci.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "026ba46869e7e2f994713fe88bd75400ad96df1486cbf14b9096b7bb13285e2c",
+            "entry_digest": "2b471f00d6148a31508b90da55fc79228d999fec3de8a91588bf13c8073bfd8a",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/ci-two-phase-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "95fe7e02aa3e5cfd4e87a10f96624e514fa01189062325051c83317700f38ef4",
+            "entry_digest": "fa3723203983c9f8526f3f0c516d12b40c411039a43507f081ad22e422188e36",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/public-readiness-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "67ff7fb93da082c7eb2cbe044522f176e034fd44d2bc453309c6c1d3032d07a7",
+            "entry_digest": "84092f49e93ed52ba65c6f3462fca637613ba32a7223f0d036e62614ecefe44e",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "431a4f24dbb07d5951aaec8bf72105523efeff2447d738c267f4f68f1085b3dc",
+            "entry_digest": "d7eb16ef192e6b682bfe5cfa75859ae32f0de0f7cd04ad92e08168b45f892111",
+            "owners": [
+              "ci"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    }
+  ]
+}
