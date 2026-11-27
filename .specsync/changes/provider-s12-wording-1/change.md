@@ -1,6 +1,6 @@
 ---
 id: provider-s12-wording-1
-state: draft
+state: verifying
 type: feature
 base_commit: 6baa588bd520de2429102e21adad924c72cf0f7f
 ---

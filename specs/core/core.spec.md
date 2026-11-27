@@ -65,11 +65,11 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## First implementation slice
 
-- §12 states the 0.3.2-sized first implementation slice (Fable r7):
-  `ProviderRegistry` + `tob providers list` + `tob providers test` (generic
-  `GET <base>/models` probe), deferrals named, URLProtocol-fake testing.
-  Additive only; no approved section modified.
-
+- §12's ProviderRegistry bullet now reads "resolve per §4 (seat binding →
+  built-in `omlx` default; no global selection, F3)" — matching §4's "no
+  per-field precedence orders" — replacing the stale "per §4's precedence".
+- The section reference in this spec says §12 (was §11, which is now the
+  Handoff summary section).
 
 ## Change Log
 
