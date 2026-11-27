@@ -40,6 +40,10 @@ Not applicable — workflows and installer scripts, no Swift API.
   self-hosted runner is never scheduled for the event.
 - A `v*` tag push runs the release job on `macos-15` and uploads
   `tob-aarch64-apple-darwin.tar.gz` plus its `.sha256`.
+- A reader of specs/ci/requirements.md finds exactly one REQ-ci-1 — the
+  two-phase contract. Any second REQ heading for the same id is a defect (a
+  paraphrase once materialized as an append, leaving two contradictory
+  definitions; caught by Astra r8 F0).
 
 ## Error Cases
 
@@ -64,4 +68,3 @@ Not applicable — workflows and installer scripts, no Swift API.
 | Date | Change |
 |------|--------|
 | 2026-11-27 | Module created for the public-readiness work (REQ-ci-1). |
-| 2026-11-27 | fix-ci-req-canonical-1: REQ-ci-1 collapsed to its one approved definition (two-phase contract); the unapproved paraphrase removed (Astra r8 F0). |

@@ -23,9 +23,9 @@ Acceptance Criteria:
 
 ## Modified
 
-### SPEC SECTION Change Log
+### SPEC SECTION Behavioral Examples
 
-- 2026-11-27 | fix-ci-req-canonical-1 | REQ-ci-1 collapsed to its one approved
-  definition: the unapproved paraphrase (unconditional post-switch wording,
-  checksum clause dropped, never materialized from an approved delta) removed
-  per Astra r8 F0. The two-phase contract is the binding text.
+- Added: a reader of specs/ci/requirements.md finds exactly one REQ-ci-1 — the
+  two-phase contract. Any second REQ heading for the same id is a defect (a
+  paraphrase once materialized as an append, leaving two contradictory
+  definitions; caught by Astra r8 F0).

@@ -90,6 +90,16 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796118,
+      "commit": "217fe3cac3d4da3338670e5c915955cf48a18794",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "semantic delta for `ci` targets its `## Change Log` section, which SpecSync no longer writes: the table is frozen, and `change check` records this change in `history/fix-ci-req-canonical-1.md` beside the spec; take the `SPEC SECTION Change Log` item out of `.specsync/changes/fix-ci-req-canonical-1/deltas/ci.md`, then run `specsync change approve fix-ci-req-canonical-1`"
     }
   ]
 }
