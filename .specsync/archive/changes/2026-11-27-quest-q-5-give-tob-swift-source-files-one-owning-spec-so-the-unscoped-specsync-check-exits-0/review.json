@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "ad88b719bf1af480fe77741fe4bfd0f0bb093d7b",
+  "contract_digest": "a1a465854a008ea96f9abe8d6578486fc5cb7791ba118fff1e39e5422e50b785",
+  "execution_digest": "e3b52f0f05ad8a6b8c2e70c29afef75b9ff0251e811cbd7aa6ad995b58799d7b",
+  "workspace_digest": "c10dd69073602b6880e8c14827f635b6e050cef00f7f768d77070f631711daa7",
+  "timestamp": 1795788539,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Pass — ship it",
+    "where": "pi chat t14z 2026-11-27 morning interview, structured selection on tob#49",
+    "recorded_by": "t14z"
+  }
+}

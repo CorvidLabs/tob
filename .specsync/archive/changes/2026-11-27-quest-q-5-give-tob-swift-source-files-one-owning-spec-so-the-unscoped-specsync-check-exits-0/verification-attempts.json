@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795788486,
+      "commit": "cee1818d5c807c64a8a711fb06b042e83704a3ab",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "semantic delta for `core` targets its `## Change Log` section, which SpecSync no longer writes: the table is frozen, and `change check` records this change in `history/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0.md` beside the spec; take the `SPEC SECTION Change Log` item out of `.specsync/changes/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0/deltas/core.md`, then run `specsync change approve quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0`"
+    },
+    {
+      "timestamp": 1795788525,
+      "commit": "cee1818d5c807c64a8a711fb06b042e83704a3ab",
+      "contract_digest": "a1a465854a008ea96f9abe8d6578486fc5cb7791ba118fff1e39e5422e50b785",
+      "execution_digest": "e3b52f0f05ad8a6b8c2e70c29afef75b9ff0251e811cbd7aa6ad995b58799d7b",
+      "workspace_digest": "b225549fc97b9a71c965bd155405233c634752d379c6d3a0cafc254fd242a011",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec quest",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795788531,
+      "commit": "ad88b719bf1af480fe77741fe4bfd0f0bb093d7b",
+      "contract_digest": "a1a465854a008ea96f9abe8d6578486fc5cb7791ba118fff1e39e5422e50b785",
+      "execution_digest": "e3b52f0f05ad8a6b8c2e70c29afef75b9ff0251e811cbd7aa6ad995b58799d7b",
+      "workspace_digest": "c10dd69073602b6880e8c14827f635b6e050cef00f7f768d77070f631711daa7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec quest",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795788531,
+      "commit": "ad88b719bf1af480fe77741fe4bfd0f0bb093d7b",
+      "contract_digest": "a1a465854a008ea96f9abe8d6578486fc5cb7791ba118fff1e39e5422e50b785",
+      "execution_digest": "e3b52f0f05ad8a6b8c2e70c29afef75b9ff0251e811cbd7aa6ad995b58799d7b",
+      "workspace_digest": "c10dd69073602b6880e8c14827f635b6e050cef00f7f768d77070f631711daa7",
+      "acceptance_input_digest": "7926a529dc63b085dd8dff91d326df905afc78c53850fe478be09ae4e60c24b7",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "specs/core/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+            "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/core.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "9f46542e97bababc70be6de05dd83f5b7fe7560cf6394cd112970ac44066fc8f",
+            "entry_digest": "1be946b8262a55746c504cae6aa6e5763500cd9ad2189abc09b41b8dddeaffff",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "316765ecb2be262f898bbd5f261a0e62316c001174817a8af24a83e1bb427030",
+            "entry_digest": "9e76b43137527970b2471389191ff3ceaaadd8c7195f4b3b96c516b8d42b2ee7",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "a47c9e4c1463ea1084550a70167ec21d6d2e7b496e2fa6fe3dfaf6a6b94bb218",
+            "entry_digest": "69bb65b681fc9d7c220b4dd38e9c2668e58f13e469c749f73818e29601c6efc5",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8665b03e1f641483e1db11473c005aa2c6f94edb4a694d8524cb695ac87eb954",
+            "entry_digest": "f7923068c200d49102ef242036d298f34d7f5de714266a21e3ba24a7ccd1b930",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/image-3d-restyle-finds-its-own-binary-via-bundle-main-executableurl-and-probes-comfyui-before-the-restyle.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "14da8ad55690734be90dbab5c83f031af976c415f10afbdb5a17a68d95939f93",
+            "entry_digest": "25c08f1cedd13f5c90ed1b82640b55f2eb2dc4f820a7a7997b1dc270d480b7a7",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "bc39e5db262550ac3d7845d5caae01f803d5b7222253c01f01ccf62958cccd01",
+            "entry_digest": "a3569fa97765407a3a1f8c1fd4c71655e345962a95d6947b1ff7634f75b7fd75",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/one-version-constant-for-the-tob-cli-and-tobkit-so-the-two-can-never-drift.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8f9c1bf2c6fa8b0c4a79ce9d0816ad804067356a78c9ed93c3d6ac552dddb51c",
+            "entry_digest": "27aff1fbbcca1218cc10166035f16b476842419e82b3059cccf2854a98e29a17",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7e056aab60f930957e382d2820c5b5e5f0ae858a8aa4398939005c176b63081d",
+            "entry_digest": "06a8de0c743c364fe9d59f20ff495015dbe821148056eb8a89db0a8f8eb43d37",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "637741e1a593d909d5e3047a797ea2a5b2706262d5bc875196af855fef1e08ef",
+            "entry_digest": "068bc71f029a5ed2ed7987de8b7ef216703ce05a830ac4158472fc4e5f4ce3d8",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/quest-writes.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+            "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "56f34130f60c17ae5bfbde58951850e0ea4b795c1bd7738f77eef5be8bfb9902",
+            "entry_digest": "3bf9d08e46c03357d3848bbe90cdd90147a76c99852bbd3e8e73d00eaed6ad14",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/release-0-3-1-prep.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+            "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/seats-harness.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "99f8ec9b36932728b08cc71c8e2fd01ded9bc2536823c4c9c96c3aec46324f38",
+            "entry_digest": "8dea4831a65d9a0f781cfaea5a0caf99797cb1e8c2bdce4880c8d3f31142ab76",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "648cba11eab2282b7947e52e78d1d5670a00b264fcb7856a1b399011f457dfe9",
+            "entry_digest": "88f9e0b66208f64ec0f16b412ab4af65926cccacf50f48e7ac6b508d18238f9f",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "56e4f9f78c414193fa62df97a6c5aad9c7465c0d8860eab32a7a44f3328e36c0",
+            "entry_digest": "b4ba96fc59705f7c87db44ecfcb21d6c0d263d933cfeaa891225204b4d3744bb",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "d2e479f628da6bf3ad6b81416eb763d870fe616b6d0f18fd951954fbc0e89da1",
+            "entry_digest": "27396297c5a721f714ac77c0ee51f9ec9bd250da89a64b831090c85a2d584a85",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "be19a3c0fa2faa04544fc972864e9f202ee1b24381a9868efa643dfad988ff4a",
+            "entry_digest": "b06616965bf66e7157e2ef94786569bd4252730b9abf1036d734a07c41fd5f28",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "d86586f02caf5687febbed8bc2bf7ed51bb8860a2adaba0e35432fa611e725b3",
+            "entry_digest": "2c326c183b2a6f263d3d63181405f2f007097a44cdf26a9e8b88bded1ceb89f1",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+            "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "779b95f2580659b2033dfb486dfbada49dae77566269bf5270104563c120a548",
+            "entry_digest": "3799011ecee99346739728cd0b938f388066910325b00e97c949d8a4058faf76",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/quest/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "6fff51b4a2ce4d7c252b7d1e741ee5e51abba34f4998af75d274ec8ef007626e",
+            "entry_digest": "06ba226936ec6f1b1bdd96d45f7f0e08f45a983d234b34fa9f02314b899d9e3e",
+            "owners": [
+              "quest"
+            ]
+          },
+          {
+            "path": "specs/quest/history/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "637741e1a593d909d5e3047a797ea2a5b2706262d5bc875196af855fef1e08ef",
+            "entry_digest": "86ee3d328b648950031146e560ae459cafdde26da0cfd2e8213e9c865804b2f1",
+            "owners": [
+              "quest"
+            ]
+          },
+          {
+            "path": "specs/quest/quest.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "3490fa3f1e569989db068a5243986599ba734d13d7f06acbf7d0a38a62e21f32",
+            "entry_digest": "9c8f08dfda6a1ba5d2101ed2b5ba74bfc0c95ea08e84123653785170357c85b8",
+            "owners": [
+              "quest"
+            ]
+          },
+          {
+            "path": "specs/quest/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "40baba5ec088eee394d9c07a7975dcbcab2646adefa5262bbaa1a0003e6b43ce",
+            "entry_digest": "531f4eb38742923c1bb3d0fe8db2c141b3fc264946c6144e670f838c22b462fc",
+            "owners": [
+              "quest"
+            ]
+          },
+          {
+            "path": "specs/quest/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8932919813243d21345728296d0a8cffe016ebd374d9de017edb25b018c2f870",
+            "entry_digest": "a15594eaec8b9845bc023c266ff238759f11ffd707c9a3edd08aacad182961fb",
+            "owners": [
+              "quest"
+            ]
+          },
+          {
+            "path": "specs/quest/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c03aadda2ee04c59e0816f27866bda5839541740d4d6fd4f292eba1cd2035f2e",
+            "entry_digest": "2785fb63698de6071eee4e1452171043d940a665e626f40af5406d1ea2cb7bdf",
+            "owners": [
+              "quest"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec quest",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    }
+  ]
+}
