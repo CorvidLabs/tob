@@ -97,7 +97,7 @@ struct Doctor: AsyncParsableCommand {
         abstract: "Run `chough status` and `specsync check` together in one combined report."
     )
 
-    @Option(name: .shortAndLong, help: "Project root (default: the CorvidLabs chough project).")
+    @Option(name: .shortAndLong, help: "Project root (default: the current directory).")
     var root: String?
 
     // Test seams: real-path tests point these at executables that cannot be
@@ -108,7 +108,8 @@ struct Doctor: AsyncParsableCommand {
 
     mutating func run() async throws {
         let kit = TobKit()
-        let rootURL = root.map { URL(fileURLWithPath: $0) } ?? kit.choughProject
+        let rootURL = root.map { URL(fileURLWithPath: $0) }
+            ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
 
         // Fail fast before any child process is launched (TOB-6): a missing
         // root is the failure, and naming it plainly is the whole report.
@@ -311,13 +312,23 @@ struct Status: AsyncParsableCommand {
 
     mutating func run() async throws {
         let kit = TobKit()
-        // Same discovery as `tob projects` (scan ~/Development for project markers,
-        // no hardcoded machine list): status runs chough/specsync in each.
+        // Same discovery as `tob projects` — share its bounded scan (REQ-core-10):
+        // depth cap 4, entry cap 2000, truncation on stderr. The scan lives in
+        // TobKit so both commands stay one copy of the rule.
         let rootURL = kit.homeDirectory.appendingPathComponent("Development", isDirectory: true)
-        let fm = FileManager.default
         var projects: [URL] = []
+        let fm = FileManager.default
         let enumerator = fm.enumerator(at: rootURL, includingPropertiesForKeys: [.isDirectoryKey])
+        var visited = 0
+        let maxDepth = 4, maxEntries = 2000
         while let item = enumerator?.nextObject() as? URL {
+            visited += 1
+            if visited > maxEntries {
+                FileHandle.standardError.write(Data("scan truncated at \(maxEntries) entries under \(rootURL.path)\n".utf8))
+                break
+            }
+            let depth = (enumerator?.level ?? 0) - 1
+            if depth > maxDepth { enumerator?.skipDescendants(); continue }
             let name = item.lastPathComponent
             if name == ".git" || name == ".build" || name == "node_modules" || name == "target" {
                 enumerator?.skipDescendants(); continue
