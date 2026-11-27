@@ -506,8 +506,9 @@ changed.
 
 The first implementation change is 0.3.2-sized and ships exactly:
 
-- `ProviderRegistry` — read + validate `providers.toml`, resolve per §4's
-  precedence (no global selection; §10), with the origin-bound key contract of §3.3.
+- `ProviderRegistry` — read + validate `providers.toml`, resolve per §4
+  (seat binding → built-in `omlx` default; no global selection, F3), with the
+  origin-bound key contract of §3.3.
 - `tob providers list` — profiles with resolved base URLs and model counts.
 - `tob providers test <name>` — the generic probe of §6 (`GET <base>/models` with
   the resolved key; the oMLX `/health` pre-probe keeps its graceful-skip message).

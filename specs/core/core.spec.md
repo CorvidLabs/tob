@@ -65,7 +65,7 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## First implementation slice
 
-- §11 states the 0.3.2-sized first implementation slice (Fable r7):
+- §12 states the 0.3.2-sized first implementation slice (Fable r7):
   `ProviderRegistry` + `tob providers list` + `tob providers test` (generic
   `GET <base>/models` probe), deferrals named, URLProtocol-fake testing.
   Additive only; no approved section modified.
