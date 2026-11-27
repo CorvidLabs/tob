@@ -1,0 +1,491 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795705658,
+      "commit": "aa62a4fbc7aae9d5ec1e0293232d9f4056934c2a",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-26, REQ-core-27; add a row for each to the `## Requirement evidence` table in .specsync/changes/character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard/testing.md"
+    },
+    {
+      "timestamp": 1795706452,
+      "commit": "aa62a4fbc7aae9d5ec1e0293232d9f4056934c2a",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "51d9799904c63d8f7ffd77f6a98db344a4c20b4e87e24d677a89ebd7d65dbd5b",
+      "workspace_digest": "b83816724ad161accadfaa369a28c3b279bc0d5110e8e1c3dd66d305ac298f9c",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795706592,
+      "commit": "aa62a4fbc7aae9d5ec1e0293232d9f4056934c2a",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "51d9799904c63d8f7ffd77f6a98db344a4c20b4e87e24d677a89ebd7d65dbd5b",
+      "workspace_digest": "150f25bc6fb647d841a99e9f6460682769773eaa9f8e8cf03f778bb9f458578a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795706594,
+      "commit": "b669dc5fc00c42605d91eb670bab9873c04f782b",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "51d9799904c63d8f7ffd77f6a98db344a4c20b4e87e24d677a89ebd7d65dbd5b",
+      "workspace_digest": "150f25bc6fb647d841a99e9f6460682769773eaa9f8e8cf03f778bb9f458578a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795709742,
+      "commit": "2b076407ac6ec553c5bb7f91d6cc82eae69f3fba",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "b339ee7402b6c8b8581a9c1edd6be8ef6114f9078f4d744865dcc3ddd97b3f23",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795709743,
+      "commit": "f566726c27285f6d3b2fd5d45ff3e9c3772c7b22",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "b339ee7402b6c8b8581a9c1edd6be8ef6114f9078f4d744865dcc3ddd97b3f23",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795709808,
+      "commit": "fa1a54878968f6ff621bd8daed42adcc302d6049",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "71551e1cd2bd2bb9396fa034d91d41040818f4d4f90058755b9dabfce2e62c9e",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795709810,
+      "commit": "b63f7b1dea1955016130a1d1b08a0347128e8ff9",
+      "contract_digest": "d85d8f7664d11a732de591cc974a39bb5a54c869bb5f7370ba05afb6343ffbbe",
+      "execution_digest": "71551e1cd2bd2bb9396fa034d91d41040818f4d4f90058755b9dabfce2e62c9e",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795716655,
+      "commit": "95353eced3645e01e18e51d46a3fb0082ca328b8",
+      "contract_digest": "f6b84ef73413ef0081002f74f09e2100981d20b4793fa778f87757c5a5d30c06",
+      "execution_digest": "a8f507dc148550f1b939c0ca852b6add20f383c29763cfb72f563e8ead6e0fb5",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795716657,
+      "commit": "5bd5a409c07b604b74fe7c740b738ce4dd0e1ebf",
+      "contract_digest": "f6b84ef73413ef0081002f74f09e2100981d20b4793fa778f87757c5a5d30c06",
+      "execution_digest": "a8f507dc148550f1b939c0ca852b6add20f383c29763cfb72f563e8ead6e0fb5",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    },
+    {
+      "timestamp": 1795716657,
+      "commit": "a5f71a2213834e513bdad4707a2c1236e045bd8a",
+      "contract_digest": "f6b84ef73413ef0081002f74f09e2100981d20b4793fa778f87757c5a5d30c06",
+      "execution_digest": "a8f507dc148550f1b939c0ca852b6add20f383c29763cfb72f563e8ead6e0fb5",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "acceptance_input_digest": "c11e0369b232ba17a235e87e64ac067c12f77a2c7fbf463fad563a9f6c164e9b",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": ".chough/cases/core.agent-panel.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "1de18ea3140e306f79b292464fe53c3d368d358af22ab644974bd76351692237",
+            "entry_digest": "654ea47f285c45c528c9280e2fe597624f7f03d04bcf3175567c7d23c0a24c03",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.character.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b7fce773d2e81ae34152a6ead9ece9423430a669f36aa9bb013406b6c4dc3e05",
+            "entry_digest": "3a3cdac58dc37e0799d39703654174fd55207325b45c3fb30d522e84ced35380",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "README.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ae2402466390d4e83fec2822b6f63e1a613e6b326c35c90ee08b3b5e3756c0f1",
+            "entry_digest": "6b481a299a43d8a8902ec489f75027a99e6cd85357782086454bd0e7c95b554e",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Character.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "56163320e83eb2e8f1674a46aa0326c85153fe8120c64803d957b23e2b7ab273",
+            "entry_digest": "9909178a14bc5b551bfa3ae805c08748c2eadddc16e989934d50cdb6b7e14f4a",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Harness.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f2658c10f9919c20eb116c1d4b5753d607f49db1518c2d63a13930cc8c833d01",
+            "entry_digest": "9328ee14dbeadf9a39081e2a59d02a258c3c315bad38796fba764e7ef9faab94",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Hc.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "49eabb428559ea3732610826bba958111f112e5828c5403c0cc852076fc38df9",
+            "entry_digest": "f8d2d79601adcb074ef261e16bf3a6d76b3b8e20e50445acaafe313bb7e95ca9",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/HerdrHarness.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f98b778a0972dcda89452bad1323e7fc53c5c282af2527cd16dbc3da68819ad5",
+            "entry_digest": "0d87b7bd052a25b0526385f1c02f74cdab55acb7a5d21f2ed9fb8826cf14d4cd",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Seat.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "127bd43dedf46a61bbdabba3cc28af6b7cbc7e7d91d04ef9a5068e376b78a52d",
+            "entry_digest": "1f192fff6bc90193749be9937fd04ae6e1197f703e01a1dafa3b106c59662ad8",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/tob/Tob.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e3fddaf2aa664b8c6de47379726490b52c966809dce393783f6d289224a4f260",
+            "entry_digest": "9de5dc4ba8359d5bad13a1b312374e3d4db822317b9f9132b5d06eafc5147745",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/CharacterTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "98c60037c83c547f77e29e588889ed8e934a5e6651b9e2591843cd7d18d682dc",
+            "entry_digest": "8e7c4ccb939ba5bdd5a536bf1def779d2dbd3dbe8fcf23ee94dcddef2d9e4f56",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/HarnessRealPathTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5a542bf994bff3b4ddec27d13f6eb6c504fe3cb51ec0263e287b1da96e49adf6",
+            "entry_digest": "11f01054de6e9ccd9889dab24e59b1d0f50d855b0ec49407360a4d7d5c8da1c5",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "changelog.d/2026-11-25-agent-character-panels.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "27d3c09331b964c19889ce69a968d82004d90354b5d1ec3b61ac4e6d62596b4c",
+            "entry_digest": "1174e9af0446995d9ba96f977de6747bfb1718afcbbe13822e41345d1f796c03",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "changelog.d/2026-11-26-character-panel-depth-config-provenance.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "9311ceb2459ed7caeb8fc78997790f1aa61ed849eac2079172ff9c7224276c89",
+            "entry_digest": "a9deb54e83d6f8116e837b4ac59a48f5d4131c8af74f70ff975570a4ad2616b9",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DESIGN-character-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "91a420dcc6d20d1535027be9406b7c34f3b87b8d7ee004ea3be14bbe185d6825",
+            "entry_digest": "a6efcdc3ab1c7a66f1f3ac9ad58786c7a6c515033b887c5d6cdca232b4ef9c59",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DESIGN-harness-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c751798055bde0e73122279b3c1495639ae21eaf6c26b385e24878a8be5c01a8",
+            "entry_digest": "79a6b8fd27703958389c38bd1e2463b90c926a2caa1447c8b39efa4480b964f5",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "knowledge/journal/2026-11-25-implement-approved-seats-harness-change-t2-t6.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ddda70070206b25a736d6020827d0ec915980f23d20ea3702f1355996680adde",
+            "entry_digest": "e089f40b0542a6f0904fdb55437a4bc5e1b3fd0e9ab8f20721ca25c2ac383cd3",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "knowledge/journal/2026-11-25-implement-character-panel-v0.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c4f2b9701db47cd1519a2a38500882eb0415f1f61d7c8bf07e9c93d3e2f96fda",
+            "entry_digest": "7974eb84e140b53d7a819f20a3cf41193344a58514e36623a94fbc767a16d895",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/core/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+            "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/core.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b1aa1c4e6dca434eb1c7ea9805cecbf6697c0efa81fc817ef6c48a32970a36a6",
+            "entry_digest": "d93e181e66ce25f6907bdbf1aa5bdedd343f9066536fe0be09edd103314cbc7c",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "316765ecb2be262f898bbd5f261a0e62316c001174817a8af24a83e1bb427030",
+            "entry_digest": "9e76b43137527970b2471389191ff3ceaaadd8c7195f4b3b96c516b8d42b2ee7",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/quest-writes.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+            "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "56f34130f60c17ae5bfbde58951850e0ea4b795c1bd7738f77eef5be8bfb9902",
+            "entry_digest": "3bf9d08e46c03357d3848bbe90cdd90147a76c99852bbd3e8e73d00eaed6ad14",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/release-0-3-1-prep.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+            "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/seats-harness.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "99f8ec9b36932728b08cc71c8e2fd01ded9bc2536823c4c9c96c3aec46324f38",
+            "entry_digest": "8dea4831a65d9a0f781cfaea5a0caf99797cb1e8c2bdce4880c8d3f31142ab76",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "648cba11eab2282b7947e52e78d1d5670a00b264fcb7856a1b399011f457dfe9",
+            "entry_digest": "88f9e0b66208f64ec0f16b412ab4af65926cccacf50f48e7ac6b508d18238f9f",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "859520ff6f6ec72b36297f1830c38975e29a6867a61ae2ca8a4657d469715f5f",
+            "entry_digest": "a742506d6ffd5762be482e9578d69f009062e4acdedabf1c682d1e703a12ebe7",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+            "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "779b95f2580659b2033dfb486dfbada49dae77566269bf5270104563c120a548",
+            "entry_digest": "3799011ecee99346739728cd0b938f388066910325b00e97c949d8a4058faf76",
+            "owners": [
+              "core"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-26",
+        "REQ-core-27"
+      ]
+    }
+  ]
+}

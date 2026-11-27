@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "a5f71a2213834e513bdad4707a2c1236e045bd8a",
+      "contract_digest": "f6b84ef73413ef0081002f74f09e2100981d20b4793fa778f87757c5a5d30c06",
+      "execution_digest": "a8f507dc148550f1b939c0ca852b6add20f383c29763cfb72f563e8ead6e0fb5",
+      "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+      "timestamp": 1795716666,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Pass — ship it (Recommended)",
+        "where": "pi chat t14z verdict interview, 2026-11-26 (Leif's selection; relayed by pi-t14z)",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ]
+}
