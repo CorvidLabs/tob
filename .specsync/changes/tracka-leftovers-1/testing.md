@@ -5,3 +5,21 @@
 - Doctor tests all pass explicit -r, so the default change is covered by a
   no-args run in a scratch directory (manual check, recorded below).
 - YAML parse of ci.yml after the header rewrite.
+
+## Evidence
+
+- swift build: complete, no warnings. swift test: Executed 253 tests, with 0
+  failures (2026-11-27, this branch).
+- bash -n scripts/install.sh: parses.
+- python3 yaml.safe_load on ci.yml: OK after the header rewrite.
+- Doctor tests (missing root, unavailable binaries, success) all pass —
+  each passes explicit -r, so the default change does not affect them.
+- specsync check: core + ci materialized; full --strict still carries the
+  68 pre-existing draft-scaffold warnings (unchanged, out of scope).
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|---|---|
+| REQ-core-5 | Doctor tests pass explicit -r (grep-verified); no-args default resolution read in Sources/tob/Tob.swift (cwd fallback); swift test 253/0 on this branch. |
+| REQ-core-10 | status scan now uses maxDepth=4/maxEntries=2000 with the stderr truncation line, same constants as projects (read both copies in Sources/tob/Tob.swift); swift test 253/0. |

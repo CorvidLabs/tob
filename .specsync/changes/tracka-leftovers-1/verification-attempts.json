@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795803028,
+      "commit": "a6b1d7dc909baaea785f71877203bab855050e78",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 1 open task in `.specsync/changes/tracka-leftovers-1/tasks.md` (line 8: \"swift test green\") and mark it `[x]`, then re-run `specsync change check tracka-leftovers-1`"
+    },
+    {
+      "timestamp": 1795803081,
+      "commit": "a6b1d7dc909baaea785f71877203bab855050e78",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-5; add a row for it to the `## Requirement evidence` table in .specsync/changes/tracka-leftovers-1/testing.md"
+    },
+    {
+      "timestamp": 1795803085,
+      "commit": "a6b1d7dc909baaea785f71877203bab855050e78",
+      "contract_digest": "de8ae373377054b99a243174a4593b0a32bfbab687e369fb9a78e1b7cb34294e",
+      "execution_digest": "62f72cfbb536bfaf7f3d6f9c838e7d75f6fdf30363725ad167f22632feb62509",
+      "workspace_digest": "435f1c76a4e90977e3cebb8d6073990b7b84c107b2859b1dc3590a8cc404983d",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci --spec core --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-10",
+        "REQ-core-5"
+      ]
+    }
+  ]
+}
