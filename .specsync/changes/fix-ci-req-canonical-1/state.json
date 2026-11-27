@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "fix-ci-req-canonical-1",
   "slug": "fix-ci-req-canonical-1",
   "title": "Fix-ci-req-canonical-1",
   "description": "fix-ci-req-canonical-1",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "bd18eb57a27db4050319d161e644dd4b0cecd815",
   "created_at": 1795795906,
-  "updated_at": 1795795928,
+  "updated_at": 1795795939,
   "affected_specs": [
     "ci"
   ],
