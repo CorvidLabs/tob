@@ -1,10 +1,10 @@
 {
-  "originHash" : "9c64ceaf8752b4bfa26915e205a7deb65c830a99776214b25001dfa22334bccc",
+  "originHash" : "cae24cdeb7c0ae1e60656ebbf02aa252673c70a1c7cb2778539d604ae4d800bf",
   "pins" : [
     {
       "identity" : "appstate",
       "kind" : "remoteSourceControl",
-      "location" : "git@github.com:0xLeif/AppState.git",
+      "location" : "https://github.com/0xLeif/AppState.git",
       "state" : {
         "revision" : "69d692c665ddf38fcd8963a716376ceccc034476",
         "version" : "3.1.0"
@@ -13,7 +13,7 @@
     {
       "identity" : "cache",
       "kind" : "remoteSourceControl",
-      "location" : "git@github.com:0xLeif/Cache.git",
+      "location" : "https://github.com/0xLeif/Cache.git",
       "state" : {
         "revision" : "a959a473d81da9aeb17dac7c050f0a07775f2c18",
         "version" : "2.1.3"
@@ -22,7 +22,7 @@
     {
       "identity" : "plugin",
       "kind" : "remoteSourceControl",
-      "location" : "git@github.com:0xLeif/Plugin.git",
+      "location" : "https://github.com/0xLeif/Plugin.git",
       "state" : {
         "revision" : "bd66202a737bc1557ba55bb757837db83e240909",
         "version" : "3.0.0"
@@ -31,7 +31,7 @@
     {
       "identity" : "scribe",
       "kind" : "remoteSourceControl",
-      "location" : "git@github.com:0xLeif/Scribe.git",
+      "location" : "https://github.com/0xLeif/Scribe.git",
       "state" : {
         "revision" : "97ae851b9f082107f6357b780a518b34c8bbb8f0",
         "version" : "3.1.0"
@@ -40,7 +40,7 @@
     {
       "identity" : "swift-argument-parser",
       "kind" : "remoteSourceControl",
-      "location" : "git@github.com:apple/swift-argument-parser.git",
+      "location" : "https://github.com/apple/swift-argument-parser.git",
       "state" : {
         "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
         "version" : "1.8.2"
@@ -49,7 +49,7 @@
     {
       "identity" : "swift-log",
       "kind" : "remoteSourceControl",
-      "location" : "git@github.com:apple/swift-log.git",
+      "location" : "https://github.com/apple/swift-log.git",
       "state" : {
         "revision" : "c7413d967b97aae67c46452bf7645bdb7b200e8e",
         "version" : "1.17.2"

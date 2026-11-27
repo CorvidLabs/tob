@@ -209,9 +209,14 @@ public struct TobKit {
         return URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true).appendingPathComponent("Development/_tob", isDirectory: true)
     }
 
-    /// CorvidLabs chough project.
+    /// CorvidLabs chough project. Resolution: `TOB_CHOUGH_PROJECT` env override,
+    /// then the conventional `~/Development/CorvidLabs/chough` checkout. A stranger
+    /// without the chough checkout sees "(chough project not found)", not a crash.
     public var choughProject: URL {
-        homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true)
+        if let raw = ProcessInfo.processInfo.environment["TOB_CHOUGH_PROJECT"], !raw.isEmpty {
+            return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: true)
+        }
+        return homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true)
     }
 
     /// The one agent vault root: `~/Vault`, override with the `TOB_VAULT` environment
@@ -222,13 +227,50 @@ public struct TobKit {
     }
 
     /// Path to the installed `chough` binary, if present.
+    /// Resolution: `TOB_CHOUGH` env override, then `chough` on `PATH`, then the
+    /// conventional `~/.local/bin/chough` install location (the hcBinary pattern;
+    /// a machine-specific absolute path is a fallback, never the primary answer).
     public var choughBinary: String {
-        "/Users/tob/.local/bin/chough"
+        resolveToolBinary(named: "chough", envOverride: "TOB_CHOUGH")
     }
 
     /// Path to the installed `specsync` binary, if present.
+    /// Resolution: `TOB_SPECSYNC` env override, then `specsync` on `PATH`, then
+    /// the Homebrew prefix (`/opt/homebrew/bin`) — specsync is brew-installed on
+    /// this machine — falling back to `~/.local/bin`.
     public var specsyncBinary: String {
-        "/opt/homebrew/bin/specsync"
+        let env = ProcessInfo.processInfo.environment
+        if let override = env["TOB_SPECSYNC"], !override.isEmpty { return override }
+        if let fromPath = Self.executableOnPath("specsync", env: env) { return fromPath }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let brew = URL(fileURLWithPath: "/opt/homebrew/bin/specsync")
+        if FileManager.default.isExecutableFile(atPath: brew.path) { return brew.path }
+        return home.appendingPathComponent(".local/bin/specsync").path
+    }
+
+    /// Shared resolver for an installed tool binary: PATH search, then the
+    /// conventional `~/.local/bin` install location.
+    private static func executableOnPath(_ name: String, env: [String: String]) -> String? {
+        guard let path = env["PATH"] else { return nil }
+        for dir in path.split(separator: ":") {
+            let candidate = URL(fileURLWithPath: String(dir)).appendingPathComponent(name)
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: candidate.path, isDirectory: &isDirectory),
+               !isDirectory.boolValue,
+               FileManager.default.isExecutableFile(atPath: candidate.path) {
+                return candidate.path
+            }
+        }
+        return nil
+    }
+
+    /// `TOB_<NAME>` env override, then PATH, then `~/.local/bin/<name>`.
+    private func resolveToolBinary(named name: String, envOverride: String) -> String {
+        let env = ProcessInfo.processInfo.environment
+        if let override = env[envOverride], !override.isEmpty { return override }
+        if let fromPath = Self.executableOnPath(name, env: env) { return fromPath }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return home.appendingPathComponent(".local/bin/\(name)").path
     }
 
     /// Path to the installed `hc` (Herdr Core) binary, if present.
@@ -237,21 +279,7 @@ public struct TobKit {
     /// pattern; the machine-specific absolute path is a fallback, not the
     /// primary answer).
     public var hcBinary: String {
-        let env = ProcessInfo.processInfo.environment
-        if let override = env["TOB_HC"], !override.isEmpty { return override }
-        if let path = env["PATH"] {
-            for dir in path.split(separator: ":") {
-                let candidate = URL(fileURLWithPath: String(dir)).appendingPathComponent("hc")
-                var isDirectory: ObjCBool = false
-                if FileManager.default.fileExists(atPath: candidate.path, isDirectory: &isDirectory),
-                   !isDirectory.boolValue,
-                   FileManager.default.isExecutableFile(atPath: candidate.path) {
-                    return candidate.path
-                }
-            }
-        }
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        return home.appendingPathComponent(".local/bin/hc").path
+        resolveToolBinary(named: "hc", envOverride: "TOB_HC")
     }
 
     // MARK: - Failure reporting

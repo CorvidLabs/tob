@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "ci-two-phase-1",
+  "slug": "ci-two-phase-1",
+  "title": "Ci-two-phase-1",
+  "description": "ci-two-phase-1",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "d03f9745b0ea83b2d62fd2d291d90e3beba43ea0",
+  "created_at": 1795790788,
+  "updated_at": 1795790836,
+  "affected_specs": [
+    "ci"
+  ],
+  "affected_paths": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/chough-labels.yml",
+    "specs/ci/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "REQ-ci-1 states the two-phase contract verbatim: pre-switch (private repo) pull_request jobs MAY run self-hosted with the flip instructions embedded in each workflow; post-switch every pull_request job and the release job run ephemeral hosted runners, the flip landing in the same change as the visibility switch. Checksums, SHA pins, no pull_request_target/workflow_run, persist-credentials hold in BOTH phases. Workflows match the phase they claim."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "no"
+  }
+}

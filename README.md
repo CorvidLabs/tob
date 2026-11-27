@@ -1,8 +1,20 @@
 # 🐦 tob — the local agent/CLI toolkit
 
-`tob` is one CLI for this Mac: local image and voice generation, an agent
-vault, durable memory, quests, a live oMLX dashboard, and agent orchestration
-through Herdr Core — all in one Swift binary.
+`tob` is one Swift binary for your Mac: an agent vault, durable per-domain
+memory, quests, local image generation and text-to-speech, and agent
+orchestration when the rest of the CorvidLabs stack is present.
+
+Built for people who run AI agents locally and want one tool that keeps the
+notes, the tasks, and the media generation on their own machine — nothing
+phones home, and nothing here needs a paid API.
+
+**Works standalone:** `tob quest`, `tob vault`, `tob context`, `tob voice
+speak`, `tob env`, `tob projects`, `tob log`. **Needs the rest of the stack**
+(and says so in a plain message when it's missing): image generation wants a
+local ComfyUI or diffusers install, agent orchestration wants
+[Herdr Core](https://github.com/CorvidLabs) and the
+[corvid](https://github.com/CorvidLabs/chough) workflow binaries, the
+dashboard wants a local oMLX server.
 
 **Version 0.3.1.** See [CHANGELOG.md](CHANGELOG.md).
 
@@ -11,7 +23,7 @@ through Herdr Core — all in one Swift binary.
 Requirements: macOS with [Swift 6](https://www.swift.org/install/) and `git`.
 
 ```sh
-git clone git@github.com:CorvidLabs/tob.git
+git clone https://github.com/CorvidLabs/tob.git
 cd tob
 fledge run install        # builds in release mode and installs to ~/.local/bin/tob
 tob --version
@@ -95,17 +107,16 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob projects` | List known local projects with kind and tags |
 | `tob status` | Workspace dashboard across projects with chough/specsync records |
 | `tob doctor` | `chough status` + `specsync check` in one report |
-| `tob vault <init\|add\|new\|find\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
-| `tob context <remember\|recall\|list-domains>` | Durable per-domain memory + briefing |
-| `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
-| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from scorecard + quest evidence (read-only, XP display-only; `--profile` reads the `character_config:` level-curve/award config from a profile's front matter) |
-| `tob harness <spawn\|send\|wait\|read\|ls\|kill>` | Drive agent seats through a harness backend (herdr-core today) |
+| `tob vault <init\|add\|new\|find\|read\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
+| `tob context [show\|remember\|recall\|list-domains]` | Durable per-domain memory + briefing |
+| `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done\|block>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
+| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve/award config from a profile's front matter) |
+| `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr-core today) |
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
 | `tob hc …` | Forward to Herdr Core (agent terminals); `tob hc -- --help` for its flags |
 | `tob omlx status [--range <r>] [--json]` | Local oMLX server report (no secrets) |
-| `tob agent status [--json]` | Live agent seats plus the party DPS: combined generation tok/s of the live seats + per-character averages |
 | `tob dashboard <install\|open\|run\|uninstall>` | The live one-screen HTML status page |
 | `tob guide [topic]` | Copy-pasteable reference (hi, specsync, chough, models) |
 | `tob state` | Confirm AppState is wired in |
