@@ -727,6 +727,78 @@ export function parseVoiceArgs(tokens: string[]): ParsedVoiceArgs {
 // Extension
 // ---------------------------------------------------------------------------
 
+export function streamCommand(
+  command: string,
+  args: string[],
+  opts: { onLine: (line: string) => void; signal: AbortSignal; timeout: number },
+): Promise<ExecResult> {
+  return new Promise((resolve) => {
+    const isPosix = process.platform !== "win32"
+    const child = spawn(command, args, {
+      stdio: ["ignore", "pipe", "pipe"],
+      // POSIX: the child leads its own process group, so a cancel can signal
+      // the whole tree — the child and everything it spawned (the Python
+      // generation process, nested helpers) — in one shot.
+      detached: isPosix,
+    })
+    // Signal the whole spawned process group on POSIX (the child is the group
+    // leader); fall back to the direct child when the group is already gone
+    // (ESRCH) or on platforms without group signalling. Never throws out of
+    // the kill path.
+    const killGroup = (signal: NodeJS.Signals) => {
+      if (!isPosix || child.pid == null) {
+        try { child.kill(signal) } catch { /* already exited */ }
+        return
+      }
+      try {
+        process.kill(-child.pid, signal)
+      } catch {
+        try { child.kill(signal) } catch { /* already exited */ }
+      }
+    }
+    let stdout = ""
+    let stderr = ""
+    let pending = ""
+    let settled = false
+    const finish = (code: number, killed: boolean) => {
+      if (settled) return
+      settled = true
+      resolve({ stdout, stderr, code, killed, truncated: false })
+    }
+    const take = (chunk: Buffer, which: "stdout" | "stderr") => {
+      const text = chunk.toString("utf8")
+      if (which === "stdout") stdout += text
+      else stderr += text
+      pending += text
+      const parts = pending.split(/\r|\n/)
+      pending = parts.pop() ?? ""
+      for (const line of parts) {
+        const status = imageStatusLine(line)
+        if (status) opts.onLine(status)
+      }
+    }
+    child.stdout?.on("data", (chunk) => take(chunk, "stdout"))
+    child.stderr?.on("data", (chunk) => take(chunk, "stderr"))
+    const timer = setTimeout(() => {
+      killGroup("SIGTERM")
+      finish(124, true)
+    }, opts.timeout)
+    const onAbort = () => killGroup("SIGTERM")
+    if (opts.signal.aborted) onAbort()
+    else opts.signal.addEventListener("abort", onAbort, { once: true })
+    child.on("error", () => {
+      clearTimeout(timer)
+      finish(1, false)
+    })
+    child.on("close", (code) => {
+      clearTimeout(timer)
+      const last = imageStatusLine(pending)
+      if (last) opts.onLine(last)
+      finish(code ?? 1, opts.signal.aborted)
+    })
+  })
+}
+
 export default function (pi: ExtensionAPI) {
   pi.registerEntryRenderer(TOB_IMAGE_ENTRY, (entry, _options, theme) => {
     const data = (entry.data ?? {}) as { path?: string; prompt?: string }
@@ -825,55 +897,6 @@ export default function (pi: ExtensionAPI) {
     },
   })
 
-function streamCommand(
-  command: string,
-  args: string[],
-  opts: { onLine: (line: string) => void; signal: AbortSignal; timeout: number },
-): Promise<ExecResult> {
-  return new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] })
-    let stdout = ""
-    let stderr = ""
-    let pending = ""
-    let settled = false
-    const finish = (code: number, killed: boolean) => {
-      if (settled) return
-      settled = true
-      resolve({ stdout, stderr, code, killed, truncated: false })
-    }
-    const take = (chunk: Buffer, which: "stdout" | "stderr") => {
-      const text = chunk.toString("utf8")
-      if (which === "stdout") stdout += text
-      else stderr += text
-      pending += text
-      const parts = pending.split(/\r|\n/)
-      pending = parts.pop() ?? ""
-      for (const line of parts) {
-        const status = imageStatusLine(line)
-        if (status) opts.onLine(status)
-      }
-    }
-    child.stdout?.on("data", (chunk) => take(chunk, "stdout"))
-    child.stderr?.on("data", (chunk) => take(chunk, "stderr"))
-    const timer = setTimeout(() => {
-      child.kill("SIGTERM")
-      finish(124, true)
-    }, opts.timeout)
-    const onAbort = () => child.kill("SIGTERM")
-    if (opts.signal.aborted) onAbort()
-    else opts.signal.addEventListener("abort", onAbort, { once: true })
-    child.on("error", () => {
-      clearTimeout(timer)
-      finish(1, false)
-    })
-    child.on("close", (code) => {
-      clearTimeout(timer)
-      const last = imageStatusLine(pending)
-      if (last) opts.onLine(last)
-      finish(code ?? 1, opts.signal.aborted)
-    })
-  })
-}
 
 function showSavedImage(pi: ExtensionAPI, savedPath: string, prompt: string) {
   // A custom entry is drawn in the transcript and is not sent to the model,

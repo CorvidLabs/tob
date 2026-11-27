@@ -41,4 +41,13 @@ enum ComfyUIFixtures {
         let data = Data(systemStats.utf8)
         return try JSONDecoder().decode(ComfyUISystemStats.self, from: data)
     }
+
+    /// The `GET /queue` replies the stop-path tests decode: the command's own jobs plus a
+    /// foreign client's running and pending jobs. Entries are shaped like the live ComfyUI
+    /// v0.46 server: `queue_running` entries carry five elements (number, prompt_id, prompt,
+    /// extra, timestamp) and `queue_pending` entries carry four. No stop request may ever
+    /// name a foreign prompt id.
+    static let queueWithForeignJobs = #"{"queue_running": [[5, "foreign-1", {"1": {}}, {"client_id": "other-client"}, 1795600000], [6, "own-running", {"1": {}}, {"client_id": "tob"}, 1795600001]], "queue_pending": [[7, "foreign-2", {"1": {}}, {"client_id": "other-client"}], [8, "own-pending", {"1": {}}, {"client_id": "tob"}]]}"#
+    static let queueWithOwnPendingOnly = #"{"queue_running": [[5, "foreign-1", {"1": {}}, {"client_id": "other-client"}, 1795600000]], "queue_pending": [[7, "foreign-2", {"1": {}}, {"client_id": "other-client"}], [8, "own-pending", {"1": {}}, {"client_id": "tob"}]]}"#
+    static let queueWithOnlyForeignJobs = #"{"queue_running": [[5, "foreign-1", {"1": {}}, {"client_id": "other-client"}, 1795600000]], "queue_pending": [[7, "foreign-2", {"1": {}}, {"client_id": "other-client"}]]}"#
 }

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops",
+  "implementation_commit": "222d2e8bc8c1afb65df318da9be42cbd8dbdcc8a",
+  "implementation_tree": "b44a8cd69808334d8a13a10dce862aa22d4906fb",
+  "contract_digest": "3eb0028c69bbb1f8b5c9e5fa1077d0ffb65c661d3b045a00bb5961a45489b9ab",
+  "workspace_digest": "a0bf531d69593eda7cedc393e966c9461c62a208ec965ce415088d58056b8045",
+  "closing_digest": "5eb0e666397d725b078ec35114baccda62f772b14f0b90410e03c88d04cdcf0b",
+  "review_digest": "911fe308d452d6d58e374940808a88a779e3c188876faf5ecce170ecf04c2ee2",
+  "finalization_digest": "9bbe722ddf097ab3d90cd1a45ffbabfdc0c8ef7d827ccfc9a5a9698f3e31160d",
+  "timestamp": 1795702723
+}

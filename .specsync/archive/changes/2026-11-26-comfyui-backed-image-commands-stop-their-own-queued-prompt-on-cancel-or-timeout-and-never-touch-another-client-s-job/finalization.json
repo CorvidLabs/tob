@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job",
+  "implementation_commit": "4375b6a52e30ddcabcc2375a9422d58c8cf56e9c",
+  "implementation_tree": "5d5b356befbbcd66dfafe198c3863e87e4a5e631",
+  "contract_digest": "d2b0f4685538b96018ef37fdac7c3c9e580c426742ef90316622f0bbdef31200",
+  "workspace_digest": "1324b8db32ad7773ce067471e5306090b42e2e2f43e684f098608e1b0de8ac8f",
+  "closing_digest": "81f058096dbb758f31e617f7123f6d5c2134c0ba00adaa5acbd25ce2a994d530",
+  "review_digest": "1136fffef42ede4bfaad467decd0a5957d144facd1d771cf3c94754a6e8eb3e0",
+  "finalization_digest": "e59db833c5f965c24bb86ab0e9ea3b45ed707d822872db51e035da7723e4e94d",
+  "timestamp": 1795702706
+}
