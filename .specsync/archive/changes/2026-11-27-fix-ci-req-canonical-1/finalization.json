@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "fix-ci-req-canonical-1",
+  "implementation_commit": "1d0cfc52f77a9bf19341e58fcb862941b23cafd4",
+  "implementation_tree": "439217f65c1c5da64d10ab8fb7524452361b3b95",
+  "contract_digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+  "workspace_digest": "d3164880db9ca502c13e21d221a515b15ae841f81be2d92a703a1a197026b602",
+  "closing_digest": "24c39fc2e1df828d3b146267033d14a94b22b9c669776641c471eb330f6aca4a",
+  "review_digest": "58eb38c239af816f708d785cb00194e74dcf8847a653d97945d5a6c765066672",
+  "finalization_digest": "355af97d7d7c60adf459f80845db01e72bd7c05f61845ad2806826d7b98e9e51",
+  "timestamp": 1795796145
+}
