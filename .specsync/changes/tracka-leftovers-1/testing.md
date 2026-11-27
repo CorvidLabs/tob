@@ -1,5 +1,9 @@
 # Testing
 
+Note: rows below record the suite size AT THE TIME of each round (253 → 256
+after the ProjectScan tests → 257 after the depth-cap chain test). Later
+numbers supersede earlier ones; earlier rows are kept as history.
+
 - bash -n scripts/install.sh (parses; mktemp + trap verified by reading).
 - swift build + swift test on the branch (253/0 baseline to hold).
 - Doctor tests all pass explicit -r, so the default change is covered by a
@@ -40,7 +44,7 @@
 
 - ProjectScanTests: Executed 3 tests, with 0 failures (depth cap both sides,
   entry-cap stderr truncation via temp-file capture, custom marker set).
-- Full suite: Executed 256 tests, with 0 failures (2026-11-27).
+- Full suite: Executed 257 tests, with 0 failures (2026-11-27, after the depth-cap chain test; 256 before it).
 - chough cases check: exit 0. specsync check --strict: same 68 pre-existing
   draft warnings, 0 failed.
 - Process lesson (recorded also in context): stderr capture via a pipe in an
