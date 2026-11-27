@@ -100,6 +100,22 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "semantic delta for `ci` targets its `## Change Log` section, which SpecSync no longer writes: the table is frozen, and `change check` records this change in `history/fix-ci-req-canonical-1.md` beside the spec; take the `SPEC SECTION Change Log` item out of `.specsync/changes/fix-ci-req-canonical-1/deltas/ci.md`, then run `specsync change approve fix-ci-req-canonical-1`"
+    },
+    {
+      "timestamp": 1795796130,
+      "commit": "ac606618488b7e7229437ed0a6e62d5b094c092c",
+      "contract_digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "execution_digest": "59d48f39bfb820250864fb811d963d3c4c2f352e14e641207d593febc0e509ac",
+      "workspace_digest": "27f26d26686b4d82a3ed27a8080a15741080fa6f3470265c1387a214bd7836de",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
     }
   ]
 }

@@ -1,6 +1,6 @@
 ---
 id: fix-ci-req-canonical-1
-state: implementing
+state: verifying
 type: feature
 base_commit: bd18eb57a27db4050319d161e644dd4b0cecd815
 ---

@@ -359,6 +359,52 @@
         "where": "pi chat t14z 2026-11-27 ~16:00Z, Leif's go-ahead; renewal after AC evidence",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795796129,
+      "digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-ci-req-canonical-1",
+        "title": "Fix-ci-req-canonical-1",
+        "description": "fix-ci-req-canonical-1",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/chough-labels.yml",
+          ".github/workflows/release.yml",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specs/ci/requirements.md contains exactly ONE REQ-ci-1 definition — the two-phase contract materialized verbatim from the approved ci-two-phase-1 delta (Astra r8 F0: the unapproved paraphrase with a dropped checksum clause is removed). release.yml + chough-labels.yml header comments state the PRE-switch reality honestly and name the post-switch flip (Astra r8 F1: no more present-tense assertions above pre-switch code). YAML parses."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "865390a99fdb7e2f2e4e20ca6601b195194c100aba051eb5845e577b2293789b"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "3b98b59634b9630d6a512e3f24879dae7314bf8d0bce5d7912cf7e1377f94927",
+        "ci: SPEC SECTION Behavioral Examples": "d70d40667546a59e780d7c5656668056efce19a49cac18eb52a61cc9da00529e"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Ok now",
+        "where": "pi chat t14z 2026-11-27 ~16:00Z, Leif's go-ahead; renewal after Behavioral Examples item",
+        "recorded_by": "t14z"
+      }
     }
   ],
   "reopenings": []
