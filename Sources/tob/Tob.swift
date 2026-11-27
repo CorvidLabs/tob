@@ -1821,6 +1821,13 @@ struct AgentStatus: AsyncParsableCommand {
             entries.append((character, state, party))
         }
         if json {
+            // Additive section: when oMLX or hc is unreachable the panels still
+            // render; the DPS section is skipped with a stderr note (read-only
+            // command must not fail because a sampler backend is down).
+            let partyDpsReport = try? await Self.partyDpsStatusReport()
+            if partyDpsReport == nil {
+                FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
+            }
             let payload = CharacterPanelJSON(characters: entries.map { entry -> CharacterPanelJSONEntry in
                 CharacterPanelJSONEntry(
                     name: entry.state.name,
@@ -1834,7 +1841,7 @@ struct AgentStatus: AsyncParsableCommand {
                     sources: entry.state.sources,
                     computedAt: entry.state.computedAt
                 )
-            })
+            }, dps: partyDpsReport?.dps)
             if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
                 print(printed)
             } else {
@@ -1849,6 +1856,38 @@ struct AgentStatus: AsyncParsableCommand {
         if let first = entries.first {
             print("computed from \(first.state.sources.scorecardPath) (\(first.state.sources.rowCount) rows)")
         }
+
+        // Party DPS additive section (quest q-9-7): combined generation tok/s of
+        // the live seats, rendered after the roster.
+        let partyDpsReport = try? await Self.partyDpsStatusReport()
+        if partyDpsReport == nil {
+            FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
+        }
+        guard let partyDpsReport else { return }
+        for line in renderPartyDps(partyDpsReport).split(separator: "\n") {
+            print(String(line))
+        }
+    }
+
+    /// Party DPS additive section (quest q-9-7): combine the live seats' generation
+    /// tok/s with the oMLX usage sampler into one party report.
+    static func partyDpsStatusReport() async throws -> PartyStatusReport {
+        let kit = TobKit()
+        var modelDps: [String: TobModelDps] = [:]
+        do {
+            let omlxClient = OmlxClient(baseURL: OmlxClient.baseURL(from: nil), apiKey: OmlxClient.resolveAPIKey())
+            let usage = try await omlxClient.fetchUsage(range: "today")
+            for model in usage.models ?? [] { modelDps[model.modelId ?? ""] = TobModelDps(from: model) }
+        } catch {
+            // oMLX is optional here: hc-parsed seats still render the party DPS
+            // when the sampler backend is down.
+        }
+        let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
+        let samples = try await sampler.liveSamples()
+        // The unknown-tok/s fallback (idle seats must not inherit the model's
+        // daily average) lives in TobKit: partyDps -> fillUnknownTps applies it
+        // only to seats whose tokPerSecond is nil and whose status is "working".
+        return PartyStatusReport(dps: partyDps(seats: samples, models: modelDps))
     }
 
     /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,
