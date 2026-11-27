@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "fix-ci-req-canonical-1",
+  "slug": "fix-ci-req-canonical-1",
+  "title": "Fix-ci-req-canonical-1",
+  "description": "fix-ci-req-canonical-1",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "bd18eb57a27db4050319d161e644dd4b0cecd815",
+  "created_at": 1795795906,
+  "updated_at": 1795796146,
+  "affected_specs": [
+    "ci"
+  ],
+  "affected_paths": [
+    "specs/ci/requirements.md",
+    ".github/workflows/release.yml",
+    ".github/workflows/chough-labels.yml"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "specs/ci/requirements.md contains exactly ONE REQ-ci-1 definition — the two-phase contract materialized verbatim from the approved ci-two-phase-1 delta (Astra r8 F0: the unapproved paraphrase with a dropped checksum clause is removed). release.yml + chough-labels.yml header comments state the PRE-switch reality honestly and name the post-switch flip (Astra r8 F1: no more present-tense assertions above pre-switch code). YAML parses."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "no"
+  }
+}

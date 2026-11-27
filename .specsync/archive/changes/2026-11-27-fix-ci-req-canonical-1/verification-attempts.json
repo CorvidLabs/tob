@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795795939,
+      "commit": "775671c925be4c703eafe49685dcfa9aab0ebff0",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "this branch lost canonical requirements that no approved `## REMOVED` delta names, compared with f4a8bd678874: REQ-ci-1 (specs/ci/requirements.md). Restore each block from f4a8bd678874 (`git show 'f4a8bd678874:specs/ci/requirements.md'` prints it), or remove it on purpose by naming it in a `## REMOVED` delta and approving the change again with `specsync change approve fix-ci-req-canonical-1`, then `specsync change check fix-ci-req-canonical-1`"
+    },
+    {
+      "timestamp": 1795795947,
+      "commit": "d8f7db4cbc57376158cfaaab541cfdcf0ccb55d7",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "this branch lost canonical requirements that no approved `## REMOVED` delta names, compared with f4a8bd678874: REQ-ci-1 (specs/ci/requirements.md). Restore each block from f4a8bd678874 (`git show 'f4a8bd678874:specs/ci/requirements.md'` prints it), or remove it on purpose by naming it in a `## REMOVED` delta and approving the change again with `specsync change approve fix-ci-req-canonical-1`, then `specsync change check fix-ci-req-canonical-1`"
+    },
+    {
+      "timestamp": 1795795964,
+      "commit": "8784a3f7c17c0b6f794c9fcc0d3ae128c6ee42c0",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "this branch lost canonical requirements that no approved `## REMOVED` delta names, compared with f4a8bd678874: REQ-ci-1 (specs/ci/requirements.md). Restore each block from f4a8bd678874 (`git show 'f4a8bd678874:specs/ci/requirements.md'` prints it), or remove it on purpose by naming it in a `## REMOVED` delta and approving the change again with `specsync change approve fix-ci-req-canonical-1`, then `specsync change check fix-ci-req-canonical-1`"
+    },
+    {
+      "timestamp": 1795795999,
+      "commit": "b70b6cbddcea35c23b40df79980ebf9b1c96348f",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796007,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796022,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796027,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796051,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796067,
+      "commit": "dd32bb2b8ebbde4b8404665156b1e6bcf0d5fa24",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/fix-ci-req-canonical-1/testing.md"
+    },
+    {
+      "timestamp": 1795796118,
+      "commit": "217fe3cac3d4da3338670e5c915955cf48a18794",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "semantic delta for `ci` targets its `## Change Log` section, which SpecSync no longer writes: the table is frozen, and `change check` records this change in `history/fix-ci-req-canonical-1.md` beside the spec; take the `SPEC SECTION Change Log` item out of `.specsync/changes/fix-ci-req-canonical-1/deltas/ci.md`, then run `specsync change approve fix-ci-req-canonical-1`"
+    },
+    {
+      "timestamp": 1795796130,
+      "commit": "ac606618488b7e7229437ed0a6e62d5b094c092c",
+      "contract_digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "execution_digest": "59d48f39bfb820250864fb811d963d3c4c2f352e14e641207d593febc0e509ac",
+      "workspace_digest": "27f26d26686b4d82a3ed27a8080a15741080fa6f3470265c1387a214bd7836de",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795796131,
+      "commit": "7a92964b622c1a0529db5540092aa711de2c9ca9",
+      "contract_digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "execution_digest": "59d48f39bfb820250864fb811d963d3c4c2f352e14e641207d593febc0e509ac",
+      "workspace_digest": "d3164880db9ca502c13e21d221a515b15ae841f81be2d92a703a1a197026b602",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795796138,
+      "commit": "3fc17fcee5ec043831776747c05fc2ddcfda560a",
+      "contract_digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "execution_digest": "59d48f39bfb820250864fb811d963d3c4c2f352e14e641207d593febc0e509ac",
+      "workspace_digest": "d3164880db9ca502c13e21d221a515b15ae841f81be2d92a703a1a197026b602",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795796140,
+      "commit": "0e7f5a92dbc5b1161982881f64232fe704d11a51",
+      "contract_digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "execution_digest": "59d48f39bfb820250864fb811d963d3c4c2f352e14e641207d593febc0e509ac",
+      "workspace_digest": "d3164880db9ca502c13e21d221a515b15ae841f81be2d92a703a1a197026b602",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1795796140,
+      "commit": "1d0cfc52f77a9bf19341e58fcb862941b23cafd4",
+      "contract_digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "execution_digest": "59d48f39bfb820250864fb811d963d3c4c2f352e14e641207d593febc0e509ac",
+      "workspace_digest": "d3164880db9ca502c13e21d221a515b15ae841f81be2d92a703a1a197026b602",
+      "acceptance_input_digest": "2219909fd4fb8fdc8b271ae6b289f9265b4db6000a486091c1caa9316e332df6",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": ".github/workflows/chough-labels.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e50504cb640b4613aca0c1f21c9f864f715292effec971dbb49b6b133472aba5",
+            "entry_digest": "8d3626e8f2885e048c56399c39705c5d64e57313ea3012bf63ffe0760f48e31c",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".github/workflows/release.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "dc87900f4dcbd32e0ec9860278cd72c3d80bfa093c88859fd2c9396d1be454a7",
+            "entry_digest": "4dd54cb3b5c3a0420237ed162ede8737b1f2a5cc7ae1b59bfb21e6973fbec647",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/ci/ci.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c8055ec4d5382aa5d5ba32e9fe2df93010760b848bac32e15bc698a6de9f4c5a",
+            "entry_digest": "7e0b85630d83710f0e43ec002e64338e3bc06f1b51df6078e265ecb3df67fcae",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/ci-two-phase-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "95fe7e02aa3e5cfd4e87a10f96624e514fa01189062325051c83317700f38ef4",
+            "entry_digest": "fa3723203983c9f8526f3f0c516d12b40c411039a43507f081ad22e422188e36",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/fix-ci-req-canonical-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0926454d5a76bd0b9ab0eab51abaa57e7195ba4974ec2936d9c732222d49c077",
+            "entry_digest": "7bccbbf4410f380c84e4bd230a694732731af4378ad7d6b23c851fa7ee5be702",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/public-readiness-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "67ff7fb93da082c7eb2cbe044522f176e034fd44d2bc453309c6c1d3032d07a7",
+            "entry_digest": "84092f49e93ed52ba65c6f3462fca637613ba32a7223f0d036e62614ecefe44e",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "dcbb5aa03964db3c315ca7f7aa80484aec214b5bbb39ba0b353c06a2afe6d83b",
+            "entry_digest": "a94aadd7a61ce1438076b3dac9a9001ea1eb7d0bf68b153a7156abd5b38309a0",
+            "owners": [
+              "ci"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    }
+  ]
+}
