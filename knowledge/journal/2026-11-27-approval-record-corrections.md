@@ -2,7 +2,7 @@
 id: 2026-11-27-approval-record-corrections
 title: "Approval-record corrections: duplicate 0xLeif relays voided, narrowed-scope re-approval ratified"
 type: journal
-tags: [<redacted:host-name>/journal, records]
+tags: [tob/journal, records]
 date: 2026-11-27
 time: 2026-11-27T04:00:00Z
 kind: records
