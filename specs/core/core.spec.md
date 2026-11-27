@@ -14,8 +14,8 @@ files:
   - Sources/TobKit/Seat.swift
   - Sources/TobKit/SpecSync.swift
   - Sources/TobKit/HumanIntent.swift
-  - Sources/TobKit/Quest.swift
   - Sources/TobKit/Character.swift
+  - Sources/TobKit/PartyDps.swift
 
 db_tables: []
 depends_on: []
