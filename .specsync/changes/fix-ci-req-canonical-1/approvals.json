@@ -179,6 +179,51 @@
         "where": "pi chat t14z 2026-11-27 ~16:00Z, Leif's go-ahead; renewal after delta restructure",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795795977,
+      "digest": "1891fbee7d3aca411aac58b89daf81eb808bf52bd969b321d8b5b05887eb67b2",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-ci-req-canonical-1",
+        "title": "Fix-ci-req-canonical-1",
+        "description": "fix-ci-req-canonical-1",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/chough-labels.yml",
+          ".github/workflows/release.yml",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specs/ci/requirements.md contains exactly ONE REQ-ci-1 definition — the two-phase contract materialized verbatim from the approved ci-two-phase-1 delta (Astra r8 F0: the unapproved paraphrase with a dropped checksum clause is removed). release.yml + chough-labels.yml header comments state the PRE-switch reality honestly and name the post-switch flip (Astra r8 F1: no more present-tense assertions above pre-switch code). YAML parses."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "3c202288daf367f9f67c64a8326a1200d0fd61915253ba4c34a2238f00857635"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "3b98b59634b9630d6a512e3f24879dae7314bf8d0bce5d7912cf7e1377f94927"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Ok now",
+        "where": "pi chat t14z 2026-11-27 ~16:00Z, Leif's go-ahead; renewal after Removed/Modified split",
+        "recorded_by": "t14z"
+      }
     }
   ],
   "reopenings": []

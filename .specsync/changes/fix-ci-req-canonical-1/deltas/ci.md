@@ -2,6 +2,22 @@
 
 fix-ci-req-canonical-1: one REQ-ci-1 definition (the approved two-phase text).
 
+## Removed
+
+### REQUIREMENT REQ-ci-1
+
+The paraphrase definition (previously the first REQ-ci-1 block in
+specs/ci/requirements.md, headed "## REQ-ci-1: no stranger-authored code on a
+self-hosted runner", unconditional post-switch wording, checksum clause
+dropped, never materialized from an approved delta) — removed on purpose
+(Astra r8 F0). The surviving definition (Modified above) is the approved
+two-phase contract verbatim.
+
+Acceptance Criteria:
+
+- No unapproved paraphrase of REQ-ci-1 remains in specs/ci/requirements.md;
+  exactly one REQ-ci-1 definition exists.
+
 ## Modified
 
 ### REQUIREMENT REQ-ci-1
@@ -34,19 +50,3 @@ Acceptance Criteria:
 Rationale: Astra r8 F0 — the canonical file held two contradictory definitions;
 the paraphrase is removed on purpose (see the Removed section). F1 — honest
 phase labeling in workflow comments.
-
-## Removed
-
-### REQUIREMENT REQ-ci-1
-
-The paraphrase definition (previously the first REQ-ci-1 block in
-specs/ci/requirements.md, headed "## REQ-ci-1: no stranger-authored code on a
-self-hosted runner", unconditional post-switch wording, checksum clause
-dropped, never materialized from an approved delta) — removed on purpose
-(Astra r8 F0). The surviving definition (Modified above) is the approved
-two-phase contract verbatim.
-
-Acceptance Criteria:
-
-- No unapproved paraphrase of REQ-ci-1 remains in specs/ci/requirements.md;
-  exactly one REQ-ci-1 definition exists.
