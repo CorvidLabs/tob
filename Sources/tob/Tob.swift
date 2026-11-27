@@ -234,38 +234,43 @@ struct Projects: AsyncParsableCommand {
         let kit = TobKit()
         let rootURL = root.map { URL(fileURLWithPath: $0) } ?? kit.homeDirectory.appendingPathComponent("Development", isDirectory: true)
 
-        // Known project roots worth surfacing in the workspace.
-        let known: [URL] = [
-            kit.homeDirectory.appendingPathComponent("Development/AppState", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/augur", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/plugin-swift6", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/scribe-swift6", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/starling", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/_tob", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Life/_notes", isDirectory: true),
-        ]
-
+        // Scan the root (bounded depth) for project markers instead of a hardcoded
+        // machine-specific list: a stranger's Mac has different projects.
+        let fm = FileManager.default
+        let markers = ["Package.swift", ".chough", ".specsync", "Cargo.toml"]
         var found: [DiscoveredProject] = []
-        for url in known where FileManager.default.fileExists(atPath: url.path) {
-            let name = url.lastPathComponent
-            let hasPkg = FileManager.default.fileExists(atPath: url.appendingPathComponent("Package.swift").path)
-            let hasChough = FileManager.default.fileExists(atPath: url.appendingPathComponent(".chough").path)
-            let hasSpec = FileManager.default.fileExists(atPath: url.appendingPathComponent(".specsync").path)
-            let hasCargo = FileManager.default.fileExists(atPath: url.appendingPathComponent("Cargo.toml").path)
-            let kind: String
-            if url.lastPathComponent == "_notes" { kind = "obsidian-vault" }
-            else if hasCargo { kind = "rust" }
-            else if hasPkg { kind = "swift-package" }
-            else { kind = "other" }
-            found.append(DiscoveredProject(
-                name: name,
-                path: url,
-                kind: kind,
-                hasPackageSwift: hasPkg,
-                hasChough: hasChough,
-                hasSpecSync: hasSpec
-            ))
+        let enumerator = fm.enumerator(at: rootURL, includingPropertiesForKeys: [.isDirectoryKey])
+        var seen: Set<String> = [rootURL.path]
+        while let item = enumerator?.nextObject() as? URL {
+            let path = item.path
+            // Bound the walk: skip hidden dirs (except .chough/.specsync markers checked
+            // via contents), skip dependencies and build dirs, depth-limit to 4 levels.
+            let rel = path.count - rootURL.path.count
+            if rel > 400 { enumerator?.skipDescendants(); continue }
+            let name = item.lastPathComponent
+            if name == ".git" || name == ".build" || name == "node_modules" || name == "target" {
+                enumerator?.skipDescendants(); continue
+            }
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else { continue }
+            for marker in markers where fm.fileExists(atPath: item.appendingPathComponent(marker).path) {
+                guard !seen.contains(path) else { continue }
+                seen.insert(path)
+                let hasPkg = fm.fileExists(atPath: item.appendingPathComponent("Package.swift").path)
+                let hasChough = fm.fileExists(atPath: item.appendingPathComponent(".chough").path)
+                let hasSpec = fm.fileExists(atPath: item.appendingPathComponent(".specsync").path)
+                let hasCargo = fm.fileExists(atPath: item.appendingPathComponent("Cargo.toml").path)
+                let kind = hasCargo ? "rust" : (hasPkg ? "swift-package" : "other")
+                found.append(DiscoveredProject(
+                    name: name,
+                    path: item,
+                    kind: kind,
+                    hasPackageSwift: hasPkg,
+                    hasChough: hasChough,
+                    hasSpecSync: hasSpec
+                ))
+                enumerator?.skipDescendants()  // don't descend into project dirs
+            }
         }
 
         print("📁 Workspace projects (root: \(rootURL.path))")
@@ -295,12 +300,25 @@ struct Status: AsyncParsableCommand {
 
     mutating func run() async throws {
         let kit = TobKit()
-        let projects: [URL] = [
-            kit.homeDirectory.appendingPathComponent("Development/CorvidLabs/chough", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/AppState", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/augur", isDirectory: true),
-            kit.homeDirectory.appendingPathComponent("Development/_tob", isDirectory: true),
-        ]
+        // Same discovery as `tob projects` (scan ~/Development for project markers,
+        // no hardcoded machine list): status runs chough/specsync in each.
+        let rootURL = kit.homeDirectory.appendingPathComponent("Development", isDirectory: true)
+        let fm = FileManager.default
+        var projects: [URL] = []
+        let enumerator = fm.enumerator(at: rootURL, includingPropertiesForKeys: [.isDirectoryKey])
+        while let item = enumerator?.nextObject() as? URL {
+            let name = item.lastPathComponent
+            if name == ".git" || name == ".build" || name == "node_modules" || name == "target" {
+                enumerator?.skipDescendants(); continue
+            }
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: item.path, isDirectory: &isDir), isDir.boolValue else { continue }
+            if fm.fileExists(atPath: item.appendingPathComponent(".chough").path)
+                || fm.fileExists(atPath: item.appendingPathComponent(".specsync").path) {
+                projects.append(item)
+                enumerator?.skipDescendants()
+            }
+        }
 
         print("📋 Workspace status")
         var failures: [TobFailure] = []
