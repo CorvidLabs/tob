@@ -28,7 +28,7 @@ Automated coverage of the module's REQ ids (`REQ-core-1` … `REQ-core-15`):
 - REQ-core-7 — **not covered**.
 - REQ-core-8 — **not covered**.
 - REQ-core-9 — **not covered**.
-- REQ-core-10 — covered only by the CI env smoke; no unit test.
+- REQ-core-10 — covered by unit tests in `TobKitTests/TobCommandTests.swift` (resolver order: env override, PATH fall-through, home-resolved fallbacks; bounded marker scan: discovery, exact-depth-4 hit, depth-5 miss) plus the CI env smoke.
 - REQ-core-11 — **not covered**.
 - REQ-core-12 — **not covered**.
 - REQ-core-13 — **not covered**.

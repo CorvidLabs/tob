@@ -251,11 +251,12 @@ struct Projects: AsyncParsableCommand {
                 break
             }
             // Bound the walk: skip hidden/build dirs, cap depth at 4 levels below
-            // the root (REQ-core-10: bounded scan). Symlink-resolve both sides so
-            // the depth arithmetic holds when the temp dir (/var → /private/var)
-            // or the root itself is a symlink.
-            let depth = item.resolvingSymlinksInPath().path.dropFirst(basePath.count)
-                .split(separator: "/").count
+            // the root (REQ-core-10: bounded scan). Depth comes from the
+            // enumerator's own level, which counts hierarchy steps regardless of
+            // symlinks (a symlinked folder inside the root gets the root's
+            // traversal depth, not its target's); symlink-resolution of the root
+            // itself keeps the base comparable on /var → /private/var.
+            let depth = (enumerator?.level ?? 0) - 1
             if depth > maxDepth { enumerator?.skipDescendants(); continue }
             let name = item.lastPathComponent
             if name == ".git" || name == ".build" || name == "node_modules" || name == "target" {

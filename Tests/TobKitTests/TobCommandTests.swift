@@ -750,8 +750,10 @@ extension TobCommandTests {
         let originalChough = ProcessInfo.processInfo.environment["TOB_CHOUGH"]
         let originalHC = ProcessInfo.processInfo.environment["TOB_HC"]
         setenv("PATH", "/nonexistent-tob-test", 1)
-        if let c = originalChough { setenv("TOB_CHOUGH", c, 1) } else { unsetenv("TOB_CHOUGH") }
-        if let h = originalHC { setenv("TOB_HC", h, 1) } else { unsetenv("TOB_HC") }
+        // The pin: the overrides must be ABSENT for the test body — a machine
+        // that exports TOB_CHOUGH/TOB_HC would otherwise fail these asserts.
+        unsetenv("TOB_CHOUGH")
+        unsetenv("TOB_HC")
         defer {
             setenv("PATH", originalPATH, 1)
             if let c = originalChough { setenv("TOB_CHOUGH", c, 1) } else { unsetenv("TOB_CHOUGH") }
@@ -772,8 +774,12 @@ extension TobCommandTests {
         try FileManager.default.createDirectory(at: proj, withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: proj.appendingPathComponent("Package.swift").path, contents: nil)
         FileManager.default.createFile(atPath: proj.appendingPathComponent(".chough").path, contents: nil)
-        // A marker project BELOW the depth cap must NOT be found (cap = 4 levels).
-        let deep = root.appendingPathComponent("a/b/c/d/deep-proj", isDirectory: true)
+        // A marker at EXACTLY the depth cap must be found (cap = 4 levels below
+        // the root); a marker BELOW it must NOT. Pins the cap from both sides.
+        let exact = root.appendingPathComponent("a/b/c/d/exact-four", isDirectory: true)
+        try FileManager.default.createDirectory(at: exact, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: exact.appendingPathComponent("Package.swift").path, contents: nil)
+        let deep = exact.appendingPathComponent("deep-proj", isDirectory: true)
         try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: deep.appendingPathComponent("Package.swift").path, contents: nil)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -786,7 +792,9 @@ extension TobCommandTests {
         }
         XCTAssertTrue(output.contains("demo-proj"), "expected the marker project in output: \(output)")
         XCTAssertTrue(output.contains("swift-package"))
-        // The depth cap: a marker 5 levels below the root is not walked.
+        // The depth cap, pinned from both sides: the depth-4 project surfaces,
+        // a depth-5 marker does not.
+        XCTAssertTrue(output.contains("exact-four"), "depth-4 project missing: \(output)")
         XCTAssertFalse(output.contains("deep-proj"), "depth cap failed — deep project surfaced: \(output)")
     }
 
