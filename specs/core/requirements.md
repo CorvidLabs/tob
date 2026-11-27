@@ -86,22 +86,23 @@ Acceptance criteria:
 
 ### REQ-core-5 — `tob doctor`
 
+
 `tob doctor` SHALL run `chough status` and `specsync check` for one project
-root and print a combined report. The root defaults to the CorvidLabs
-chough project (`~/Development/CorvidLabs/chough`); `-r/--root` overrides
-it. When the root does not exist the command SHALL fail fast: exit 1 with a
-plain one-line message naming the missing root, before any child process is
-launched. When the `chough` or `specsync` binary cannot be launched the
-existing annotation (`(chough unavailable: …)`, `(specsync unavailable: …)`)
-SHALL be kept, a failure SHALL be recorded per missing binary, its `✗` line
-printed like any other failure, and the command SHALL exit 1. When the root
-exists and both binaries launch, the report completes as before: `specsync
-check` stdout is printed verbatim (its stderr goes to the terminal's
-stderr), the command exits 0 when both children succeed — printing `═══
-doctor complete ═══` — and exits 1 when a child reports failure. Satisfies
-TOB-1, TOB-2 and TOB-6.
+root and print a combined report. The root defaults to the current working
+directory; `-r/--root` overrides it. When the root does not exist the
+command SHALL fail fast: exit 1 with a plain one-line message naming the
+missing root, before any child process is launched. When the `chough` or
+`specsync` binary cannot be launched the existing annotation
+(`(chough unavailable: …)`, `(specsync unavailable: …)`) SHALL be kept, a
+failure SHALL be recorded per missing binary, its `✗` line printed like any
+other failure, and the command SHALL exit 1. When the root exists and both
+binaries launch, the report completes as before: `specsync check` stdout is
+printed verbatim (its stderr goes to the terminal's stderr), the command
+exits 0 when both children succeed — printing `═══ doctor complete ═══` —
+and exits 1 when a child reports failure. Satisfies TOB-1, TOB-2 and TOB-6.
 
 Acceptance Criteria:
+- `tob doctor` with no `-r` targets the current working directory.
 - Header `═══ Tob doctor — <root name> ═══`, then `— chough status —` and
   `— specsync check —` sections.
 - Missing root: exit 1, one plain line naming the root, no child launched.
@@ -193,7 +194,11 @@ Homebrew prefix `/opt/homebrew/bin`, then `~/.local/bin/specsync`),
 Nemotron, Gemma, no Claude template). All core commands SHALL take their
 paths from `TobKit`, not from hard-coded strings in the handlers, and no
 TobKit path value SHALL contain a user-specific absolute prefix when a
-resolution order can express it.
+resolution order can express it. The bounded project-marker scan (depth cap
+4 below the root, entry cap 2000, truncation line on stderr) is ONE contract
+shared by every command that discovers projects: `tob projects` and `tob
+status` both use it, and no command ships a second, unbounded copy of the
+scan.
 
 Acceptance Criteria:
 - `tob env` and every path-bearing command agrees with these values.

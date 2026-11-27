@@ -26,14 +26,14 @@ macOS makes the kernel kill it on launch (exit 137).
 
 ## Dependencies
 
-Every Swift dependency is fetched by `git@github.com:` SSH URL at an **exact
+Every Swift dependency is fetched by HTTPS URL at an **exact
 tag**, never by a local path or a version range:
 
 | Tool | Source | How it's used |
 |---|---|---|
-| **AppState** | `git@github.com:0xLeif/AppState.git` (exact 3.1.0) | Linked into `TobKit` (state/property-wrapper library) |
-| **Scribe** | `git@github.com:0xLeif/Scribe.git` (exact 3.1.0) | Leveled logging via `TobLogger` |
-| **Plugin** | `git@github.com:0xLeif/Plugin.git` (exact 3.0.0) | Linked into `TobKit` |
+| **AppState** | `https://github.com/0xLeif/AppState.git` (exact 3.1.0) | Linked into `TobKit` (state/property-wrapper library) |
+| **Scribe** | `https://github.com/0xLeif/Scribe.git` (exact 3.1.0) | Leveled logging via `TobLogger` |
+| **Plugin** | `https://github.com/0xLeif/Plugin.git` (exact 3.0.0) | Linked into `TobKit` |
 | **swift-argument-parser** | 1.8.2 | The CLI |
 | **swift-log**, **Cache** | via Scribe and AppState | Transitive |
 

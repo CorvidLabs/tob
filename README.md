@@ -64,7 +64,7 @@ tob env                   # print this machine's tooling summary
 | Agent vault | a vault root (default `~/Vault`, override with `TOB_VAULT`) | `tob vault init` |
 | Durable memory | nothing — it creates `.tob/context/` on first use | `tob context remember "…"` |
 | Quests | nothing | `tob quest new "…"` |
-| Agent terminals | [Herdr Core](https://github.com/CorvidLabs/herdr-core) (`hc` on your PATH) | `tob hc ls` |
+| Agent terminals | Herdr Core (`hc` on your PATH — local app, not on GitHub yet) | `tob hc ls` |
 | Image generation | the Python backend in `tools/image-gen.py` (models download on first use) | `tob image list-models` |
 | Image → 3D | a local [ComfyUI](docs/COMFYUI.md) server on `:8188` | `tob image 3d <file>` |
 | Voice | macOS `say` (built in); Kokoro-82M for `generate` | `tob voice speak "hi"` |
