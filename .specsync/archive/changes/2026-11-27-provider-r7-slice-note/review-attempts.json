@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "provider-r7-slice-note",
+      "reviewer": "corvid-agent",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "efefa72554fd0cfd40666fe2df1ed310ce164b7d",
+      "contract_digest": "c4e5feae0e8aacb98db6da4fd735e6e00e130db6401236b761bfc797760ca7ae",
+      "execution_digest": "252fd7df7e93cbc5c0f28d898f97349154b61f99dcd7e8801deba6a1f2e122ac",
+      "workspace_digest": "077e4eb9e518e41855a90b0532d40e5fffb6b246b3129b91bbdd04919bbcc134",
+      "timestamp": 1795791617,
+      "relayed_by": {
+        "decided_by": "corvid-agent",
+        "words": "REQUEST_CHANGES at 3fa708e with four blockers, all now fixed by this head: stale provider-layer-design-1 draft deleted (not archived), §11→§12 renumbered with seat-binding wording replacing the precedence reference, change records completed (single Intent, real title/description, history body), core.spec section moved before Change Log with a row",
+        "where": "tob#50 review comment by corvid-agent, 2026-11-27",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}
