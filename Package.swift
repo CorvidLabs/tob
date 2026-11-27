@@ -2,10 +2,13 @@
 //
 // tob — Tob's Swift CLI for this Mac (M5 Ultra, 512 GB RAM). GitHub: 0xLeif/tob.
 //
-// Dogfoods Leif's Swift packages, fetched over SSH (git@github.com):
-//   - AppState        (git@github.com:0xLeif/AppState.git)
-//   - Scribe          (git@github.com:0xLeif/Scribe.git)
-//   - Plugin          (git@github.com:0xLeif/Plugin.git)
+// Dependencies are Leif's Swift packages (AppState/Scribe/Plugin/Cache, all public
+// on GitHub) and Apple's swift-log. Fetched over HTTPS so a stranger without a
+// GitHub SSH key can build (Leif's 2026-11-27 decision: HTTPS for tob's deps —
+// an explicit public-repo exception to the SSH-URLs rule; other repos stay SSH).
+//   - AppState        (https://github.com/0xLeif/AppState)
+//   - Scribe          (https://github.com/0xLeif/Scribe)
+//   - Plugin          (https://github.com/0xLeif/Plugin)
 //
 // And shells out to the native CorvidLabs binaries already installed:
 //   - chough  (~/.local/bin/chough)
@@ -30,12 +33,12 @@ let package = Package(
         // never local path deps), each pinned to an exact tag (Leif: tagged versions only).
         // swift-log (via Scribe) and Cache (via AppState) are listed here so SwiftPM fetches
         // them over SSH too, at the same exact tag; CI also maps HTTPS to SSH.
-        .package(url: "git@github.com:0xLeif/AppState.git", exact: "3.1.0"),
-        .package(url: "git@github.com:0xLeif/Scribe.git", exact: "3.1.0"),
-        .package(url: "git@github.com:0xLeif/Plugin.git", exact: "3.0.0"),
-        .package(url: "git@github.com:apple/swift-log.git", exact: "1.17.2"),
-        .package(url: "git@github.com:0xLeif/Cache.git", exact: "2.1.3"),
-        .package(url: "git@github.com:apple/swift-argument-parser.git", exact: "1.8.2")
+        .package(url: "https://github.com/0xLeif/AppState.git", exact: "3.1.0"),
+        .package(url: "https://github.com/0xLeif/Scribe.git", exact: "3.1.0"),
+        .package(url: "https://github.com/0xLeif/Plugin.git", exact: "3.0.0"),
+        .package(url: "https://github.com/apple/swift-log.git", exact: "1.17.2"),
+        .package(url: "https://github.com/0xLeif/Cache.git", exact: "2.1.3"),
+        .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2")
     ],
     targets: [
         .target(

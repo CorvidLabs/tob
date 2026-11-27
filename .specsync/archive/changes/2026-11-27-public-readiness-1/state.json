@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "public-readiness-1",
+  "slug": "public-readiness-1",
+  "title": "Public-readiness-1",
+  "description": "public-readiness-1",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "4ca5cda6a437037b988d92e460bbb1b35a77ce40",
+  "created_at": 1795790289,
+  "updated_at": 1795790412,
+  "affected_specs": [
+    "core",
+    "ci"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/TobKit.swift",
+    "Sources/tob/Tob.swift",
+    "Package.swift",
+    "README.md",
+    "docs/DEVELOPERS.md",
+    "fledge.toml",
+    "scripts/install.sh",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/chough-labels.yml",
+    "specs/ci/",
+    "hi/tob.md",
+    "LICENSE"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "LICENSE (MIT, Leif-picked) present; chough/specsync/hc resolve via TOB_* env, PATH, then conventional locations (no /Users/tob or /opt/homebrew hardcoded); tob projects scans --root for project markers (no hardcoded list, no personal vault paths in code); tob status scans likewise; tob doctor degrades with plain messages when chough/specsync missing; Package.swift + README clone over HTTPS (Leif 2026-11-27 decision), swift package resolve works without SSH keys; REQ-ci-1 in new specs/ci module: pull_request jobs on hosted macos-15, release on hosted macos-15 with SHA-256 checksum published, actions pinned to SHAs, persist-credentials false, insteadOf mutations dropped; install.sh arm64-only with checksum verify + clear Intel message; README stranger opening + command table matches real subcommands (harness run only, one agent-status row, vault read + quest block present); fledge.toml retired tasks removed; DEVELOPERS.md main.swift/oMLX-test claims fixed; hi/tob.md amended (intent); swift test 248/0; specsync check 100% coverage"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "no"
+  }
+}

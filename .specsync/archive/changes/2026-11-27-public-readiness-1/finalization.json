@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "public-readiness-1",
+  "implementation_commit": "32cac5501b29310247226131abdf4c8a2891b3c7",
+  "implementation_tree": "8497f9555929d247f6c99ae92c971409b0e1c604",
+  "contract_digest": "fd3ffe782a707885184e8b2dab6ef780e40d26dd239c876032522accc48c71d4",
+  "workspace_digest": "0ba36b3a9d03ae5a9c31e6a68d71219bbb9e6c2d6450beff40bc272903cdaf28",
+  "closing_digest": "a77b197eb72887efcea9fbd595e356c98ab8583993c79f41ac3a2ee0844982f0",
+  "review_digest": "8798306797f5de78bc074e70fbe17e23ff92384a09b9702d67412167ed73354d",
+  "finalization_digest": "ce4b52bebafbaed8eee856bd0cd4c999faac4b22348c03906f12a7c7063ceec9",
+  "timestamp": 1795790411
+}
