@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
   "slug": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
   "title": "Quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
   "description": "quest q-5: give Tob Swift source files one owning spec so the unscoped specsync check exits 0",
   "kind": "documentation",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "158ddc76ceb211b0123e9d78d5cb51b8a3f9e520",
   "created_at": 1795760158,
-  "updated_at": 1795788526,
+  "updated_at": 1795788544,
   "affected_specs": [
     "core",
     "quest"

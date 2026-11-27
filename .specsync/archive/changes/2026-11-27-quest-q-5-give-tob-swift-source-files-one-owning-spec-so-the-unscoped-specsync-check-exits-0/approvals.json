@@ -134,6 +134,13 @@
       "approved_delta_bases": {
         "core: SPEC SECTION Dependencies": "70d65b59c9896433638bd043885a0965ca3a9b8d7e76ae7502b1b066bb278e7e"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795788544,
+      "digest": "799e5f88071243bf6eaeeae72264fa63e017e35308fac5b8e4c28d9708e81c7c",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
