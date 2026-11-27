@@ -35,3 +35,15 @@
 - The bounded scan is now ONE implementation: TobKit/ProjectScan.swift,
   used by both `tob projects` and `tob status` (finding 3 fixed properly).
 - swift test: 253/0 on this tree; TobCommand tests 28/0.
+
+## Evidence (r-56b round 3)
+
+- ProjectScanTests: Executed 3 tests, with 0 failures (depth cap both sides,
+  entry-cap stderr truncation via temp-file capture, custom marker set).
+- Full suite: Executed 256 tests, with 0 failures (2026-11-27).
+- chough cases check: exit 0. specsync check --strict: same 68 pre-existing
+  draft warnings, 0 failed.
+- Process lesson (recorded also in context): stderr capture via a pipe in an
+  XCTest deadlocks (the dup2'd fd is held by the test process itself, so EOF
+  never arrives); capture to a temp file instead. The hang left zombie
+  xctest processes that blocked later runs until killed.
