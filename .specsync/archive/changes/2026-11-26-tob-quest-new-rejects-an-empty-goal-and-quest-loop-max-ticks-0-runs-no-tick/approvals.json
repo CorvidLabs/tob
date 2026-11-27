@@ -1,0 +1,50 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1795635904,
+      "digest": "5f0baee1218be847fc34898480f012c77143d3fc22e102b86a342f5f0de3f643",
+      "note": "relayed=pi chat; decided-by=leif; words=Approve now, renumber at merge; where=pi chat t14z batch interview, 2026-11-25T19:40Z (Leif answered 'Approve now, renumber at merge (Recommended)' to the numbering-collision question covering all 11 dogfood definitions); recorded-by=pi-t14z",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick",
+        "title": "Tob quest new rejects an empty goal and quest loop --max-ticks 0 runs no tick",
+        "description": "tob quest new rejects an empty goal and quest loop --max-ticks 0 runs no tick",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "<redacted:path>Sources/<redacted:host-name>/<redacted:host-name>.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "a) 'tob quest new \"\"' (and a whitespace-only goal) exits non-zero with a plain usage error naming the empty goal and creates no quest record (root byte-identical before/after). Real-path test via QuestNew.parseAsRoot against a temp TOB_QUESTS root. b) 'tob quest loop <id> --max-ticks 0' runs ZERO ticks: prints no tick line, exits 0 immediately, and leaves the quest in its prior status (real-path test with --interval 0 so a stray tick cannot sleep). c) '--max-ticks' below 0 is a plain usage error. d) Old input still passes: --max-ticks 1 on a waiting quest prints exactly one tick line and stops; a done quest still returns after its tick."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "92034fabb7ed1b0cd3899f135fd6fa55c3c6d9a7728de127a24af22676758c94"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-18": "bc682d797b6f54777a5f5209eac6791b5c02c890b768e9b520aefbcffb808794"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795662307,
+      "digest": "15305f6829eb30ebaff1546b3694c341c4db426fcfdc243ebe2601b38f0eda40",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
