@@ -1824,8 +1824,10 @@ struct AgentStatus: AsyncParsableCommand {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 
+        let roster = try Self.characterRoster(env: ProcessInfo.processInfo.environment)
+
         if let panel, !panel.isEmpty {
-            let character = Character.seated.first { $0.id == panel }
+            let character = roster.first { $0.id == panel }
             if character == nil {
                 FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(panel).description)\n".utf8))
                 throw ExitCode(1)
@@ -1838,7 +1840,7 @@ struct AgentStatus: AsyncParsableCommand {
             let rows = group?.rows ?? []
             let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
             let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config)
-            let party = Self.party(for: target, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
+            let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             let log = Self.log(for: rows)
             let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
             var stale = false
@@ -1878,12 +1880,12 @@ struct AgentStatus: AsyncParsableCommand {
         // Roster mode: one line per seated character, plus the computed sources.
         let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
-        for character in Character.seated.sorted(by: { $0.id < $1.id }) {
+        for character in roster.sorted(by: { $0.id < $1.id }) {
             let group = groups.first { $0.characterId == character.id }
             let rows = group?.rows ?? []
             let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
             let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config)
-            let party = Self.party(for: character, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
+            let party = Self.party(for: character, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             entries.append((character, state, party))
         }
         if json {
@@ -1982,10 +1984,20 @@ struct AgentStatus: AsyncParsableCommand {
         return stem
     }
 
+    /// The character roster for this invocation (party-cast-1): the seats
+    /// config roster (`~/.config/tob/seats.toml`, `TOB_SEATS` override), mapped
+    /// onto characters. A missing or empty seats config yields an honest empty
+    /// roster — never a built-in example roster.
+    static func characterRoster(env: [String: String]) throws -> [Character] {
+        let home = SeatsConfig.configHome(in: env)
+        let seats = try SeatsConfig.seats(inHome: home, env: env["TOB_SEATS"])
+        return seats.map { SeatsConfig.character(for: $0) }.sorted { $0.id < $1.id }
+    }
+
     /// The party line for one character from the quest store (read-only): a
     /// party is a quest with 2+ distinct assigned workers, and the character
     /// joins when its mapped seat is among them.
-    static func party(for character: Character, questRoot: URL) -> CharacterPartyLine {
+    static func party(for character: Character, roster: [Character], questRoot: URL) -> CharacterPartyLine {
         guard let seat = character.seat, seat != "none" else { return CharacterPartyLine(questId: nil, memberIds: []) }
         let quests: [Quest]
         do { quests = try Quest.listQuests(root: questRoot) } catch { return CharacterPartyLine(questId: nil, memberIds: []) }
@@ -1993,7 +2005,7 @@ struct AgentStatus: AsyncParsableCommand {
             let subs = (try? Quest.subs(of: quest.id, root: questRoot)) ?? []
             let workers = Set(subs.map { $0.worker }.filter { $0 == "qwen" || $0 == "flint" })
             guard workers.count >= 2, workers.contains(seat) else { continue }
-            let members = Character.seated.filter { ($0.seat ?? "") != "" && workers.contains($0.seat ?? "") }
+            let members = roster.filter { ($0.seat ?? "") != "" && workers.contains($0.seat ?? "") }
             return CharacterPartyLine(questId: quest.id, memberIds: members.map { $0.id })
         }
         return CharacterPartyLine(questId: nil, memberIds: [])
