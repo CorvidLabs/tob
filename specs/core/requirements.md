@@ -516,8 +516,10 @@ carries data only. `tob vault read` SHALL write its `✗` failure line (note
 not readable) to stderr and exit 1, with empty stdout on failure; a
 successful read prints the note body on stdout. `tob image 3d` SHALL write
 the `ComfyUI isn't running at <base url>; start it in the comfyui terminal`
-line to stderr and exit 1. Success output of both commands is unchanged.
-Satisfies TOB-2 and TOB-6.
+line to stderr and exit 1. `tob image generate --backend comfyui` and
+`tob image status` SHALL write the same isn't-running line to stderr and
+exit 1 when the server is unreachable. Success output of these commands is
+unchanged. Satisfies TOB-2 and TOB-6.
 
 Acceptance Criteria:
 - `tob vault read <missing note>`: exit 1, the `✗` line on stderr, stdout
@@ -526,9 +528,11 @@ Acceptance Criteria:
 - `tob image 3d <img>` against an unreachable server: exit 1, the
   isn't-running line on stderr and not on stdout (pinned by a real-path
   test with a dead `--server` port and a real temp image).
-- A successful `tob vault read` prints the note body on stdout unchanged;
-  the `tob image generate` ComfyUI-down line (already stderr) is
-  unchanged.
+- A successful `tob vault read` prints the note body on stdout unchanged.
+- `tob vault read` of a path that resolves outside `agents/` (refused):
+  exit 1, the `✗` line on stderr, stdout empty.
+- `tob image generate --backend comfyui` and `tob image status` against an
+  unreachable server: exit 1, the isn't-running line on stderr, not stdout.
 
 ### REQ-core-30
 
