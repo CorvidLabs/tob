@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0",
+  "implementation_commit": "ad88b719bf1af480fe77741fe4bfd0f0bb093d7b",
+  "implementation_tree": "c9146da5cdf524fab37ba628518f7072e6d5722d",
+  "contract_digest": "a1a465854a008ea96f9abe8d6578486fc5cb7791ba118fff1e39e5422e50b785",
+  "workspace_digest": "c10dd69073602b6880e8c14827f635b6e050cef00f7f768d77070f631711daa7",
+  "closing_digest": "799e5f88071243bf6eaeeae72264fa63e017e35308fac5b8e4c28d9708e81c7c",
+  "review_digest": "c17c4f71658e92c753fed7c0b97f5869842fcfc09c186443a45cb14b1aae1806",
+  "finalization_digest": "a944903bea364efc89785545b45c08916b94bbb545499c7ba3f91b83fe763d04",
+  "timestamp": 1795788544
+}
