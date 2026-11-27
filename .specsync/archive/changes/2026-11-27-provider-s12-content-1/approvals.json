@@ -42,6 +42,13 @@
         "where": "pi chat t14z 2026-11-27 morning interview on tob#48/#50 (content-restoration renewal; corvid-agent's blocker adopted verbatim)",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795792723,
+      "digest": "99acfce53eb09300ff067036310c7f0942bc3bb1e7cf04da00522d63d46808b2",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

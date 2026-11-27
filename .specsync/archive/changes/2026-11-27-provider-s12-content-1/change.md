@@ -1,6 +1,6 @@
 ---
 id: provider-s12-content-1
-state: verifying
+state: archived
 type: feature
 base_commit: cc79dc2b6f296ec6cb19ab9a9332ba27971d3a93
 ---
