@@ -224,8 +224,26 @@ public struct TobKit {
     }
 
     /// Path to the installed `hc` (Herdr Core) binary, if present.
+    /// Resolution: `TOB_HC` env override, then `hc` on `PATH`, then the
+    /// conventional `~/.local/bin/hc` install location (tob#38's resolveHc
+    /// pattern; the machine-specific absolute path is a fallback, not the
+    /// primary answer).
     public var hcBinary: String {
-        "~/.local/bin/hc"
+        let env = ProcessInfo.processInfo.environment
+        if let override = env["TOB_HC"], !override.isEmpty { return override }
+        if let path = env["PATH"] {
+            for dir in path.split(separator: ":") {
+                let candidate = URL(fileURLWithPath: String(dir)).appendingPathComponent("hc")
+                var isDirectory: ObjCBool = false
+                if FileManager.default.fileExists(atPath: candidate.path, isDirectory: &isDirectory),
+                   !isDirectory.boolValue,
+                   FileManager.default.isExecutableFile(atPath: candidate.path) {
+                    return candidate.path
+                }
+            }
+        }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return home.appendingPathComponent(".local/bin/hc").path
     }
 
     // MARK: - Failure reporting

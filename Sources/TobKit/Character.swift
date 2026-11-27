@@ -128,9 +128,11 @@ public struct CharacterState: Sendable, Equatable {
 /// provenance, party, sources (paths + row counts) and the computed timestamp.
 public struct CharacterPanelJSON: Sendable, Equatable, Codable {
     public let characters: [CharacterPanelJSONEntry]
+    public let dps: PartyDps?
 
-    public init(characters: [CharacterPanelJSONEntry]) {
+    public init(characters: [CharacterPanelJSONEntry], dps: PartyDps? = nil) {
         self.characters = characters
+        self.dps = dps
     }
 }
 
