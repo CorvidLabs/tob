@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "public-readiness-1",
+      "reviewer": "t14z",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "32cac5501b29310247226131abdf4c8a2891b3c7",
+      "contract_digest": "fd3ffe782a707885184e8b2dab6ef780e40d26dd239c876032522accc48c71d4",
+      "execution_digest": "d6e2bd80d159cc3a2f72d435d0dcece2ca1378fa3e6b8c410ead26a8f5af041d",
+      "workspace_digest": "0ba36b3a9d03ae5a9c31e6a68d71219bbb9e6c2d6450beff40bc272903cdaf28",
+      "timestamp": 1795790399,
+      "relayed_by": {
+        "decided_by": "t14z",
+        "words": "Advisor-reviewed: Astra public-ci-astra.md verdict block with all findings addressed (tag hole→hosted release, macos-15, labels job, pins); Fable public-ci-fable.md verdict pass with corrections adopted (enforcement note, SHA pins, persist-credentials, --clobber dropped, REQ-ci-1 text in specs/ci). swift test 248/0, specsync check 100% coverage, real-path proofs in testing.md",
+        "where": "orchestrator record t14z 2026-11-27, /tmp/reviews/public-ci-{astra,fable}.md",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}
