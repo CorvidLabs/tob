@@ -23,3 +23,15 @@ trackA-leftovers-1
 ## No-spec Rationale
 
 Not applicable
+
+## Scope addition (recorded during verification, r-56 round 2)
+
+`fledge.toml` gains `tasks.test` (swift test) and `lanes.pre-push` (build,
+doctor, test, test-pi). SpecSync's `change pr` push gate requires a
+`pre-push` lane; without it the push failed with "Unknown lane 'pre-push'".
+This is tooling wiring for the SDD lifecycle itself, additive, and verified
+by the lane running (4 steps, 45.987s). Also: the bounded scan is now one
+implementation in `Sources/TobKit/ProjectScan.swift` used by both `tob
+projects` and `tob status` (r-56 finding 3); `specs/ci/ci.spec.md`'s H1
+double-paste was fixed with the original Purpose sentence restored
+(r-56 finding 1).
