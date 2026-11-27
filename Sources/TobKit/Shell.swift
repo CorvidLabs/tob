@@ -110,6 +110,205 @@ public enum Shell {
     }
 }
 
+// MARK: - Signal forwarding for shell-out children
+
+/// The child process the SIGTERM/SIGINT handlers forward to; 0 while none
+/// runs. A plain word because the C signal handler reads and the runner
+/// thread writes it; no locks are possible in a handler.
+private nonisolated(unsafe) var forwardedChildPid: Int32 = 0
+
+/// The first signum forwarded during the current run; 0 when none. The
+/// handler records it so the caller can name the signal in its plain line
+/// even when the child traps the signal and exits on its own.
+private nonisolated(unsafe) var forwardedSignum: Int32 = 0
+
+/// The C signal-handler body: forward to the child and record the signum
+/// only when a child exists to receive it — a signal with no target was
+/// never forwarded, so it must not be reported as one. Nothing else happens
+/// here: printing or exiting would not be async-signal-safe.
+private func shellSignalForwardHandler(_ signum: Int32) {
+    if forwardedChildPid > 0 {
+        if forwardedSignum == 0 {
+            forwardedSignum = signum
+        }
+        kill(forwardedChildPid, signum)
+    }
+}
+
+/// Saved signal actions, restored when the child exits. `signal(3)`'s
+/// return value is a nil pointer for the default disposition, so the saved
+/// state is captured with `sigaction` and reapplied as-is instead.
+private nonisolated(unsafe) var savedSigtermAction = sigaction()
+private nonisolated(unsafe) var savedSigintAction = sigaction()
+
+private func saveSignalActions() {
+    sigaction(SIGTERM, nil, &savedSigtermAction)
+    sigaction(SIGINT, nil, &savedSigintAction)
+}
+
+private func restoreSignalActions() {
+    sigaction(SIGTERM, &savedSigtermAction, nil)
+    sigaction(SIGINT, &savedSigintAction, nil)
+}
+
+extension Shell {
+    /// The result of `runForwardingSignals`: the finished child plus the
+    /// first signum that was forwarded to it during the run (0 when none).
+    public struct ForwardedRun: Sendable {
+        public let process: Process
+        public let forwardedSignum: Int32
+    }
+
+    /**
+     * Run `executable` with `arguments`, forwarding SIGTERM and SIGINT to the
+     * child while it runs, so a cancel that reaches the parent stops the
+     * child (the generation) as well.
+     *
+     * The child inherits the parent's standard streams, so streaming output
+     * is unchanged from a plain `Process`. The call blocks until the child
+     * exits and returns it: a child killed by the default action of a
+     * forwarded signal reports `terminationReason == .uncaughtSignal` with
+     * the signum in `terminationStatus`; a child that traps the signal
+     * exits on its own (conventionally 128 + signum) and is reported via
+     * `forwardedSignum`. The conventional parent exit for a signalled run is
+     * 128 + signum (130 for SIGINT, 143 for SIGTERM). A signal received
+     * after the child has exited is not re-delivered.
+     *
+     * - Throws: if the process cannot be launched; the handlers are restored
+     *   on every exit path.
+     */
+    @discardableResult
+    public static func runForwardingSignals(executable: String, arguments: [String]) throws -> ForwardedRun {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+
+        forwardedChildPid = 0
+        forwardedSignum = 0
+        saveSignalActions()
+        signal(SIGTERM, shellSignalForwardHandler)
+        signal(SIGINT, shellSignalForwardHandler)
+        do {
+            try process.run()
+            // The pid only exists after run(); a signal in that gap has no
+            // target and is dropped (the caller can send it again).
+            forwardedChildPid = process.processIdentifier
+        } catch {
+            forwardedChildPid = 0
+            restoreSignalActions()
+            throw error
+        }
+        process.waitUntilExit()
+        // Quiesce the handler before reading or resetting the globals: clear
+        // the target, restore the previous dispositions, and only then read
+        // the signum the handler may have written.
+        forwardedChildPid = 0
+        restoreSignalActions()
+        let signum = forwardedSignum
+        forwardedSignum = 0
+        return ForwardedRun(process: process, forwardedSignum: signum)
+    }
+
+    /// The conventional name of a signal number, for plain failure lines.
+    public static func signalName(_ signum: Int32) -> String {
+        switch signum {
+        case SIGINT: return "SIGINT"
+        case SIGTERM: return "SIGTERM"
+        default: return "signal \(signum)"
+        }
+    }
+}
+
+// MARK: - Signal watch (REQ-core-34)
+
+/// The first signum the watch recorded since arming; 0 when no signal arrived. A plain word
+/// because the C handler writes it and other threads read it; no locks are possible in a handler.
+private nonisolated(unsafe) var signalWatchSignum: Int32 = 0
+
+/// The child pid the watch handler forwards signals to; 0 when none is registered.
+private nonisolated(unsafe) var signalWatchChildPid: Int32 = 0
+
+/// The dispositions saved when the watch armed, restored on disarm (`signal(3)`'s return value
+/// is a nil pointer for the default disposition, so the saved state comes from `sigaction`).
+private nonisolated(unsafe) var signalWatchSavedTerm = sigaction()
+private nonisolated(unsafe) var signalWatchSavedInt = sigaction()
+
+/// The C handler body: record the first signum (a later signal does not overwrite it) and
+/// signal the registered child; nothing else — printing or exiting would not be
+/// async-signal-safe.
+private func signalWatchHandler(_ signum: Int32) {
+    if signalWatchSignum == 0 {
+        signalWatchSignum = signum
+    }
+    if signalWatchChildPid > 0 {
+        kill(signalWatchChildPid, signum)
+    }
+}
+
+/// A signal-watch: while armed, SIGTERM and SIGINT are recorded (first one wins) and forwarded
+/// to a registered child pid, so a command that is waiting on a child can both notice the cancel
+/// and make sure the child (the work) stops as well.
+///
+/// The dispositions are process-wide, so only one watch can be armed at a time; the commands
+/// that use it arm it for one run and disarm it on every exit path. Disarming restores the
+/// saved dispositions and forgets the recorded signum, so a later run starts clean.
+public struct SignalWatch {
+    /// The handle to an armed watch. A plain marker: the watch's state is process-wide.
+    public struct Token: @unchecked Sendable {
+        init() {}
+    }
+
+    /// Arm the watch and return its token. The previous SIGTERM/SIGINT dispositions are saved
+    /// and are restored by `Token.disarm()`.
+    public static func arm() -> Token {
+        signalWatchSignum = 0
+        signalWatchChildPid = 0
+        sigaction(SIGTERM, nil, &signalWatchSavedTerm)
+        sigaction(SIGINT, nil, &signalWatchSavedInt)
+        signal(SIGTERM, signalWatchHandler)
+        signal(SIGINT, signalWatchHandler)
+        return Token()
+    }
+}
+
+extension SignalWatch {
+    /// The 128+signum exit code to propagate when a signalled child's exit status is caused by
+    /// the watch's signal: the child's own 128+signum mapping, or the raw signum, when the signal
+    /// landed in the child's startup window, before the child could map it (Foundation reports an
+    /// uncaught signal with the raw signum as the status). Nil when the status is unrelated to
+    /// the signal (or no signal was recorded), so callers keep their own failure handling.
+    public static func exitCodeForSignalledChild(status: Int32, signum: Int32) -> Int32? {
+        guard signum != 0 else { return nil }
+        if status == 128 + signum || status == signum {
+            return 128 + signum
+        }
+        return nil
+    }
+}
+
+extension SignalWatch.Token {
+    /// The first signum received since arming (2 = SIGINT, 15 = SIGTERM), 0 when none. Readable
+    /// from any thread; the 128-plus-signum exit convention (130/143) applies to a signalled run.
+    public func current() -> Int32 {
+        signalWatchSignum
+    }
+
+    /// Register the child pid the handler also signals while the watch is armed, or pass nil to
+    /// clear it (e.g. when the child has exited).
+    public func forward(to pid: Int32?) {
+        signalWatchChildPid = pid ?? 0
+    }
+
+    /// Disarm the watch: stop forwarding, restore the saved dispositions, and forget the
+    /// recorded signum. The process is left exactly as it was before arming.
+    public func disarm() {
+        signalWatchChildPid = 0
+        sigaction(SIGTERM, &signalWatchSavedTerm, nil)
+        sigaction(SIGINT, &signalWatchSavedInt, nil)
+        signalWatchSignum = 0
+    }
+}
+
 /// Resolve an executable name through PATH (so activated venvs are honored).
 private func resolveExecutableInPath(_ name: String) -> String? {
     guard let pathEnv = ProcessInfo.processInfo.environment["PATH"] else { return nil }
