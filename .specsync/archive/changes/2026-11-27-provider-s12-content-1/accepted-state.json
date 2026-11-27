@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "provider-s12-content-1",
+  "slug": "provider-s12-content-1",
+  "title": "Provider-s12-content-1",
+  "description": "provider-s12-content-1",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "cc79dc2b6f296ec6cb19ab9a9332ba27971d3a93",
+  "created_at": 1795792691,
+  "updated_at": 1795792724,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "specs/core/core.spec.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "specs/core/core.spec.md First implementation slice section describes the slice itself (ProviderRegistry + providers list + providers test, deferrals, URLProtocol-fake testing) — canonical spec describes current state, not edit history — with the §4-consistent wording (seat binding, no global selection)."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

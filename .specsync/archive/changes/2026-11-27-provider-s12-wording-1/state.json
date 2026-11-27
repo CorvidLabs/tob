@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "provider-s12-wording-1",
+  "slug": "provider-s12-wording-1",
+  "title": "Provider-s12-wording-1",
+  "description": "provider-s12-wording-1",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "6baa588bd520de2429102e21adad924c72cf0f7f",
+  "created_at": 1795792326,
+  "updated_at": 1795792359,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "docs/DESIGN-provider-layer.md",
+    "specs/core/core.spec.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "§12 wording matches §4 (seat binding → built-in omlx default; no global selection, F3) and every slice reference says §12 (core.spec.md line 68 included); zero stale §11-as-slice references (rg verified); no other section touched."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
