@@ -507,10 +507,10 @@ OPEN
          "the party/team/role layer for tob 1.0"
   q-21   quest   repo:tob path:Sources/TobKit/ risk:code  claimed: party main-three 2h  reward: big
          "port the oMLX status surface to the provider-profile shape"
-  q-21-1 side    repo:0xLeif/tob module:TobKit risk:docs       claimed: qwen 40m        reward: small
+  q-21-1 side    repo:tob module:TobKit risk:docs       claimed: qwen 40m        reward: small
          "add --json to tob model list"
 BLOCKED
-  q-18   quest   repo:CorvidLabs/raven risk:security-critical  unclaimed              reward: big
+  q-18   quest   repo:raven risk:security-critical  unclaimed              reward: big
          blocked: human gate pending — scope approval
 DONE (recent)
   q-11   quest   done 2026-11-24
