@@ -63,11 +63,6 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
   shipped in #44) joins core's owned files. Frontmatter `files:` edits applied
   directly under the fix-19 precedent (REQ-image-9).
 
-## Change Log
-
-| Date | Author | Change |
-|------|--------|--------|
-
 ## First implementation slice
 
 - §11 states the 0.3.2-sized first implementation slice (Fable r7):
@@ -75,3 +70,8 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
   `GET <base>/models` probe), deferrals named, URLProtocol-fake testing.
   Additive only; no approved section modified.
 
+
+## Change Log
+
+| Date | Author | Change |
+|------|--------|--------|

@@ -1,13 +1,13 @@
 # Plan
 
 ## Approach
-Append §11 to the approved design doc; no edits to existing sections.
+Append §12 to the approved design doc; no edits to existing sections.
 
 ## Out of scope
 Implementation (next change), §10 answers, any F3 reopening.
 
 ## Steps
-1. Append §11. 2. specsync check. 3. Commit, PR, merge on Leif's standing
+1. Append §12. 2. specsync check. 3. Commit, PR, merge on Leif's standing
 merge-on-approval (docs-only delta; review via corvid-agent).
 
 ## Risks

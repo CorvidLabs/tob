@@ -502,7 +502,7 @@ path (A4), the seat noun with explicit provider binding (F2+F3, citing the amend
 and the generic `/models` probe, off-argv keys and 401 masked-key caution (F12). No product code
 changed.
 
-## 11. First implementation slice (Fable r7, 2026-11-27)
+## 12. First implementation slice (Fable r7, 2026-11-27)
 
 The first implementation change is 0.3.2-sized and ships exactly:
 
