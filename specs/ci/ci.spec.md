@@ -1,7 +1,7 @@
 ---
 module: ci
 version: 1
-status: draft
+status: active
 files:
   - .github/workflows/ci.yml
   - .github/workflows/release.yml
@@ -24,7 +24,22 @@ release artifacts are verifiable by a stranger.
 
 ## Public API
 
-Not applicable — workflows and installer scripts, no Swift API.
+The ci module's exported surface is its three GitHub Actions workflow files,
+keyed by YAML path. Each is a contract point REQ-ci-1 governs.
+
+| Export | File | Meaning |
+|--------|------|---------|
+| `name` | `.github/workflows/ci.yml` | Workflow display name. |
+| `on` | `.github/workflows/ci.yml` | Triggers: pull_request and push to main. |
+| `concurrency` | `.github/workflows/ci.yml` | Cancels superseded runs per ref. |
+| `jobs` | `.github/workflows/ci.yml` | Job collection. |
+| `jobs.build` | `.github/workflows/ci.yml` | Build/test job. |
+| `jobs.archive` | `.github/workflows/ci.yml` | Chough archive job. |
+| `jobs.release` | `.github/workflows/release.yml` | Tag-triggered release build + checksum upload. |
+| `permissions` | `.github/workflows/release.yml` | Least-privilege workflow permissions. |
+| `permissions.contents` | `.github/workflows/release.yml` | Contents write for asset upload only. |
+| `permissions.pull-requests` | `.github/workflows/chough-labels.yml` | Labeler PR read/write. |
+| `jobs.label` | `.github/workflows/chough-labels.yml` | Chough label application job. |
 
 ## Invariants
 
