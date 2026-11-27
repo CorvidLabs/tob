@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard",
+  "implementation_commit": "a5f71a2213834e513bdad4707a2c1236e045bd8a",
+  "implementation_tree": "2484e7c67c15888b2deb069063865789d0b5f3dc",
+  "contract_digest": "f6b84ef73413ef0081002f74f09e2100981d20b4793fa778f87757c5a5d30c06",
+  "workspace_digest": "15f44ea0ec3911c8abe508c5cd72c83afc2e1988d58de1741e636b44344389f7",
+  "closing_digest": "f7d9f50369304a2c800b589afdc4cc0c4b95ecf00b72b6c7c2d775a961f56610",
+  "review_digest": "05ebf3d5afdad3af47af11007cba77bb75c6f54782b0045e4e01add8982f9a7a",
+  "finalization_digest": "19808f38f973f586816637b1e8913174e73fa4e29cb3fa08fcacbc285b8304d1",
+  "timestamp": 1795716672
+}
