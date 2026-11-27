@@ -243,13 +243,18 @@ struct Projects: AsyncParsableCommand {
         var seen: Set<String> = [rootURL.path]
         var visited = 0
         let maxDepth = 4, maxEntries = 2000
-        let basePath = rootURL.standardizedFileURL.path
+        let basePath = rootURL.resolvingSymlinksInPath().standardizedFileURL.path
         while let item = enumerator?.nextObject() as? URL {
             visited += 1
-            if visited > maxEntries { break }
+            if visited > maxEntries {
+                FileHandle.standardError.write(Data("scan truncated at \(maxEntries) entries under \(rootURL.path)\n".utf8))
+                break
+            }
             // Bound the walk: skip hidden/build dirs, cap depth at 4 levels below
-            // the root (REQ-core-10: bounded scan).
-            let depth = item.path.dropFirst(basePath.count)
+            // the root (REQ-core-10: bounded scan). Symlink-resolve both sides so
+            // the depth arithmetic holds when the temp dir (/var → /private/var)
+            // or the root itself is a symlink.
+            let depth = item.resolvingSymlinksInPath().path.dropFirst(basePath.count)
                 .split(separator: "/").count
             if depth > maxDepth { enumerator?.skipDescendants(); continue }
             let name = item.lastPathComponent

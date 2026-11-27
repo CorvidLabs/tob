@@ -723,8 +723,10 @@ extension TobCommandTests {
     func testSpecsyncBinaryFallsThroughToExistingLocation() throws {
         setenv("TOB_SPECSYNC", "", 1)
         defer { unsetenv("TOB_SPECSYNC") }
-        // Empty PATH: no PATH hit is possible, so the resolver must return an
-        // existing executable from the brew prefix or the conventional location.
+        // Empty PATH: no PATH hit is possible, so the resolver falls through the
+        // ordered fallbacks — the brew prefix when that file exists, then the
+        // conventional ~/.local/bin location (returned even when absent; callers
+        // surface the unavailability themselves).
         let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
         setenv("PATH", "/nonexistent-tob-test", 1)
         defer { setenv("PATH", originalPATH, 1) }
@@ -741,6 +743,20 @@ extension TobCommandTests {
     /// never a literal machine path. A literal /Users/tob would be wrong on any
     /// other Mac even when the home happens to match.
     func testPathResolversUseHomeResolvedFallbacks() {
+        // Pin the environment: no overrides, and a PATH with no hits, so the
+        // resolver must land on the home-resolved conventional location on ANY
+        // machine (brew-installed chough/hc on PATH would otherwise win).
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let originalChough = ProcessInfo.processInfo.environment["TOB_CHOUGH"]
+        let originalHC = ProcessInfo.processInfo.environment["TOB_HC"]
+        setenv("PATH", "/nonexistent-tob-test", 1)
+        if let c = originalChough { setenv("TOB_CHOUGH", c, 1) } else { unsetenv("TOB_CHOUGH") }
+        if let h = originalHC { setenv("TOB_HC", h, 1) } else { unsetenv("TOB_HC") }
+        defer {
+            setenv("PATH", originalPATH, 1)
+            if let c = originalChough { setenv("TOB_CHOUGH", c, 1) } else { unsetenv("TOB_CHOUGH") }
+            if let h = originalHC { setenv("TOB_HC", h, 1) } else { unsetenv("TOB_HC") }
+        }
         let kit = TobKit()
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         XCTAssertEqual(kit.choughBinary, home + "/.local/bin/chough")
@@ -756,10 +772,11 @@ extension TobCommandTests {
         try FileManager.default.createDirectory(at: proj, withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: proj.appendingPathComponent("Package.swift").path, contents: nil)
         FileManager.default.createFile(atPath: proj.appendingPathComponent(".chough").path, contents: nil)
+        // A marker project BELOW the depth cap must NOT be found (cap = 4 levels).
+        let deep = root.appendingPathComponent("a/b/c/d/deep-proj", isDirectory: true)
+        try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: deep.appendingPathComponent("Package.swift").path, contents: nil)
         defer { try? FileManager.default.removeItem(at: root) }
-
-        setenv("TOB_QUIET_PROJECTS", "1", 0)  // ignored if unused; harmless
-        defer { unsetenv("TOB_QUIET_PROJECTS") }
 
         // Capture stdout of `tob projects --root <root>`.
         let output = try captureStdout {
@@ -769,6 +786,8 @@ extension TobCommandTests {
         }
         XCTAssertTrue(output.contains("demo-proj"), "expected the marker project in output: \(output)")
         XCTAssertTrue(output.contains("swift-package"))
+        // The depth cap: a marker 5 levels below the root is not walked.
+        XCTAssertFalse(output.contains("deep-proj"), "depth cap failed — deep project surfaced: \(output)")
     }
 
 }
