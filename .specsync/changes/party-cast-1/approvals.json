@@ -1,0 +1,56 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795817793,
+      "digest": "51d0d31541061c66e856f9419f2da2d4284d638f1724ddae20c216765b0e981b",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "party-cast-1",
+        "title": "Party-cast-1",
+        "description": "party-cast-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Characters.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/tob/Tob.swift",
+          "docs/DESIGN-character-layer.md",
+          "docs/DESIGN-party-layer.md",
+          "specs/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob agent status reads characters from ~/.config/tob/seats.toml (TOB_SEATS override) instead of the hard-coded three-model list; a seat with no evidence shows an honest empty sheet at level 0; roles + a party file exist and tob party cast binds roles to configured seats, refusing with a plain message a cast that breaks a role's hard requirements; the panel's party line shows the real party; tob agent <name> do quest | status | send | stop work through the harness trait with sessions outliving the starting command (cross-process outcome persistence built first per the harness design); tob agent party <party> \"<message>\" fans out to advisor seats in turn, collects verdict files and prints each reply plus a disagreement line; swift test passes with new tests pinning all of it."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "4a4dd57518650efa97071f0526674e954730a8c5be075248758430c25a822149"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "80914c3eaf8198dc753783b2885da74a3deccfac2a64b4046aa2af2eeb1b3242"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "User config only / Scorecards + merged PRs (Recommended) / Fanout to advisor seats (Recommended) / All tracks so far (Recommended)",
+        "where": "pi chat t14z 2026-11-27 — Leif's structured-interview selections (4 questions: seats source, XP kinds, council shape, review scope), recorded verbatim per the option-label ruling",
+        "recorded_by": "t14z"
+      }
+    }
+  ],
+  "reopenings": []
+}

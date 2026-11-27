@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "party-cast-1",
+  "slug": "party-cast-1",
+  "title": "Party-cast-1",
+  "description": "party-cast-1",
+  "kind": "feature",
+  "state": "approved",
+  "base_commit": "91becbe5cf3255c025d531619aec718c13668812",
+  "created_at": 1795817691,
+  "updated_at": 1795817793,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Characters.swift",
+    "Sources/TobKit/PartyDps.swift",
+    "Sources/TobKit/Party.swift",
+    "Sources/TobKit/Harness.swift",
+    "Sources/TobKit/HerdrHarness.swift",
+    "Sources/tob/Tob.swift",
+    "docs/DESIGN-party-layer.md",
+    "docs/DESIGN-character-layer.md",
+    "specs/"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob agent status reads characters from ~/.config/tob/seats.toml (TOB_SEATS override) instead of the hard-coded three-model list; a seat with no evidence shows an honest empty sheet at level 0; roles + a party file exist and tob party cast binds roles to configured seats, refusing with a plain message a cast that breaks a role's hard requirements; the panel's party line shows the real party; tob agent <name> do quest | status | send | stop work through the harness trait with sessions outliving the starting command (cross-process outcome persistence built first per the harness design); tob agent party <party> \"<message>\" fans out to advisor seats in turn, collects verdict files and prints each reply plus a disagreement line; swift test passes with new tests pinning all of it."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}
