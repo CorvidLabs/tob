@@ -1,6 +1,6 @@
 // swift-tools-version: 6.0
 //
-// tob — Tob's Swift CLI for this Mac (M5 Ultra, 512 GB RAM). GitHub: 0xLeif/tob.
+// tob — CorvidLabs/tob, a local-first agent CLI for macOS.
 //
 // Dependencies are Leif's Swift packages (AppState/Scribe/Plugin/Cache, all public
 // on GitHub) and Apple's swift-log. Fetched over HTTPS so a stranger without a

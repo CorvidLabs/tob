@@ -18,12 +18,15 @@ triple="aarch64-apple-darwin"
 asset="tob-${triple}.tar.gz"
 base="https://github.com/${repo}/releases/latest/download"
 
-echo "Downloading ${base}/${asset}"
-mkdir -p "$dest" /tmp/tob-install
-curl -fSL "$base/${asset}" -o "/tmp/tob-install/${asset}"
-curl -fSL "$base/${asset}.sha256" -o "/tmp/tob-install/${asset}.sha256"
+tmpdir="$(mktemp -d)"
+trap 'rm -rf "$tmpdir"' EXIT
 
-cd /tmp/tob-install
+echo "Downloading ${base}/${asset}"
+mkdir -p "$dest"
+curl -fSL "$base/${asset}" -o "$tmpdir/${asset}"
+curl -fSL "$base/${asset}.sha256" -o "$tmpdir/${asset}.sha256"
+
+cd "$tmpdir"
 echo "${asset}.sha256 content: $(cat "${asset}.sha256")"
 echo "  actual sha256  : $(shasum -a 256 "${asset}" | awk '{print $1}')"
 shasum -a 256 -c "${asset}.sha256"
@@ -31,6 +34,5 @@ shasum -a 256 -c "${asset}.sha256"
 tar -xzf "${asset}"
 install -m 755 tob "$dest/tob"
 cd /
-rm -rf /tmp/tob-install
 echo "Installed $( "$dest/tob" --version ) to ${dest}/tob"
 echo "Make sure ${dest} is on your PATH."

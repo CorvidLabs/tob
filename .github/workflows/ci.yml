@@ -13,16 +13,18 @@ concurrency:
   cancel-in-progress: true
 
 # REQ-ci-1: no stranger-authored code ever executes on a self-hosted runner.
-# Every pull_request-triggered job runs on an ephemeral GitHub-hosted runner —
-# a fork PR supplies its own workflow file (runs-on included), so the split is
-# enforced by the runner labels, NOT by in-file guards a PR could strip.
-# Self-hosted runs only push-to-main and tags: code Leif authored or merged
-# after review. Third-party actions are pinned to full commit SHAs everywhere.
-# Dependencies resolve over HTTPS (Package.swift, Leif's 2026-11-27 decision),
-# so hosted runners need no SSH key. NOTE: a fork PR can still edit these
-# lines — the day-one gate is the repo setting "Require approval for all
-# external contributors" (repo settings change, Leif's call) plus the rule:
-# never approve a workflow-diff PR without reading the diff.
+# Two phases (REQ-ci-1): pre-switch (private repo) pull_request jobs MAY run
+# self-hosted; post-switch (public, the flip lands in the same change as the
+# visibility switch) every pull_request-triggered job selects an ephemeral
+# GitHub-hosted runner — a fork PR supplies its own workflow file (runs-on
+# included), so the split is enforced by the runner labels, NOT by in-file
+# guards a PR could strip. Self-hosted runs only push-to-main and tags: code
+# Leif authored or merged after review. Third-party actions are pinned to full
+# commit SHAs everywhere. Dependencies resolve over HTTPS (Package.swift, Leif's
+# 2026-11-27 decision), so hosted runners need no SSH key. NOTE: a fork PR can
+# still edit these lines — the day-one gate is the repo setting "Require
+# approval for all external contributors" (repo settings change, Leif's call)
+# plus the rule: never approve a workflow-diff PR without reading the diff.
 jobs:
   # Runs first. The build needs it, so a pull request with an open SpecSync
   # change or an open Chough session does not build until both are archived.

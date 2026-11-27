@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "tracka-leftovers-1",
+      "reviewer": "corvid-agent",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "84ad8e96fdede4c4fe3e29abc1ab8191539ca0a5",
+      "contract_digest": "b0228a9d70f7ff21c8ccf8a13667d95de7246afc6e3e5ca6ab4e5041d5e10858",
+      "execution_digest": "43e7536dac26352aaa72cbb1b87f4c0f66212ada78a0b7d711a36228b93322bc",
+      "workspace_digest": "ae9629d01d45a83a9f2d23010861251a94e457d5f49f594e67fbca76ab4cbe08",
+      "timestamp": 1795815660,
+      "relayed_by": {
+        "decided_by": "corvid-agent",
+        "words": "REQUEST_CHANGES for (1) and (2), plus committing the change.md Intent/AC edits the message describes. All three are small.",
+        "where": "github.com/CorvidLabs/tob/pull/56 review at 2026-11-27T21:18:06Z (REQUEST_CHANGES, head 76285b1), followed by corvid-agent APPROVED at 2026-11-27T21:34:37Z at head 2409271 after the three fixes landed",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}
