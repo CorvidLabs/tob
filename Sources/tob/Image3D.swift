@@ -210,10 +210,6 @@ struct Image3D: AsyncParsableCommand {
 
     /// Run this binary's own `image generate --model qwen-image-2.1` as a subprocess in `tempDir`,
     /// producing a shaded 3D-toy render; return the saved PNG path.
-<<<<<<< HEAD
-    private func restyleImage(description: String, in tempDir: URL, timeout: Int) async throws -> URL {
-        let executable = URL(fileURLWithPath: Self.tobExecutablePath()).standardizedFileURL
-=======
     ///
     /// The child's pid is registered with the signal watch while it runs, so a SIGTERM/SIGINT on
     /// the command reaches the child (which forwards it to its own Python child). A child that
@@ -222,8 +218,7 @@ struct Image3D: AsyncParsableCommand {
     /// then reports the uncaught signal with the raw signum as status); the command propagates
     /// the 128+signum exit with one plain line instead of the generic restyle-failure line.
     private func restyleImage(description: String, in tempDir: URL, timeout: Int, signalToken: SignalWatch.Token) async throws -> URL {
-        let executable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
->>>>>>> 39126e4 (chore(lifecycle): materialize comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job)
+        let executable = URL(fileURLWithPath: Self.tobExecutablePath()).standardizedFileURL
         let prompt = RestylePrompt.prompt(for: description)
         do {
             let (output, errorOutput) = try await runLocalSubprocess(

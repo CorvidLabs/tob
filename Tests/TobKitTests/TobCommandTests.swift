@@ -602,7 +602,7 @@ final class TobCommandTests: XCTestCase {
         extraEnv: [String: String] = [:]
     ) throws -> (status: Int32, stdout: String, stderr: String) {
         guard let binary = tobBinaryURL else {
-            throw XCTSkip("the built tob binary is not next to the xctest bundle (\(Bundle(for: TobCommandTests.self).bundleURL.path)); skipping the real-path test")
+            fatalError("the built tob binary is not next to the xctest bundle (\(Bundle(for: TobCommandTests.self).bundleURL.path)); build before testing — the real-path suite must not silently skip")
         }
         let workspace = FileManager.default.temporaryDirectory.appendingPathComponent("tob-workspace-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: workspace.appendingPathComponent("tools", isDirectory: true), withIntermediateDirectories: true)

@@ -356,7 +356,6 @@ Acceptance Criteria:
 - Plain `loop` output is unchanged.
 - Unknown id exits non-zero with a plain message.
 
-<<<<<<< HEAD
 ### REQ-core-24
 
 tob SHALL define a `Harness` protocol with six operations —
@@ -573,8 +572,7 @@ The omlx sampler SHALL decode per-model generation_tps / prefill_tps / requests 
 
 Acceptance Criteria:
 - A real-path test decodes a `tob omlx status --json` usage payload into the sampler.
-=======
-### REQ-core-26
+### REQ-core-33
 
 `tob image generate` (diffusers backend) SHALL forward SIGTERM and SIGINT
 to the Python child it spawns while the child is running, so a cancel that
@@ -599,9 +597,8 @@ Acceptance Criteria:
   143 / 130.
 - Old input: a child that exits on its own (0 and non-zero) keeps today's
   exit behaviour.
->>>>>>> f36b8cf (chore(lifecycle): materialize image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops)
 
-### REQ-core-27
+### REQ-core-34
 
 The shared kit SHALL provide a signal-watch primitive (`SignalWatch`)
 that arms SIGTERM and SIGINT handlers recording the first received
@@ -619,7 +616,7 @@ Acceptance Criteria:
   and reads signum 15; a follow-up SIGINT does not overwrite it; disarming
   restores the default dispositions.
 
-### REQ-core-28
+### REQ-core-35
 
 The ComfyUI-backed image commands (`image generate --backend comfyui` and
 `image 3d`) SHALL stop the ComfyUI job they queued when their wait ends in
@@ -643,7 +640,9 @@ Acceptance Criteria:
 - `waitForPrompt` sends the stop before throwing on timeout, and on a
   `shouldStop` flip throws the cancelled error after the stop attempt; the
   normal-completion path sends no stop request.
-- Live acceptance (recorded at ship time): with a foreign job queued on
-  the real ComfyUI, a SIGTERM or `--timeout` stops only the command's own
-  job; the foreign job completes.
+- Live acceptance (explicitly deferred, Leif to schedule the runs): with a
+  foreign job queued on the real ComfyUI, a SIGTERM or `--timeout` SHALL
+  stop only the command's own job; the foreign job completes. The real-run
+  record is not yet made; the behavior is pinned by the fake-server tests
+  above until then.
 
