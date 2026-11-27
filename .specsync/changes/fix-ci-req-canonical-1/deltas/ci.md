@@ -31,16 +31,10 @@ Acceptance Criteria:
 - No workflow file contains pull_request_target or workflow_run.
 - All third-party actions are pinned to 40-hex SHAs.
 
-Rationale: Astra r8 F0 — the canonical file held two contradictory definitions;
-the unapproved paraphrase (with a dropped checksum clause) was removed. F1 —
-honest phase labeling in workflow comments.
+Rationale: Astra r8 F0 — the canonical file held two contradictory definitions.
+The unapproved paraphrase definition (previously headed "## REQ-ci-1: no
+stranger-authored code on a self-hosted runner", unconditional post-switch
+wording, checksum clause dropped, never materialized from an approved delta) is
+REMOVED on purpose; the surviving definition above is the approved contract
+verbatim. F1 — honest phase labeling in workflow comments.
 
-## Removed
-
-### REQUIREMENT REQ-ci-1
-
-- The unapproved paraphrase definition ("## REQ-ci-1: no stranger-authored code
-  on a self-hosted runner", unconditional post-switch wording, checksum clause
-  dropped) — removed on purpose: it never materialized from an approved delta
-  and contradicted the approved two-phase text (Astra r8 F0). The surviving
-  definition above is the approved contract verbatim.
