@@ -9,7 +9,7 @@ on:
 # One run per ref: a new push to the same PR cancels the superseded run
 # instead of queueing behind it (the self-hosted Mac runner serializes).
 concurrency:
-  group: ci-\${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 # Archive runs on GitHub's Ubuntu runner and blocks the build. The build runs
