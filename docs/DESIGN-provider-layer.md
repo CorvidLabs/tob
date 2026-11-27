@@ -501,3 +501,17 @@ council findings — origin-bound `(origin, key)` resolution (A1+F1), the fresh-
 path (A4), the seat noun with explicit provider binding (F2+F3, citing the amended TOB-5 / `7aa2dc3`),
 and the generic `/models` probe, off-argv keys and 401 masked-key caution (F12). No product code
 changed.
+
+## 11. First implementation slice (Fable r7, 2026-11-27)
+
+The first implementation change is 0.3.2-sized and ships exactly:
+
+- `ProviderRegistry` — read + validate `providers.toml`, resolve per §4's
+  precedence (no global selection; §10), with the origin-bound key contract of §3.3.
+- `tob providers list` — profiles with resolved base URLs and model counts.
+- `tob providers test <name>` — the generic probe of §6 (`GET <base>/models` with
+  the resolved key; the oMLX `/health` pre-probe keeps its graceful-skip message).
+
+Deferred: `providers add`, any global selection surface (F3 stands), cloud worked
+examples beyond the default profile, the §10 open questions. Tests use a
+URLProtocol-level fake — no live server, no mock server process.

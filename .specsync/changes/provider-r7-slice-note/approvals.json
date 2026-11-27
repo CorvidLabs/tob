@@ -1,0 +1,46 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795789009,
+      "digest": "e6bf6987698b11ac30bc46526c291a43f56d7ef52e9d5079540e58f77697b047",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "provider-r7-slice-note",
+        "title": "Provider-r7-slice-note",
+        "description": "provider-r7-slice-note",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "docs/DESIGN-provider-layer.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "DESIGN-provider-layer.md §11 states the 0.3.2-sized first implementation slice exactly as Fable r7 scoped it: ProviderRegistry + providers list + providers test (generic /models probe), deferrals named (add, selection per F3, cloud examples, open questions), URLProtocol-fake testing. No other sections changed; council-approved decisions untouched."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "2062348da6404c810c80a9e91aba4ba81e465c93f16e5e2ab4cab3c34a337317"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve definition",
+        "where": "pi chat t14z 2026-11-27 morning interview, structured selection on tob#48 (surviving form after #48 closed per corvid-agent review: this small delta against main's approved doc)",
+        "recorded_by": "t14z"
+      }
+    }
+  ],
+  "reopenings": []
+}
