@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "ci-two-phase-1",
+  "implementation_commit": "d4041ab65573b86fa415544efb06c5c12714d4ea",
+  "implementation_tree": "0f2cdd6d9bb87f3a22d945146da5379ea320a8c6",
+  "contract_digest": "6c9e56cc199f2d058b90da8fceac3755943f6b2ec81ee3416d5a2b8e691b3a49",
+  "workspace_digest": "7e96dfca20a7481960cea0686c851304172644de093c4c20061196495493f32a",
+  "closing_digest": "8590e8e90e813e7b45246426aa883886482b46176a261f1f22239a1f98262b8e",
+  "review_digest": "9ba942c740b51aa937c5d1dc3ff7fb0281a27b68deda1fddfca3205b73a05b4a",
+  "finalization_digest": "d1a504cc935803d3e85303894839c8df7619b068a20118aac631d4fdcc496ea0",
+  "timestamp": 1795790835
+}

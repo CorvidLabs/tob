@@ -1,6 +1,6 @@
 ---
 id: ci-two-phase-1
-state: implementing
+state: archived
 type: feature
 base_commit: d03f9745b0ea83b2d62fd2d291d90e3beba43ea0
 ---

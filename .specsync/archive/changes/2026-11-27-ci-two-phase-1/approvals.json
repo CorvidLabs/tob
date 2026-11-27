@@ -45,6 +45,13 @@
         "where": "pi chat t14z 2026-11-27 handoff; revision forced by real CI on tob#51 (budget block), recorded in the journal",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795790835,
+      "digest": "8590e8e90e813e7b45246426aa883886482b46176a261f1f22239a1f98262b8e",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
