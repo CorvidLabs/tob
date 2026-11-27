@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "provider-s12-content-1",
   "slug": "provider-s12-content-1",
   "title": "Provider-s12-content-1",
   "description": "provider-s12-content-1",
   "kind": "feature",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "cc79dc2b6f296ec6cb19ab9a9332ba27971d3a93",
   "created_at": 1795792691,
-  "updated_at": 1795792703,
+  "updated_at": 1795792712,
   "affected_specs": [
     "core"
   ],
