@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "one-version-constant-for-the-tob-cli-and-tobkit-so-the-two-can-never-drift",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "62ae1e7e487deb23e53ead3b06813844786d95b9",
+  "contract_digest": "7a4e80c96a9eb7d106f5025077980be13a65f6f2ca90f9e6b6eca897196987f2",
+  "execution_digest": "17d23dfea24d6e2b8d4c132377830e675458cfbeb49390eacab6a2eb6f691d89",
+  "workspace_digest": "b82483ed99d0eac13b854b4f3c0ed1f9830156a878af4a88359de2a0439b1ddf",
+  "timestamp": 1795662256,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Pass all 5 (Recommended)",
+    "where": "pi chat t14z verdict interview, 2026-11-26T03:01Z",
+    "recorded_by": "pi-t14z"
+  }
+}
