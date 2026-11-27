@@ -20,8 +20,8 @@ where, on whose code, and what a release asset must carry.
 
 Make continuous integration and release publishing safe for a public
 repository: stranger-authored code never executes on a self-hosted runner,
-and release artifacts are verifiable by a stranger. The installer
-SHALL download and unpack release assets into a private temporary directory
+and release artifacts are verifiable by a stranger. The installer SHALL
+download and unpack release assets into a private temporary directory
 created with `mktemp -d` and removed by a trap on exit; it SHALL NOT write to
 a fixed path under `/tmp` that another local user could predict or pre-empt.
 The ci.yml header comment names both REQ-ci-1 phases (pre-switch:
