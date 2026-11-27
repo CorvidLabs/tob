@@ -397,79 +397,27 @@ Acceptance Criteria:
 
 ### REQ-core-26
 
-tob SHALL compute character state in `Sources/TobKit/Character.swift` purely
-from evidence, recomputed on every render and never accumulated by hand
-(design §1, §6): a character's level SHALL be `floor(sqrt(max(0, xp) / 100))`,
-and v0 awards SHALL pay per (beneficiary, evidence-kind, work-item) from
-scorecard rows — a worker row whose `scores.chough` is non-null and ≥ 50 (a
-run that reached done; v0's stand-in for the ledger's chough-session-record
-tie, under which the design appendix's chough-10 LEFT UNCOMMITTED row earns
-nothing) earns 40 XP, and each `reviewer` row (a verdict delivered, pass or
-block) earns 15 XP. Skills `code`, `review`, `process`, `writing`, `testing`
-SHALL be 0–5 from the windowed evidence mean over the scorecard fields
-(`code`; `review_accuracy`; pooled non-null `chough` + `specsync` +
-`gates_safety`; `writing_accuracy`; `test_pass_rate` when such rows exist)
-using the bands 0 = no rows, 1 = <50, 2 = 50–64, 3 = 65–74, 4 = 75–89,
-5 = ≥90, and a skill with fewer than 3 scored rows SHALL cap at level 2
-with a `capped, n=<rows>` annotation. Stats `review_accuracy` (mean of the
-`review_accuracy` rows, 0–1), `test_pass_rate`, `gate_discipline`,
-`throughput_tok_s` (all null in v0 — absence of evidence is null, never an
-invented number, design §1) and `tasks_completed` (count of
-completion-awarded rows) SHALL each carry a provenance list (scorecard path +
-rows); an empty list means unknown. Satisfies TOB-9.
+tob SHALL compute character state purely from evidence in `Sources/TobKit/Character.swift`, recomputed on every render and never accumulated by hand (design §1, §6): a character's level SHALL be `floor(sqrt(max(0, xp) / base))`, with `curve` and `base` read from the profile's `character_config:` front-matter block (defaults `curve: sqrt`, `base: 100`; 1.0 accepts only `curve: sqrt` — any other curve is a plain validation error; `base` SHALL be a positive integer — and the configured base SHALL drive both level and xp-to-next), and XP SHALL be awarded per (beneficiary, evidence-kind, work-item) from scorecard rows with configurable award values (default completion 40, review-verdict 15, `completion_min_chough` 50) — a `worker` row whose `scores.chough` is non-null and at least `completion_min_chough` (a run that reached done; v0's stand-in for the ledger's chough-session-record tie, under which the design appendix's chough-10 LEFT UNCOMMITTED row earns nothing) earns the completion award, and each `reviewer` row (a delivered verdict, pass or block) earns the review-verdict award. Skills `code`, `review`, `process`, `writing`, `testing` SHALL be 0–5 from the **unrounded** windowed evidence mean over the scorecard fields (`code`; `review_accuracy`; pooled non-null `chough` + `specsync` + `gates_safety`; `writing_accuracy`; `test_pass_rate` when such rows exist), using the bands 0 = no rows, 1 = <50, 2 = 50–65, 3 = 65–75, 4 = 75–90, 5 = ≥90 — a mean of exactly 65, 75 or 90 belongs to bands 3, 4, 5, and the band SHALL be computed from the unrounded mean, never a rounded display value, and a skill with fewer than 3 scored rows SHALL cap at level 2 with a `capped, n=<rows>` annotation. Stats `review_accuracy` (mean of `review_accuracy` rows, 0–1), `test_pass_rate` (mean of `test_pass_rate` rows / 100, 0–1, when such rows exist; null otherwise), `gate_discipline` and `throughput_tok_s` (null without a cited decision/ledger record — absence of evidence is null, never an invented number, design §1), and `tasks_completed` (count of rows awarded as completions) SHALL each carry a provenance list of row-level citations — `scorecard:<file>:<row>:<ts>` (row is 1-based; `chough:<session-id>`, `review:<session-id>`, `decision:<gate-id>` once the ledger feeds them) — and an empty list SHALL mean unknown. The profile front matter SHALL support the `character_config:` block (level curve and award configuration) and the computed `character:` block (design §3 shape, citations included), both parseable and re-emittable with byte-stable idempotency (a canonical text re-emits byte-identical; `emit(parse(emit(parse(text)))) == emit(parse(text))` for every parseable text). Satisfies TOB-9.
 
 Acceptance Criteria:
-- A real-path test computes over the real scorecard file
-  (`~/Development/_tob/docs/evidence/flint-scores.jsonl`) and reproduces the
-  approved design appendix exactly: Flint level 0, xp 85 (1 completion × 40 +
-  3 review verdicts × 15), xp_next 100, skills code 4 / review 2 / process 4 /
-  writing 2 (capped, n=2), review_accuracy 0.60, tasks_completed 1, and
-  test_pass_rate / gate_discipline / throughput_tok_s null with empty
-  provenance; sources state the scorecard path and 9 rows.
-- Unit tests cover the level formula's `max(0, ·)` clamp, every skill-band
-  boundary, the <3-row cap (a single 95 caps at 2), the pooled process mean,
-  and tolerant decoding of rows with null or extra score fields.
+- The real-path test on the real scorecard file (v0 criterion, unchanged) still holds on the committed extract `docs/evidence/flint-scores.jsonl`: Flint level 0, xp 85, xp_next 100, skills 4 (code), 2 (review), 4 (process), 2 (writing, capped n=2), 0 (testing), review_accuracy 0.60, tasks_completed 1, test_pass_rate/gate_discipline/throughput null with empty provenance.
+- Band pinning on the unrounded mean: `band(forMean:)` returns 1/2/3/4/5 at 49.9/50.0/65.0/75.0/90.0 and 2/3/4 at 64.9/74.9/89.9; a row set whose unrounded code mean is 74.9 computes skill level 3 even though its 1-decimal display rounds to 75.0; a mean of 64.5 computes 2 (a rounded 65 would be 3); a single 95 caps at 2; the flint extract's pooled process mean (76.4 over 14 values) computes 4.
+- Level-curve boundaries (default base 100): xp 0 → level 0 (next 100), 99 → 0 (100), 100 → 1 (400), 399 → 1 (400), 400 → 2 (900), 899 → 2 (900), 900 → 3 (1600), 10000 → 10 (12100); a negative xp (−100) clamps to level 0 with plain text, no crash; configured `base: 25` gives xp 25 → level 1 with next 100; `curve: linear` and `base: 0` are plain validation errors, not silent fallbacks.
+- Award configuration drives the economy: the flint rows with `review_verdict: 30` compute xp 130 (40 + 3×30); with `completion_min_chough: 10` the chough-10 row also completes and xp is 125 (2×40 + 3×15).
+- Provenance: `review_accuracy` cites exactly the three reviewer rows as `scorecard:<file>:1:2026-11-20 20:30`, `…:2:2026-11-20 21:10`, `…:7:2026-11-21 01:25`; `tasks_completed` cites exactly `scorecard:<file>:8:2026-11-21 10:05`; a synthetic store whose rows carry `test_pass_rate` computes the 0–1 mean (two decimals) and cites those rows; the committed extract still computes test_pass_rate null with `[]`; every null stat carries `[]`.
+- Front matter: a profile front matter with hand-written keys (including unstructured values) plus full `character:` and `character_config:` blocks parses; re-emit is byte-stable idempotent (canonical text re-emits byte-identical); a malformed block (duplicate or typo'd key) is a plain error; stored v0 JSON blocks without the new fields still decode (lenient defaults).
 
 ### REQ-core-27
 
-`tob agent status` SHALL render the character panel: one line per seated
-character (glm53, qwen38, flint) with name, level, XP bar
-(`<xp>/<xp_next> xp`) and party line, stating the computed sources
-(scorecard path + row count); a character with no evidence rows renders
-level 0 and unknown stats and is not an error. `--panel <name>` SHALL
-render the full sheet per design §5: skills bars, stats with their
-provenance list, party, log — with the design's box-drawing (`├─`/`└─`),
-`█`/`░` bars, and character glyphs (GLM 🔮, QWEN 🌙, FLINT ⚒). When the
-terminal is not UTF-8, the render SHALL degrade to plain ASCII (`+`/`-`/`|`,
-no emoji). The command SHALL state its computed sources and SHALL be
-read-only: it SHALL NOT create or modify anything under
-`~/.local/share/tob/characters/` in v0, and a stored block that differs from
-the fresh computation or carries a `computed:` timestamp older than the
-newest evidence row SHALL render a ⚠ marker next to the panel. The party
-line SHALL come from the tob quest store (read-only): a party is a quest
-with 2+ distinct assigned workers (subquest workers `qwen`/`flint`), and a
-character joins a party when its mapped seat (qwen38 ↔ `qwen`, flint ↔
-`flint`) is among that quest's assigned workers; if no party data computes
-the line SHALL read `party: none`. `--json` SHALL print one sorted-key JSON
-object with, per character: name, model id, level, xp, xp_next, skills with
-row counts, stats, provenance, party, sources (paths + row counts), and the
-computed timestamp. An unknown `--panel` name and a missing or unreadable
-scorecard file SHALL exit non-zero with a plain message naming the problem
-and the next action. Satisfies TOB-1, TOB-2, TOB-6, and TOB-8.
+`tob agent status` SHALL render the character panel: one line per seated character (glm53, qwen38, flint) with name, level, XP bar (`<xp>/<xp_next> xp`) and party line, stating the computed sources (scorecard path + row count); a character with no evidence rows renders level 0 and unknown stats and is not an error. `--panel <name>` SHALL render the full sheet per design §5 and §11.5: skills bars in fixed order (`code`, `review`, `process`, `writing`, `testing`; zero skills rendered, capped skills annotated), stats with their row-level provenance lines (one line per stat with a non-empty citation list, in stat order, then a `tasks_completed` line when it has citations), party, log — with the design's box-drawing (`├─`/`└─`), `█`/`░` bars, and character glyphs. The stats line SHALL render `tests <pct>%` when `test_pass_rate` has evidence and `tests n/a` otherwise. `--profile <path>` SHALL read the `character_config:` block from that profile's front matter (design §11.1) and drive the computation (level curve, base, award values); a missing profile is a plain error naming the path, and an invalid config is a plain error naming the bad value. When the terminal is not UTF-8, the render SHALL degrade to plain ASCII (`+`/`-`/`|`, no emoji), and `--ascii` SHALL force it. The command SHALL state its computed sources and SHALL be read-only: it SHALL NOT create or modify anything under `~/.local/share/tob/characters/` in v0, and a stored block that differs from the fresh computation or carries a `computed:` timestamp older than the newest evidence row SHALL render a ⚠ marker next to the panel. The party line SHALL come from the tob quest store (read-only): a party is a quest with 2+ distinct assigned workers (subquest workers `qwen`/`flint`), and a character joins a party when its mapped seat (qwen38 ↔ `qwen`, flint ↔ `flint`) is among that quest's assigned workers; if no party data computes the line SHALL read `party: none`. `--json` SHALL print one sorted-key JSON object with, per character: name, model id, level, xp, xp_next, skills with row counts, stats with their provenance citation lists, `tasks_completed` with its citation list, party, sources (paths + row counts), and the computed timestamp. An unknown `--panel` name and a missing or unreadable scorecard file SHALL exit non-zero with a plain message naming the problem and the next action. Satisfies TOB-1, TOB-2, TOB-6, and TOB-8.
 
 Acceptance Criteria:
-- The roster on the real data shows FLINT at Lv 0 with `85/100 xp`, and the
-  output names the scorecard path and its 9 rows as the computed source.
-- `--panel flint` shows the skill bars (code 4, process 4, review 2,
-  writing 2 with the capped annotation) and the provenance list under the
-  stats, plus the party line and a log line.
-- Under a non-UTF-8 locale the output contains no non-ASCII bytes.
-- `--json` decodes with a strict JSON decoder to the per-character structure
-  including sources; unknown `--panel` names and a missing scorecard file
-  exit non-zero with a plain message.
-- A run creates and modifies no file under `~/.local/share/tob/characters/`
-  (test asserts directory state before and after).
-
+- The roster on the real data (v0 criterion, unchanged) shows FLINT at Lv 0 with `85/100 xp`, and the output names the scorecard path and its 9 rows as the computed source.
+- Golden panel, default glyphs: `--panel flint` on the committed extract renders exactly the sheet documented in design §11.5 — roster line `FLINT Lv 0 · 85/100 xp`; skills line `code ████░ 4 · review ██░░░ 2 · process ████░ 4 · writing ██░░░ 2 (capped, n=2) · testing ░░░░░ 0`; stats line `review-accuracy 60% · tests n/a · gate-discipline n/a · throughput n/a`; a `review_accuracy` provenance line citing rows 1, 2, 7 and a `tasks_completed` provenance line citing row 8 (citations `scorecard:<path>:<row>:<ts>`); `party: none`; log line `#55 review fixes (7 findings across 6 files)`.
+- Golden panel, `--ascii`: the same sheet with the strict glyph map (`├`/`└`→`+`, `─`→`-`, `│`→`|`, `█`→`#`, `░`→`.`, `⚔`→`F`, `🌑`→`Q`, `🔮`→`G`, `⚠`→`?`, every other non-ASCII byte including `·` → `-`), and the output contains no byte ≥ 0x80.
+- `--profile`: a temp profile file with `character_config:` `xp_awards.review_verdict: 30` makes the panel show `130/400 xp` for the flint extract (level 1); a missing profile path is a plain error that names the path; an invalid config (`curve: linear`) is a plain error that names the bad value.
+- `--json` decodes strictly (v0 shape plus `tasksCompleted` and `tasksCompletedProvenance`); the unknown-panel error (exit 1 naming known panels), the missing-scorecard error, the read-only guarantee, and the quest-store party semantics (v0 criteria) are unchanged.
+- Old inputs: v0-era scorecard stores (the committed extract) parse and compute numeric state as before; the party log still derives only from task rows (no fabricated entries); a store with no chough rows yields `tasks_completed 0` and no completion citations.
 
 ### REQ-core-28
 

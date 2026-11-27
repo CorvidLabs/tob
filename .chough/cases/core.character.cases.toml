@@ -1,0 +1,84 @@
+# .chough/cases/core.character.cases.toml — character depth-slice cases (quest q-10, module core).
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-character-depth-level-curve"
+title = "Level curve and award config drive the economy per REQ-core-26"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-core-26"]
+paths = ["Sources/TobKit/Character.swift", "Tests/TobKitTests/CharacterTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["The real scorecard at docs/evidence/flint-scores.jsonl"]
+steps = [
+  "Run the CharacterTests suite (level-curve boundaries, configured base, award config, plain config errors)",
+]
+expected = [
+  "xp 0/99/100/399/400/899/900/10000 -> level 0/0/1/1/2/2/3/10 with next 100/100/400/400/900/900/1600/12100",
+  "base 25: xp 25 -> level 1, next 100; curve linear / base 0 / negative awards / min_chough 101 -> plain errors naming the value",
+  "flint extract: default config xp 85; review_verdict 30 -> xp 130 (level 1); completion_min_chough 10 -> xp 125, tasks_completed 2",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "CharacterTests"]
+expect_output = ["0 failures"]
+
+[[case]]
+id = "TC-core-character-depth-provenance"
+title = "Every stat cites its rows; unknown means an empty list"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-core-26"]
+paths = ["Sources/TobKit/Character.swift", "Tests/TobKitTests/CharacterTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["The real scorecard at docs/evidence/flint-scores.jsonl"]
+steps = [
+  "Run the CharacterTests suite (row-level citations on the real extract, test_pass_rate from synthetic rows, v0-era stored blocks)",
+]
+expected = [
+  "review_accuracy cites scorecard rows 1, 2, 7 with their ts; tasks_completed cites row 8",
+  "the committed extract keeps test_pass_rate null with an empty list; synthetic rows compute the mean and cite them",
+  "a v0-era stored block JSON (no tasksCompletedProvenance) still decodes",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "CharacterTests"]
+expect_output = ["0 failures"]
+
+[[case]]
+id = "TC-core-character-depth-golden-panel"
+title = "The golden sheet renders byte-exact, default and --ascii"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-2", "TOB-8"]
+requirements = ["REQ-core-27"]
+paths = ["Sources/TobKit/Character.swift", "Sources/tob/Tob.swift", "Tests/TobKitTests/CharacterTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = [
+  "The real scorecard at docs/evidence/flint-scores.jsonl",
+  "A scratch --profile file (temp directory) with character_config xp_awards.review_verdict 30",
+]
+steps = [
+  "Run the CharacterTests suite (golden panel default + ascii, --profile real path, unrounded band pins, front-matter round-trip)",
+]
+expected = [
+  "--panel flint renders exactly the design 11.5 sheet (roster, skills in fixed order, stats, per-stat provenance lines, party, log)",
+  "--ascii renders the same sheet inside ASCII bytes (center-dot -> hyphen, #/. bars, +/-/| edges)",
+  "--profile with review_verdict 30 renders FLINT Lv 1 · 130/400 xp; missing profile and curve linear exit 1 with plain messages naming the problem",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "CharacterTests"]
+expect_output = ["0 failures"]

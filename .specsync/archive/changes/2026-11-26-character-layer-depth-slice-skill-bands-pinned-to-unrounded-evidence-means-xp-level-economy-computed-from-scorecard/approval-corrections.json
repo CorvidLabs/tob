@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "change_id": "character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard",
+  "corrections": [
+    {
+      "corrects": "approvals.json entry 2 (definition gate, actor pi-t14z, ts 1795716654)",
+      "reason": "The send-back for narrowing affected_paths cancelled the recorded definition approval, and the replacement was recorded agent-authored with no human citation. The narrowed scope is a strict subset of the directories in Leif's original approval (entry 1) with byte-identical approved_delta_digests (core da2e56a8…).",
+      "ratification": {
+        "decided-by": "leif",
+        "words": "Ratify all 4 (Recommended)",
+        "where": "pi chat t14z records-repair interview, 2026-11-27 ~03:45 UTC (Leif's selection covering the narrowed-scope re-approval; relayed by pi-t14z)",
+        "recorded-by": "pi-t14z"
+      }
+    }
+  ]
+}
