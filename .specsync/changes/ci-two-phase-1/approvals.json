@@ -1,0 +1,51 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795790818,
+      "digest": "6c9e56cc199f2d058b90da8fceac3755943f6b2ec81ee3416d5a2b8e691b3a49",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "ci-two-phase-1",
+        "title": "Ci-two-phase-1",
+        "description": "ci-two-phase-1",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/chough-labels.yml",
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "REQ-ci-1 states the two-phase contract verbatim: pre-switch (private repo) pull_request jobs MAY run self-hosted with the flip instructions embedded in each workflow; post-switch every pull_request job and the release job run ephemeral hosted runners, the flip landing in the same change as the visibility switch. Checksums, SHA pins, no pull_request_target/workflow_run, persist-credentials hold in BOTH phases. Workflows match the phase they claim."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "3708a49e8d4ab041c0dcffc152e9bd4c1736c1dcce3ad83a558d93e77a421358"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "f1d9ef529c262e1a50f75c7180087c6f43f43eec75e219725803cc00e2401755"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "this is a handoff... Your job is to get it ready, up to but not including the visibility switch",
+        "where": "pi chat t14z 2026-11-27 handoff; revision forced by real CI on tob#51 (budget block), recorded in the journal",
+        "recorded_by": "t14z"
+      }
+    }
+  ],
+  "reopenings": []
+}

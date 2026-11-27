@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795790819,
+      "commit": "d03f9745b0ea83b2d62fd2d291d90e3beba43ea0",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-ci-1; add a row for it to the `## Requirement evidence` table in .specsync/changes/ci-two-phase-1/testing.md"
+    }
+  ]
+}
