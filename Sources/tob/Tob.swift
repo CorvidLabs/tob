@@ -284,7 +284,7 @@ struct Status: AsyncParsableCommand {
         // depth cap 4, entry cap 2000, truncation on stderr, from TobKit.
         let rootURL = kit.homeDirectory.appendingPathComponent("Development", isDirectory: true)
         let scanned = ProjectScan.find(root: rootURL, markers: [".chough", ".specsync"])
-        var projects: [URL] = scanned.map(\.url)
+        let projects: [URL] = scanned.map(\.url)
 
         print("📋 Workspace status")
         var failures: [TobFailure] = []

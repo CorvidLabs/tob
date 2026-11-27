@@ -18,7 +18,6 @@ triple="aarch64-apple-darwin"
 asset="tob-${triple}.tar.gz"
 base="https://github.com/${repo}/releases/latest/download"
 
-echo "Downloading ${base}/${asset}"
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
