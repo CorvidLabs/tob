@@ -33,3 +33,13 @@ The hosted-runner flip is tracked in the tob quest store (tob quest, q-20) as a
 subquest tied to the visibility switch, and by the embedded instructions in each
 workflow file. The quest store lives outside the repo (~/.tob/quests), so the
 in-repo pointer is this paragraph plus the workflow comments.
+
+## Round-3 review note (Leif relayed corvid-agent's verdict, 2026-11-27)
+
+The resolver test's "restore original values" pattern was itself the bug: an
+exported TOB_CHOUGH/TOB_HC on a stranger's machine was written back before the
+asserts ran. The pin now unsets both for the test body and restores after. Also:
+depth now comes from the enumerator's own level (symlinked folders counted by
+traversal, not target resolution), the depth cap is pinned from both sides
+(exact-4 found, 5 skipped), and specs/core/testing.md's REQ-core-10 row reflects
+the new unit tests. Verified on the Mac: 252/0.
