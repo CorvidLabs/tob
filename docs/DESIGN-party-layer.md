@@ -6,7 +6,7 @@ kind: design
 tags: [party-layer, roles, parties, casting, quests, guild, review-independence, quest-q-15, tob-1-0]
 sources: ["quest q-15 (Leif's 2026-11-25 dispatch: five layers, ownership, resolution, missions, casting, review levels, degenerate cases; same-day addition: the tob agent surface and party-as-council; same-day revision round: the resolution-order fix — project most specific, git-config precedent — and the quest board as a first-class artifact: claims, side-quest scopes, rewards; council review round 2 (Astra + Fable, 2026-11-25): the independence-level direction and the rewritten §4.1 worked example (A1/F1), the council protocol — members first, lead last, launch-handle consumption, the conductor's deadline (A2), seat-bound casting with pre-spawn revalidation (A3), the full rule overlay and the seat placement merge (A4), the .tob ignore narrowed to .tob/context* (F2), the guild pinned to the quest's recorded commit (F3), and solo-machine independence — distinct weights, queue-not-downgrade, the named degraded path (F4); council review round 3 (Astra + Fable, 2026-11-25): the no-lead-turn path — a failed convening records, logs the members' outputs, dispatches nothing, and returns a claimed quest to the board (A2-residual), the cast-time seat binding digest compared before every spawn (A3-residual-1), the seat's distinct runtime and harness fields per provider doc §5.1 (A3-residual-2), the project party file composes characters and context but never selects a configured seat, harness or provider (A3-new-conflict), the guild pin's stated trust boundary — in-repo tampering detected, record-store tampering not — with the load-time cross-check against the shipped floor and human escalation on divergence (guild-pin-trust, Fable B1), the untagged-quest shipped-floor fallback with a recorded warning (Fable B2), the honest same-user-writable quest record (Fable N1), the repo-name-to-clone resolution rule and the clone-lacks-the-SHA block (Fable N2), the repo for non-quest commands (Fable N3), the pinned commit SHA in the session record covering guild and project party (Fable N4), the inverted level wording in §7 (Fable N5), and refusal aborts the load — no dropped keys (Fable N6))", docs/DESIGN-character-layer.md (approved 2026-11-24), docs/DESIGN-harness-layer.md (approved 2026-11-24), docs/DESIGN-provider-layer.md (approved 2026-11-24), docs/AGENTS.md, docs/MODELS.md, docs/QUEST.md, docs/COUNCIL-FINDINGS.md, docs/ARCHITECTURE.md]
 agent_review: approved
-human_review: pending
+human_review: approved (Leif, "Approve design (Recommended)", pi chat t14z design interview 2026-11-25; ratified with citation "Ratify all 4 (Recommended)", pi chat t14z records-repair interview 2026-11-27; relayed by pi-t14z)
 ---
 
 # Design: tob's party layer — roles, model profiles, parties, casting and review independence
@@ -108,9 +108,9 @@ hard = { min_context_window = 262144, access = "read-only", tools = ["read", "ba
 soft = "Has found real bugs in prior reviews; never the author of the diff under review."
 ```
 
-The seats that exist today map 1:1 onto the first shipped role set (docs/AGENTS.md, docs/
-MODELS.md): orchestrator, primary reviewer, second reviewer, checker, worker, deep reviewer,
-writer.
+The seats that exist today map onto the shipped role set (docs/AGENTS.md's six seats:
+orchestrator, primary reviewer, second reviewer, checker, worker, deep reviewer; the writer
+role is the design's proposed seventh).
 
 ### 2.3 Model profile — per-machine capability
 
@@ -306,7 +306,8 @@ omission). The guild is therefore read from the quest's repo (its `repo:` scope 
 
 - **The source ref.** The pin is the SHA of the repo's HEAD at the moment of quest creation —
   the commit tob resolves from the repo the quest's `repo:` tag names (§5.5), through the
-  `tob projects` registry (the bare name maps to the local clone). The quest record stores
+  `tob projects` list (a 1.0 extension: today it is a fixed-path list keyed by
+  last path component; the registry semantics land with 1.0). The quest record stores
   the pinned SHA and the hash of `.tob/guild.toml` at that SHA — a 1.0 extension of the quest
   record like the claim field (§5.4). When the tag's name does not resolve to a local clone
   at creation, the quest pins no guild: the record carries a recorded warning (`no guild pin
@@ -502,9 +503,9 @@ Board listing (illustrative — not a run; ids and state are examples):
 ```
 $ tob quest board
 OPEN
-  q-20   quest   repo:0xLeif/tob risk:code                    unclaimed              reward: big
+  q-20   quest   repo:tob risk:code                    unclaimed              reward: big
          "the party/team/role layer for tob 1.0"
-  q-21   quest   repo:0xLeif/tob path:Sources/TobKit/ risk:code  claimed: party main-three 2h  reward: big
+  q-21   quest   repo:tob path:Sources/TobKit/ risk:code  claimed: party main-three 2h  reward: big
          "port the oMLX status surface to the provider-profile shape"
   q-21-1 side    repo:0xLeif/tob module:TobKit risk:docs       claimed: qwen 40m        reward: small
          "add --json to tob model list"
@@ -562,7 +563,7 @@ set at creation (1.0 extension: `tob quest new` / `side` take scope flags):
 | `module:` | a module name | the quest is about one module |
 | `risk:` | a risk class (§7) | the quest's risk class — a class, not a place |
 
-**The `repo:` tag is the bare name the `tob projects` registry knows the repo by**; tob
+**The `repo:` tag is the bare name the `tob projects` list resolves (registry semantics are a 1.0 extension)**; tob
 resolves that name to the local clone, at pin time and at load, the same way (§3). A quest
 with **no `repo:` tag** has no guild to pin: it resolves to the **shipped floor only**, with
 the recorded warning the board and every load surface (§3).
