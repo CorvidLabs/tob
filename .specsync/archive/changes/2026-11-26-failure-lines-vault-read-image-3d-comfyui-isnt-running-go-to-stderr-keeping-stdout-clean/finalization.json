@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean",
+  "implementation_commit": "c9e090926fcbe7b5dee7d7755fda5d127badd785",
+  "implementation_tree": "34893869335f6e20ec4160cb8d0208897297ab7e",
+  "contract_digest": "ac6a52250b4bc9edb04fb952767e12edb0c23ebb9a97928657100b24be4db12a",
+  "workspace_digest": "193811ceaf81f01ddbcee2a6b1fc70c6be17c8a7996ce6620813f8f4a942d9b1",
+  "closing_digest": "5d472c82f55c1fe8c21e20feb97aad8721e4f4756c31274db50e404e76ea8a4e",
+  "review_digest": "bde6d886f228032dc80d13853f709af2a77d4964032dd4533845c8db0985bc69",
+  "finalization_digest": "034e839298594b1462e7a1bf87532bf3a9df0d1605db36051b64ace22a0da03e",
+  "timestamp": 1795662206
+}

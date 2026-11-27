@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "a3a9163ae201f146f167b4db00c6130c76e75dcb",
+      "contract_digest": "f2ed3064602d47d3406a3de4aaeb4abe7f9abb8e4ef8c976dc1244b1101605ea",
+      "execution_digest": "b40796eca4229db8721a88c6cece4f65079f7b2be36500c0b7da9ddb85d283cd",
+      "workspace_digest": "b82483ed99d0eac13b854b4f3c0ed1f9830156a878af4a88359de2a0439b1ddf",
+      "timestamp": 1795662248,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Pass all 5 (Recommended)",
+        "where": "pi chat t14z verdict interview, 2026-11-26T03:01Z",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "schema_version": 2,
+      "change_id": "tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "8e5a684dd878fddd5701b08112823fcadba16457",
+      "contract_digest": "f2ed3064602d47d3406a3de4aaeb4abe7f9abb8e4ef8c976dc1244b1101605ea",
+      "execution_digest": "b40796eca4229db8721a88c6cece4f65079f7b2be36500c0b7da9ddb85d283cd",
+      "workspace_digest": "9ccd4b2776d490d2cbfd214853b535921ec475ec219692a1d281f8bddb0e3441",
+      "timestamp": 1795662284,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Pass all 5 (Recommended)",
+        "where": "pi chat t14z verdict interview, 2026-11-26T03:01Z",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ]
+}
