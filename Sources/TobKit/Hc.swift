@@ -4,7 +4,7 @@ import Foundation
  * Thin client for the native CorvidLabs `hc` (Herdr Core) binary.
  *
  * `hc` runs programs and coding agents in terminals that stay alive
- * (`/Users/tob/.local/bin/hc). Rather than depending on it as a Swift
+ * (~/.local/bin/hc). Rather than depending on it as a Swift
  * package, the `tob` CLI shells out to it and forwards its output and exit
  * code unchanged.
  */
