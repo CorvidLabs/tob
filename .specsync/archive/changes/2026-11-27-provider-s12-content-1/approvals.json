@@ -1,0 +1,55 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795792711,
+      "digest": "818f65c2b446efd3ea00d9056ed766ab94506c70d6ef57fdc6cb3f199bbec6a4",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "provider-s12-content-1",
+        "title": "Provider-s12-content-1",
+        "description": "provider-s12-content-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specs/core/core.spec.md First implementation slice section describes the slice itself (ProviderRegistry + providers list + providers test, deferrals, URLProtocol-fake testing) — canonical spec describes current state, not edit history — with the §4-consistent wording (seat binding, no global selection)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "71a7cd57c2998e4ed5f923e7f28be72150982fd520584e24261d32fd9e05349d"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION First implementation slice": "c81a1c5c6f3115d00c63fd5e8a8a90ea7ef83be88f88620a161d3cc21aa2e34a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve definition",
+        "where": "pi chat t14z 2026-11-27 morning interview on tob#48/#50 (content-restoration renewal; corvid-agent's blocker adopted verbatim)",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795792723,
+      "digest": "99acfce53eb09300ff067036310c7f0942bc3bb1e7cf04da00522d63d46808b2",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
