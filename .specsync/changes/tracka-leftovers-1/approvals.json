@@ -167,6 +167,67 @@
         "where": "pi chat t14z, 2026-11-27 — Leif's work plan message directs Track A item 5 leftovers; re-scope after r-56b (same direction, no new decision needed)",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795813340,
+      "digest": "b0228a9d70f7ff21c8ccf8a13667d95de7246afc6e3e5ca6ab4e5041d5e10858",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tracka-leftovers-1",
+        "title": "TrackA-leftovers-1",
+        "description": "trackA-leftovers-1",
+        "kind": "feature",
+        "affected_specs": [
+          "ci",
+          "core"
+        ],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          "Package.swift",
+          "README.md",
+          "Sources/TobKit/Hc.swift",
+          "Sources/TobKit/ProjectScan.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/ProjectScanTests.swift",
+          "docs/DEVELOPERS.md",
+          "fledge.toml",
+          "scripts/install.sh",
+          "specs/ci/ci.spec.md",
+          "specs/ci/history/tracka-leftovers-1.md",
+          "specs/core/core.spec.md",
+          "specs/core/history/tracka-leftovers-1.md",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob doctor with no -r targets the current directory; tob status shares the bounded scan contract via one TobKit implementation (Sources/TobKit/ProjectScan.swift: depth 4, 2000 entries, stderr truncation line, unit-tested); install.sh uses mktemp -d with a trap and never a fixed /tmp path; no /Users/tob literal remains in Sources/ comments; DEVELOPERS.md is HTTPS-only; Package.swift + README are machine-neutral; ci.yml header states both REQ-ci-1 phases; fledge.toml provides the pre-push lane SpecSync's push gate requires; swift test passes (256/0)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "119102fc7bc869972f2f687128eae6a956790290e8c361be1e3fe451c121ecd1",
+        "core": "a4c17559fc75e06ba466f917acfd0a77eeece8d9d3cb897948631bc265548fcb"
+      },
+      "approved_delta_bases": {
+        "ci: SPEC SECTION Purpose": "930c77dd4f63760041bb07a63e7da6572bc809f1b81c9f6f4fc989bb481e5d84",
+        "core: REQUIREMENT REQ-core-10": "3068ac65be54090ddf0d797cd6744994bf4c64058e0326094f4719c401841969",
+        "core: REQUIREMENT REQ-core-5": "1d91f0a9b6ed3f0f89b41c113a9a50eb4561f58e63a7b727d0a59b54f184f28a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Ok",
+        "where": "pi chat t14z, 2026-11-27 — Leif's work plan message directs Track A item 5 leftovers; re-scope declares materialization outputs of this same change (no new decision)",
+        "recorded_by": "t14z"
+      }
     }
   ],
   "reopenings": [],
@@ -180,6 +241,48 @@
       "from_state": "verifying",
       "to_state": "draft",
       "cancelled_approvals": 2,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-5",
+          "content": "`tob doctor` SHALL run `chough status` and `specsync check` for one project\nroot and print a combined report. The root defaults to the current working\ndirectory; `-r/--root` overrides it. When the root does not exist the command\nSHALL fail fast: exit 1 with a plain one-line message naming the missing\nroot, before any child process is launched. When the `chough` or `specsync`\nbinary cannot be launched the existing annotation\n(`(chough unavailable: …)`, `(specsync unavailable: …)`) SHALL be kept, a\nfailure SHALL be recorded per missing binary, its `✗` line printed like any\nother failure, and the command SHALL exit 1. When the root exists and both\nbinaries launch, the report completes as before: `specsync check` stdout is\nprinted verbatim (its stderr goes to the terminal's stderr), the command\nexits 0 when both children succeed.\n\nAcceptance Criteria:\n- `tob doctor` with no `-r` targets the current working directory.\n- The missing-root fail-fast line, unavailability annotations and exit codes\n  are unchanged (all doctor cases pass explicit `-r`).",
+          "previous_content": "`tob doctor` SHALL run `chough status` and `specsync check` for one project\nroot and print a combined report. The root defaults to the current working\ndirectory; `-r/--root` overrides it. When the root does not exist the command SHALL fail fast: exit 1 with a\nplain one-line message naming the missing root, before any child process is\nlaunched. When the `chough` or `specsync` binary cannot be launched the\nexisting annotation (`(chough unavailable: …)`, `(specsync unavailable: …)`)\nSHALL be kept, a failure SHALL be recorded per missing binary, its `✗` line\nprinted like any other failure, and the command SHALL exit 1. When the root\nexists and both binaries launch, the report completes as before: `specsync\ncheck` stdout is printed verbatim (its stderr goes to the terminal's\nstderr), the command exits 0 when both children succeed — printing `═══\ndoctor complete ═══` — and exits 1 when a child reports failure. Satisfies\nTOB-1, TOB-2 and TOB-6.\n\nAcceptance Criteria:\n- Header `═══ Tob doctor — <root name> ═══`, then `— chough status —` and\n  `— specsync check —` sections.\n- Missing root: exit 1, one plain line naming the root, no child launched.\n- Unavailable binary: the existing annotation plus a `✗` failure line, exit\n  1, and no `═══ doctor complete ═══`.\n- Success: exit 0 and `═══ doctor complete ═══`; child-reported failure:\n  exit 1 (both pinned by tests)."
+        },
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-10",
+          "content": "`TobKit` SHALL expose the canonical paths and facts as stable, documented,\n*portable* values: `homeDirectory`, `tobWorkspace` (`TOB_WORKSPACE` override,\nthen `~/Development/_tob`), `choughProject` (`TOB_CHOUGH_PROJECT` override,\nthen `~/Development/CorvidLabs/chough`), `vaultRoot` (`~/Vault`, resolved with\n`Vault.resolveRoot`, `TOB_VAULT` override), `choughBinary` (`TOB_CHOUGH`\noverride, then `chough` on `PATH`, then `~/.local/bin/chough`),\n`specsyncBinary` (`TOB_SPECSYNC` override, then `specsync` on `PATH`, then the\nHomebrew prefix `/opt/homebrew/bin`, then `~/.local/bin/specsync`),\n`hcBinary` (`TOB_HC` override, then `hc` on `PATH`, then\n`~/.local/bin/hc`), `environmentSummary` (macOS version + hostname), and\n`orchestraSummary` (the three-model team as of 2026-11-21, with seats, the\n256K context note, and the retired list: Inkling-2-Mini/Small, Ollama,\nNemotron, Gemma, no Claude template). All core commands SHALL take their\npaths from `TobKit`, not from hard-coded strings in the handlers, and no\nTobKit path value SHALL contain a user-specific absolute prefix when a\nresolution order can express it. The bounded project-marker scan (depth cap\n4 below the root, entry cap 2000, truncation line on stderr) is ONE contract\nshared by every command that discovers projects: `tob projects` and `tob\nstatus` both use it, and no command ships a second, unbounded copy of the\nscan.\n\nAcceptance Criteria:\n- `tob env` and every path-bearing command agrees with these values.\n- Changing a machine path means changing `TobKit` once, not each handler.\n- On a Mac without the CorvidLabs stack, `tob doctor` and path-bearing\n  commands degrade with plain \"(chough/specsync/hc unavailable...)\"\n  messages — no crash, no wrong-machine path printed as fact.\n- `tob projects --root <dir>` discovers projects by bounded marker scan\n  (Package.swift, .chough, .specsync, Cargo.toml) of the given root and\n  prints each with kind + tags; no personal paths are hardcoded, and\n  `--root` is honored (verified on a synthetic directory).\n- `TOB_CHOUGH=/nonexistent/chough tob doctor` prints the resolver's\n  resolved path in its unavailability message (real-path proof).",
+          "previous_content": "`TobKit` SHALL expose the canonical paths and facts as stable, documented,\n*portable* values: `homeDirectory`, `tobWorkspace` (`TOB_WORKSPACE` override,\nthen `~/Development/_tob`), `choughProject` (`TOB_CHOUGH_PROJECT` override,\nthen `~/Development/CorvidLabs/chough`), `vaultRoot` (`~/Vault`, resolved with\n`Vault.resolveRoot`, `TOB_VAULT` override), `choughBinary` (`TOB_CHOUGH`\noverride, then `chough` on `PATH`, then `~/.local/bin/chough`),\n`specsyncBinary` (`TOB_SPECSYNC` override, then `specsync` on `PATH`, then the\nHomebrew prefix `/opt/homebrew/bin`, then `~/.local/bin/specsync`),\n`hcBinary` (`TOB_HC` override, then `hc` on `PATH`, then\n`~/.local/bin/hc`), `environmentSummary` (macOS version + hostname), and\n`orchestraSummary` (the three-model team as of 2026-11-21, with seats, the\n256K context note, and the retired list: Inkling-2-Mini/Small, Ollama,\nNemotron, Gemma, no Claude template). All core commands SHALL take their\npaths from `TobKit`, not from hard-coded strings in the handlers, and no\nTobKit path value SHALL contain a user-specific absolute prefix when a\nresolution order can express it. The bounded project-marker scan (depth cap\n4 below the root, entry cap 2000, truncation line on stderr) is ONE contract\nshared by every command that discovers projects: `tob projects` and `tob\nstatus` both use it, and no command ships a second, unbounded copy of the\nscan.\n\nAcceptance Criteria:\n- `tob env` and every path-bearing command agrees with these values.\n- Changing a machine path means changing `TobKit` once, not each handler.\n- On a Mac without the CorvidLabs stack, `tob doctor` and path-bearing\n  commands degrade with plain \"(chough/specsync/hc unavailable...)\"\n  messages — no crash, no wrong-machine path printed as fact.\n- `tob projects --root <dir>` discovers projects by bounded marker scan\n  (Package.swift, .chough, .specsync, Cargo.toml) of the given root and\n  prints each with kind + tags; no personal paths are hardcoded, and\n  `--root` is honored (verified on a synthetic directory).\n- `TOB_CHOUGH=/nonexistent/chough tob doctor` prints the resolver's\n  resolved path in its unavailability message (real-path proof)."
+        },
+        {
+          "module": "ci",
+          "operation": "modified",
+          "target": "section",
+          "key": "Purpose",
+          "content": "Make continuous integration and release publishing safe for a public\nrepository: stranger-authored code never executes on a self-hosted runner,\nand release artifacts are verifiable by a stranger. The installer SHALL\ndownload and unpack release assets into a private temporary directory\ncreated with `mktemp -d` and removed by a trap on exit; it SHALL NOT write to\na fixed path under `/tmp` that another local user could predict or pre-empt.\nThe ci.yml header comment names both REQ-ci-1 phases (pre-switch:\npull_request jobs MAY run self-hosted; post-switch: ephemeral hosted runners,\nflip in the same change as the visibility switch) instead of asserting the\npost-switch phase alone in the present tense.",
+          "previous_content": "Make continuous integration and release publishing safe for a public\nrepository: stranger-authored code never executes on a self-hosted runner, and\nrelease artifacts are verifiable by a stranger."
+        }
+      ],
+      "applied_modules": [
+        "core",
+        "ci"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "change_id": "tracka-leftovers-1",
+      "actor": "t14z",
+      "reason": "specs/core/history/tracka-leftovers-1.md, specs/ci/history/tracka-leftovers-1.md, specs/core/core.spec.md committed outside the declared paths (r-56c F1, chough change ready exit 1); re-scoping to declare all materialization outputs",
+      "timestamp": 1795813291,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 3,
       "cancelled_review_attempts": 0,
       "canonical_applied": true,
       "applied_items": [

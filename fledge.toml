@@ -126,7 +126,7 @@ description = "Benchmark all locally-hosted Ollama models (Ollama retired 2026-1
 
 [lanes.pre-push]
 steps = ["build", "doctor", "test", "test-pi"]
-description = "SpecSync pre-push gate: build, doctor, full test suite"
+description = "SpecSync pre-push gate: build, doctor, full + Pi-extension test suites"
 
 [lanes.verify]
 steps = ["build", "doctor"]

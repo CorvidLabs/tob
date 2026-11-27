@@ -58,6 +58,21 @@ final class ProjectScanTests: XCTestCase {
         XCTAssertTrue(found.contains { $0.url.lastPathComponent == "exact-four" })
     }
 
+    /// The depth CAP itself is pinned, not just the skipDescendants rule: a
+    /// 6-level chain with no markers until the leaf can only be found if the
+    /// walker walks (not skips) levels beyond the cap — r-56c F4.
+    func testDepthCapPinnedByUnmarkedChain() throws {
+        let root = try makeTree()
+        defer { try? FileManager.default.removeItem(at: root) }
+        // L1..L6: no intermediate markers; Package.swift only at level 6.
+        let leaf = root.appendingPathComponent("l1/l2/l3/l4/l5/l6", isDirectory: true)
+        try FileManager.default.createDirectory(at: leaf, withIntermediateDirectories: true)
+        try "x".write(to: leaf.appendingPathComponent("Package.swift"), atomically: true, encoding: .utf8)
+        let found = ProjectScan.find(root: root)
+        XCTAssertFalse(found.contains { $0.url.lastPathComponent == "l6" },
+                       "depth cap failed — a level-6 marker surfaced: \(found.map(\.url.lastPathComponent))")
+    }
+
     /// Custom markers are respected (status scans only .chough/.specsync).
     func testCustomMarkerSet() throws {
         let root = try makeTree()

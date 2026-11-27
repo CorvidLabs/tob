@@ -7,11 +7,10 @@
   "title": "TrackA-leftovers-1",
   "description": "trackA-leftovers-1",
   "kind": "feature",
-  "state": "verifying",
-  "canonical_applied": true,
+  "state": "approved",
   "base_commit": "269f32a4242bbe25c4a67de83e465ac2fd0f8bdf",
   "created_at": 1795802858,
-  "updated_at": 1795812776,
+  "updated_at": 1795813340,
   "affected_specs": [
     "core",
     "ci"
@@ -28,7 +27,10 @@
     ".github/workflows/ci.yml",
     "fledge.toml",
     "specs/core/requirements.md",
-    "specs/ci/ci.spec.md"
+    "specs/ci/ci.spec.md",
+    "specs/core/core.spec.md",
+    "specs/core/history/tracka-leftovers-1.md",
+    "specs/ci/history/tracka-leftovers-1.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
