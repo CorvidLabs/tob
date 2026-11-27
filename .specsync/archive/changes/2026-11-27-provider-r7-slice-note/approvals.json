@@ -81,6 +81,13 @@
         "where": "pi chat t14z 2026-11-27 morning interview on tob#48 (renewal after record corrections per corvid-agent review; substance unchanged, §12 renumber + seat-binding wording)",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795791620,
+      "digest": "2f1392420c0a3811f87c9ba8bc954ccc6d2c69fe7b1fc2db860112aabe91a78a",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

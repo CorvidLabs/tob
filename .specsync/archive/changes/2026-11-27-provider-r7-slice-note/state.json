@@ -7,11 +7,11 @@
   "title": "Provider design §12: first implementation slice (Fable r7 scope)",
   "description": "Records the 0.3.2-sized first implementation slice (ProviderRegistry, providers list, providers test with the generic probe) as §12 of the approved design doc; additive only.",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "d86aa53712cd66368483b84f35ee67611809bc27",
   "created_at": 1795788981,
-  "updated_at": 1795791611,
+  "updated_at": 1795791621,
   "affected_specs": [
     "core"
   ],

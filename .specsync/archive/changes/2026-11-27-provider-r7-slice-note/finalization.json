@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "provider-r7-slice-note",
+  "implementation_commit": "efefa72554fd0cfd40666fe2df1ed310ce164b7d",
+  "implementation_tree": "39103053ad06ba35b9a40acae077812ce29c46a4",
+  "contract_digest": "c4e5feae0e8aacb98db6da4fd735e6e00e130db6401236b761bfc797760ca7ae",
+  "workspace_digest": "077e4eb9e518e41855a90b0532d40e5fffb6b246b3129b91bbdd04919bbcc134",
+  "closing_digest": "2f1392420c0a3811f87c9ba8bc954ccc6d2c69fe7b1fc2db860112aabe91a78a",
+  "review_digest": "ae0bad4d584d08494358a40b92c9dff48a67b9ebdb757b22ca9498d4635c2262",
+  "finalization_digest": "2db5de79dda828e65fc0c61281b87737ea5795e5f730f48988d10fbe5a4b2652",
+  "timestamp": 1795791620
+}

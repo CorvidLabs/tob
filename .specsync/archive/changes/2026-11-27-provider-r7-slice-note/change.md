@@ -1,6 +1,6 @@
 ---
 id: provider-r7-slice-note
-state: verifying
+state: archived
 type: feature
 base_commit: d86aa53712cd66368483b84f35ee67611809bc27
 ---
