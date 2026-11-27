@@ -1,6 +1,6 @@
 ---
 id: public-readiness-1
-state: implementing
+state: archived
 type: feature
 base_commit: 4ca5cda6a437037b988d92e460bbb1b35a77ce40
 ---

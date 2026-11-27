@@ -56,6 +56,13 @@
         "where": "pi chat t14z 2026-11-27, Leif's handoff relaying the outside review; MIT + HTTPS-for-tob + amend-intent decisions in the same chat",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795790411,
+      "digest": "a77b197eb72887efcea9fbd595e356c98ab8583993c79f41ac3a2ee0844982f0",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
