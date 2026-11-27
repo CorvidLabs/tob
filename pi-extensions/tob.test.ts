@@ -1,5 +1,8 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import tob, {
   colorImageCard,
   completeFromDump,
@@ -11,6 +14,7 @@ import tob, {
   parseVoiceArgs,
   parseVoiceNames,
   splitArgs,
+  streamCommand,
   type CompletionItem,
   type Dump,
   type DumpArg,
@@ -600,4 +604,133 @@ test("`/tob` retries the help dump when the first dump fails", async () => {
   assert.ok(items)
   assert.equal(items.length, 1)
   assert.equal(items[0].value, "image ")
+})
+// --- streamCommand: cancel kills the whole spawned process group (REQ-pi-8) ---
+//
+// The real streamCommand (the function the /image handler calls) is driven with
+// a fake command script — the fake object in the test, no harness — that spawns
+// a grandchild which idles forever and reports both pids to a file. `node --test`
+// runs on this Mac (POSIX), so group signalling is the path under test.
+
+/** The fake command: spawn an idling grandchild, report both pids, idle. */
+function writeGroupFakeScript(dir: string, name: string): string {
+  const script = join(dir, name)
+  writeFileSync(
+    script,
+    [
+      "#!/bin/sh",
+      "# $1 = pid file; write the child and grandchild pids, then idle.",
+      "sh -c \'trap \"exit 0\" TERM; while :; do sleep 60 & wait; done\' &",
+      "echo \"$$ $!\" > \"$1\"",
+      "trap \"exit 0\" TERM",
+      "while :; do sleep 60 & wait; done",
+      "",
+    ].join("\n"),
+    { mode: 0o755 },
+  )
+  return script
+}
+
+function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function waitForPids(path: string): Promise<[number, number]> {
+  const deadline = Date.now() + 5000
+  for (;;) {
+    try {
+      const parts = readFileSync(path, "utf8").trim().split(/\s+/).map(Number)
+      if (parts.length === 2 && parts.every((n) => Number.isInteger(n) && n > 0)) return [parts[0], parts[1]]
+    } catch {
+      /* not written yet */
+    }
+    if (Date.now() > deadline) throw new Error("the pid file never appeared")
+    await new Promise((r) => setTimeout(r, 50))
+  }
+}
+
+async function waitForDeath(pid: number, timeoutMs = 5000): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    if (!pidAlive(pid)) return true
+    if (Date.now() > deadline) return false
+    await new Promise((r) => setTimeout(r, 50))
+  }
+}
+
+/** Safety net: if a test fails mid-flight, kill the whole group so nothing idles on. */
+function killGroupQuietly(childPid: number | undefined): void {
+  if (childPid == null) return
+  try {
+    process.kill(-childPid, "SIGKILL")
+  } catch {
+    /* group already gone */
+  }
+}
+
+test("streamCommand abort kills the whole process group, not just the direct child", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tob-stream-abort-"))
+  const pidFile = join(dir, "pids")
+  const script = writeGroupFakeScript(dir, "fake.sh")
+  const controller = new AbortController()
+  let childPid: number | undefined
+  const resultP = streamCommand(script, [pidFile], { onLine: () => {}, signal: controller.signal, timeout: 60_000 })
+  try {
+    const [child, grandchild] = await waitForPids(pidFile)
+    childPid = child
+    assert.ok(pidAlive(child), "the direct child must be alive before the abort")
+    assert.ok(pidAlive(grandchild), "the grandchild must be alive before the abort")
+    controller.abort()
+    const result = await resultP
+    assert.equal(result.killed, true)
+    assert.ok(await waitForDeath(child), "the direct child must be dead after the abort")
+    assert.ok(await waitForDeath(grandchild), "the grandchild (not the direct child) must be dead too")
+  } finally {
+    killGroupQuietly(childPid)
+  }
+})
+
+test("streamCommand timeout kills the whole process group and resolves with code 124", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tob-stream-timeout-"))
+  const pidFile = join(dir, "pids")
+  const script = writeGroupFakeScript(dir, "fake.sh")
+  let childPid: number | undefined
+  const resultP = streamCommand(script, [pidFile], { onLine: () => {}, signal: new AbortController().signal, timeout: 1500 })
+  try {
+    const [child, grandchild] = await waitForPids(pidFile)
+    childPid = child
+    const result = await resultP
+    assert.equal(result.code, 124)
+    assert.equal(result.killed, true)
+    assert.ok(await waitForDeath(child), "the direct child must be dead after the timeout")
+    assert.ok(await waitForDeath(grandchild), "the grandchild must be dead too")
+  } finally {
+    killGroupQuietly(childPid)
+  }
+})
+
+test("streamCommand lets a child that exits 0 on its own finish unchanged (no signal)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tob-stream-normal-"))
+  const script = join(dir, "quick.sh")
+  writeFileSync(script, ["#!/bin/sh", 'echo "one line"', "exit 0", ""].join("\n"), { mode: 0o755 })
+  const result = await streamCommand(script, [], { onLine: () => {}, signal: new AbortController().signal, timeout: 30_000 })
+  assert.equal(result.code, 0)
+  assert.equal(result.killed, false)
+  assert.match(result.stdout, /one line/)
+})
+
+test("streamCommand abort after the child already exited does not throw (ESRCH fallback)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "tob-stream-late-abort-"))
+  const script = join(dir, "quick.sh")
+  writeFileSync(script, ["#!/bin/sh", "exit 0", ""].join("\n"), { mode: 0o755 })
+  const controller = new AbortController()
+  const result = await streamCommand(script, [], { onLine: () => {}, signal: controller.signal, timeout: 30_000 })
+  controller.abort() // the group is already gone: the kill path must swallow it
+  assert.equal(result.code, 0)
+  assert.equal(result.killed, false)
 })

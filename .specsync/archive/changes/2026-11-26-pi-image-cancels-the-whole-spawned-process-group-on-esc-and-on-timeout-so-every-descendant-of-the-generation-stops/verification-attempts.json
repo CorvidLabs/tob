@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795647981,
+      "commit": "3d391582b0eed318cc2a3716225db4f9d49d612c",
+      "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "execution_digest": "a5dbba960d7809f9a885cd8e60e264dae95194929181750ee6bf867ba714b5d7",
+      "workspace_digest": "6937ef5f1d63ede200641ce8b042346263aeda1069ccf95527b0abfafebb8618",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-pi-8"
+      ]
+    },
+    {
+      "timestamp": 1795647982,
+      "commit": "e6b5fd1d94846a64791217e49857508a049fae06",
+      "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "execution_digest": "a5dbba960d7809f9a885cd8e60e264dae95194929181750ee6bf867ba714b5d7",
+      "workspace_digest": "1324b8db32ad7773ce067471e5306090b42e2e2f43e684f098608e1b0de8ac8f",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-pi-8"
+      ]
+    },
+    {
+      "timestamp": 1795648907,
+      "commit": "19cfd8811a71c884643b88c1ddccfc1d4dc5a63a",
+      "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "execution_digest": "4f163683b61a8e7cad6d7e728836fde01456c4f6d04c693f9174a92c395cd6de",
+      "workspace_digest": "1324b8db32ad7773ce067471e5306090b42e2e2f43e684f098608e1b0de8ac8f",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-pi-8"
+      ]
+    },
+    {
+      "timestamp": 1795648908,
+      "commit": "867d1e1ca649603d1d6b865d64b0b02bccdd6666",
+      "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "execution_digest": "4f163683b61a8e7cad6d7e728836fde01456c4f6d04c693f9174a92c395cd6de",
+      "workspace_digest": "1324b8db32ad7773ce067471e5306090b42e2e2f43e684f098608e1b0de8ac8f",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-pi-8"
+      ]
+    },
+    {
+      "timestamp": 1795702733,
+      "commit": "85d0632681e2e78e32ec6a2274cf72887a8d41fa",
+      "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "execution_digest": "4f163683b61a8e7cad6d7e728836fde01456c4f6d04c693f9174a92c395cd6de",
+      "workspace_digest": "8fbcac78f9568f2b6eb4564669aca1b57c43b3284a1f80ff8614e7a40ccc8ddf",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-pi-8"
+      ]
+    },
+    {
+      "timestamp": 1795702734,
+      "commit": "c8b408f4620ec9fc14b36df84e4f1c61da4c8147",
+      "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "execution_digest": "4f163683b61a8e7cad6d7e728836fde01456c4f6d04c693f9174a92c395cd6de",
+      "workspace_digest": "8fbcac78f9568f2b6eb4564669aca1b57c43b3284a1f80ff8614e7a40ccc8ddf",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-pi-8"
+      ]
+    },
+    {
+      "timestamp": 1795702734,
+      "commit": "ee9481884fa78fb5e443592cbca68791bee0a08d",
+      "contract_digest": "3f8bf52bd280e6b70872582a62c595f96d3e3ef7854fd41e755bdd7f5253d3f7",
+      "execution_digest": "4f163683b61a8e7cad6d7e728836fde01456c4f6d04c693f9174a92c395cd6de",
+      "workspace_digest": "8fbcac78f9568f2b6eb4564669aca1b57c43b3284a1f80ff8614e7a40ccc8ddf",
+      "acceptance_input_digest": "9a4bdf4aecf2314df56f32a87f5bf8f294e237d25584827cbf0b7b036f4c7a8d",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "pi-extensions/<redacted:host-name>.test.ts",
+            "kind": "missing",
+            "mode": 0,
+            "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "entry_digest": "03e6d642d5849b831c2fbefd2a6e1b7efe402f2ca970e403fc404e2abb474537",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "pi-extensions/<redacted:host-name>.ts",
+            "kind": "missing",
+            "mode": 0,
+            "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "entry_digest": "efd6be76de00427859ce5063eaaa4e3ebba911acba949ec191b760d38eecd4dc",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/pi/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "38c6fe78186dd5c972d74ee6371be145d143d7f0baabc0f15c417ee777affdb9",
+            "entry_digest": "cae0cf132b99eaeadcf07e37817ac3d2b9a40c2291b912e75525bc9c2cbaafac",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/history/pi-image-cancels-the-whole-spawned-process-group-on-esc-and-on-timeout-so-every-descendant-of-the-generation-stops.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c07924f20c0ef5519cb7b7f8726fe04fa4df4a792d9fd263e116756ed2037900",
+            "entry_digest": "3013c7537bbc7baba0abfbf8d45f5c239c83e084e01aaba4c55b320d54cd0609",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/pi.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ed284b034ca5ad7b13e95027ed5407a7b7122e600548aa94891c6d4bb7d0d5ba",
+            "entry_digest": "6b1d14acf1382ad5d5c926ecaae6a5410b3ed7fda7bf5aaa6d4da51c72c9f409",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e0813184ccb0261f2f56337548d5bde478410fbc13158873ec506a88332ccbbd",
+            "entry_digest": "e43c2c79872bb7b282938a1284721a4c57a7792fe1359bbc3eee134fbfd48de1",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "68b2537b7e02dfaabf0484c66c505672d26f3b036e3e243ad19ca33aff03f7c7",
+            "entry_digest": "35cce568862ac2c5fd439eeb21435098c2dcffcaffd7f516021c68242cf635a8",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "45636daccc8588fb13b3640610df5de6ad7286a83a6047d7c67118dacbf049be",
+            "entry_digest": "082edc609f82255bba2df4a83ad20d6264db997bb3d513e87697247a73f3cc0b",
+            "owners": [
+              "pi"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-pi-8"
+      ]
+    }
+  ]
+}
