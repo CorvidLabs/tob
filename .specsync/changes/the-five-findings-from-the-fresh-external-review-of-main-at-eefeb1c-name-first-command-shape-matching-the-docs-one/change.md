@@ -1,6 +1,6 @@
 ---
 id: the-five-findings-from-the-fresh-external-review-of-main-at-eefeb1c-name-first-command-shape-matching-the-docs-one
-state: draft
+state: approved
 type: bug_fix
 base_commit: eefeb1c1e83c68d34d7d09c120c145dfef432a07
 ---
