@@ -7,32 +7,38 @@
   "title": "Agent-safety-1",
   "description": "agent-safety-1",
   "kind": "feature",
-  "state": "verifying",
-  "canonical_applied": true,
+  "state": "approved",
   "base_commit": "1cb4c45a1a07503a17480813bcdbd25f7d141c69",
   "created_at": 1795833162,
-  "updated_at": 1795846273,
+  "updated_at": 1795848049,
   "affected_specs": [
-    "core"
+    "core",
+    "quest"
   ],
   "affected_paths": [
     "README.md",
-    "Sources/TobKit/Council.swift",
+    "CHANGELOG.md",
+    "Sources/TobKit/AgentCommandHarness.swift",
     "Sources/TobKit/Character.swift",
+    "Sources/TobKit/Council.swift",
     "Sources/TobKit/EvidenceLedger.swift",
     "Sources/TobKit/Harness.swift",
     "Sources/TobKit/HarnessSessionStore.swift",
     "Sources/TobKit/HerdrHarness.swift",
     "Sources/TobKit/Party.swift",
+    "Sources/TobKit/Quest.swift",
+    "Sources/TobKit/Seat.swift",
     "Sources/TobKit/SeatsConfig.swift",
-    "Sources/TobKit/Seats.swift",
+    "Sources/TobKit/TobKit.swift",
     "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/AgentCommandHarnessTests.swift",
     "Tests/TobKitTests/AgentPartyCouncilTests.swift",
     "Tests/TobKitTests/CharacterTests.swift",
     "Tests/TobKitTests/EvidenceLedgerTests.swift",
-    "Tests/TobKitTests/HarnessRealPathTests.swift",
     "Tests/TobKitTests/HarnessFakeHcTests.swift",
+    "Tests/TobKitTests/HarnessRealPathTests.swift",
     "Tests/TobKitTests/PartyCastTests.swift",
+    "Tests/TobKitTests/QuestTests.swift",
     "Tests/TobKitTests/SeatsConfigTests.swift",
     "Tests/TobKitTests/TobCommandTests.swift",
     "specs/core/core.spec.md"
@@ -40,7 +46,7 @@
   "no_spec_change": false,
   "no_spec_change_rationale": null,
   "acceptance_criteria": [
-    "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names (seatFillsRole, preferredCharacter, isValidWorker, glyph table, panel party line, Character.seated removed; a worker is any configured seat; roles come from config, never guessed; cast refuses duplicate and unknown roles and respects the shape); home resolution honours /Users/tob (verified with an empty-HOME run); ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary (no --profile read), ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality. Tests: casting never reads character state (test fails if it does). No award values changed; independence enforcement stays deferred."
+    "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names; home resolution honours $HOME; ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary, ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality; spawn uses tob-owned per-seat terminal names so shared-template seats are distinct. Tests: casting never reads character state. No award values changed; independence enforcement stays deferred."
   ],
   "selected_artifacts": [
     "context",

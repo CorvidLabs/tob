@@ -11,6 +11,7 @@ files:
   - Sources/TobKit/Hc.swift
   - Sources/TobKit/Chough.swift
   - Sources/TobKit/Harness.swift
+  - Sources/TobKit/AgentCommandHarness.swift
   - Sources/TobKit/HerdrHarness.swift
   - Sources/TobKit/Seat.swift
   - Sources/TobKit/SpecSync.swift
