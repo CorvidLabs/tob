@@ -298,6 +298,20 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("└─ log"))
     }
 
+    func testAgentStatusSeatNameSelectsTheNamedPanelWithoutAName() async throws {
+        // agent-safety-1 scope 4: `tob agent status <seat>` — the positional seat
+        // name selects the named character panel (the roster view is `tob agent
+        // status` with no seat), and the driving commands take the seat the same
+        // name-first way.
+        let url = Self.realScorecard
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+            try await runAgentStatusCapture(["flint", "--scorecard", url.path])
+        }
+        XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "the seat name selects the flint panel: \(output)")
+        XCTAssertTrue(output.contains("├─ skills"))
+        XCTAssertTrue(output.contains("└─ log"))
+    }
+
     func testAgentStatusJSONDecodesToCharacterPanelJSON() async throws {
         let url = Self.realScorecard
         let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {

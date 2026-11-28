@@ -175,7 +175,7 @@ public enum CouncilFanout {
         roundDeadline: Date,
         verdictsRoot: URL,
         roundDeadlineSeconds: Double = CouncilFanout.defaultCouncilRoundDeadlineSeconds
-    ) async throws -> CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript {
+    ) async throws -> CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript, HarnessType.SessionID == String {
         var verdicts: [CouncilVerdict] = []
         var timedOut: [String] = []
         var errors: [String] = []
@@ -192,17 +192,36 @@ public enum CouncilFanout {
             }
             do {
                 try PartyFileStore.validateBinding(seat: advisor.seat, castDigest: advisor.assignment.bindingDigest)
-                let (sessionID, launchHandle) = try harness.spawn(
-                    name: advisor.seat.template ?? advisor.seat.name,
-                    task: "agent party council: \(message)",
-                    cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
-                    options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template)
-                )
-                let launchOutcome: Outcome
-                if remainingBeforeLaunch > 0 {
-                    launchOutcome = try harness.wait(launchHandle, timeout: remainingBeforeLaunch)
+                // Spawn only when the advisor has no live session (agent-safety-1
+                // scope 4 semantics, shared through AgentCommandHarness); the
+                // convening message is NOT the launch task — it goes out exactly
+                // once via the send below.
+                let sessionID: HarnessType.SessionID
+                let launchHandle: HarnessType.TurnHandle?
+                if let live = try liveSessions(for: advisor.seat, harness: harness).first {
+                    sessionID = live
+                    launchHandle = nil
                 } else {
-                    launchOutcome = .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's launch turn settled")
+                    guard let template = advisor.seat.template, !template.isEmpty else {
+                        errors.append(seat)
+                        continue
+                    }
+                    let (id, handle) = try harness.spawn(
+                        name: template,
+                        task: "launched by tob agent party for seat \(seat)",
+                        cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+                        options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template)
+                    )
+                    sessionID = id
+                    launchHandle = handle
+                }
+                let launchOutcome: Outcome
+                if let launchHandle {
+                    launchOutcome = remainingBeforeLaunch > 0
+                        ? try harness.wait(launchHandle, timeout: remainingBeforeLaunch)
+                        : .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's launch turn settled")
+                } else {
+                    launchOutcome = .done
                 }
                 if CouncilFanout.didNotSettle(launchOutcome) {
                     timedOut.append(seat)

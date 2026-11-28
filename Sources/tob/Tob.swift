@@ -2123,8 +2123,6 @@ struct PartyCast: AsyncParsableCommand {
 
 // MARK: - agent driving (party-cast-1 build step 4; agent-safety-1 scope 4)
 
-
-
 /**
  `tob agent <name> …` driving surface: one seated agent at a time, driven
  through the conductor-facing `Harness` trait (design docs/DESIGN-party-layer.md
@@ -2183,7 +2181,6 @@ struct AgentSend: AsyncParsableCommand {
         AgentSend.report(sessionID, outcome: outcome)
         if let code = AgentSend.exitCode(for: outcome) { throw code }
     }
-
 
     /// The conductor-facing consequence of one settled turn, as the process exit
     /// code for the driving command (design: done → 0, blocked → the human gate).

@@ -200,3 +200,13 @@ public struct HarnessTurn: Sendable, Equatable {
         self.turn = turn
     }
 }
+
+/// agent-safety-1 scope 4/5: every live session belonging to a seat, by the
+/// spawn-time terminal name (template when set, else the seat name) — at the
+/// trait level, for conductors generic over the harness trait.
+public func liveSessions<H: Harness>(for seat: SeatsSeat, harness: H) throws -> [String] where H.SessionID == String {
+    let spawnName = seat.template ?? seat.name
+    return try harness.ls().filter {
+        $0.state.lowercased() == "live" && $0.name == spawnName
+    }.map { $0.address }
+}

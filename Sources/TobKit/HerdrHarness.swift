@@ -107,9 +107,23 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         // bounds the whole round rather than the backend's default wait timeout.
         var args: [String] = ["send", session, text]
         if let sendTimeout { args += ["--timeout", "\(Int(sendTimeout))"] }
-        let result = try client.run(args, environment: environment, timeout: sendTimeout)
-        guard result.exitCode == 0 else {
-            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        // A just-launched template session answers `send` with exit 5 "still
+        // starting" until its launch settles (caught live: the first send to a
+        // fresh session failed in seconds). Retry with a short backoff — the
+        // text goes out exactly once, on the first accepted attempt — until the
+        // send deadline is spent.
+        let deadline = Date().addingTimeInterval(sendTimeout ?? 30)
+        var result: Shell.Result
+        while true {
+            result = try client.run(args, environment: environment, timeout: sendTimeout)
+            if result.exitCode == 0 { break }
+            let output = result.standardOutput + result.standardError
+            let stillStarting = result.exitCode == 5 && output.contains("still starting")
+            if stillStarting, Date() < deadline {
+                Thread.sleep(forTimeInterval: 2)
+                continue
+            }
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: output)
         }
         let decoded: HarnessSendResult
         do {
