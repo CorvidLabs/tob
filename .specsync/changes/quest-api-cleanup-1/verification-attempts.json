@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795849857,
+      "commit": "aac1b6c954874e1c4e6ddf868899e0239c351e2d",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/quest-api-cleanup-1/testing.md"
+    },
+    {
+      "timestamp": 1795849861,
+      "commit": "aac1b6c954874e1c4e6ddf868899e0239c351e2d",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/quest-api-cleanup-1/testing.md"
+    },
+    {
+      "timestamp": 1795849864,
+      "commit": "aac1b6c954874e1c4e6ddf868899e0239c351e2d",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/quest-api-cleanup-1/testing.md"
+    }
+  ]
+}
