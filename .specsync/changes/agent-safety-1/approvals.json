@@ -194,6 +194,148 @@
         "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795848054,
+      "digest": "3984100dc2521930f23cdbfe68cba28c6281b1af58337cbe349a3ce0b031e21d",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "agent-safety-1",
+        "title": "Agent-safety-1",
+        "description": "agent-safety-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "quest"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/Quest.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/SeatsConfig.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentCommandHarnessTests.swift",
+          "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/PartyCastTests.swift",
+          "Tests/TobKitTests/QuestTests.swift",
+          "Tests/TobKitTests/SeatsConfigTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names; home resolution honours $HOME; ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary, ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality; spawn uses tob-owned per-seat terminal names so shared-template seats are distinct. Tests: casting never reads character state. No award values changed; independence enforcement stays deferred."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "488d05c4b95030603e780db7922c147181545fbb1ba151928c51a05a34776375",
+        "quest": "b66a32b389557bc5996e5967b5776aa40212633021757f03b6a1ee281a8675f7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "7e41e756fd1ea7f4d0f30744dc79afc138ab44b09ffa0de4286017f996f2a2a9",
+        "quest: SPEC SECTION Acceptance Criteria": "2080165e9678487c4686985420fa35e575ba03f92629f84db79166c31c9d8f7a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795848067,
+      "digest": "3984100dc2521930f23cdbfe68cba28c6281b1af58337cbe349a3ce0b031e21d",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "agent-safety-1",
+        "title": "Agent-safety-1",
+        "description": "agent-safety-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "quest"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/Quest.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/SeatsConfig.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentCommandHarnessTests.swift",
+          "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/PartyCastTests.swift",
+          "Tests/TobKitTests/QuestTests.swift",
+          "Tests/TobKitTests/SeatsConfigTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names; home resolution honours $HOME; ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary, ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality; spawn uses tob-owned per-seat terminal names so shared-template seats are distinct. Tests: casting never reads character state. No award values changed; independence enforcement stays deferred."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "488d05c4b95030603e780db7922c147181545fbb1ba151928c51a05a34776375",
+        "quest": "7b4b8ecbf1d8fd0114de2c533616ff08308708fd5bc795b823ae08c8b4623d99"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "7e41e756fd1ea7f4d0f30744dc79afc138ab44b09ffa0de4286017f996f2a2a9",
+        "quest: SPEC SECTION Invariants": "67f98d0a89df33c206a58873834b6c6ee757787d0d46d621a7396ff4312403e5"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
+        "recorded_by": "t14z"
+      }
     }
   ],
   "reopenings": [],

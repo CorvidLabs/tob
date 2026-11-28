@@ -7,7 +7,7 @@ module: quest
 
 ## Modified
 
-### SPEC SECTION Acceptance Criteria
+### SPEC SECTION Invariants
 
 The quest store has zero built-in worker names: `Quest.isValidWorker` and the
 `invalidWorker` error (which accepted only `qwen`, `flint`, or `none`) are removed;
