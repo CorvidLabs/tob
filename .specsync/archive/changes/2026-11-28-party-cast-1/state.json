@@ -7,11 +7,11 @@
   "title": "Party-cast-1",
   "description": "party-cast-1",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "91becbe5cf3255c025d531619aec718c13668812",
   "created_at": 1795817691,
-  "updated_at": 1795831611,
+  "updated_at": 1795831623,
   "affected_specs": [
     "core"
   ],

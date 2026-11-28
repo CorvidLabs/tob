@@ -110,6 +110,13 @@
         "where": "pi chat t14z 2026-11-28 — Leif's typed message approving merging the party/ledger PR once it is good; the re-scope declares outputs of the scope he approved via the 2026-11-27 interview selections",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795831621,
+      "digest": "f63cf14588dbe5522919d0afb057b1667818c4ecba4532073085cfea758c9734",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],

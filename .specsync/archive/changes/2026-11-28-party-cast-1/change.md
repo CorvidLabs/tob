@@ -1,6 +1,6 @@
 ---
 id: party-cast-1
-state: verifying
+state: archived
 type: feature
 base_commit: 91becbe5cf3255c025d531619aec718c13668812
 ---
