@@ -73,20 +73,22 @@ final class AgentCommandHarnessTests: XCTestCase {
     /// Two live sessions from two different seats: stopping one seat kills only
     /// its own session; the other seat's session survives.
     func testStopScopedToTheSeatSparesTheOtherSeatsLiveSession() throws {
-        lsPayload = "{\"terminals\":[{\"address\":\"tA1\",\"state\":\"live\",\"name\":\"flint-worker\",\"template\":\"flint-worker\"},{\"address\":\"tB2\",\"state\":\"live\",\"name\":\"glm53-lead\",\"template\":\"glm53-lead\"}],\"hidden_finished\":0}"
-        let h = makeHarness()
+        lsPayload = """
+        {"terminals":[{"address":"t1","state":"live","name":"flint-worker","template":"flint-worker"},{"address":"t2","state":"live","name":"glm53-lead","template":"glm53-lead"}],"hidden_finished":0}
+        """
+        let harness = makeHarness()
         let flint = seat(name: "flint", template: "flint-worker")
         let glm = seat(name: "glm53", template: "glm53-lead")
 
-        let stopped = try AgentCommandHarness.liveSessions(for: flint, harness: h)
-        XCTAssertEqual(stopped, ["tA1"], "only the named seat's session is selected")
-        let spared = try AgentCommandHarness.liveSessions(for: glm, harness: h)
-        XCTAssertEqual(spared, ["tB2"], "the other seat's live session is a different selection")
+        let stopped = try AgentCommandHarness.liveSessions(for: flint, harness: harness)
+        XCTAssertEqual(stopped, ["t1"], "only the named seat's session is selected")
+        let spared = try AgentCommandHarness.liveSessions(for: glm, harness: harness)
+        XCTAssertEqual(spared, ["t2"], "the other seat's live session is a different selection")
 
-        for address in stopped { try h.kill(address) }
+        for address in stopped { try harness.kill(address) }
         let args = try String(contentsOf: argsFileURL, encoding: .utf8)
-        XCTAssertTrue(args.contains("kill tA1"), "the seat's own session was killed")
-        XCTAssertFalse(args.contains("kill tB2"), "the other seat's session was never touched")
+        XCTAssertTrue(args.contains("kill t1"), "the seat's own session was killed")
+        XCTAssertFalse(args.contains("kill t2"), "the other seat's session was never touched")
     }
 
     // MARK: B2 — unknown name refuses
@@ -101,10 +103,10 @@ final class AgentCommandHarnessTests: XCTestCase {
 
     func testSendReusesTheLiveSessionAndSendsTheTextOnce() throws {
         lsPayload = "{\"terminals\":[{\"address\":\"tA1\",\"state\":\"live\",\"name\":\"flint-worker\",\"template\":\"flint-worker\"}],\"hidden_finished\":0}"
-        let h = makeHarness()
+        let harness = makeHarness()
         let flint = seat(name: "flint", template: "flint-worker")
 
-        let live = try AgentCommandHarness.liveSession(for: flint, harness: h)
+        let live = try AgentCommandHarness.liveSession(for: flint, harness: harness)
         XCTAssertEqual(live, "tA1", "the live seat's session is reused, not spawned over")
         let args = try String(contentsOf: argsFileURL, encoding: .utf8)
         XCTAssertFalse(args.contains("run "), "no spawn happened for a live seat")
@@ -112,8 +114,7 @@ final class AgentCommandHarnessTests: XCTestCase {
 
     func testSeatWithoutLiveSessionHasNone() throws {
         lsPayload = "{\"terminals\":[{\"address\":\"tB2\",\"state\":\"live\",\"name\":\"glm53-lead\",\"template\":\"glm53-lead\"}],\"hidden_finished\":0}"
-        let h = makeHarness()
-        let live = try AgentCommandHarness.liveSession(for: seat(name: "flint", template: "flint-worker"), harness: h)
+        let live = try AgentCommandHarness.liveSession(for: seat(name: "flint", template: "flint-worker"), harness: makeHarness())
         XCTAssertNil(live, "another seat's session is not this seat's live session")
     }
 

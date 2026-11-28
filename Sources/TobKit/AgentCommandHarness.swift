@@ -36,8 +36,6 @@ public enum AgentCommandHarness {
             $0.state.lowercased() == "live" && $0.name == spawnName
         }.map { $0.address }
     }
-
-
 }
 
 public enum AgentDrivingError: Error, CustomStringConvertible {
