@@ -191,7 +191,29 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         // No tob process ever settled this turn (no spawn/send settle reached
         // it): the honest answer is `.unobserved`, never an invented state — so
         // ask the backend, honouring the conductor-side deadline (B3).
-        return try self.observeTurn(for: turn, timeout: timeout)
+        let outcome = try self.observeTurn(for: turn, timeout: timeout)
+        // hc numbers the settle turn independently of the send response's turn
+        // (a fresh session's first send can report the banner turn 0 while the
+        // settle lands on turn 1). If this wait timed out and the backend says
+        // the session has advanced past the asked turn, observe the advanced
+        // turn before reporting the timeout (caught live in the unfreeze demo).
+        if case .error(let reason) = outcome, reason.hasPrefix("timed out waiting for turn"),
+           let latest = try self.latestTurn(turn.session), latest > turn.turn! {
+            let advanced = HarnessTurn(session: turn.session, turn: latest)
+            if let recorded = try sessionStore.load(session: turn.session)?.outcome(forTurn: latest) {
+                return recorded
+            }
+            return try self.observeTurn(for: advanced, timeout: timeout)
+        }
+        return outcome
+    }
+
+    /// The backend's current turn for a session (hc get), nil when unknown.
+    private func latestTurn(_ session: SessionID) throws -> Int? {
+        let result = try client.run(["get", session, "--json"], environment: environment)
+        guard result.exitCode == 0,
+              let terminal = try? JSONDecoder().decode(HarnessTerminal.self, from: Data(result.standardOutput.utf8)) else { return nil }
+        return terminal.turn
     }
 
     /// Settle a send turn through the backend (`hc wait <t> --json`), honouring
