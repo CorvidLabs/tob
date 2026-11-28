@@ -1,0 +1,232 @@
+import Foundation
+import XCTest
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+@testable import TobKit
+
+/// party-cast-1 build step 5: the council fanout — `tob agent party <party>
+/// "<message>"` (design docs/DESIGN-party-layer.md §9.3, the party-cast-1 design's
+/// Leif decision that the council has no quest board — advisor seats in turn,
+/// verdict files, collected replies plus a disagreement line, honest outcomes).
+final class AgentPartyCouncilTests: XCTestCase {
+
+    // MARK: - verdict key + disagreement line
+
+    /// The normalized verdict key of one reply is the first line, trimmed,
+    /// lowercased and whitespace-collapsed (the verdict keyword's carrier).
+    func testVerdictKeyNormalizesTheFirstLineOfAReply() {
+        let key = CouncilFanout.verdictKey(for: "PASS — confirmed HEAD 3945eeb. All fixes verified.")
+        XCTAssertEqual(key, "pass — confirmed head 3945eeb. all fixes verified.")
+    }
+
+    /// The normalized verdict key lowercases and collapses whitespace.
+    func testVerdictKeyCollapsesWhitespaceAndLowercases() {
+        XCTAssertEqual(CouncilFanout.verdictKey(for: "  BLOCK:  the cache path fix misses the bug \n\nsecond line"), "block: the cache path fix misses the bug")
+    }
+
+    /// Two agreeing verdicts produce no disagreement line; a single speaker
+    /// cannot disagree with itself.
+    func testDisagreementLineIsNilWhenTheVerdictsAgree() {
+        let verdicts = [
+            CouncilFanout.CouncilVerdict(seat: "astra", outcome: .done, reply: "PASS — confirmed HEAD 3945eeb.", verdictKey: "pass — confirmed head 3945eeb."),
+            CouncilFanout.CouncilVerdict(seat: "fable", outcome: .done, reply: "PASS — confirmed HEAD 3945eeb.", verdictKey: "pass — confirmed head 3945eeb."),
+        ]
+        XCTAssertNil(CouncilFanout.disagreementLine(for: verdicts))
+    }
+
+    /// Diverging verdicts produce a plain disagreement line naming both.
+    func testDisagreementLineNamesDivergence() {
+        let verdicts = [
+            CouncilFanout.CouncilVerdict(seat: "astra", outcome: .done, reply: "PASS — confirmed HEAD 3945eeb.", verdictKey: "pass — confirmed head 3945eeb."),
+            CouncilFanout.CouncilVerdict(seat: "fable", outcome: .done, reply: "BLOCK — the cache path fix misses the bug.", verdictKey: "block — the cache path fix misses the bug."),
+        ]
+        let line = CouncilFanout.disagreementLine(for: verdicts)
+        XCTAssertNotNil(line)
+        XCTAssertTrue(line!.contains("disagreement"), "the line must say so plainly: \(line!)")
+        XCTAssertTrue(line!.contains("astra"), "the line must name the first speaker: \(line!)")
+        XCTAssertTrue(line!.contains("fable"), "the line must name the second speaker: \(line!)")
+    }
+
+    // MARK: - the council fanout: two advisor seats, fake short-lived task
+
+    /// Two advisor seats convened in turn through a fake harness: the round
+    /// collects both replies, writes each member's verdict file from the turn
+    /// output under `<sessions>/<seat>/verdict-<ts>.md`, and reports no
+    /// disagreement when the verdicts agree.
+    func testCouncilFanoutConvenesTwoAdvisorSeatsWritesVerdictFilesAndCollectsReplies() async throws {
+        let fake = FakeCouncilHarness()
+        fake.replies["council-fake-1"] = "PASS — confirmed HEAD 3945eeb; all fixes verified."
+        fake.replies["council-fake-2"] = "PASS — confirmed HEAD 3945eeb; all fixes verified."
+
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: "aa"),
+                seat: SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+            ),
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: "bb"),
+                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+            ),
+        ]
+
+        let verdictsRoot = FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-\(UUID().uuidString)", isDirectory: true)
+        let round = try await CouncilFanout.runCouncil(
+            harness: fake,
+            advisors: advisors,
+            message: "the council reviews the fix round",
+            roundDeadline: Date().addingTimeInterval(60),
+            verdictsRoot: verdictsRoot
+        )
+
+        XCTAssertEqual(round.verdicts.count, 2, "both advisors spoke and produced verdicts")
+        XCTAssertEqual(round.timedOut, [], "no member timed out in the fake round")
+        XCTAssertEqual(round.verdicts.map { $0.seat }, ["astra", "fable"], "the spokes run in party order")
+        for verdict in round.verdicts {
+            XCTAssertNotNil(verdict.verdictFile, "each settled member's verdict file is recorded")
+            let path = verdict.verdictFile!
+            XCTAssertTrue(FileManager.default.fileExists(atPath: path), "the verdict file must exist: \(path)")
+            XCTAssertTrue(path.hasSuffix(".md"), "the verdict file is a .md verdict file: \(path)")
+            XCTAssertTrue(path.contains("/\(verdict.seat)/verdict-"), "the verdict file lives under <sessions>/<seat>/verdict-<ts>.md: \(path)")
+            let content = try String(contentsOfFile: path, encoding: .utf8)
+            XCTAssertTrue(content.contains("PASS"), "the verdict file holds the turn output: \(content)")
+        }
+        XCTAssertNil(CouncilFanout.disagreementLine(for: round.verdicts), "agreeing verdicts must not disagree")
+    }
+
+    /// The honest timeout path: a member whose turn never settles is recorded
+    /// with its honest outcome and skipped — never invented a verdict — while the
+    /// member that did settle produces its verdict.
+    func testCouncilFanoutTimesOutHonestlyAndSkipsTheUnsettledMember() async throws {
+        let fake = FakeCouncilHarness()
+        fake.replies["council-fake-2"] = "BLOCK — the cache path fix misses the bug."
+        fake.unobserved.insert("council-fake-1")
+
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: "aa"),
+                seat: SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+            ),
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: "bb"),
+                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+            ),
+        ]
+
+        let round = try await CouncilFanout.runCouncil(
+            harness: fake,
+            advisors: advisors,
+            message: "the council reviews the fix round",
+            roundDeadline: Date().addingTimeInterval(60),
+            verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-\(UUID().uuidString)", isDirectory: true)
+        )
+
+        XCTAssertEqual(round.verdicts.count, 1, "the unsettled member is skipped, not invented a verdict for")
+        XCTAssertEqual(round.timedOut, ["astra"], "the honest outcome names the member that did not settle")
+        XCTAssertEqual(round.verdicts.first?.seat, "fable")
+        XCTAssertEqual(round.verdicts.first?.verdictKey, "block — the cache path fix misses the bug.")
+    }
+
+    /// The round deadline is ONE shared budget: the send wait gets only the
+    /// REMAINING round time after the launch wait consumed part of it — the
+    /// pre-fix code reused the launch wait's `remaining` for both waits, so a
+    /// member could spend ~2x the round budget. The fake launch turn is slow, so
+    /// the send wait must get strictly less than the full round deadline.
+    func testCouncilSendWaitGetsOnlyTheRemainingRoundBudget() async throws {
+        let fake = FakeCouncilHarness()
+        fake.launchDelays["council-fake-1"] = 2
+        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+        fake.replies["council-fake-2"] = "PASS — all fixes verified."
+
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: "aa"),
+                seat: SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+            ),
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: "bb"),
+                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+            ),
+        ]
+
+        let round = try await CouncilFanout.runCouncil(
+            harness: fake,
+            advisors: advisors,
+            message: "the council reviews the fix round",
+            roundDeadline: Date().addingTimeInterval(60),
+            verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-\(UUID().uuidString)", isDirectory: true),
+            roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: nil)
+        )
+
+        XCTAssertEqual(round.verdicts.count, 2, "both advisors spoke and produced verdicts")
+        XCTAssertEqual(round.timedOut, [], "no member timed out in the fake round")
+
+        // Two waits per advisor: the launch turn and the send turn of advisor 1
+        // (the slow launch).
+        XCTAssertEqual(fake.waitTimeouts.count, 4, "the round waits launch then send per advisor")
+        guard let launchWait = fake.waitTimeouts[0], let sendWait = fake.waitTimeouts[1] else {
+            return XCTFail("the round must wait on the launch handle and then the send handle")
+        }
+        // The launch turn took ~2s of the 60s shared round budget, so the send
+        // wait must get only the remaining ~58s — strictly less than the full
+        // round budget, and still positive.
+        XCTAssertTrue(sendWait < launchWait - 1, "the send wait must get only the remaining round budget, not the full budget again: launch=\(launchWait) send=\(sendWait)")
+        XCTAssertTrue(sendWait > 50, "the send wait keeps the round's remaining budget (~58s), got \(sendWait)")
+    }
+
+    /// The fake conductor-facing harness for the council round: advisor seats,
+    /// fake short-lived tasks (the fake replies settle immediately), plus an
+    /// opt-in set of sessions whose turn never settles (the honest timeout).
+    final class FakeCouncilHarness: Harness, @unchecked Sendable {
+        typealias SessionID = String
+        typealias TurnHandle = HarnessTurn
+        typealias Transcript = HarnessTranscript
+        typealias SpawnOptions = HarnessSpawnOptions
+
+        private(set) var nextSession = 0
+        private(set) var launchOutcomes: [String: Outcome] = [:]
+        private(set) var turns: [String: [Int: Outcome]] = [:]
+        var replies: [String: String] = [:]
+        var unobserved: Set<String> = []
+        /// The per-session launch-turn delay (seconds) before it settles — the
+        /// "slow launch" the round-budget test drives.
+        var launchDelays: [String: Double] = [:]
+        /// The timeout each `wait` was asked for, in ask order.
+        private(set) var waitTimeouts: [TimeInterval?] = []
+
+        func spawn(name: String?, task: String, cwd: URL?, options: SpawnOptions?) throws -> (SessionID, TurnHandle) {
+            nextSession += 1
+            let id = "council-fake-\(nextSession)"
+            launchOutcomes[id] = .noTurn
+            return (id, HarnessTurn(session: id, turn: nil))
+        }
+
+        func send(_ session: SessionID, text: String) throws -> TurnHandle {
+            let turn = HarnessTurn(session: session, turn: 1)
+            let outcome = unobserved.contains(session) ? Outcome.unobserved : Outcome.message(replies[session] ?? "PASS — fake council reply")
+            turns[session] = [1: outcome]
+            return turn
+        }
+
+        func read(_ session: SessionID) throws -> Transcript {
+            HarnessTranscript(sessionID: session, status: nil, text: replies[session] ?? "", complete: true, how: "fake", why: nil)
+        }
+
+        func wait(_ turn: TurnHandle, timeout: TimeInterval?) throws -> Outcome {
+            waitTimeouts.append(timeout)
+            if turn.turn == nil {
+                let delay = launchDelays[turn.session] ?? 0
+                if delay > 0 { Thread.sleep(forTimeInterval: delay) }
+                return launchOutcomes[turn.session] ?? .noTurn
+            }
+            if let outcome = turns[turn.session]?[turn.turn!] { return outcome }
+            return .unobserved
+        }
+
+        func ls() throws -> [SessionRef] { [] }
+
+        func kill(_ session: SessionID) throws {}
+    }
+}

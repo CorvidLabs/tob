@@ -71,6 +71,34 @@ tob env                   # print this machine's tooling summary
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
 
+### The agent roster: `~/.config/tob/seats.toml`
+
+`tob agent status` reads the character roster from the user's seats config
+(party-cast-1):
+
+- **Path:** `~/.config/tob/seats.toml`; the `TOB_SEATS` environment variable
+  overrides it (tests and local runs pin it to a temp file).
+- **Shape:** one `[seats.<name>]` table per character seat with `harness`,
+  `template`, `model` and `provider`.
+- **Missing or empty file:** an honest empty roster — no built-in example roster,
+  no sample scorecard. The panel renders no characters until a roster is
+  configured, and a configured seat with no evidence renders an empty sheet at
+  level 0 with `n/a` stats.
+
+```toml
+[seats.flint]
+harness = "herdr"
+template = "flint-worker"
+model = "omlx/flint-oQ4e"
+provider = "omlx"
+
+[seats.qwen38]
+harness = "herdr"
+template = "qwen38-reviewer"
+model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+provider = "omlx"
+```
+
 ## Everyday commands
 
 ```sh
@@ -110,7 +138,7 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob vault <init\|add\|new\|find\|read\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
 | `tob context [show\|remember\|recall\|list-domains]` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done\|block>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
-| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve/award config from a profile's front matter) |
+| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from the user seats roster (`~/.config/tob/seats.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve/award config from a profile's front matter) |
 | `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr-core today) |
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
@@ -173,6 +201,19 @@ Pi extensions that shell out to `tob` install with `fledge run install`:
 - `/context`, `/usage` — how much of the model's context window this session uses
 
 See [docs/AGENTS.md](docs/AGENTS.md) for the agent-side details.
+
+## Built versus designed
+
+What party-cast-1 landed, against the design docs it implements (the design stays
+the contract; the rows say which half is now real code):
+
+| Capability | Design | Built in party-cast-1 | Still designed |
+|---|---|---|---|
+| Character roster from user config | party layer + character layer: user seats config only, honest empty roster | **built**: `SeatsConfig` reads `~/.config/tob/seats.toml` (`TOB_SEATS`), no built-in roster, empty roster → level 0 / `n/a` | — |
+| Harness outcome persistence | harness layer §2.1: durable turn handles, `.unobserved` | **not built**: outcomes still live in process memory | cross-process turn records under the tob sessions store |
+| Party file + cast | party layer §6: roles, cast, hard-requirement refusal | **not built** | party file, `tob party cast`, role hard requirements |
+| Council fanout | party layer §9.3: advisor seats in turn, verdict files, disagreement line | **not built** | `tob agent party <party> "…"` |
+| XP award kinds | character layer §4: seven award kinds from real evidence | **not built** | merged-PR / review-verdict / gate-outcome / tok-s feeds |
 
 ## Learn more
 

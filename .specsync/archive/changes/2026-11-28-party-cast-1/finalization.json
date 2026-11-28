@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "party-cast-1",
+  "implementation_commit": "11ef4411d3f9ba1292c87dbbea426eece8d1ac46",
+  "implementation_tree": "d1152286985608af3c2bade497663cf89fa9067c",
+  "contract_digest": "8e00750bf375652d8304635190885eec3843a2a78339e858221f3c6b12d2f3ac",
+  "workspace_digest": "3ff0c09704007b38af05e11f7d5718e3abb22288e95060361f8450c8e074b85c",
+  "closing_digest": "f63cf14588dbe5522919d0afb057b1667818c4ecba4532073085cfea758c9734",
+  "review_digest": "ec40eba33dba8ab02cbe905f253b5a3ee0b2b568869e375a845823502e7a50a1",
+  "finalization_digest": "9a9ff92ca5ad25af566725e1076f4280f5857806b547f370d06b7460e29c9d86",
+  "timestamp": 1795831621
+}
