@@ -1,0 +1,201 @@
+import Foundation
+
+/**
+ The council fanout behind `tob agent party <party> "<message>"` — the party
+ layer's council (party-cast-1 build step 5; design docs/DESIGN-party-layer.md
+ §9.3, and the party-cast-1 design's Leif decision that the council has no quest
+ board).
+
+ The round: per advisor, in party order, spawn-if-needed through the conductor
+ facing `Harness` trait, consume the launch handle, one send of the convening
+ message, wait on the send handle against the round's ONE shared conductor
+ deadline (default 600s, `--deadline` override). A member that has not produced
+ its turn by the deadline — or for which the deadline is already spent — is
+ recorded with its honest outcome and skipped, never invented a verdict. A
+ settled member's verdict file is written under the sessions root
+ (`<sessions>/<seat>/verdict-<ts>.md`, the turn output) and every reply is
+ collected; a disagreement line prints when the verdicts differ. The round is
+ written as a quest log entry through the existing quest log mechanism.
+ */
+
+public enum CouncilFanout {
+    /// The shared conductor round deadline when `--deadline` is not passed.
+    public static let defaultCouncilRoundDeadlineSeconds: Double = 600
+
+    /// The round deadline in seconds: the `--deadline` override or the default.
+    public static func roundDeadlineSeconds(for override: Double?) -> Double {
+        override ?? defaultCouncilRoundDeadlineSeconds
+    }
+
+    /// One advisor seat in a council round: the party seat assignment plus the
+    /// configured seat that runs it.
+    public struct CouncilAdvisor: Sendable {
+        public let assignment: PartySeatAssignment
+        public let seat: SeatsSeat
+
+        public init(assignment: PartySeatAssignment, seat: SeatsSeat) {
+            self.assignment = assignment
+            self.seat = seat
+        }
+
+        public var seatName: String { assignment.seat }
+    }
+
+    /// One spoke member's verdict in a council round: the seat, the settled
+    /// outcome, the turn output (the reply) and the normalized verdict key.
+    public struct CouncilVerdict: Sendable {
+        public let seat: String
+        public let outcome: Outcome
+        public let reply: String
+        public let verdictKey: String
+        public let verdictFile: String?
+
+        public init(seat: String, outcome: Outcome, reply: String, verdictKey: String, verdictFile: String? = nil) {
+            self.seat = seat
+            self.outcome = outcome
+            self.reply = reply
+            self.verdictKey = verdictKey
+            self.verdictFile = verdictFile
+        }
+    }
+
+    /// The outcome of one council round: the spokes that produced verdicts and
+    /// the seats that timed out honestly.
+    public struct CouncilRoundOutcome: Sendable {
+        public let verdicts: [CouncilVerdict]
+        public let timedOut: [String]
+
+        public init(verdicts: [CouncilVerdict], timedOut: [String]) {
+            self.verdicts = verdicts
+            self.timedOut = timedOut
+        }
+    }
+
+    /// The advisor-role seats of a pinned party file, resolved onto the
+    /// configured seats (party-cast-1 design: the party file binds roles to
+    /// seats; the council convenes the advisor-role seats in turn).
+    public static func advisors(in file: PartyFile, seats: [SeatsSeat]) -> [CouncilAdvisor] {
+        file.seats.compactMap { assignment -> CouncilAdvisor? in
+            guard assignment.role == "advisor" else { return nil }
+            guard let seat = seats.first(where: { $0.name == assignment.seat || $0.name == assignment.character }) else { return nil }
+            return CouncilAdvisor(assignment: assignment, seat: seat)
+        }
+    }
+
+    /// The normalized verdict key of one council reply: the first line, trimmed,
+    /// lowercased and whitespace-collapsed — the verdict keyword's carrier
+    /// (design docs/DESIGN-party-layer.md §9.3: compare normalized verdict
+    /// files' first line / verdict keyword, pass vs block, plainly).
+    public static func verdictKey(for reply: String) -> String {
+        let firstLine = reply.components(separatedBy: .newlines).first ?? reply
+        let trimmed = firstLine.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let words = trimmed.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        return words.joined(separator: " ")
+    }
+
+    /// The disagreement line when the round's verdicts differ, nil when they
+    /// agree or there is a single speaker.
+    public static func disagreementLine(for verdicts: [CouncilVerdict]) -> String? {
+        guard verdicts.count > 1 else { return nil }
+        var distinct: [String] = []
+        for verdict in verdicts {
+            if !distinct.contains(verdict.verdictKey) { distinct.append(verdict.verdictKey) }
+        }
+        guard distinct.count > 1 else { return nil }
+        let spoken = verdicts.map { "\($0.seat)=\($0.verdictKey)" }.joined(separator: "; ")
+        return "disagreement: council verdicts differ — \(spoken)"
+    }
+
+    /// The quest-log note for one council round (the deliberation the quest
+    /// records' log operation appends to a quest's handoff note).
+    public static func roundNote(party: String, message: String, verdicts: [CouncilVerdict], timedOut: [String]) -> String {
+        var spoke = verdicts.map { "\($0.seat)=\($0.verdictKey)" }
+        if !timedOut.isEmpty { spoke.append("timed-out=\(timedOut.joined(separator: ", "))") }
+        return "COUNCIL party \(party) round: message: \(message); verdicts: \(spoke.joined(separator: "; "))"
+    }
+
+    /// The verdict file name for one round: `verdict-<ts>.md` under
+    /// `<sessions>/<seat>/`.
+    public static func verdictFileName(for date: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        return "verdict-\(formatter.string(from: date)).md"
+    }
+
+    /// Whether a settled outcome left the member's turn unsettled (timed out /
+    /// failed): the honest answer, never an invented verdict.
+    public static func didNotSettle(_ outcome: Outcome) -> Bool {
+        switch outcome {
+        case .unobserved:
+            return true
+        case .done:
+            return false
+        case .blocked:
+            return false
+        case .message:
+            return false
+        case .noTurn:
+            return false
+        case .error:
+            return true
+        }
+    }
+
+    /// Run one council round: for each advisor in order, spawn-if-needed →
+    /// consume the launch handle → one send of the convening message → wait on
+    /// the send handle against the round's shared deadline; write each settled
+    /// member's verdict file from the turn output; collect the replies.
+    @discardableResult
+    public static func runCouncil<HarnessType: Harness>(
+        harness: HarnessType,
+        advisors: [CouncilAdvisor],
+        message: String,
+        roundDeadline: Date,
+        verdictsRoot: URL
+    ) async throws -> CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript {
+        var verdicts: [CouncilVerdict] = []
+        var timedOut: [String] = []
+        for advisor in advisors {
+            let remaining = max(0, roundDeadline.timeIntervalSinceNow)
+            let (sessionID, launchHandle) = try harness.spawn(
+                name: advisor.seat.template ?? advisor.seat.name,
+                task: "agent party council: \(message)",
+                cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+                options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template)
+            )
+            let launchOutcome: Outcome
+            if remaining > 0 {
+                launchOutcome = try harness.wait(launchHandle, timeout: remaining)
+            } else {
+                launchOutcome = .error("the shared council round deadline of \(CouncilFanout.roundDeadlineSeconds(for: nil)) seconds elapsed before this member's launch turn settled")
+            }
+            if CouncilFanout.didNotSettle(launchOutcome) {
+                timedOut.append(advisor.seatName)
+                continue
+            }
+            let sendHandle = try harness.send(sessionID, text: message)
+            let outcome: Outcome
+            if remaining > 0 {
+                outcome = try harness.wait(sendHandle, timeout: remaining)
+            } else {
+                outcome = .error("the shared council round deadline of \(CouncilFanout.roundDeadlineSeconds(for: nil)) seconds elapsed before this member's turn settled")
+            }
+            if CouncilFanout.didNotSettle(outcome) {
+                timedOut.append(advisor.seatName)
+                continue
+            }
+            let transcript = try harness.read(sessionID)
+            let reply = transcript.text
+            let verdictKey = CouncilFanout.verdictKey(for: reply)
+            let seatDir = verdictsRoot.appendingPathComponent(advisor.seatName, isDirectory: true)
+            try FileManager.default.createDirectory(at: seatDir, withIntermediateDirectories: true)
+            let url = seatDir.appendingPathComponent(CouncilFanout.verdictFileName(), isDirectory: false)
+            let payload = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !payload.isEmpty { try (payload + "\n").write(to: url, atomically: true, encoding: .utf8) }
+            verdicts.append(CouncilVerdict(seat: advisor.seatName, outcome: outcome, reply: reply, verdictKey: verdictKey, verdictFile: url.path))
+        }
+        return CouncilRoundOutcome(verdicts: verdicts, timedOut: timedOut)
+    }
+}

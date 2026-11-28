@@ -1750,7 +1750,7 @@ struct Agent: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "agent",
         abstract: "Character panels for the local agent team, computed from evidence.",
-        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self]
+        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentParty.self]
     )
 }
 
@@ -2232,6 +2232,96 @@ struct AgentDoQuest: AsyncParsableCommand {
         let outcome = try harness.wait(sendHandle, timeout: 600)
         AgentSend.report(sessionID, outcome: outcome)
         if let code = AgentSend.exitCode(for: outcome) { throw code }
+    }
+}
+
+// MARK: - agent party (council fanout, party-cast-1 build step 5)
+
+/**
+ `tob agent party <party> "<message>"` — the party as council (design
+ docs/DESIGN-party-layer.md §9.3; party-cast-1 design: Leif's decision that the
+ council has no quest board — advisor seats in turn, verdict files, collected
+ replies plus a disagreement line, honest outcomes).
+
+ - The party file is read through the party file store; the advisor-role seats
+   are resolved from it onto the configured seats.
+ - Per advisor, in party order: spawn-if-needed through the harness trait,
+   consume the launch handle, one send of the convening message, wait on the
+   send handle against the round's ONE shared conductor deadline (default 600s,
+   `--deadline` override).
+ - A member that has not produced its turn by the deadline — or for which the
+   deadline is already spent — is recorded with its honest outcome and skipped,
+   never invented a verdict.
+ - A settled member's verdict file is written under the sessions root
+   (`<sessions>/<seat>/verdict-<ts>.md`, the turn output) and every reply is
+   collected and printed; a disagreement line prints when the verdicts differ.
+ - The round is written as a quest log entry through the existing quest log
+   mechanism.
+ */
+struct AgentParty: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "party", abstract: "Convene a party as a council: fan the message out to advisor seats in turn, collect verdicts.")
+
+    @Argument(help: "The party name, e.g. main-five.")
+    var party: String
+
+    @Argument(help: "The convening message (the task the council reviews).")
+    var message: String
+
+    @Option(name: .long, help: "Shared conductor round deadline in seconds. Default 600.")
+    var deadline: Double?
+
+    @Option(name: .long, help: "Quest to log the round to (the quest records' log operation).")
+    var quest: String?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let env = ProcessInfo.processInfo.environment
+        let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
+        let file: PartyFile?
+        do {
+            file = try store.load(name: party)
+        } catch {
+            FileHandle.standardError.write(Data("agent party: party file \(party) is unreadable at \(store.rootURL.path)\n".utf8))
+            throw ExitCode(1)
+        }
+        guard let file else {
+            FileHandle.standardError.write(Data("agent party: no party file named \(party) at \(store.rootURL.path) (cast one with: tob party cast --party \(party))\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let seats = try SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
+        let advisors = CouncilFanout.advisors(in: file, seats: seats)
+        guard !advisors.isEmpty else {
+            FileHandle.standardError.write(Data("agent party: party \(party) names no advisor seats to convene (the council needs at least one advisor-role seat)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: env)
+        let round = try await CouncilFanout.runCouncil(
+            harness: harness,
+            advisors: advisors,
+            message: message,
+            roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: deadline)),
+            verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory)
+        )
+
+        let questsRoot = Quest.questsRoot(env: env["TOB_QUESTS"], home: kit.homeDirectory)
+        if let quest, !quest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let note = CouncilFanout.roundNote(party: party, message: message, verdicts: round.verdicts, timedOut: round.timedOut)
+            let content = try Quest.log(root: questsRoot, questId: quest, note: note)
+            print(content.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+
+        print("council \(party): \(round.verdicts.count) verdict(s) from \(advisors.count) advisor(s)")
+        for verdict in round.verdicts {
+            print("  \(verdict.seat): \(verdict.verdictKey)")
+        }
+        if let line = CouncilFanout.disagreementLine(for: round.verdicts) {
+            print(line)
+        }
+        if !round.timedOut.isEmpty {
+            print("council \(party): timed out (honest outcomes recorded, no verdict invented): \(round.timedOut.joined(separator: ", "))")
+        }
     }
 }
 
