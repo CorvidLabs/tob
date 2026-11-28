@@ -220,7 +220,7 @@ final class HarnessFakeHcTests: XCTestCase {
     /// advisor's verdict.
     func testFakeHcCouncilErrorOnOneAdvisorDoesNotDiscardTheOther() async throws {
         fakeHcMode = "ok"
-        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: fakeHcMode, refuseSeat: "qwen38-reviewer")
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: fakeHcMode, refuseSeat: "tob-astra")
 
         let verdictsRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-fake-hc-council-verdicts-\(UUID().uuidString)", isDirectory: true)

@@ -2164,7 +2164,7 @@ struct AgentSend: AsyncParsableCommand {
                 throw ExitCode(1)
             }
             let (id, handle) = try harness.spawn(
-                name: template,
+                name: AgentCommandHarness.spawnName(for: seat),
                 task: "launched by tob agent send for seat \(seat.name)",
                 cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
                 options: HarnessSpawnOptions(background: true, template: seat.template)
@@ -2223,12 +2223,13 @@ struct AgentStop: AsyncParsableCommand {
         let kit = TobKit()
         let seat = try AgentCommandHarness.seat(forName: name)
         let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
-        // Scoped to THIS seat's sessions only: match the spawn-time terminal
-        // name (template when set, else the seat name). Other seats' live
-        // sessions are never touched (agent-safety-1 B1).
-        let spawnName = seat.template ?? seat.name
+        // Scoped to THIS seat's sessions only: match the tob-owned spawn-time
+        // terminal name. Other seats' live sessions are never touched, and a
+        // seat name that looks like an address cannot kill that address
+        // (agent-safety-1 B1; corvid-agent #58 finding 2).
+        let spawnName = AgentCommandHarness.spawnName(for: seat)
         let live = try harness.ls().filter {
-            $0.state.lowercased() == "live" && ($0.name == spawnName || $0.address == name)
+            $0.state.lowercased() == "live" && $0.name == spawnName
         }
         if live.isEmpty {
             print("\(name) no live session")
@@ -2283,7 +2284,7 @@ struct AgentDoQuest: AsyncParsableCommand {
                 throw ExitCode(1)
             }
             let (id, handle) = try harness.spawn(
-                name: template,
+                name: AgentCommandHarness.spawnName(for: seat),
                 task: "launched by tob agent do quest \(found.id) for seat \(seat.name)",
                 cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
                 options: HarnessSpawnOptions(background: true, template: seat.template)

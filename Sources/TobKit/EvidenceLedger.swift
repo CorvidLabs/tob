@@ -289,7 +289,10 @@ public final class EvidenceLedger: @unchecked Sendable {
         return EvidenceLedger.genesisHash()
     }
 
-    /// Store the head hash of this instance: the last row's hash.
+    /// Store the head hash of this instance: the last line's hash as written.
+    /// The head sits next to events.jsonl with the same write access — it is a
+    /// fast tripwire, not an out-of-band anchor; `verify` fails closed on any
+    /// mismatch (the honest "unverified" wording stays).
     public func writeHead(_ hash: String) throws {
         try hash.write(to: headURL(), atomically: true, encoding: .utf8)
     }
@@ -297,14 +300,15 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// Read the ledger: the hash chain, in seq order. A missing file is the
     /// honest empty ledger; a row that breaks the chain, a bad seq or an
     /// unreadable file throws (never a silent truncate or skip). A torn final
-    /// line is not a chain break: it is repaired — the torn line is quarantined
-    /// to a side file and dropped from the active file, and the valid prefix is
-    /// returned, so a torn write never bricks a read.
+    /// line is REPORTED, never repaired by a read: a read-only path must not
+    /// rewrite the file (a read racing an append would see a partial last line
+    /// and swap the file out from under the writer — corvid-agent #58 finding 1).
+    /// Repair happens only under the append's flock.
     public func loadEvents() throws -> [EvidenceLedgerEvent] { try self.readLedger().events }
 
     /// One read of the ledger: the valid hash-chain events plus what was found.
-    /// A torn final line is reported (and, once repaired, quarantined) — never
-    /// silently rewritten into the chain.
+    /// A torn final line is reported (quarantineURL nil — repair is a writer's
+    /// job, under the lock) and never silently rewritten into the chain.
     public func readLedger() throws -> EvidenceLedgerRead {
         let url = eventsURL()
         guard fileManager.fileExists(atPath: url.path) else { return EvidenceLedgerRead(events: []) }
@@ -356,17 +360,9 @@ public final class EvidenceLedger: @unchecked Sendable {
                 lastLine = line
             }
         }
-        if let torn = tornLine {
-            let dir = url.deletingLastPathComponent()
-            let quarantineDir = dir.appendingPathComponent("quarantine", isDirectory: true)
-            try fileManager.createDirectory(at: quarantineDir, withIntermediateDirectories: true)
-            let quarantined = quarantineDir.appendingPathComponent("\(UUID().uuidString).jsonl", isDirectory: false)
-            try Data(torn.utf8).write(to: quarantined, options: .atomic)
-            quarantineURL = quarantined
-            let repaired = validLines.map { $0 + "\n" }.joined()
-            try repaired.write(to: url, atomically: true, encoding: .utf8)
-        }
-        return EvidenceLedgerRead(events: events, tornLine: tornLine, quarantineURL: quarantineURL, lastLine: lastLine)
+        // Pure read: report the torn line; never write (repair is a writer's
+        // job, under the append's flock — see repairTornLineLocked).
+        return EvidenceLedgerRead(events: events, tornLine: tornLine, quarantineURL: nil, lastLine: lastLine)
     }
 
     /// Verify the ledger: re-walk the hash chain and check it against the
@@ -422,7 +418,14 @@ public final class EvidenceLedger: @unchecked Sendable {
             let lockFD = try EvidenceLedger.openLockFile(at: lockURL)
             defer { close(lockFD) }
             if flock(lockFD, LOCK_EX) != 0 { throw EvidenceLedgerError.lockFailed(lockURL.path) }
-            let read = try self.readLedger()
+            var read = try self.readLedger()
+            // Repair a torn final line under the lock (never from a read): the
+            // torn bytes are quarantined to a side file, the valid prefix is
+            // written back, and the read is redone from the repaired file.
+            if read.tornLine != nil {
+                try self.repairTornLineLocked()
+                read = try self.readLedger()
+            }
             let events = read.events
             let seq = (events.last?.seq ?? 0) + 1
             // Chain from the last line AS WRITTEN (REQ-core-38).
@@ -459,6 +462,27 @@ public final class EvidenceLedger: @unchecked Sendable {
         encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(event), let text = String(data: data, encoding: .utf8) else { return "{}" }
         return text
+    }
+
+    /// Quarantine a torn final line and write back the valid prefix — ONLY
+    /// callable while the flock is held (append holds it). Reports what it did
+    /// by returning the quarantine path.
+    private func repairTornLineLocked() throws -> URL? {
+        let url = eventsURL()
+        guard fileManager.fileExists(atPath: url.path) else { return nil }
+        let contents = try String(contentsOf: url, encoding: .utf8)
+        var rawLines = contents.components(separatedBy: "\n")
+        if let last = rawLines.last, last.isEmpty { rawLines.removeLast() }
+        guard let torn = rawLines.last, !torn.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              (try? JSONDecoder().decode(EvidenceLedgerEvent.self, from: Data(torn.utf8))) == nil else { return nil }
+        let dir = url.deletingLastPathComponent()
+        let quarantineDir = dir.appendingPathComponent("quarantine", isDirectory: true)
+        try fileManager.createDirectory(at: quarantineDir, withIntermediateDirectories: true)
+        let quarantined = quarantineDir.appendingPathComponent("\(UUID().uuidString).jsonl", isDirectory: false)
+        try Data(torn.utf8).write(to: quarantined, options: .atomic)
+        let validPrefix = rawLines.dropLast().map { $0 + "\n" }.joined()
+        try validPrefix.write(to: url, atomically: true, encoding: .utf8)
+        return quarantined
     }
 
     /// Append one line to the ledger file under the ledger's serial lock: open

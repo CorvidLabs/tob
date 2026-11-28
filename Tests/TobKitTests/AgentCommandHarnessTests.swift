@@ -74,7 +74,7 @@ final class AgentCommandHarnessTests: XCTestCase {
     /// its own session; the other seat's session survives.
     func testStopScopedToTheSeatSparesTheOtherSeatsLiveSession() throws {
         lsPayload = """
-        {"terminals":[{"address":"t1","state":"live","name":"flint-worker","template":"flint-worker"},{"address":"t2","state":"live","name":"glm53-lead","template":"glm53-lead"}],"hidden_finished":0}
+        {"terminals":[{"address":"t1","state":"live","name":"tob-flint","template":"flint-worker"},{"address":"t2","state":"live","name":"tob-glm53","template":"glm53-lead"}],"hidden_finished":0}
         """
         let harness = makeHarness()
         let flint = seat(name: "flint", template: "flint-worker")
@@ -102,7 +102,7 @@ final class AgentCommandHarnessTests: XCTestCase {
     // MARK: driving — spawn only when no live session; send once
 
     func testSendReusesTheLiveSessionAndSendsTheTextOnce() throws {
-        lsPayload = "{\"terminals\":[{\"address\":\"tA1\",\"state\":\"live\",\"name\":\"flint-worker\",\"template\":\"flint-worker\"}],\"hidden_finished\":0}"
+        lsPayload = "{\"terminals\":[{\"address\":\"tA1\",\"state\":\"live\",\"name\":\"tob-flint\",\"template\":\"flint-worker\"}],\"hidden_finished\":0}"
         let harness = makeHarness()
         let flint = seat(name: "flint", template: "flint-worker")
 
@@ -131,4 +131,29 @@ final class AgentCommandHarnessTests: XCTestCase {
     func testHerdrBackendBuilds() throws {
         let _ = try AgentCommandHarness.makeHarness(for: seat(), kit: TobKit(), environment: [:])
     }
+// MARK: corvid-agent #58 finding 2 — shared-template seats are distinct
+
+/// Two seats on the SAME template: stop/send select by the tob-owned spawn name
+/// (tob-<seat>), so stopping one never touches the other.
+func testSharedTemplateSeatsAreDistinctSessions() throws {
+    let flint = seat(name: "flint", template: "flint-worker")
+    let flint2 = seat(name: "flint-two", template: "flint-worker")
+    XCTAssertEqual(AgentCommandHarness.spawnName(for: flint), "tob-flint")
+    XCTAssertEqual(AgentCommandHarness.spawnName(for: flint2), "tob-flint-two")
+    XCTAssertNotEqual(AgentCommandHarness.spawnName(for: flint), AgentCommandHarness.spawnName(for: flint2),
+                      "two seats on one template get distinct tob-owned names")
+
+    lsPayload = "{\"terminals\":[{\"address\":\"tA1\",\"state\":\"live\",\"name\":\"tob-flint\"},{\"address\":\"tB2\",\"state\":\"live\",\"name\":\"tob-flint-two\"}],\"hidden_finished\":0}"
+    let h = makeHarness()
+    XCTAssertEqual(try AgentCommandHarness.liveSessions(for: flint, harness: h), ["tA1"])
+    XCTAssertEqual(try AgentCommandHarness.liveSessions(for: flint2, harness: h), ["tB2"])
+}
+
+/// A hand-launched `hc run --name <template>` terminal is NOT the seat's session.
+func testHandLaunchedTemplateTerminalIsNotTheSeatsSession() throws {
+    lsPayload = "{\"terminals\":[{\"address\":\"tZ9\",\"state\":\"live\",\"name\":\"flint-worker\"}],\"hidden_finished\":0}"
+    let h = makeHarness()
+    XCTAssertNil(try AgentCommandHarness.liveSession(for: seat(name: "flint", template: "flint-worker"), harness: h),
+                 "the template-named terminal is not the tob-owned seat session")
+}
 }

@@ -29,9 +29,16 @@ public enum AgentCommandHarness {
         try liveSessions(for: seat, harness: harness).first
     }
 
-    /// Every live session belonging to the seat, by the spawn-time name.
+    /// The tob-owned spawn-time terminal name for a seat: namespaced so two
+    /// seats sharing a template (and any hand-launched `hc run --name
+    /// <template>` terminal) are distinct sessions (corvid-agent #58 finding 2).
+    public static func spawnName(for seat: SeatsSeat) -> String {
+        return "tob-\(seat.name)"
+    }
+
+    /// Every live session belonging to the seat, by the tob-owned spawn name.
     public static func liveSessions(for seat: SeatsSeat, harness: HerdrHarness) throws -> [String] {
-        let spawnName = seat.template ?? seat.name
+        let spawnName = spawnName(for: seat)
         return try harness.ls().filter {
             $0.state.lowercased() == "live" && $0.name == spawnName
         }.map { $0.address }
