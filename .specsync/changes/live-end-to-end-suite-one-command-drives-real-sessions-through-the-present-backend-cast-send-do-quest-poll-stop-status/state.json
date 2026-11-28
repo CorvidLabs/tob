@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status",
   "slug": "live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status",
   "title": "Live end-to-end suite: one command drives real sessions through the present backend (cast, send, do quest, poll, stop, status, ledger verify), touching only sessions it started, safe on the real machine; every later plan item extends it",
   "description": "live end-to-end suite: one command drives real sessions through the present backend (cast, send, do quest, poll, stop, status, ledger verify), touching only sessions it started, safe on the real machine; every later plan item extends it",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "4d585ef8c50cb8f98f8f0f4d9a275f77ca34da3f",
   "created_at": 1795884335,
-  "updated_at": 1795884351,
+  "updated_at": 1795884694,
   "affected_specs": [
     "core"
   ],

@@ -1,4 +1,47 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795884694,
+      "digest": "f8aee7a720c8720a853034a5aac9e75bbc4131db78ceeb27575c0c3837685581",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status",
+        "title": "Live end-to-end suite: one command drives real sessions through the present backend (cast, send, do quest, poll, stop, status, ledger verify), touching only sessions it started, safe on the real machine; every later plan item extends it",
+        "description": "live end-to-end suite: one command drives real sessions through the present backend (cast, send, do quest, poll, stop, status, ledger verify), touching only sessions it started, safe on the real machine; every later plan item extends it",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Tests/TobKitTests/LiveSuiteSmokeTests.swift",
+          "scripts/live-suite.sh"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "ONE COMMAND (scripts/live-suite.sh) runs the whole suite and prints a pass/fail line per step; SAFE on the real machine: it derives unique run-tagged session names (tob-live-<runid>-*), creates its own disposable quest(s) and party file under TOB_QUESTS/TOB_PARTIES/TOB_CONFIG_HOME overrides pointing INSIDE a temp root so the user's real quests/parties/ledger are never touched; ledger writes go to the temp ledger; STEPS: (1) cast a party from a run-local tob.toml, (2) agent send to a seat and observe a settled done, (3) agent do quest on the disposable quest and see the settle, (4) advisor poll returns at least one honest verdict or honest timeout, (5) agent stop removes only its own run-tagged sessions (count-before/count-after naming them), (6) tob agent status renders the roster from the run config, (7) tob ledger verify passes on the temp ledger with the suite's own rows. Backend-agnostic: it uses whatever harness the run config names (herdr today; rune when it exists) so the same suite proves both backends. Non-zero exit on any step failure with the failing step named. A README section documents running it and reading it. The suite must pass once live on the real machine (Herdr + oMLX) as its acceptance evidence."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "65fd96d52ad9080549880ba8af71e567da508e263bcd58ad35453819d8f50f18"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve live-suite-1",
+        "where": "pi chat t14z 2026-11-28, Leif's own chat words",
+        "recorded_by": "t14z"
+      }
+    }
+  ],
   "reopenings": []
 }

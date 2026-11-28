@@ -1,6 +1,6 @@
 ---
 id: live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status
-state: draft
+state: approved
 type: feature
 base_commit: 4d585ef8c50cb8f98f8f0f4d9a275f77ca34da3f
 ---
