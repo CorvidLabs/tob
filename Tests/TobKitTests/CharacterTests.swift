@@ -287,7 +287,7 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusPanelRendersRosterSkillStatsPartyLogFromRealScorecard() async throws {
         let url = Self.realScorecard
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8"]) {
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
         XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "roster line: \(output)")
@@ -300,7 +300,9 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusJSONDecodesToCharacterPanelJSON() async throws {
         let url = Self.realScorecard
-        let output = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
+        let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
+        }
         let data = output.data(using: .utf8) ?? Data()
         let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: data)
         XCTAssertEqual(payload.characters.count, 1)
@@ -351,12 +353,12 @@ final class CharacterTests: XCTestCase {
         let url = Self.realScorecard
         // TOB_QUESTS is restored to its previous value afterwards (unset when it
         // was unset), never left behind as an empty string.
-        let output = try await withEnv(["TOB_QUESTS": questRoot.path]) {
+        let output = try await withEnv(["TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
         XCTAssertTrue(output.contains("party: \(quest.id)"), "flint joins the two-worker party: \(output)")
 
-        let glmOutput = try await withEnv(["TOB_QUESTS": questRoot.path]) {
+        let glmOutput = try await withEnv(["TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "glm53", "--scorecard", url.path])
         }
         XCTAssertTrue(glmOutput.contains("party: none"), "glm53 (seat none) never joins a party: \(glmOutput)")
@@ -365,7 +367,7 @@ final class CharacterTests: XCTestCase {
     // MARK: - locale fallback, read-only store, stale markers
 
     func testAgentStatusNonUTF8LocaleFallsBackToAscii() async throws {
-        let panel = try await withEnv(["LC_ALL": "C"]) {
+        let panel = try await withEnv(["LC_ALL": "C", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(panel.utf8.allSatisfy { $0 < 128 }, "panel under LC_ALL=C must contain no non-ASCII bytes: \(panel)")
@@ -397,7 +399,7 @@ final class CharacterTests: XCTestCase {
         }
 
         let before = try snapshot()
-        _ = try await withEnv(["TOB_CHARACTERS": storeRoot.path, "TOB_WORKSPACE": Self.repoRoot.path]) {
+        _ = try await withEnv(["TOB_CHARACTERS": storeRoot.path, "TOB_WORKSPACE": Self.repoRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
             return try await runAgentStatusCapture([])
         }
@@ -416,7 +418,7 @@ final class CharacterTests: XCTestCase {
         let stored = CharacterStoredBlock(computed: nil, level: 9, xp: 500, xpNext: 3600, skills: nil, stats: nil, tasksCompleted: 7)
         try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path]) {
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(output.contains("⚠"), "a drifting stored block must mark the panel stale: \(output)")
@@ -446,7 +448,7 @@ final class CharacterTests: XCTestCase {
         XCTAssertFalse(stored.differsFrom(state), "the block matches the fresh computation; only its timestamp is stale")
         try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path]) {
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(output.contains("⚠"), "a computed-older-than-newest-row block must mark the panel stale: \(output)")
@@ -765,7 +767,7 @@ final class CharacterTests: XCTestCase {
         try FileManager.default.createDirectory(at: questRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: questRoot) }
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path]) {
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
         let path = url.path
@@ -788,7 +790,7 @@ final class CharacterTests: XCTestCase {
         try FileManager.default.createDirectory(at: questRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: questRoot) }
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path]) {
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--ascii"])
         }
         let path = url.path
@@ -832,7 +834,7 @@ final class CharacterTests: XCTestCase {
         # Flint
         """.write(to: raised, atomically: true, encoding: .utf8)
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8"]) {
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", raised.path])
         }
         XCTAssertTrue(output.contains("FLINT Lv 1 · 130/400 xp"), "the profile config drives the computation: \(output)")
@@ -846,7 +848,7 @@ final class CharacterTests: XCTestCase {
 
         # Flint
         """.write(to: bare, atomically: true, encoding: .utf8)
-        let defaultOutput = try await withEnv(["LC_ALL": "en_US.UTF-8"]) {
+        let defaultOutput = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", bare.path])
         }
         XCTAssertTrue(defaultOutput.contains("FLINT Lv 0 · 85/100 xp"), "no character_config keeps the v0 numbers: \(defaultOutput)")
@@ -884,7 +886,9 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusJSONCarriesTasksCompletedAndRowCitations() async throws {
         let url = Self.realScorecard
-        let output = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
+        let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
+            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
+        }
         let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: output.data(using: .utf8) ?? Data())
         let entry = payload.characters[0]
         XCTAssertEqual(entry.tasksCompleted, 1)
@@ -1061,10 +1065,47 @@ final class CharacterTests: XCTestCase {
 
     // MARK: - helpers
 
+    /// Write a flint + glm53 seat roster to a temp `seats.toml` and return its
+    /// path, so handler-level tests pin the user roster they render (party-cast-1
+    /// replaced the hard-coded roster; the machine itself has no seats config).
+    /// The caller owns the temp directory's lifetime (withEnv restores env in its
+    /// defer, which runs only after the returned path has been consumed).
+    private func flintSeatsConfig() throws -> String {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("seats.toml", isDirectory: false)
+        let text = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+
+        [seats.glm53]
+        harness = "herdr"
+        template = "glm53-orchestrator"
+        model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
+        provider = "omlx"
+        """
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url.path
+    }
+
     /// Run `body` with each env var set to its value (or unset when nil),
     /// restoring every previous value afterwards — an unset variable comes back
     /// unset, not empty.
     private func withEnv(_ vars: [String: String?], _ body: () async throws -> String) async throws -> String {
+        // Isolate the evidence ledger by default: these tests pin exact award
+        // math from scorecard fixtures, so unless a test overrides TOB_LEDGER
+        // it points at a fresh empty directory (the real user ledger must not
+        // leak into assertions).
+        var effective = vars
+        if effective["TOB_LEDGER"] == nil {
+            effective["TOB_LEDGER"] = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("tob-ledger-test-\(UUID().uuidString)", isDirectory: true).path
+        }
+        let vars = effective
         var saved: [String: String?] = [:]
         for (name, value) in vars {
             saved[name] = getenv(name).map { String(cString: $0) }

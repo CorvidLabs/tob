@@ -240,6 +240,33 @@ final class TobCommandTests: XCTestCase {
         XCTAssertEqual(quest.status, .waiting, "one tick on an open quest must leave it waiting")
     }
 
+    // MARK: - `tob agent party` council refusal (party-cast-1 build step 5)
+
+    /// `tob agent party <uncasted-party> "<message>"`: exit 1, the refusal on
+    /// stderr, stdout clean, before any council round ran.
+    func testAgentPartyRefusesAnUncastPartyBeforeAnyCouncilRound() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-agent-party-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_PARTIES", root.path, 1)
+        defer { setenv("TOB_PARTIES", "", 1) }
+
+        var command = try AgentParty.parseAsRoot(["nope", "the council message"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            guard let error = captured.error else {
+                return XCTFail("an uncasted party must be refused, it was not: \(captured.stdout)")
+            }
+            guard let exit = error as? ExitCode else {
+                return XCTFail("the uncasted-party refusal must throw ExitCode, got \(error)")
+            }
+            XCTAssertEqual(exit.rawValue, 1, "the uncasted-party refusal must exit 1")
+            XCTAssertTrue(captured.stderr.contains("no party file named nope"), "the refusal must name the party; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stdout.isEmpty, "stdout must stay clean on refusal; stdout: \(captured.stdout)")
+        }
+    }
+
     // MARK: - failure lines on stderr, stdout clean (quest q-6-5)
 
     /// `tob vault read <missing note>`: exit 1, the `✗` line on stderr, stdout

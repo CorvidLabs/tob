@@ -17,6 +17,11 @@ files:
   - Sources/TobKit/HumanIntent.swift
   - Sources/TobKit/Character.swift
   - Sources/TobKit/PartyDps.swift
+  - Sources/TobKit/Party.swift
+  - Sources/TobKit/Council.swift
+  - Sources/TobKit/EvidenceLedger.swift
+  - Sources/TobKit/HarnessSessionStore.swift
+  - Sources/TobKit/SeatsConfig.swift
 
 db_tables: []
 depends_on: []
