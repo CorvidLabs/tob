@@ -322,6 +322,7 @@ public final class EvidenceLedger: @unchecked Sendable {
         var tornLine: String? = nil
         var quarantineURL: URL? = nil
         var validLines: [String] = []
+        var lastLine: String? = nil
         if !rawLines.isEmpty {
             let lastIndex = rawLines.count - 1
             for (index, raw) in rawLines.enumerated() {
@@ -344,10 +345,15 @@ public final class EvidenceLedger: @unchecked Sendable {
                 if event.prevHash != prevHash {
                     throw EvidenceLedgerError.chainBreak("prev_hash mismatch at seq \(event.seq)")
                 }
-                prevHash = EvidenceLedger.hash(of: event)
+                // Chain from the line AS WRITTEN (REQ-core-38: hash each line
+                // as written, not a re-encoding of it) — legacy rows written
+                // before work_item decode back with a fallback field and would
+                // otherwise fail their own chain.
+                prevHash = EvidenceLedger.hash(ofLine: line)
                 expectedSeq += 1
                 events.append(event)
                 validLines.append(line)
+                lastLine = line
             }
         }
         if let torn = tornLine {
@@ -360,7 +366,7 @@ public final class EvidenceLedger: @unchecked Sendable {
             let repaired = validLines.map { $0 + "\n" }.joined()
             try repaired.write(to: url, atomically: true, encoding: .utf8)
         }
-        return EvidenceLedgerRead(events: events, tornLine: tornLine, quarantineURL: quarantineURL)
+        return EvidenceLedgerRead(events: events, tornLine: tornLine, quarantineURL: quarantineURL, lastLine: lastLine)
     }
 
     /// Verify the ledger: re-walk the hash chain and check it against the
@@ -372,7 +378,9 @@ public final class EvidenceLedger: @unchecked Sendable {
         let head = try self.readHead()
         let ledger = try self.readLedger()
         let events = ledger.events
-        let computedHead = events.last.map { EvidenceLedger.hash(of: $0) } ?? EvidenceLedger.genesisHash()
+        // The head is the hash of the last line AS WRITTEN (REQ-core-38), the
+        // same bytes a new row chains from.
+        let computedHead = ledger.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
         guard computedHead == head else {
             throw EvidenceLedgerError.headMismatch("stored head \(head) does not match the recomputed head \(computedHead) at seq \(events.last?.seq ?? 0)")
         }
@@ -414,9 +422,11 @@ public final class EvidenceLedger: @unchecked Sendable {
             let lockFD = try EvidenceLedger.openLockFile(at: lockURL)
             defer { close(lockFD) }
             if flock(lockFD, LOCK_EX) != 0 { throw EvidenceLedgerError.lockFailed(lockURL.path) }
-            let events = try self.loadEvents()
+            let read = try self.readLedger()
+            let events = read.events
             let seq = (events.last?.seq ?? 0) + 1
-            let prevHash = events.last.map { EvidenceLedger.hash(of: $0) } ?? EvidenceLedger.genesisHash()
+            // Chain from the last line AS WRITTEN (REQ-core-38).
+            let prevHash = read.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
             let event = EvidenceLedgerEvent(
                 seq: seq,
                 ts: EvidenceLedger.iso8601Now(),
@@ -476,10 +486,14 @@ public struct EvidenceLedgerRead: Equatable {
     public let events: [EvidenceLedgerEvent]
     public let tornLine: String?
     public let quarantineURL: URL?
+    /// The last valid line AS WRITTEN (the chain head's raw bytes); nil for an
+    /// empty ledger. New rows chain from its hash — hash each line as written.
+    public let lastLine: String?
 
-    public init(events: [EvidenceLedgerEvent], tornLine: String? = nil, quarantineURL: URL? = nil) {
+    public init(events: [EvidenceLedgerEvent], tornLine: String? = nil, quarantineURL: URL? = nil, lastLine: String? = nil) {
         self.events = events
         self.tornLine = tornLine
         self.quarantineURL = quarantineURL
+        self.lastLine = lastLine
     }
 }

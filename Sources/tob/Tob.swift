@@ -1749,15 +1749,20 @@ struct DashboardUninstall: ParsableCommand {
 struct Agent: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "agent",
-        abstract: "Character panels for the local agent team, computed from evidence.",
+        abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
         subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentParty.self]
     )
 }
 
 struct AgentStatus: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents, computed from the scorecard evidence and the quest store.")
+    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
 
-    @Option(name: .shortAndLong, help: "Character panel to render (glm53 | qwen38 | flint).")
+    /// Name-first shape: the seat name preceding the subcommand
+    /// (`tob agent <name> status`). nil renders the whole roster.
+    @Argument(help: "The agent seat/character name; omit for the roster view.")
+    var seatName: String?
+
+    @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
 
     @Option(name: .long, help: "Scorecard JSONL path (repeatable; default ~/Development/_tob/docs/evidence/flint-scores.jsonl).")
@@ -3005,7 +3010,7 @@ struct LedgerVerify: AsyncParsableCommand {
         let kit = TobKit()
         let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
         let events = try ledger.verify()
-        let head = events.last.map { EvidenceLedger.hash(of: $0) } ?? EvidenceLedger.genesisHash()
+        let head = try ledger.readHead()
         print("ledger ok: seq \(events.count) event(s), head \(head)")
     }
 }

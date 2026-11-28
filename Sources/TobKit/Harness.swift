@@ -74,14 +74,21 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
     }
 }
 
-/// A harness session as seen by the backend (`ls`): identity + resolved state.
+/// A harness session as seen by the backend (`ls`): identity + resolved state,
+/// plus the backend terminal name and template when `hc ls --json` carries them
+/// (they identify which seat a live session belongs to, so a seat-scoped stop
+/// never kills an unrelated session).
 public struct SessionRef: Sendable, Equatable {
     public let address: String
     public let state: String
+    public let name: String?
+    public let template: String?
 
-    public init(address: String, state: String) {
+    public init(address: String, state: String, name: String? = nil, template: String? = nil) {
         self.address = address
         self.state = state
+        self.name = name
+        self.template = template
     }
 }
 

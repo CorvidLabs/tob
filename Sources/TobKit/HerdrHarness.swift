@@ -225,7 +225,7 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         let decoded = try JSONDecoder().decode(HarnessListResult.self, from: Data(result.standardOutput.utf8))
         return (decoded.terminals ?? []).compactMap { terminal -> SessionRef? in
             guard let address = terminal.address, let state = terminal.state else { return nil }
-            return SessionRef(address: address, state: state)
+            return SessionRef(address: address, state: state, name: terminal.name, template: terminal.template)
         }
     }
 
