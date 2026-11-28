@@ -8,8 +8,10 @@ import Foundation
  * provenance), never an invented number.
  *
  * v0 computes read-only from existing data only: scorecard rows plus the
- * party line over the quest store. No ledger, no writes to the character
- * state store, no live harness state. XP is display-only (design §4).
+ * party line over the quest store, and — since the evidence-ledger first
+ * slice — the append-only ledger events that carry the award/evidence the
+ * design §6 names. No writes to the character state store, no live harness
+ * state. XP is display-only (design §4).
  */
 
 public enum CharacterError: Error, Equatable, CustomStringConvertible {
@@ -44,14 +46,19 @@ public enum CharacterError: Error, Equatable, CustomStringConvertible {
 // MARK: - Sources
 
 /// Where a character's computed numbers came from: the scorecard path they
-/// were recomputed from and how many rows that file held.
+/// were recomputed from and how many rows that file held, plus the evidence
+/// ledger they came from (design §6) when the ledger carried rows.
 public struct CharacterSource: Sendable, Equatable, Codable {
     public let scorecardPath: String
     public let rowCount: Int
+    public let ledgerPath: String?
+    public let ledgerRowCount: Int?
 
-    public init(scorecardPath: String, rowCount: Int) {
+    public init(scorecardPath: String, rowCount: Int, ledgerPath: String? = nil, ledgerRowCount: Int? = nil) {
         self.scorecardPath = scorecardPath
         self.rowCount = rowCount
+        self.ledgerPath = ledgerPath
+        self.ledgerRowCount = ledgerRowCount
     }
 }
 
@@ -608,33 +615,42 @@ public enum CharacterEvidence {
 /// The computed character block for one character from its evidence rows.
 public enum CharacterCompute {
     /// Compute one character's block from its rows. Awards (depth, design
-    /// §11.2/§11.3): a `worker` row whose `scores.chough` is non-null and at
-    /// least `config.completionMinChough` earns the completion award (one per
-    /// `task` — the chough-session done tie, under which the chough-10 LEFT
-    /// UNCOMMITTED row earns nothing), and each `reviewer` row earns the
-    /// review-verdict award. The level and xp-to-next follow the configured
-    /// curve (default: v0's base-100 sqrt). Every stat carries row-level
-    /// provenance citations; an empty list means unknown.
+    /// §11.2/§11.3, ledger design §6): a `worker` row whose `scores.chough` is
+    /// non-null and at least `config.completionMinChough` earns the completion
+    /// award (one per `task` — the chough-session done tie, under which the
+    /// chough-10 LEFT UNCOMMITTED row earns nothing), and each `reviewer` row
+    /// earns the review-verdict award; the ledger events the character acted
+    /// in add their own awards (design §4/§6, one award per
+    /// `(beneficiary, kind, work-item)` over the union, so nothing double
+    /// counts). The level and xp-to-next follow the configured curve (default:
+    /// v0's base-100 sqrt). Every stat carries row-level provenance citations;
+    /// an empty list means unknown.
     public static func state(
         character: Character,
         rows: [ScorecardRow],
         source: CharacterSource,
         config: CharacterConfig = .default,
-        now: Date = Date()
+        now: Date = Date(),
+        ledgerEvents: [EvidenceLedgerEvent] = []
     ) -> CharacterState {
+        let awards = Self.awards(
+            character: character,
+            rows: rows,
+            source: source,
+            ledgerEvents: ledgerEvents,
+            config: config
+        )
+
         var xp = 0
         var tasksCompleted = 0
         var tasksCompletedProvenance: [String] = []
-        var completionWorkItems = Set<String>()
-        for (index, row) in rows.enumerated() {
-            if row.role == "worker", let chough = row.scores?.chough, chough >= config.completionMinChough {
-                let workItem = row.task ?? ""
-                if !workItem.isEmpty, !completionWorkItems.insert(workItem).inserted { continue }
-                xp += config.completionAward
-                tasksCompleted += 1
-                tasksCompletedProvenance.append(CharacterCompute.citation(index: index, row: row, source: source))
-            }
-            if row.role == "reviewer" { xp += config.reviewVerdictAward }
+        for award in awards where award.kind == "completion" {
+            xp += award.value
+            tasksCompleted += 1
+            tasksCompletedProvenance.append(award.evidence)
+        }
+        for award in awards where award.kind == "review_verdict" {
+            xp += award.value
         }
 
         let level = CharacterMath.level(forXp: xp, base: config.base)
@@ -711,6 +727,42 @@ public enum CharacterCompute {
             sources: source,
             computedAt: CharacterMath.iso8601(now)
         )
+    }
+
+    /// The deduplicated award list feeding one character: the scorecard rows
+    /// (the v0 proxy) plus the ledger events (design §6), one award per
+    /// `(beneficiary, kind, work-item)` over the union — nothing double counts.
+    static func awards(
+        character: Character,
+        rows: [ScorecardRow],
+        source: CharacterSource,
+        ledgerEvents: [EvidenceLedgerEvent],
+        config: CharacterConfig
+    ) -> [EvidenceAward] {
+        var awards: [EvidenceAward] = []
+        var seen = Set<String>()
+        func pay(_ beneficiary: String, _ kind: String, _ workItem: String, _ value: Int, _ evidence: String) {
+            let key = "\(beneficiary)|\(kind)|\(workItem)"
+            guard seen.insert(key).inserted else { return }
+            awards.append(EvidenceAward(beneficiary: beneficiary, kind: kind, workItem: workItem, value: value, evidence: evidence))
+        }
+        for (index, row) in rows.enumerated() {
+            if row.role == "worker", let chough = row.scores?.chough, chough >= config.completionMinChough {
+                let workItem = row.task ?? ""
+                if !workItem.isEmpty {
+                    pay(character.id, "completion", workItem, config.completionAward, CharacterCompute.citation(index: index, row: row, source: source))
+                }
+            }
+            if row.role == "reviewer" {
+                let workItem = row.task ?? ""
+                pay(character.id, "review_verdict", workItem, config.reviewVerdictAward, CharacterCompute.citation(index: index, row: row, source: source))
+            }
+        }
+        for event in ledgerEvents.sorted(by: { $0.seq < $1.seq }) where event.actor == character.id {
+            guard let value = EvidenceLedger.awardValue(forKind: event.kind, config: config) else { continue }
+            pay(character.id, event.kind, event.evidence, value, event.evidence)
+        }
+        return awards
     }
 
     /// The row-level citation of one scorecard row: `scorecard:<file>:<row>:<ts>`
