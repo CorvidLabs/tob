@@ -331,6 +331,40 @@ final class EvidenceLedgerTests: XCTestCase {
         }
     }
 
+    // MARK: - source 4: the gh CI green-run reader and pay
+
+    /// SOURCE 4: the `gh run list --json` payload is parsed leniently — only the
+    /// green runs are green, an unparseable or partial payload yields no green
+    /// run rather than a crash or an invented one.
+    func testGreenRunsParseLenientlyAndOnlyGreenRunsAreGreen() {
+        let green = EvidenceLedger.greenRuns(in: "[{\"databaseId\":1234,\"conclusion\":\"success\",\"headSha\":\"abc123\"}]")
+        XCTAssertEqual(green.count, 1)
+        XCTAssertTrue(EvidenceLedger.isGreen(green[0]))
+        let mixed = EvidenceLedger.greenRuns(in: "[{\"databaseId\":1234,\"conclusion\":\"success\",\"headSha\":\"abc123\"},{\"databaseId\":1235,\"conclusion\":\"failure\",\"headSha\":\"def456\"}]")
+        XCTAssertEqual(mixed.count, 2)
+        XCTAssertTrue(EvidenceLedger.isGreen(mixed[0]))
+        XCTAssertFalse(EvidenceLedger.isGreen(mixed[1]))
+        XCTAssertEqual(EvidenceLedger.greenRuns(in: "not json at all"), [], "an unparseable payload yields no green run")
+        let partial = EvidenceLedger.greenRuns(in: "[{\"databaseId\":1236}]")
+        XCTAssertEqual(partial.count, 1)
+        XCTAssertFalse(EvidenceLedger.isGreen(partial[0]), "a run without a conclusion is not green")
+    }
+
+    /// SOURCE 4: the CI green-run pay — a green run whose head delivered work pays
+    /// the authoring seat once; a non-green run or a run without a delivered head
+    /// pays nothing.
+    func testCICreenRunPayIsNilForNonGreenRunsAndMissingHeads() {
+        let green = EvidenceLedger.ciAward(beneficiary: "flint", greenRun: EvidenceLedger.EvidenceGreenRun(databaseId: 4242, conclusion: "success", headSha: "deadbeef"), kind: "completion")
+        XCTAssertNotNil(green)
+        XCTAssertEqual(green?.beneficiary, "flint")
+        XCTAssertEqual(green?.kind, "completion")
+        XCTAssertEqual(green?.workItem, "deadbeef")
+        XCTAssertEqual(green?.value, EvidenceLedger.completionAward)
+        XCTAssertEqual(green?.evidence, "ci:4242")
+        XCTAssertNil(EvidenceLedger.ciAward(beneficiary: "flint", greenRun: EvidenceLedger.EvidenceGreenRun(databaseId: 4243, conclusion: "failure", headSha: "deadbeef"), kind: "completion"))
+        XCTAssertNil(EvidenceLedger.ciAward(beneficiary: "flint", greenRun: EvidenceLedger.EvidenceGreenRun(databaseId: 4244, conclusion: "success", headSha: ""), kind: "completion"))
+    }
+
     // MARK: - cross-process concurrency
 
     /// Two ledger instances appending concurrently on the same dir keep the
