@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "quest-invariants-1",
+  "implementation_commit": "0cf86226734d5d84cac36665fa2a7d8afcf618a3",
+  "implementation_tree": "9d5778070476d81ab8a509cb42d5938e096f2456",
+  "contract_digest": "0d005b738a48b2f69df8b2ebc2d635c2f7cde59a6856d319d1c9f02d97feb66a",
+  "workspace_digest": "6bf6b6e09b2313de2e70bf93432537883d542213e94cccb80a0eda3d3ee37bf9",
+  "closing_digest": "584dec31e177b8feee883b254b5299e211bc89f3c2355ae0b7b9413558ae181d",
+  "review_digest": "8d2badf792b50e67d86135756483e863848794fd8f6c208339cae967b1e1b4a4",
+  "finalization_digest": "5698ab1833be9b4bd302337e18c524f98e76b4f082d0f231eeeab2d593370d71",
+  "timestamp": 1795848969
+}

@@ -11,6 +11,15 @@ import Glibc
 /// "<message>"` (design docs/DESIGN-party-layer.md §9.3, the party-cast-1 design's
 /// Leif decision that the council has no quest board — advisor seats in turn,
 /// verdict files, collected replies plus a disagreement line, honest outcomes).
+
+/// agent-safety-1 scope 5: the council's fake assignments carry REAL binding
+/// digests so the pre-spawn binding check passes (the fake digests of the
+/// earlier tests would refuse every spawn now that B5 is wired).
+private func realAssignment(role: String, character: String, seatName: String, template: String, model: String, provider: String) -> PartySeatAssignment {
+    let seat = SeatsSeat(name: seatName, harness: "herdr", template: template, model: model, provider: provider, role: role)
+    return PartySeatAssignment(role: role, character: character, seat: seatName, bindingDigest: PartyFileStore.bindingDigest(seat: seat))
+}
+
 final class AgentPartyCouncilTests: XCTestCase {
 
     // MARK: - verdict key + disagreement line
@@ -61,14 +70,16 @@ final class AgentPartyCouncilTests: XCTestCase {
         fake.replies["council-fake-1"] = "PASS — confirmed HEAD 3945eeb; all fixes verified."
         fake.replies["council-fake-2"] = "PASS — confirmed HEAD 3945eeb; all fixes verified."
 
+        let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+        let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
         let advisors = [
             CouncilFanout.CouncilAdvisor(
-                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: "aa"),
-                seat: SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+                seat: astraSeat
             ),
             CouncilFanout.CouncilAdvisor(
-                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: "bb"),
-                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: PartyFileStore.bindingDigest(seat: fableSeat)),
+                seat: fableSeat
             ),
         ]
 
@@ -104,14 +115,16 @@ final class AgentPartyCouncilTests: XCTestCase {
         fake.replies["council-fake-2"] = "BLOCK — the cache path fix misses the bug."
         fake.unobserved.insert("council-fake-1")
 
+        let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+        let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
         let advisors = [
             CouncilFanout.CouncilAdvisor(
-                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: "aa"),
-                seat: SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+                seat: astraSeat
             ),
             CouncilFanout.CouncilAdvisor(
-                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: "bb"),
-                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: PartyFileStore.bindingDigest(seat: fableSeat)),
+                seat: fableSeat
             ),
         ]
 
@@ -140,14 +153,16 @@ final class AgentPartyCouncilTests: XCTestCase {
         fake.replies["council-fake-1"] = "PASS — all fixes verified."
         fake.replies["council-fake-2"] = "PASS — all fixes verified."
 
+        let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+        let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
         let advisors = [
             CouncilFanout.CouncilAdvisor(
-                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: "aa"),
-                seat: SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+                seat: astraSeat
             ),
             CouncilFanout.CouncilAdvisor(
-                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: "bb"),
-                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: PartyFileStore.bindingDigest(seat: fableSeat)),
+                seat: fableSeat
             ),
         ]
 
@@ -174,6 +189,25 @@ final class AgentPartyCouncilTests: XCTestCase {
         // round budget, and still positive.
         XCTAssertTrue(sendWait < launchWait - 1, "the send wait must get only the remaining round budget, not the full budget again: launch=\(launchWait) send=\(sendWait)")
         XCTAssertTrue(sendWait > 50, "the send wait keeps the round's remaining budget (~58s), got \(sendWait)")
+    }
+
+    /// Only a settled enough outcome is a verdict: a done or message outcome
+    /// carries the reply; a blocked / no-turn / unobserved / error outcome is
+    /// the honest "no verdict", never an invented one (the poll has no decision
+    /// and no lead turn to synthesize a verdict from).
+    func testVerdictSettledRefusesBlockedNoTurnUnobservedAndErrorOutcomes() {
+        XCTAssertTrue(CouncilFanout.verdictSettled(.done))
+        XCTAssertTrue(CouncilFanout.verdictSettled(.message("the member answered")))
+        XCTAssertFalse(CouncilFanout.verdictSettled(.blocked))
+        XCTAssertFalse(CouncilFanout.verdictSettled(.noTurn))
+        XCTAssertFalse(CouncilFanout.verdictSettled(.unobserved))
+        XCTAssertFalse(CouncilFanout.verdictSettled(.error("the turn failed")))
+
+        // A member that did not settle is timed out honestly, not a verdict.
+        XCTAssertTrue(CouncilFanout.didNotSettle(.unobserved))
+        XCTAssertTrue(CouncilFanout.didNotSettle(.error("the turn failed")))
+        XCTAssertFalse(CouncilFanout.didNotSettle(.done))
+        XCTAssertFalse(CouncilFanout.didNotSettle(.noTurn))
     }
 
     /// The fake conductor-facing harness for the council round: advisor seats,

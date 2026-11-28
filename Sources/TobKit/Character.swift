@@ -327,24 +327,17 @@ public struct CharacterStoredBlock: Sendable, Equatable, Codable {
 public struct Character: Sendable, Equatable, Codable {
     public let id: String
     public let displayName: String
-    public let glyph: String
+    public let glyph: String?
     public let modelId: String
     public let seat: String?
 
-    public init(id: String, displayName: String, glyph: String, modelId: String, seat: String? = nil) {
+    public init(id: String, displayName: String, glyph: String?, modelId: String, seat: String? = nil) {
         self.id = id
         self.displayName = displayName
         self.glyph = glyph
         self.modelId = modelId
         self.seat = seat
     }
-
-    /// The seated characters of the local model team (design §2).
-    public static let seated: [Character] = [
-        Character(id: "glm53", displayName: "GLM-5.3-Flash", glyph: "🔮", modelId: "omlx/GLM-5.3-Flash-oQ4e-mtp", seat: "none"),
-        Character(id: "qwen38", displayName: "Qwen3.8 27B", glyph: "🌙", modelId: "omlx/Qwen3.8-27B-oQ6e-mtp", seat: "qwen"),
-        Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint"),
-    ]
 }
 
 // MARK: - Math
@@ -760,7 +753,7 @@ public enum CharacterCompute {
         }
         for event in ledgerEvents.sorted(by: { $0.seq < $1.seq }) where event.actor == character.id {
             guard let value = EvidenceLedger.awardValue(forKind: event.kind, config: config) else { continue }
-            pay(character.id, event.kind, event.evidence, value, event.evidence)
+            pay(character.id, event.kind, event.workItem, value, event.evidence)
         }
         return awards
     }

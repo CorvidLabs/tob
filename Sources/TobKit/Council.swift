@@ -1,10 +1,10 @@
 import Foundation
 
 /**
- The council fanout behind `tob agent party <party> "<message>"` — the party
- layer's council (party-cast-1 build step 5; design docs/DESIGN-party-layer.md
- §9.3, and the party-cast-1 design's Leif decision that the council has no quest
- board).
+ The advisor poll behind `tob agent party <party> "<message>"` — the party
+ layer's advisor poll (party-cast-1 build step 5; design docs/DESIGN-party-layer.md
+ §9.3, and the party-cast-1 design's Leif decision that the poll has no quest board,
+ no lead turn and no decision).
 
  The round: per advisor, in party order, spawn-if-needed through the conductor
  facing `Harness` trait, consume the launch handle, one send of the convening
@@ -59,15 +59,20 @@ public enum CouncilFanout {
         }
     }
 
-    /// The outcome of one council round: the spokes that produced verdicts and
-    /// the seats that timed out honestly.
+    /// The outcome of one council round: the spokes that produced verdicts, the
+    /// seats that timed out honestly, and the seats whose turn errored.
     public struct CouncilRoundOutcome: Sendable {
         public let verdicts: [CouncilVerdict]
         public let timedOut: [String]
+        public let errors: [String]
+        /// The reason per errored seat, in the same order as `errors`.
+        public let errorReasons: [String]
 
-        public init(verdicts: [CouncilVerdict], timedOut: [String]) {
+        public init(verdicts: [CouncilVerdict], timedOut: [String], errors: [String] = [], errorReasons: [String] = []) {
             self.verdicts = verdicts
             self.timedOut = timedOut
+            self.errors = errors
+            self.errorReasons = errorReasons
         }
     }
 
@@ -143,13 +148,28 @@ public enum CouncilFanout {
         }
     }
 
-    /// Run one council round: for each advisor in order, spawn-if-needed →
+    /// Whether a settled outcome left the member's turn settled enough to be
+    /// a verdict: a done or message outcome carries the reply; a blocked or
+    /// no-turn outcome is not a verdict (the advisor poll has no decision and
+    /// no lead turn to synthesize one).
+    public static func verdictSettled(_ outcome: Outcome) -> Bool {
+        switch outcome {
+        case .done, .message:
+            return true
+        case .blocked, .noTurn, .unobserved, .error:
+            return false
+        }
+    }
+
+    /// Run one advisor poll round: for each advisor in order, spawn-if-needed →
     /// consume the launch handle → one send of the convening message → wait on
     /// the send handle against the round's ONE shared conductor deadline (default
     /// 600s, `--deadline` override); write each settled member's verdict file from
     /// the turn output; collect the replies. The round deadline is ONE shared
     /// budget: every wait gets the REMAINING time of the round, recomputed before
-    /// each wait (the launch wait consumes part of it before the send wait).
+    /// each wait (the launch wait consumes part of it before the send wait). An
+    /// advisor poll has no decision and no lead turn: a round that produces no
+    /// verdict is a failed round, not a synthesis.
     @discardableResult
     public static func runCouncil<HarnessType: Harness>(
         harness: HarnessType,
@@ -158,59 +178,97 @@ public enum CouncilFanout {
         roundDeadline: Date,
         verdictsRoot: URL,
         roundDeadlineSeconds: Double = CouncilFanout.defaultCouncilRoundDeadlineSeconds
-    ) async throws -> CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript {
+    ) async throws -> CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript, HarnessType.SessionID == String {
         var verdicts: [CouncilVerdict] = []
         var timedOut: [String] = []
+        var errors: [String] = []
+        var errorReasons: [String] = []
         for advisor in advisors {
+            let seat = advisor.seatName
             // The shared round deadline is recomputed before every wait and
             // before any spawn: a spent deadline records the seat timed out and
             // continues — no launch is started for a round that can no longer
             // settle the member's turn.
             let remainingBeforeLaunch = max(0, roundDeadline.timeIntervalSinceNow)
             if remainingBeforeLaunch <= 0 {
-                timedOut.append(advisor.seatName)
+                timedOut.append(seat)
                 continue
             }
-            let (sessionID, launchHandle) = try harness.spawn(
-                name: advisor.seat.template ?? advisor.seat.name,
-                task: "agent party council: \(message)",
-                cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
-                options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template)
-            )
-            let launchOutcome: Outcome
-            if remainingBeforeLaunch > 0 {
-                launchOutcome = try harness.wait(launchHandle, timeout: remainingBeforeLaunch)
-            } else {
-                launchOutcome = .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's launch turn settled")
-            }
-            if CouncilFanout.didNotSettle(launchOutcome) {
-                timedOut.append(advisor.seatName)
+            do {
+                try PartyFileStore.validateBinding(seat: advisor.seat, castDigest: advisor.assignment.bindingDigest)
+                // Spawn only when the advisor has no live session (agent-safety-1
+                // scope 4 semantics, shared through AgentCommandHarness); the
+                // convening message is NOT the launch task — it goes out exactly
+                // once via the send below.
+                let sessionID: HarnessType.SessionID
+                let launchHandle: HarnessType.TurnHandle?
+                if let live = try liveSessions(for: advisor.seat, harness: harness).first {
+                    sessionID = live
+                    launchHandle = nil
+                } else {
+                    guard let template = advisor.seat.template, !template.isEmpty else {
+                        errors.append(seat)
+                        continue
+                    }
+                    let (id, handle) = try harness.spawn(
+                        name: AgentCommandHarness.spawnName(for: advisor.seat),
+                        task: "launched by tob agent party for seat \(seat)",
+                        cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+                        options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template)
+                    )
+                    sessionID = id
+                    launchHandle = handle
+                }
+                let launchOutcome: Outcome
+                if let launchHandle {
+                    launchOutcome = remainingBeforeLaunch > 0
+                        ? try harness.wait(launchHandle, timeout: remainingBeforeLaunch)
+                        : .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's launch turn settled")
+                } else {
+                    launchOutcome = .done
+                }
+                if CouncilFanout.didNotSettle(launchOutcome) {
+                    timedOut.append(seat)
+                    continue
+                }
+                let sendHandle = try harness.send(sessionID, text: message)
+                // The send wait gets only the REMAINING round budget — the launch wait
+                // already consumed part of it; never the whole round budget again.
+                let remainingBeforeSend = max(0, roundDeadline.timeIntervalSinceNow)
+                let outcome: Outcome
+                if remainingBeforeSend > 0 {
+                    outcome = try harness.wait(sendHandle, timeout: remainingBeforeSend)
+                } else {
+                    outcome = .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's turn settled")
+                }
+                if CouncilFanout.didNotSettle(outcome) {
+                    timedOut.append(seat)
+                    continue
+                }
+                if !CouncilFanout.verdictSettled(outcome) {
+                    // A blocked or no-turn outcome is not a verdict; the member
+                    // is recorded honestly and the round moves on.
+                    timedOut.append(seat)
+                    continue
+                }
+                let transcript = try harness.read(sessionID)
+                let reply = transcript.text
+                let verdictKey = CouncilFanout.verdictKey(for: reply)
+                let seatDir = verdictsRoot.appendingPathComponent(advisor.seatName, isDirectory: true)
+                try FileManager.default.createDirectory(at: seatDir, withIntermediateDirectories: true)
+                let url = seatDir.appendingPathComponent(CouncilFanout.verdictFileName(), isDirectory: false)
+                let payload = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !payload.isEmpty { try (payload + "\n").write(to: url, atomically: true, encoding: .utf8) }
+                verdicts.append(CouncilVerdict(seat: advisor.seatName, outcome: outcome, reply: reply, verdictKey: verdictKey, verdictFile: url.path))
+            } catch {
+                // One advisor's error must not discard the answers already
+                // collected: record it as an error WITH ITS REASON and keep the
+                // round honest.
+                errors.append(seat)
+                errorReasons.append(String(describing: error))
                 continue
             }
-            let sendHandle = try harness.send(sessionID, text: message)
-            // The send wait gets only the REMAINING round budget — the launch wait
-            // already consumed part of it; never the whole round budget again.
-            let remainingBeforeSend = max(0, roundDeadline.timeIntervalSinceNow)
-            let outcome: Outcome
-            if remainingBeforeSend > 0 {
-                outcome = try harness.wait(sendHandle, timeout: remainingBeforeSend)
-            } else {
-                outcome = .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's turn settled")
-            }
-            if CouncilFanout.didNotSettle(outcome) {
-                timedOut.append(advisor.seatName)
-                continue
-            }
-            let transcript = try harness.read(sessionID)
-            let reply = transcript.text
-            let verdictKey = CouncilFanout.verdictKey(for: reply)
-            let seatDir = verdictsRoot.appendingPathComponent(advisor.seatName, isDirectory: true)
-            try FileManager.default.createDirectory(at: seatDir, withIntermediateDirectories: true)
-            let url = seatDir.appendingPathComponent(CouncilFanout.verdictFileName(), isDirectory: false)
-            let payload = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !payload.isEmpty { try (payload + "\n").write(to: url, atomically: true, encoding: .utf8) }
-            verdicts.append(CouncilVerdict(seat: advisor.seatName, outcome: outcome, reply: reply, verdictKey: verdictKey, verdictFile: url.path))
         }
-        return CouncilRoundOutcome(verdicts: verdicts, timedOut: timedOut)
+        return CouncilRoundOutcome(verdicts: verdicts, timedOut: timedOut, errors: errors, errorReasons: errorReasons)
     }
 }

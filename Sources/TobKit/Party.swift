@@ -11,11 +11,14 @@ import CryptoKit
 
 public enum PartyError: Error, Equatable, CustomStringConvertible {
     case castRefused(String)
+    case bindingMismatch(seat: String, castDigest: String, currentDigest: String)
 
     public var description: String {
         switch self {
         case .castRefused(let detail):
             return "party cast refused: \(detail)"
+        case .bindingMismatch(let seat, let castDigest, let currentDigest):
+            return "party spawn refused: seat \(seat)'s binding changed since cast — cast-time digest \(castDigest), current digest \(currentDigest) (re-cast the party, or restore the seat's tob.toml binding)"
         }
     }
 }
@@ -124,7 +127,8 @@ public final class PartyFileStore: @unchecked Sendable {
     private let queue = DispatchQueue(label: "tob.partyfilestore")
 
     /// The tob user-store home that holds the parties root.
-    public static let homeDirectory: URL = URL(fileURLWithPath: NSHomeDirectory() + "/.local/share/tob", isDirectory: true)
+    public static let homeDirectory: URL = TobKit.resolvedHomeDirectory(in: ProcessInfo.processInfo.environment)
+        .appendingPathComponent(".local/share/tob", isDirectory: true)
 
     public init(root: URL, fileManager: FileManager = FileManager.default) {
         self.root = root
@@ -142,24 +146,51 @@ public final class PartyFileStore: @unchecked Sendable {
         return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: true)
     }
 
-    /// The binding digest of a seat: the model + provider + harness tuple as
-    /// resolved from the user config, hashed (design §6 step 7).
+    /// The binding digest of a seat: the model + provider + harness + template
+    /// tuple as resolved from the user config, hashed (design §6 step 7;
+    /// agent-safety-1 B5 adds template — a template swap is a binding change).
     public static func bindingDigest(seat: SeatsSeat) -> String {
-        let payload = "\(seat.model ?? "")|\(seat.provider ?? "")|\(seat.harness)"
+        let payload = "\(seat.model ?? "")|\(seat.provider ?? "")|\(seat.harness)|\(seat.template ?? "")"
         let digest = SHA256.hash(data: Data(payload.utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Check a seat's CURRENT binding against its cast-time digest before any
+    /// spawn (agent-safety-1 B5: digests are written at cast and compared at
+    /// spawn). A mismatch refuses naming both bindings.
+    public static func validateBinding(seat: SeatsSeat, castDigest: String) throws {
+        let current = bindingDigest(seat: seat)
+        guard current == castDigest else {
+            throw PartyError.bindingMismatch(
+                seat: seat.name,
+                castDigest: castDigest,
+                currentDigest: current
+            )
+        }
+    }
+
+    /// A party name is used as a file name: reject path separators and
+    /// traversal before it reaches the store (agent-safety-1 smaller item).
+    public static func validatedFileName(_ name: String) throws -> String {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, !clean.contains("/"), !clean.contains(".."), clean != ".", clean != ".." else {
+            throw PartyError.castRefused("party name \(name) is not a safe file name")
+        }
+        return clean
+    }
+
     /// Write the pinned party file for `name`.
     public func save(_ file: PartyFile) throws {
-        let url = root.appendingPathComponent("\(file.name).toml", isDirectory: false)
+        let safeName = try PartyFileStore.validatedFileName(file.name)
+        let url = root.appendingPathComponent("\(safeName).toml", isDirectory: false)
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
         try file.toTOML().write(to: url, atomically: true, encoding: .utf8)
     }
 
     /// Read the pinned party file for `name`; nil when it was not cast yet.
     public func load(name: String) throws -> PartyFile? {
-        let url = root.appendingPathComponent("\(name).toml", isDirectory: false)
+        let safeName = try PartyFileStore.validatedFileName(name)
+        let url = root.appendingPathComponent("\(safeName).toml", isDirectory: false)
         guard fileManager.fileExists(atPath: url.path) else { return nil }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
             throw PartyError.castRefused("party file \(name) is unreadable at \(url.path)")
@@ -171,9 +202,12 @@ public final class PartyFileStore: @unchecked Sendable {
 /// The cast: bind a shape's roles to configured seats and refuse loudly when a
 /// hard requirement cannot be met (TOB-6).
 public enum PartyCasting {
-    /// The shipped shapes: `solo` (one worker seat) and `three` (orchestrator +
-    /// primary-reviewer + worker — the design's main-three formation).
-    public static func knownShapes() -> [String] { ["solo", "three"] }
+    /// The shipped shapes: `solo` (one worker seat), `three` (orchestrator +
+    /// primary-reviewer + worker — the design's main-three formation), `five`
+    /// (three + two advisors) and `advisors` (two advisor seats, the advisor
+    /// poll's party). Role names are the canonical vocabulary; seats declare
+    /// them (aliases normalize, e.g. lead → orchestrator).
+    public static func knownShapes() -> [String] { ["solo", "three", "five", "advisors"] }
 
     /// The roles one shape casts, in assign order.
     public static func shapeRoles(_ shape: String) throws -> [String] {
@@ -182,85 +216,60 @@ public enum PartyCasting {
             return ["worker"]
         case "three", "trio":
             return ["orchestrator", "primary-reviewer", "worker"]
+        case "five":
+            return ["orchestrator", "primary-reviewer", "worker", "advisor", "advisor"]
+        case "advisors":
+            return ["advisor", "advisor"]
         default:
-            throw PartyError.castRefused("unknown shape \(shape) (known shapes: solo, three)")
+            throw PartyError.castRefused("unknown shape \(shape) (known shapes: solo, three, five, advisors)")
         }
     }
 
-    /// Normalize a declared role to the party's role vocabulary.
-    static func normalizedRole(_ declared: String) -> String {
-        switch declared.lowercased() {
-        case "lead", "orchestrator": return "orchestrator"
-        case "reviewer", "primary-reviewer", "checker": return "primary-reviewer"
-        case "worker", "deep-reviewer": return "worker"
+    /// The canonical party role vocabulary; a declared seat role outside it is
+    /// unknown and the cast refuses it (agent-safety-1 scope 2: the roster has zero
+    /// built-in names, so a role comes from the config and is never guessed from a
+    /// seat name — and no alias may map a non-role name such as `deep-reviewer` onto
+    /// the worker role).
+    static func normalizedRole(_ declared: String) -> String? {
+        switch declared.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "orchestrator", "lead": return "orchestrator"
+        case "primary-reviewer", "reviewer", "checker": return "primary-reviewer"
+        case "worker": return "worker"
         case "advisor": return "advisor"
-        default: return declared.lowercased()
-        }
-    }
-
-    /// Whether an unassigned seat plausibly fills a shape role (name hints).
-    static func seatFillsRole(_ seat: SeatsSeat, _ role: String) -> Bool {
-        switch role {
-        case "orchestrator": return ["glm53", "orchestrator", "lead"].contains(where: seat.name.lowercased().contains)
-        case "primary-reviewer": return ["qwen", "reviewer", "checker"].contains(where: seat.name.lowercased().contains)
-        case "worker": return ["flint", "worker", "writer"].contains(where: seat.name.lowercased().contains)
-        default: return false
-        }
-    }
-
-    /// The character a role prefers (the shipped role → character binding), used
-    /// to resolve the role onto a configured seat.
-    public static func preferredCharacter(forRole role: String) -> String? {
-        switch role {
-        case "orchestrator", "lead": return "glm53"
-        case "primary-reviewer", "reviewer": return "qwen38"
-        case "worker": return "flint"
-        case "advisor": return "astra"
         default: return nil
         }
     }
 
-    /// Cast one party: assign each shape role to a configured seat and validate
-    /// the hard requirements (the reviewer independence) before returning the
-    /// pinned party file.
+    /// Cast one party: assign each shape role to a configured seat that declares
+    /// it (review-independence enforcement stays deferred, Leif decision 3) before
+    /// returning the pinned party file.
     public static func cast(name: String, shape: String, seats: [SeatsSeat]) throws -> PartyFile {
-        // Config-driven first: seats that declare a role are cast by it (the
-        // user config is the source of truth for who fills which role). The
-        // shape presets then fill any remaining shape roles from seats whose
-        // declared role maps onto them; a shape role with no candidate refuses.
+        // Config-driven only: a shape's roles are filled from seats that declare
+        // them in the one seats config. A shape role with no declaring seat refuses
+        // loudly (TOB-6) — there is no built-in name fallback left.
         var assignments: [PartySeatAssignment] = []
         var taken = Set<String>()
-        var roles = try shapeRoles(shape)
-        // Seats with a declared role join the party in config order.
+        let shapeRolesList = try shapeRoles(shape)
+        // Unknown DECLARED roles refuse (agent-safety-1: a role comes from the
+        // config and is never guessed; the vocabulary is the shape's). A role may
+        // be declared by several seats (two advisors); the shape decides how many
+        // of each role a party binds.
         for seat in seats {
-            guard let declared = seat.role else { continue }
-            let role = normalizedRole(declared)
-            assignments.append(PartySeatAssignment(role: role, character: seat.name, seat: seat.name, bindingDigest: PartyFileStore.bindingDigest(seat: seat)))
-            taken.insert(seat.name)
-            if !roles.contains(role) { roles.append(role) }
+            guard seat.role == nil || normalizedRole(seat.role ?? "") != nil else {
+                throw PartyError.castRefused("seat \(seat.name) declares unknown role \(seat.role ?? "nil") — the canonical role vocabulary is orchestrator, primary-reviewer, worker, advisor")
+            }
         }
-        // Shape roles not yet filled by a declared role: fill from unassigned seats.
-        for role in roles where !assignments.contains(where: { $0.role == role }) {
-            guard let seat = seats.first(where: { !taken.contains($0.name) && Self.seatFillsRole($0, role) }) else {
-                throw PartyError.castRefused("role \(role) has no configured seat in the roster (TOB-6) — add one to the seats config or declare its role there")
+        for role in shapeRolesList {
+            guard let seat = seats.first(where: { !taken.contains($0.name) && normalizedRole($0.role ?? "") == role }) else {
+                throw PartyError.castRefused("role \(role) has no configured seat in the roster (TOB-6) — declare it in the seats config")
             }
             taken.insert(seat.name)
             assignments.append(PartySeatAssignment(role: role, character: seat.name, seat: seat.name, bindingDigest: PartyFileStore.bindingDigest(seat: seat)))
         }
 
-        // The one hard requirement the cast can check today: a reviewer must be
-        // independent of the reviewed worker (design §7, level >= 1: different
-        // model family). A same-family pair refuses loudly (TOB-6).
-        if roles.contains("primary-reviewer") && roles.contains("worker") {
-            let reviewer = assignments.first { $0.role == "primary-reviewer" }
-            let worker = assignments.first { $0.role == "worker" }
-            guard let reviewerSeat = seats.first(where: { $0.name == reviewer?.seat }), let workerSeat = seats.first(where: { $0.name == worker?.seat }) else {
-                throw PartyError.castRefused("party cast could not resolve the reviewer and worker seats")
-            }
-            guard PartyFileStore.bindingDigest(seat: reviewerSeat) != PartyFileStore.bindingDigest(seat: workerSeat) else {
-                throw PartyError.castRefused("reviewer independence unmet: the primary-reviewer seat \(reviewerSeat.name) is the same model family as the worker seat \(workerSeat.name); a level-1 review needs a different family (TOB-6)")
-            }
-        }
+        // Review-independence enforcement is REMOVED (Leif decision 3,
+        // agent-safety-1): the cast checks that each role in the shape has a
+        // seat and refuses otherwise; independence stays deferred.
 
         return PartyFile(name: name, seats: assignments)
     }

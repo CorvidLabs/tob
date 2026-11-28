@@ -57,6 +57,10 @@ final class HarnessRealPathTests: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         var isolated = env
         isolated["HC_SESSION"] = "rp-\(UUID().uuidString.prefix(4))"
+        // Isolate the cross-process session store per run: the real-hc tests
+        // must not read outcomes a previous run settled for a same-named session.
+        isolated["TOB_SESSIONS"] = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent("tob-harness-real-sessions-\(UUID().uuidString.prefix(8))", isDirectory: true).path
         harness = HerdrHarness(client: HcClient(executable: hc), environment: isolated)
     }
 

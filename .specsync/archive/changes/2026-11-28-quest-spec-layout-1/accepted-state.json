@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "quest-spec-layout-1",
+  "slug": "quest-spec-layout-1",
+  "title": "Quest-spec-layout-1",
+  "description": "quest-spec-layout-1",
+  "kind": "documentation",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "9735f1106c79a59370737d7e96f7bcd23e0876b1",
+  "created_at": 1795850955,
+  "updated_at": 1795850989,
+  "affected_specs": [],
+  "affected_paths": [
+    "specs/quest/quest.spec.md"
+  ],
+  "no_spec_change": true,
+  "no_spec_change_rationale": "The quest spec layout fix (restore canonical section order, delete three removed-API rows) is a docs-level correction to the spec file itself. The semantic delta materializer cannot express in-place h3 subsection edits (it appends a rewritten copy instead — observed twice, corvid-agent tob#58 fourth round); the canonical layout with rows deleted IS the intended final state, recorded here with the spec file as the delivered artifact.",
+  "acceptance_criteria": [
+    "specs/quest/quest.spec.md keeps its canonical layout (## Public API after ## Purpose with ### Exported Functions / ### Exported Types at h3, ## Error Cases at its own h2) while the removed-API rows stay deleted: no isValidWorker row, the QuestError description without 'invalid worker', no invalidWorker error row; rg -n 'isValidWorker|invalidWorker' specs/quest matches only invariant 4."
+  ],
+  "selected_artifacts": [
+    "context",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

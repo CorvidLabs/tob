@@ -1,0 +1,32 @@
+{
+  "timestamp": 1795850978,
+  "commit": "c0ce3fba86053a8319b9c578ead6181582de9b63",
+  "contract_digest": "dc2dcbd0ecedeba85a80231f4f1763fab28793ce52df8bc13f074d8607063692",
+  "execution_digest": "94dfc70a5ef423aab6fe591a5aac4050270e8fdc49af615e8fa9bfa3d85b7dcb",
+  "workspace_digest": "621a4dcf1ac9cc15961a64a5ef104800043212f398978a327faabcf243273e67",
+  "acceptance_input_digest": "74b07918eba7a52461854b1c2b595e9e41bc30caee5fb4798a70888fbae7bf3f",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "specs/quest/quest.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "6bb7d39523b87de4b53d1c7c413d2443120fe4e7abe545db33c8e2d9e51ca533",
+        "entry_digest": "6347fbeb1bd2d570bf8b50a88717ae6ba2a6d4b7e186f9276219ef3d321094e8",
+        "owners": [
+          "@exact:delivery"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check (no spec in scope)",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": []
+}

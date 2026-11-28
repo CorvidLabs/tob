@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "quest-api-cleanup-1",
+      "reviewer": "corvid-agent",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "f5681ec2e7e9133faed6f605e57d95413abeaeab",
+      "contract_digest": "2137533d34c9df6aec437e7b38ef5265e2d5e4dd3caf594959e369d28ce55e87",
+      "execution_digest": "66ccda192818209ffd1016db5e9830b65344789d6dcc9d618d31848753d34eb3",
+      "workspace_digest": "71410bb847e43cc3e441919b1bd94cd8daad7a2af23d4a516e2c23e8195149bd",
+      "timestamp": 1795850020,
+      "relayed_by": {
+        "decided_by": "corvid-agent",
+        "words": "corvid-agent review tob#58 @ aac1b6c: 'specs/quest/quest.spec.md still documents the removed API … Fix: delete those two rows through a small follow-up delta … After that, rg -n \"isValidWorker|invalidWorker\" specs/quest should only match invariant 4.' — done: Public API + Error Cases restored without the removed rows; rg matches only invariant 4; tests 326/0.",
+        "where": "github.com/CorvidLabs/tob/pull/58 review at 2026-11-28T06:57:17Z",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}

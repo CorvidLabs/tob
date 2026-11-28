@@ -47,7 +47,6 @@ subquests that let a single agent reset its context and resume. Records live und
 | `Quest.withQuestLock<T>(_root:_body:)` | root, body | T | Lock-guarded write. |
 | `Quest.iso8601(_ date:)` | date | String | Renders a date as ISO-8601. |
 | `Quest.date(from iso:)` | iso | Date? | Parses an ISO-8601 date; nil when unparseable. |
-| `Quest.isValidWorker(_ worker:)` | worker | Bool | Whether the worker is `qwen`, `flint` or `none`. |
 | `Quest.questMarkdown(_ quest:)` | quest | String | Renders the `quest.md` body. |
 | `Quest.subquestMarkdown(_ sub:)` | sub | String | Renders the `subquests/<id>.md` body. |
 
@@ -55,7 +54,7 @@ subquests that let a single agent reset its context and resume. Records live und
 
 | Type | Description |
 |------|-------------|
-| `QuestError` | Typed errors: unknown quest/subquest, sub-not-in-quest, invalid worker, unreadable files, invalid blocked reason, lock/write failures. |
+| `QuestError` | Typed errors: unknown quest/subquest, sub-not-in-quest, unreadable files, invalid blocked reason, lock/write failures. |
 | `QuestKind` | `quest` or `side`. |
 | `QuestStatus` | `waiting`, `running`, `done`, `blocked`. |
 | `Substatus` | Sub-status vocabulary. |
@@ -72,6 +71,12 @@ subquests that let a single agent reset its context and resume. Records live und
    `<TOB_QUESTS>/.lock` for the operation's duration; single-file reads stay lock-free.
 3. A quest is a pointer record, not a second ledger: it keeps the quest's own state and never
    a copy of an agent's context.
+4. The quest store has zero built-in worker names: `Quest.isValidWorker` and the
+   `invalidWorker` error (which accepted only `qwen`, `flint`, or `none`) are removed;
+   a subquest worker is any configured seat name from the one seats config
+   (`~/.config/tob/tob.toml`, `TOB_SEATS` override), and `tob agent <name> do quest <id>`
+   resolves the assigned worker onto that seat, refusing an unknown seat with a plain
+   message naming the seats file.
 
 ## Behavioral Examples
 
@@ -100,7 +105,6 @@ subquests that let a single agent reset its context and resume. Records live und
 | Unknown quest id | `QuestError.unknownQuest` |
 | Unknown subquest id | `QuestError.unknownSubquest` |
 | Sub not in quest | `QuestError.subNotInQuest` |
-| Invalid worker | `QuestError.invalidWorker` |
 | Unreadable quest/subquest file | `QuestError.unreadableQuestFile` / `unreadableSubquestFile` |
 | Invalid blocked reason | `QuestError.invalidBlockedReason` |
 | Lock failure / write failure | `QuestError.questLockFailed` / `questWriteFailed` |

@@ -1,0 +1,102 @@
+{
+  "timestamp": 1795848956,
+  "commit": "0cf86226734d5d84cac36665fa2a7d8afcf618a3",
+  "contract_digest": "0d005b738a48b2f69df8b2ebc2d635c2f7cde59a6856d319d1c9f02d97feb66a",
+  "execution_digest": "5c4e3258968ceab9731ed3817097b513902d52ab6f514882359e45ffa5fb6db0",
+  "workspace_digest": "6bf6b6e09b2313de2e70bf93432537883d542213e94cccb80a0eda3d3ee37bf9",
+  "acceptance_input_digest": "0d868639da920b77e888463d7c8f9a05948bb08854b695e55a44159f295d74df",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "specs/quest/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "6fff51b4a2ce4d7c252b7d1e741ee5e51abba34f4998af75d274ec8ef007626e",
+        "entry_digest": "06ba226936ec6f1b1bdd96d45f7f0e08f45a983d234b34fa9f02314b899d9e3e",
+        "owners": [
+          "quest"
+        ]
+      },
+      {
+        "path": "specs/quest/history/agent-safety-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "47ed08fa85906d5e4989ec73d8747022a894be6e62642606ddd115dc1588e20b",
+        "entry_digest": "d1cf9b3dd7b0001d1b1f4efc35714bcf611f754dd8218137a22ad5ce511dbf1a",
+        "owners": [
+          "quest"
+        ]
+      },
+      {
+        "path": "specs/quest/history/quest-invariants-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f6450beb6507e31bc68dd19fba5a3191d6bcf9f653a3c9119f9266e0026ee11f",
+        "entry_digest": "ee270394e9b4935953b4246dcca6832fd57cf6116e2e52d5c5fcc98e2d0ddd4a",
+        "owners": [
+          "quest"
+        ]
+      },
+      {
+        "path": "specs/quest/history/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "637741e1a593d909d5e3047a797ea2a5b2706262d5bc875196af855fef1e08ef",
+        "entry_digest": "86ee3d328b648950031146e560ae459cafdde26da0cfd2e8213e9c865804b2f1",
+        "owners": [
+          "quest"
+        ]
+      },
+      {
+        "path": "specs/quest/quest.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "410f7c5efbd8349d45997483e5b0c712f7efb175bd66a7ec1ef10af597a0dc11",
+        "entry_digest": "85d56a98a8ccd28ef06652df725a055986473934d2849f0911b25554468b6bab",
+        "owners": [
+          "quest"
+        ]
+      },
+      {
+        "path": "specs/quest/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "40baba5ec088eee394d9c07a7975dcbcab2646adefa5262bbaa1a0003e6b43ce",
+        "entry_digest": "531f4eb38742923c1bb3d0fe8db2c141b3fc264946c6144e670f838c22b462fc",
+        "owners": [
+          "quest"
+        ]
+      },
+      {
+        "path": "specs/quest/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8932919813243d21345728296d0a8cffe016ebd374d9de017edb25b018c2f870",
+        "entry_digest": "a15594eaec8b9845bc023c266ff238759f11ffd707c9a3edd08aacad182961fb",
+        "owners": [
+          "quest"
+        ]
+      },
+      {
+        "path": "specs/quest/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c03aadda2ee04c59e0816f27866bda5839541740d4d6fd4f292eba1cd2035f2e",
+        "entry_digest": "2785fb63698de6071eee4e1452171043d940a665e626f40af5406d1ea2cb7bdf",
+        "owners": [
+          "quest"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec quest",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": []
+}
