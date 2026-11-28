@@ -2034,12 +2034,15 @@ struct AgentStatus: AsyncParsableCommand {
             let source = first.state.sources
             let computedLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows)"
             if let ledgerPath = source.ledgerPath, let ledgerRowCount = source.ledgerRowCount, ledgerRowCount > 0 {
-                // REQ-core-38: the ledger is an award source. F5: the panel now
-                // RUNS the same verify `tob ledger verify` runs; the honest
-                // marker reflects that result, and the artifact cross-check
-                // wording stays (verify passing is the hash chain, not proof
-                // the evidence behind the rows is true).
-                let ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows)"
+                // REQ-core-38: the ledger is an award source. F5: the panel RUNS
+                // the same verify `tob ledger verify` runs (hash chain verified /
+                // unverified); the artifact cross-check wording stays — verify
+                // passing is the hash chain, not proof the evidence is true.
+                // SOURCE 2 (witnessed-turn rule): witnessed vs unwitnessed rows in
+                // plain words.
+                let witnessedCount = ledgerEvents.filter { $0.witnessed }.count
+                let unwitnessedCount = ledgerEvents.count - witnessedCount
+                let ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
                 let verifyWord = (source.ledgerVerified == true) ? "hash chain verified" : "unverified"
                 let line = ledgerLine + " · \(verifyWord) · unverified until evidence is cross-checked against artifacts"
                 print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
@@ -2363,6 +2366,22 @@ struct AgentDoQuest: AsyncParsableCommand {
         let outcome = try harness.wait(sendHandle, timeout: wait)
         AgentSend.report(sessionID, outcome: outcome)
         if let code = AgentSend.exitCode(for: outcome) { throw code }
+        // SOURCE 1 (xp-sources-1): a real settled done — the settle site — records
+        // the completion row for the seat that drove the quest (the quest id as the
+        // work item), under the ledger's flock, kind completion, fixed award (40), the
+        // witness tob/<version>. Only a real settle can reach here as a done; blocked,
+        // error, unobserved and timeouts never record, so only real settles pay (the
+        // one-award-per-(beneficiary, kind, work item) dedup keeps it at one award).
+        if outcome == .done {
+            let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
+            try QuestAwardRecorder.recordCompletion(
+                ledger: ledger,
+                seat: seat.name,
+                questId: found.id,
+                claim: "quest \(found.id) settled by \(seat.name)",
+                evidence: "quest \(found.id)"
+            )
+        }
     }
 }
 
@@ -2478,6 +2497,32 @@ struct AgentCouncil: AsyncParsableCommand {
         abstract: "Convene an advisor poll: fan the message out to advisor seats in turn, collect verdicts.",
         subcommands: [AgentParty.self]
     )
+}
+
+/// SOURCE 1 + SOURCE 2 (xp-sources-1): the tob-side award recorder for one quest
+/// settle turn — the ledger the tob-only writer appends under, the witness the
+/// row attests and the pay the witnessed-turn rule allows.
+enum QuestAwardRecorder {
+    /// SOURCE 1: the tob-only writer records a SETTLED completion — kind
+    /// completion, fixed award (40), witnessed; the settle that called it is the
+    /// witnessed turn this row attests.
+    static func recordCompletion(ledger: EvidenceLedger, seat: String, questId: String, claim: String, evidence: String) throws {
+        _ = try ledger.recordCompletion(actor: seat, workItem: questId, claim: claim, evidence: evidence)
+    }
+
+    /// SOURCE 2 (the Leif-confirmed witnessed-turn rule): the bare quest/sub-done
+    /// that no witnessed settled turn backs records the 0-XP unwitnessed row — kind
+    /// completion, the unwitnessed award value (0), plainly marked unwitnessed.
+    static func recordUnwitnessed(ledger: EvidenceLedger, seat: String, questId: String) throws {
+        _ = try ledger.recordUnwitnessed(actor: seat, workItem: questId)
+    }
+
+    /// Whether the seat's settled turn on the quest was witnessed: a witnessed
+    /// completion row for seat + quest is in the ledger (the settle wrote it).
+    static func isWitnessed(ledger: EvidenceLedger, seat: String, questId: String) throws -> Bool {
+        let events = try ledger.loadEvents()
+        return events.contains { $0.actor == seat && $0.kind == "completion" && $0.workItem == questId && $0.witnessed }
+    }
 }
 
 // MARK: - quest
@@ -2748,8 +2793,18 @@ struct QuestDone: AsyncParsableCommand {
     mutating func run() throws {
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
         do {
             try Quest.setQuestDone(root: root, questId: id)
+            // SOURCE 2 (xp-sources-1, witnessed-turn rule): a quest done pays only
+            // when tob witnessed the claiming seat's settled turn on it; a bare done
+            // records the 0-XP unwitnessed row instead.
+            let subs = (try? Quest.subs(of: id, root: root)) ?? []
+            for sub in subs where sub.status == .done {
+                if try !QuestAwardRecorder.isWitnessed(ledger: ledger, seat: sub.worker, questId: id) {
+                    try QuestAwardRecorder.recordUnwitnessed(ledger: ledger, seat: sub.worker, questId: id)
+                }
+            }
             print("\(id) done")
         } catch let error as QuestError {
             FileHandle.standardError.write(Data("quest done: \(error)\n".utf8))
@@ -2773,8 +2828,16 @@ struct QuestSubDone: AsyncParsableCommand {
     mutating func run() throws {
         let kit = TobKit()
         let root = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
         do {
+            let sub = try Quest.loadSub(questId: questId, subId: subId, root: root)
             try Quest.subDone(root: root, questId: questId, subId: subId)
+            // SOURCE 2 (xp-sources-1, witnessed-turn rule): the sub-done pays only
+            // when tob witnessed the claiming seat's settled turn on the quest; a
+            // bare sub-done with no witnessed turn records the 0-XP unwitnessed row.
+            if try !QuestAwardRecorder.isWitnessed(ledger: ledger, seat: sub.worker, questId: questId) {
+                try QuestAwardRecorder.recordUnwitnessed(ledger: ledger, seat: sub.worker, questId: questId)
+            }
             print("\(subId) done")
         } catch let error as QuestError {
             FileHandle.standardError.write(Data("quest sub-done: \(error)\n".utf8))
@@ -3104,7 +3167,7 @@ struct Ledger: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "ledger",
         abstract: "The evidence ledger: append-only hash-chained award/evidence events.",
-        subcommands: [LedgerList.self, LedgerVerify.self]
+        subcommands: [LedgerList.self, LedgerVerify.self, LedgerCISync.self]
     )
 
     mutating func run() async throws {
@@ -3146,7 +3209,73 @@ struct LedgerList: AsyncParsableCommand {
             return
         }
         for event in filtered {
-            print("seq \(event.seq) kind \(event.kind) actor \(event.actor) claim \(event.claim) evidence \(event.evidence) witness \(event.witness)")
+            // SOURCE 2 (xp-sources-1, the witnessed-turn rule): plain words mark
+            // whether the actor's turn was witnessed — a settled done records the
+            // witnessed row, a bare sub-done the unwitnessed one.
+            let witnessedWord = event.witnessed ? "witnessed" : "unwitnessed"
+            print("seq \(event.seq) kind \(event.kind) actor \(event.actor) claim \(event.claim) evidence \(event.evidence) witness \(event.witness) \(witnessedWord)")
         }
+    }
+}
+
+struct LedgerCISync: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "ci-sync", abstract: "Read green CI runs through the gh CLI and pay the authoring seat once per delivered work item (honest n/a when gh is unavailable).")
+
+    @Option(name: .long, help: "The repository to read CI runs for (the origin repo when nil).")
+    var repo: String?
+
+    @Option(name: .long, help: "How many CI runs to read. Default 20.")
+    var limit: Int = 20
+
+    @Option(name: .long, help: "The authoring seat whose delivered work went green (the pay beneficiary).")
+    var author: String?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let env = ProcessInfo.processInfo.environment
+        let repo = repo ?? Self.originRepo(env: env) ?? "."
+        let greenRuns: [EvidenceLedger.EvidenceGreenRun]
+        do {
+            greenRuns = try EvidenceLedger.greenRuns(repo: repo, limit: limit, environment: env)
+        } catch {
+            // SOURCE 4: gh missing / unauthenticated / failing = honest n/a; the
+            // source never invents an award.
+            print("ci-sync: honest n/a — \(error)")
+            return
+        }
+        var pays: [EvidenceAward] = []
+        var seen = Set<String>()
+        for run in greenRuns where EvidenceLedger.isGreen(run) {
+            guard let author, !author.isEmpty else { continue }
+            guard let award = EvidenceLedger.ciAward(beneficiary: author, greenRun: run, kind: "completion") else { continue }
+            // One award per (beneficiary, kind, work item): a green run that
+            // repeats (or a repeat of the same delivered work) pays once.
+            let key = "\(award.beneficiary)|\(award.kind)|\(award.workItem)"
+            if !seen.insert(key).inserted { continue }
+            pays.append(award)
+        }
+        let ledger = EvidenceLedger(env: env["TOB_LEDGER"], home: kit.homeDirectory)
+        for award in pays {
+            do {
+                _ = try ledger.append(actor: award.beneficiary, kind: award.kind, claim: "ci green run \(award.evidence)", evidence: award.evidence, workItem: award.workItem)
+            } catch {
+                FileHandle.standardError.write(Data("ci-sync: ledger append refused the ci award: \(error)\n".utf8))
+                throw ExitCode(1)
+            }
+        }
+        print("ci-sync: \(pays.count) green run pay(s) for \(repo)")
+    }
+
+    /// The origin repo of the current checkout (`<owner>/<repo>`), for the CI
+    /// read; nil outside a git checkout that has an origin remote.
+    static func originRepo(env: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        guard let result = try? Shell.run("git", arguments: ["remote", "get-url", "origin"], environment: env) else { return nil }
+        guard result.exitCode == 0 else { return nil }
+        let url = result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+        var value = url
+        if value.hasSuffix(".git") { value = String(value.dropLast(4)) }
+        let parts = value.split(separator: "/").map(String.init)
+        if parts.count >= 2 { return "\(parts[0])/\(parts[1])" }
+        return nil
     }
 }

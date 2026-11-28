@@ -310,6 +310,73 @@ final class TobCommandTests: XCTestCase {
         // driving instead of driving it (the exact refusal copy is asserted
         // against the real binary in the live check).
         XCTAssertNotNil(error, "the verb-first form must be refused, not driven")
+    // MARK: - `tob ledger ci-sync` (xp-sources-1 source 4)
+
+    /// SOURCE 4: `tob ledger ci-sync` with no `gh` on PATH is an honest n/a — it
+    /// prints the n/a line, writes no award, and does not fail.
+    func testLedgerCISyncWithoutGhIsHonestNAndWritesNoAward() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let binDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-no-gh-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: binDir) }
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        setenv("PATH", binDir.path, 1)
+        defer { setenv("PATH", originalPATH, 1) }
+
+        var command = try LedgerCISync.parseAsRoot([])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            let ciSyncFailed = captured.error.map { String(describing: $0) } ?? "nil"
+            XCTAssertNil(captured.error, "the honest n/a must not fail the command, got \(ciSyncFailed)")
+            XCTAssertTrue(captured.stdout.contains("honest n/a"), "the n/a line must print; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "the honest n/a writes no award")
+    }
+
+    /// SOURCE 4: `tob ledger ci-sync` reads green runs through a fake `gh` script
+    /// and pays the authoring seat once per delivered work item — two green runs
+    /// for the same delivered head dedup to a single award.
+    func testLedgerCISyncPaysOnceForAGreenRunThroughFakeGh() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-pay-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let binDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-gh-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
+        let ghPath = binDir.appendingPathComponent("gh")
+        try "#!/bin/sh\necho '[{\"databaseId\":4242,\"conclusion\":\"success\",\"headSha\":\"deadbeef\"},{\"databaseId\":4243,\"conclusion\":\"success\",\"headSha\":\"deadbeef\"}]'\n".write(to: ghPath, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: ghPath.path)
+        defer { try? FileManager.default.removeItem(at: binDir) }
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        setenv("PATH", binDir.path, 1)
+        defer { setenv("PATH", originalPATH, 1) }
+
+        var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            let ciSyncFailed = captured.error.map { String(describing: $0) } ?? "nil"
+            XCTAssertNil(captured.error, "the green ci-sync must not fail, got \(ciSyncFailed)")
+            XCTAssertFalse(captured.stdout.isEmpty, "the green ci-sync must print its pay line; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        let events = try ledger.loadEvents()
+        XCTAssertEqual(events.count, 1, "two green runs for the same delivered work pay once: \(events.count)")
+        XCTAssertEqual(events[0].actor, "flint")
+        XCTAssertEqual(events[0].kind, "completion")
+        XCTAssertEqual(events[0].workItem, "deadbeef")
+        XCTAssertEqual(events[0].evidence, "ci:4242")
     }
 
     // MARK: - failure lines on stderr, stdout clean (quest q-6-5)
