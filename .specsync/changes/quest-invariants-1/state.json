@@ -11,7 +11,7 @@
   "canonical_applied": true,
   "base_commit": "e51078bf23de28cb3738a8fb90d47bd60cccc248",
   "created_at": 1795848920,
-  "updated_at": 1795848955,
+  "updated_at": 1795848957,
   "affected_specs": [
     "quest"
   ],
