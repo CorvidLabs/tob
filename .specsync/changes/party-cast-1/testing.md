@@ -7,3 +7,9 @@
 - The real commands are tested the way they ship: handler-level, with the
   test env pinned (unset TOB_* in the body, restore in defer).
 - swift test full suite green; chough cases check exit 0.
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|---|---|
+| REQ-core-27 | SeatsConfigTests (roster parse, missing/empty config honest-empty pointer); CharacterTests with TOB_LEDGER isolation (no-evidence sheet at level 0, exact award math); live verification on Leif's Mac: real 5-seat config renders exactly those characters, FLINT Lv1 245/400 with ledger+citation provenance, FABLE honest empty sheet; PartyCastTests + AgentPartyCouncilTests (cast refusals, binding digests, council verdict files, disagreement line, shared deadline); HarnessRealPathTests + TobCommandTests (agent send/stop/do through the trait, refusal paths); EvidenceLedgerTests (chain tamper refusal, dedup, no-citation-no-row, CLI round trip); full suite 293/0 on this tree (fledge run test exit 0). |

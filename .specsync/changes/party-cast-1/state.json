@@ -7,28 +7,38 @@
   "title": "Party-cast-1",
   "description": "party-cast-1",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "91becbe5cf3255c025d531619aec718c13668812",
   "created_at": 1795817691,
-  "updated_at": 1795817793,
+  "updated_at": 1795828762,
   "affected_specs": [
     "core"
   ],
   "affected_paths": [
-    "Sources/TobKit/Characters.swift",
-    "Sources/TobKit/PartyDps.swift",
-    "Sources/TobKit/Party.swift",
+    "README.md",
+    "Sources/TobKit/Character.swift",
+    "Sources/TobKit/Council.swift",
+    "Sources/TobKit/EvidenceLedger.swift",
     "Sources/TobKit/Harness.swift",
+    "Sources/TobKit/HarnessSessionStore.swift",
     "Sources/TobKit/HerdrHarness.swift",
+    "Sources/TobKit/Party.swift",
+    "Sources/TobKit/SeatsConfig.swift",
     "Sources/tob/Tob.swift",
-    "docs/DESIGN-party-layer.md",
-    "docs/DESIGN-character-layer.md",
-    "specs/"
+    "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+    "Tests/TobKitTests/CharacterTests.swift",
+    "Tests/TobKitTests/EvidenceLedgerTests.swift",
+    "Tests/TobKitTests/HarnessRealPathTests.swift",
+    "Tests/TobKitTests/PartyCastTests.swift",
+    "Tests/TobKitTests/SeatsConfigTests.swift",
+    "Tests/TobKitTests/TobCommandTests.swift",
+    "specs/core/core.spec.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
   "acceptance_criteria": [
-    "tob agent status reads characters from ~/.config/tob/seats.toml (TOB_SEATS override) instead of the hard-coded three-model list; a seat with no evidence shows an honest empty sheet at level 0; roles + a party file exist and tob party cast binds roles to configured seats, refusing with a plain message a cast that breaks a role's hard requirements; the panel's party line shows the real party; tob agent <name> do quest | status | send | stop work through the harness trait with sessions outliving the starting command (cross-process outcome persistence built first per the harness design); tob agent party <party> \"<message>\" fans out to advisor seats in turn, collects verdict files and prints each reply plus a disagreement line; swift test passes with new tests pinning all of it."
+    "Characters read from the user's seats config (TOB_SEATS) with an honest empty roster when missing; a configured seat with no evidence renders an honest empty sheet at level 0; roles + party file + tob party cast bind declared roles to configured seats with hard-requirement refusals and cast-time binding digests; tob agent <name> do quest | status | send | stop work through the harness trait with sessions outliving the starting command (cross-process outcome persistence); tob agent party <party> \"<message>\" fans out to advisor seats in turn under one shared deadline, writes per-seat verdict files, prints every reply plus a disagreement line, and records the round in the quest log; the evidence ledger (~/.local/share/tob/ledger/events.jsonl) is hash-chained, refuses rows without citation, and the panel unions+dedups ledger awards with scorecard rows; XP stays display-only; swift test passes (293/0)."
   ],
   "selected_artifacts": [
     "context",
