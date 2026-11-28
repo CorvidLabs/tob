@@ -354,6 +354,34 @@ final class CharacterTests: XCTestCase {
         XCTAssertFalse(output.contains("· unverified ·"), "verify-passing ledger must not read unverified: \(output)")
     }
 
+    /// F5's honest-unverified path: a TAMPERED chain keeps the rows visible —
+    /// the panel renders the events next to the "unverified" marker instead of
+    /// erasing the ledger from the panel (pre-fix: one shared catch cleared the
+    /// events, so a tampered ledger looked absent and exit stayed 0 silently).
+    func testAgentStatusTamperedLedgerKeepsRowsVisibleWithUnverifiedMarker() async throws {
+        let url = Self.realScorecard
+        let ledgerDir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tob-panel-tampered-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerDir) }
+        let ledger = EvidenceLedger(env: nil, home: ledgerDir)
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "honest row", evidence: "test", workItem: "test-1")
+        // Tamper: rewrite the recorded row's claim in place, breaking the chain.
+        let eventsURL = ledgerDir.appendingPathComponent(".local/share/tob/ledger/events.jsonl")
+        let raw = try String(contentsOf: eventsURL, encoding: .utf8)
+            .replacingOccurrences(of: "honest row", with: "tampered row")
+        try raw.write(to: eventsURL, atomically: true, encoding: .utf8)
+        let output = try await withEnv([
+            "TOB_SEATS": try flintSeatsConfig(),
+            "TOB_LEDGER": ledgerDir.appendingPathComponent(".local/share/tob/ledger").path,
+        ]) {
+            try await runAgentStatusCapture([])
+        }
+        XCTAssertTrue(output.contains("unverified"), "tampered ledger must read unverified: \(output)")
+        XCTAssertTrue(output.contains("(1 rows)"), "tampered ledger's rows stay counted, not erased: \(output)")
+        XCTAssertFalse(output.contains("hash chain verified"), "tampered ledger must not claim verified: \(output)")
+    }
+
     func testAgentStatusJSONDecodesToCharacterPanelJSON() async throws {
         let url = Self.realScorecard
         let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {

@@ -48,15 +48,19 @@ mkdir -p "${TOB_QUESTS}" "${TOB_PARTIES}" "${TOB_CONFIG_HOME}" "${TOB_LEDGER}"
 
 cat > "${TOB_SEATS}" <<EOF
 [seats.${LIVE_SEAT_LEAD}]
-template = "flint-worker"
-harness = "herdr"
-model = "omlx/flint-oQ4e"
-role = "lead"
-
-[seats.${LIVE_SEAT_ADVISOR_A}]
+# qwen38 settles a short turn well inside the harness deadline on this
+# machine; flint's deep-repo reads ran past 10 minutes and only prove the
+# deadline honest — the suite needs a seat that settles, not a seat that
+# explores.
 template = "qwen38-reviewer"
 harness = "herdr"
 model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+role = "lead"
+
+[seats.${LIVE_SEAT_ADVISOR_A}]
+template = "flint-worker"
+harness = "herdr"
+model = "omlx/flint-oQ4e"
 role = "advisor"
 
 [seats.${LIVE_SEAT_ADVISOR_B}]
@@ -93,19 +97,24 @@ FAILED=0
 FAILED_STEP=""
 
 do_cast() { tob party cast "$LIVE_PARTY" --shape "$PARTY_SHAPE"; }
-do_send() { tob agent "$LIVE_SEAT_LEAD" send "live-suite-1: observe one settled agent turn"; }
+do_send() { tob agent "$LIVE_SEAT_LEAD" send "live-suite-1: reply with the single line LIVE-SUITE-OK and nothing else" --timeout 1200; }
 do_do_quest() {
   local q
   q=$(tob quest new "live-suite-1 disposable quest: drive a settled agent turn")
-  tob quest sub "$q" "live-suite-1 disposable subquest: settle the driven turn" --worker flint
-  tob agent "$LIVE_SEAT_LEAD" do quest "$q"
+  tob quest sub "$q" "live-suite-1 disposable subquest: settle the driven turn" --worker "$LIVE_SEAT_LEAD"
+  tob agent "$LIVE_SEAT_LEAD" do quest "$q" --timeout 1200
 }
-do_poll() { tob agent party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
+do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
 do_stop() {
   local before after
-  before=$(tob hc ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  # Every seat this run spawned must go: the poll convenes both advisors and
+  # interactive harness sessions persist across turns, so stopping only the
+  # lead would leave the advisors live and fail the all-gone assertion.
   tob agent "$LIVE_SEAT_LEAD" stop
-  after=$(tob hc ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  tob agent "$LIVE_SEAT_ADVISOR_A" stop
+  tob agent "$LIVE_SEAT_ADVISOR_B" stop
+  after=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
   echo "stop: tagged sessions before=${before} after=${after}"
   [ "$after" -eq 0 ]
 }

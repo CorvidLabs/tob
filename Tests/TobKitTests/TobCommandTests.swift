@@ -314,6 +314,19 @@ final class TobCommandTests: XCTestCase {
 
     // MARK: - `tob ledger ci-sync` (xp-sources-1 source 4)
 
+    /// SOURCE 4: origin repo resolution covers the real remote forms — https,
+    /// SSH, and local paths — not just the owner/repo shorthand (pre-fix: an
+    /// https URL split into "https:/" and an SSH URL stayed whole, so the
+    /// documented default never reached gh).
+    func testLedgerCISyncOriginRepoParsingCoversRealRemoteForms() {
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("https://github.com/CorvidLabs/tob.git"), "CorvidLabs/tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("https://github.com/CorvidLabs/tob"), "CorvidLabs/tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("git@github.com:CorvidLabs/tob.git"), "CorvidLabs/tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("git@github.com:CorvidLabs/tob"), "CorvidLabs/tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("/Users/tob/Development/_tob"), "Development/_tob")
+        XCTAssertNil(LedgerCISync.parseOriginRepo("tob"))
+    }
+
     /// SOURCE 4: `tob ledger ci-sync` with no `gh` on PATH is an honest n/a — it
     /// prints the n/a line, writes no award, and does not fail.
     func testLedgerCISyncWithoutGhIsHonestNAndWritesNoAward() async throws {

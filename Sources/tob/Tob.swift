@@ -1905,11 +1905,19 @@ struct AgentStatus: AsyncParsableCommand {
         // F5 (agent-safety-2): the panel verifies the ledger the same way
         // `tob ledger verify` does; a missing or torn ledger is an honest
         // unverified state, never an exit-1 (the roster still renders).
+        // Load and verify fail SEPARATELY: a tampered chain must not erase the
+        // events from the panel — the rows stay visible next to the honest
+        // "unverified" marker (a missing or unreadable ledger still renders as
+        // zero rows). F5's intent is "unverified", not "absent".
         do {
             let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
             ledgerEvents = try ledger.loadEvents()
-            _ = try ledger.verify()
-            ledgerVerified = true
+            do {
+                _ = try ledger.verify()
+                ledgerVerified = true
+            } catch {
+                ledgerVerified = false
+            }
         } catch {
             ledgerEvents = []
             ledgerVerified = false
@@ -2045,9 +2053,9 @@ struct AgentStatus: AsyncParsableCommand {
                 let ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
                 let verifyWord = (source.ledgerVerified == true) ? "hash chain verified" : "unverified"
                 let line = ledgerLine + " · \(verifyWord) · unverified until evidence is cross-checked against artifacts"
-                print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
+                text += (rosterAscii ? CharacterPanelRenderer.asciiify(line) : line) + "\n"
             } else {
-                print(rosterAscii ? CharacterPanelRenderer.asciiify(computedLine) : computedLine)
+                text += (rosterAscii ? CharacterPanelRenderer.asciiify(computedLine) : computedLine) + "\n"
             }
         }
 
@@ -2476,6 +2484,12 @@ struct AgentParty: AsyncParsableCommand {
         if !round.errors.isEmpty {
             let reasons = zip(round.errors, round.errorReasons).map { "\($0): \($1)" }.joined(separator: "; ")
             print("council \(party): errors (recorded honestly, the round continued): \(reasons)")
+        }
+        // The ledger write refused for a verdict is never silent: print it the
+        // way errors print, so a refused review_verdict row is visible and the
+        // exit stays honest.
+        if !round.ledgerErrors.isEmpty {
+            print("council \(party): ledger errors (verdicts recorded, their review_verdict rows refused): \(round.ledgerErrors.joined(separator: "; "))")
         }
         if round.verdicts.isEmpty {
             // An advisor poll has no decision and no lead turn: a round that
@@ -3271,11 +3285,25 @@ struct LedgerCISync: AsyncParsableCommand {
     static func originRepo(env: [String: String] = ProcessInfo.processInfo.environment) -> String? {
         guard let result = try? Shell.run("git", arguments: ["remote", "get-url", "origin"], environment: env) else { return nil }
         guard result.exitCode == 0 else { return nil }
-        let url = result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+        return parseOriginRepo(result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// `<owner>/<repo>` from a raw `git remote get-url origin` value: https,
+    /// SSH (`git@host:owner/repo`) and local-path forms all resolve; anything
+    /// without two tail segments is nil (the caller renders honest n/a).
+    static func parseOriginRepo(_ url: String) -> String? {
         var value = url
         if value.hasSuffix(".git") { value = String(value.dropLast(4)) }
-        let parts = value.split(separator: "/").map(String.init)
-        if parts.count >= 2 { return "\(parts[0])/\(parts[1])" }
-        return nil
+        // SSH form (git@host:owner/repo) has no slash separator before the
+        // owner; https and local-path forms end in owner/repo path segments.
+        if let colon = value.firstIndex(of: ":"), value[...colon].contains("@") {
+            let after = value[value.index(after: colon)...]
+            let segments = after.split(separator: "/").map(String.init)
+            if segments.count >= 2 { return "\(segments[0])/\(segments[1])" }
+            return nil
+        }
+        let segments = value.split(separator: "/").map(String.init)
+        guard segments.count >= 2 else { return nil }
+        return "\(segments[segments.count - 2])/\(segments[segments.count - 1])"
     }
 }
