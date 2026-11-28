@@ -267,6 +267,17 @@ final class TobCommandTests: XCTestCase {
         }
     }
 
+    // MARK: - `tob agent` name-first shape (agent-safety-2 finding F1)
+
+    /// F1 of the five post-merge findings (agent-safety-2): the documented
+    /// name-first shape parses — `tob agent <name> status` — and a test invokes
+    /// it through the real parent command parse. The seat name leads, the
+    /// subcommand follows; the roster view stays the bare parent.
+    func testAgentNameFirstSeatThenSubcommandParsesToTheStatusSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "status"])
+        XCTAssertTrue(resolved is AgentStatus, "the documented name-first shape `tob agent <name> status` must parse to the status subcommand, got \(resolved)")
+    }
+
     // MARK: - failure lines on stderr, stdout clean (quest q-6-5)
 
     /// `tob vault read <missing note>`: exit 1, the `✗` line on stderr, stdout
