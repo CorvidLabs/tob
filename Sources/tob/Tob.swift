@@ -34,6 +34,7 @@ struct Tob: AsyncParsableCommand {
             Omlx.self,
             Dashboard.self,
             Agent.self,
+            AgentCouncil.self,
             Party.self,
             Ledger.self
         ]
@@ -1756,17 +1757,40 @@ struct Agent: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "agent",
         abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
-        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentParty.self]
+        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentCouncil.self]
     )
+
+    /// No subcommand dispatched: the optional seat positional above consumed
+    /// the leading token, so a bare (`tob agent`) or verb-led (`tob agent status`)
+    /// invocation lands here and renders the roster unless the consumed token
+    /// named a configured seat.
+    mutating func run() async throws {
+        // Verb-first driving forms are refused: the documented shape is
+        // name-first (`tob agent <name> status | send | stop | do quest`).
+        if let seatName, ["send", "stop", "do"].contains(seatName) {
+            FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
+            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
+            throw ExitCode(1)
+        }
+        let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
+        let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
+        let text = try await AgentStatus.render(
+            env: ProcessInfo.processInfo.environment,
+            seatName: resolvedSeat?.id,
+            panel: nil,
+            scorecard: [],
+            json: false,
+            ascii: false,
+            profile: nil
+        )
+        print(text)
+    }
 }
 
 struct AgentStatus: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
 
-    /// Name-first shape: the seat name preceding the subcommand
-    /// (`tob agent <name> status`). nil renders the whole roster.
-    @Argument(help: "The agent seat/character name; omit for the roster view.")
-    var seatName: String?
+    @ParentCommand var parent: Agent
 
     @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
@@ -1784,6 +1808,23 @@ struct AgentStatus: AsyncParsableCommand {
     var profile: String?
 
     mutating func run() async throws {
+        let text = try await Self.render(
+            env: ProcessInfo.processInfo.environment,
+            seatName: parent.seatName,
+            panel: panel,
+            scorecard: scorecard,
+            json: json,
+            ascii: ascii,
+            profile: profile
+        )
+        print(text)
+    }
+
+    /// Renders the character panel for one seat, or the whole roster when no
+    /// seat was named: the single implementation behind the name-first driving
+    /// shape (`tob agent <name> status`) and the roster view (`tob agent status`,
+    /// the bare parent view).
+    static func render(env: [String: String], seatName: String?, panel: String?, scorecard: [String], json: Bool, ascii: Bool, profile: String?) async throws -> String {
         let kit = TobKit()
         var scorecardPaths: [URL] = []
         if scorecard.isEmpty {
@@ -1828,15 +1869,26 @@ struct AgentStatus: AsyncParsableCommand {
             config = .default
         }
 
+        // F4 (agent-safety-2): the roster resolves FIRST; the default scorecard
+        // under the tob workspace is a bonus, not a requirement — a fresh machine
+        // with no default scorecard renders the roster with an empty state and
+        // exits 0 (an explicitly-passed --scorecard that is unreadable still fails).
+        let roster = try Self.characterRoster(env: ProcessInfo.processInfo.environment)
         var groups: [CharacterScorecardGroup] = []
         for path in scorecardPaths {
             let rows: [ScorecardRow]
             do {
                 rows = try CharacterEvidence.loadScorecardRows(from: path)
             } catch let error as CharacterError {
+                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
+                    continue
+                }
                 FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
                 throw ExitCode(1)
             } catch {
+                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
+                    continue
+                }
                 FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
                 throw ExitCode(1)
             }
@@ -1848,19 +1900,23 @@ struct AgentStatus: AsyncParsableCommand {
         // and evidence events live in, so the panel computes XP per actor from the
         // award values and not only from the scorecard proxy rows.
         var ledgerEvents: [EvidenceLedgerEvent] = []
+        var ledgerVerified = false
         let ledgerURL = EvidenceLedger.eventsURL(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
+        // F5 (agent-safety-2): the panel verifies the ledger the same way
+        // `tob ledger verify` does; a missing or torn ledger is an honest
+        // unverified state, never an exit-1 (the roster still renders).
         do {
             let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
             ledgerEvents = try ledger.loadEvents()
+            _ = try ledger.verify()
+            ledgerVerified = true
         } catch {
-            FileHandle.standardError.write(Data("agent status: \(String(describing: error))\n".utf8))
-            throw ExitCode(1)
+            ledgerEvents = []
+            ledgerVerified = false
         }
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-
-        let roster = try Self.characterRoster(env: ProcessInfo.processInfo.environment)
 
         let resolvedPanel: String? = seatName ?? panel
         if let resolvedPanel, !resolvedPanel.isEmpty {
@@ -1877,7 +1933,9 @@ struct AgentStatus: AsyncParsableCommand {
             let rows = group?.rows ?? []
             var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
             if !ledgerEvents.isEmpty {
-                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count)
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
+            } else if ledgerVerified {
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
             let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
             let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
@@ -1907,14 +1965,12 @@ struct AgentStatus: AsyncParsableCommand {
                 )
                 let payload = CharacterPanelJSON(characters: [entry])
                 if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
-                    print(printed)
+                    return printed
                 } else {
                     throw ExitCode(1)
                 }
-                return
             }
-            for line in CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: useAscii, stale: stale) { print(line) }
-            return
+            return CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: useAscii, stale: stale).joined(separator: "\n")
         }
 
         // Roster mode: one line per seated character, plus the computed sources.
@@ -1922,8 +1978,7 @@ struct AgentStatus: AsyncParsableCommand {
         // so print the pointer to the one seats file and exit 0 — never a built-in
         // example roster.
         if roster.isEmpty {
-            print("no seats configured at \(SeatsConfig.homeDirectory.path)/tob.toml — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders")
-            return
+            return "no seats configured at \(SeatsConfig.homeDirectory.path)/tob.toml — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders"
         }
         let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
@@ -1932,7 +1987,9 @@ struct AgentStatus: AsyncParsableCommand {
             let rows = group?.rows ?? []
             var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
             if !ledgerEvents.isEmpty {
-                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count)
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
+            } else if ledgerVerified {
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
             let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
             let party = Self.party(for: character, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
@@ -1963,24 +2020,28 @@ struct AgentStatus: AsyncParsableCommand {
                 )
             }, dps: partyDpsReport?.dps)
             if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
-                print(printed)
+                return printed
             } else {
                 throw ExitCode(1)
             }
-            return
         }
+        var text = ""
         for entry in entries {
             let line = CharacterPanelRenderer.rosterLine(for: entry.state)
-            print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
+            text += (rosterAscii ? CharacterPanelRenderer.asciiify(line) : line) + "\n"
         }
         if let first = entries.first {
             let source = first.state.sources
             let computedLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows)"
             if let ledgerPath = source.ledgerPath, let ledgerRowCount = source.ledgerRowCount, ledgerRowCount > 0 {
-                // REQ-core-38: the ledger is an award source, and it is UNVERIFIED
-                // until the evidence behind it is cross-checked against artifacts.
+                // REQ-core-38: the ledger is an award source. F5: the panel now
+                // RUNS the same verify `tob ledger verify` runs; the honest
+                // marker reflects that result, and the artifact cross-check
+                // wording stays (verify passing is the hash chain, not proof
+                // the evidence behind the rows is true).
                 let ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows)"
-                let line = ledgerLine + " · unverified until evidence is cross-checked against artifacts"
+                let verifyWord = (source.ledgerVerified == true) ? "hash chain verified" : "unverified"
+                let line = ledgerLine + " · \(verifyWord) · unverified until evidence is cross-checked against artifacts"
                 print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
             } else {
                 print(rosterAscii ? CharacterPanelRenderer.asciiify(computedLine) : computedLine)
@@ -1993,10 +2054,8 @@ struct AgentStatus: AsyncParsableCommand {
         if partyDpsReport == nil {
             FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
         }
-        guard let partyDpsReport else { return }
-        for line in renderPartyDps(partyDpsReport).split(separator: "\n") {
-            print(String(line))
-        }
+        guard let partyDpsReport else { return text }
+        return text + renderPartyDps(partyDpsReport)
     }
 
     /// Party DPS additive section (quest q-9-7): combine the live seats' generation
@@ -2145,8 +2204,7 @@ struct PartyCast: AsyncParsableCommand {
 struct AgentSend: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "send", abstract: "Send one turn to a seated agent through the harness trait (spawn-if-needed -> consume the launch handle -> send).")
 
-    @Argument(help: "The character/agent seat name, e.g. flint.")
-    var name: String
+    @ParentCommand var parent: Agent
 
     @Argument(help: "The text of the turn.")
     var text: String
@@ -2156,7 +2214,7 @@ struct AgentSend: AsyncParsableCommand {
 
     mutating func run() async throws {
         let kit = TobKit()
-        let seat = try AgentCommandHarness.seat(forName: name)
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? "")
         let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
         let wait = AgentCommandHarness.waitSeconds(timeout)
         // Spawn only when the seat has no live session; a live seat receives the
@@ -2222,12 +2280,11 @@ struct AgentSend: AsyncParsableCommand {
 struct AgentStop: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "stop", abstract: "Stop a seated agent through the harness trait (idempotent kill).")
 
-    @Argument(help: "The character/agent seat name, e.g. flint.")
-    var name: String
+    @ParentCommand var parent: Agent
 
     mutating func run() async throws {
         let kit = TobKit()
-        let seat = try AgentCommandHarness.seat(forName: name)
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? "")
         let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
         // Scoped to THIS seat's sessions only: match the tob-owned spawn-time
         // terminal name. Other seats' live sessions are never touched, and a
@@ -2238,11 +2295,11 @@ struct AgentStop: AsyncParsableCommand {
             $0.state.lowercased() == "live" && $0.name == spawnName
         }
         if live.isEmpty {
-            print("\(name) no live session")
+            print("\(parent.seatName ?? "") no live session")
             return
         }
         for session in live { try harness.kill(session.address) }
-        print("stopped \(name): \(live.map { $0.address })")
+        print("stopped \(parent.seatName ?? ""): \(live.map { $0.address })")
     }
 }
 
@@ -2254,6 +2311,8 @@ struct AgentDo: AsyncParsableCommand {
 
 struct AgentDoQuest: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "quest", abstract: "Do one quest through the harness trait (spawn-if-needed -> consume the launch handle -> send the quest goal).")
+
+    @ParentCommand var parent: Agent
 
     @Argument(help: "The quest id.")
     var quest: String
@@ -2275,7 +2334,7 @@ struct AgentDoQuest: AsyncParsableCommand {
             FileHandle.standardError.write(Data("agent do quest: no worker assigned to a subquest of \(found.id) — a subquest worker is any configured seat, assign one in the quest records\n".utf8))
             throw ExitCode(1)
         }
-        let seat = try AgentCommandHarness.seat(forName: worker)
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? worker)
         let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
         let wait = AgentCommandHarness.waitSeconds(timeout)
         let goal = "quest \(found.id): \(found.goal)"
@@ -2411,6 +2470,14 @@ struct AgentParty: AsyncParsableCommand {
             throw ExitCode(1)
         }
     }
+}
+
+struct AgentCouncil: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "council",
+        abstract: "Convene an advisor poll: fan the message out to advisor seats in turn, collect verdicts.",
+        subcommands: [AgentParty.self]
+    )
 }
 
 // MARK: - quest

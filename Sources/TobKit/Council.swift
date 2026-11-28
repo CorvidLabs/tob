@@ -129,6 +129,17 @@ public enum CouncilFanout {
         return "verdict-\(formatter.string(from: date)).md"
     }
 
+    /// The reply to the convening turn behind a settled transcript: the text the
+    /// round's send drew as the answer, read off the backend's transcript view.
+    /// The verdict is the first line of THIS reply — never the first line of an
+    /// earlier conversation in the same session (the round may convene a seat
+    /// that already spoke). A transcript that cannot honestly identify the
+    /// settled reply (not complete) reports no reply, so no verdict is invented.
+    public static func reply(for transcript: HarnessTranscript) -> String {
+        guard transcript.complete else { return "" }
+        return transcript.text
+    }
+
     /// Whether a settled outcome left the member's turn unsettled (timed out /
     /// failed): the honest answer, never an invented verdict.
     public static func didNotSettle(_ outcome: Outcome) -> Bool {
@@ -252,14 +263,19 @@ public enum CouncilFanout {
                     continue
                 }
                 let transcript = try harness.read(sessionID)
-                let reply = transcript.text
+                let reply = CouncilFanout.reply(for: transcript)
                 let verdictKey = CouncilFanout.verdictKey(for: reply)
                 let seatDir = verdictsRoot.appendingPathComponent(advisor.seatName, isDirectory: true)
                 try FileManager.default.createDirectory(at: seatDir, withIntermediateDirectories: true)
                 let url = seatDir.appendingPathComponent(CouncilFanout.verdictFileName(), isDirectory: false)
                 let payload = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !payload.isEmpty { try (payload + "\n").write(to: url, atomically: true, encoding: .utf8) }
-                verdicts.append(CouncilVerdict(seat: advisor.seatName, outcome: outcome, reply: reply, verdictKey: verdictKey, verdictFile: url.path))
+                // The verdict is the reply to the convening turn; when the
+                // transcript cannot honestly carry that reply, no verdict is
+                // reported for the member (never an invented one).
+                if !payload.isEmpty {
+                    try (payload + "\n").write(to: url, atomically: true, encoding: .utf8)
+                    verdicts.append(CouncilVerdict(seat: advisor.seatName, outcome: outcome, reply: reply, verdictKey: verdictKey, verdictFile: url.path))
+                }
             } catch {
                 // One advisor's error must not discard the answers already
                 // collected: record it as an error WITH ITS REASON and keep the

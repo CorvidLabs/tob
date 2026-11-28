@@ -53,12 +53,31 @@ public struct CharacterSource: Sendable, Equatable, Codable {
     public let rowCount: Int
     public let ledgerPath: String?
     public let ledgerRowCount: Int?
+    /// F5 (agent-safety-2): whether the panel's ledger read passed the same
+    /// hash-chain verify `tob ledger verify` runs; absent in stored blocks
+    /// written before the marker existed, and false when the ledger did not
+    /// verify (the honest unverified wording renders next to the panel).
+    public let ledgerVerified: Bool?
 
-    public init(scorecardPath: String, rowCount: Int, ledgerPath: String? = nil, ledgerRowCount: Int? = nil) {
+    public init(scorecardPath: String, rowCount: Int, ledgerPath: String? = nil, ledgerRowCount: Int? = nil, ledgerVerified: Bool? = nil) {
         self.scorecardPath = scorecardPath
         self.rowCount = rowCount
         self.ledgerPath = ledgerPath
         self.ledgerRowCount = ledgerRowCount
+        self.ledgerVerified = ledgerVerified
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case scorecardPath, rowCount, ledgerPath, ledgerRowCount, ledgerVerified
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        scorecardPath = try c.decode(String.self, forKey: .scorecardPath)
+        rowCount = try c.decode(Int.self, forKey: .rowCount)
+        ledgerPath = try c.decodeIfPresent(String.self, forKey: .ledgerPath)
+        ledgerRowCount = try c.decodeIfPresent(Int.self, forKey: .ledgerRowCount)
+        ledgerVerified = try c.decodeIfPresent(Bool.self, forKey: .ledgerVerified)
     }
 }
 
