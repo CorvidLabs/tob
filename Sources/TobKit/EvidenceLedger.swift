@@ -309,6 +309,8 @@ public final class EvidenceLedger: @unchecked Sendable {
 
     /// Append one line to the ledger file under the ledger's serial lock.
     private func appendLine(_ line: String, to url: URL) throws {
+        let dir = url.deletingLastPathComponent()
+        if !fileManager.fileExists(atPath: dir.path) { try fileManager.createDirectory(at: dir, withIntermediateDirectories: true) }
         if !fileManager.fileExists(atPath: url.path) { try fileManager.createFile(atPath: url.path, contents: nil) }
         let existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         try (existing + line + "\n").write(to: url, atomically: true, encoding: .utf8)

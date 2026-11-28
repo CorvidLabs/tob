@@ -1096,6 +1096,16 @@ final class CharacterTests: XCTestCase {
     /// restoring every previous value afterwards — an unset variable comes back
     /// unset, not empty.
     private func withEnv(_ vars: [String: String?], _ body: () async throws -> String) async throws -> String {
+        // Isolate the evidence ledger by default: these tests pin exact award
+        // math from scorecard fixtures, so unless a test overrides TOB_LEDGER
+        // it points at a fresh empty directory (the real user ledger must not
+        // leak into assertions).
+        var effective = vars
+        if effective["TOB_LEDGER"] == nil {
+            effective["TOB_LEDGER"] = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("tob-ledger-test-\(UUID().uuidString)", isDirectory: true).path
+        }
+        let vars = effective
         var saved: [String: String?] = [:]
         for (name, value) in vars {
             saved[name] = getenv(name).map { String(cString: $0) }
