@@ -1,0 +1,48 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795848954,
+      "digest": "0d005b738a48b2f69df8b2ebc2d635c2f7cde59a6856d319d1c9f02d97feb66a",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-invariants-1",
+        "title": "Quest-invariants-1",
+        "description": "quest-invariants-1",
+        "kind": "feature",
+        "affected_specs": [
+          "quest"
+        ],
+        "affected_paths": [
+          "specs/quest/quest.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The quest module spec's Invariants section carries all four invariants: (1) atomic quest-record writes (temp + rename), (2) the exclusive <TOB_QUESTS>/.lock for multi-record operations with lock-free single-file reads, (3) a quest is a pointer record never a second ledger, and (4) zero built-in worker names — Quest.isValidWorker and the invalidWorker error are removed, a subquest worker is any configured seat from ~/.config/tob/tob.toml (TOB_SEATS override), and tob agent <name> do quest <id> resolves the assigned worker onto that seat, refusing an unknown seat with a plain message naming the seats file. No source code changes: this restores the three invariants the agent-safety-1 Invariants-section delta replaced and adds the fourth."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "quest": "d29d151331303a146605280cb2d44f4076e39e2ca1cae0b98ddec1ba00463e67"
+      },
+      "approved_delta_bases": {
+        "quest: SPEC SECTION Invariants": "441512a931429a5ce1f10182da88acc0b984c20d98691204a8ccfbb91a89298e"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28; this micro-change executes corvid-agent's tob#58 blocker fix under that brief's fix-forward directive",
+        "recorded_by": "t14z"
+      }
+    }
+  ],
+  "reopenings": []
+}
