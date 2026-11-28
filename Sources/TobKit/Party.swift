@@ -202,9 +202,12 @@ public final class PartyFileStore: @unchecked Sendable {
 /// The cast: bind a shape's roles to configured seats and refuse loudly when a
 /// hard requirement cannot be met (TOB-6).
 public enum PartyCasting {
-    /// The shipped shapes: `solo` (one worker seat) and `three` (orchestrator +
-    /// primary-reviewer + worker — the design's main-three formation).
-    public static func knownShapes() -> [String] { ["solo", "three"] }
+    /// The shipped shapes: `solo` (one worker seat), `three` (orchestrator +
+    /// primary-reviewer + worker — the design's main-three formation), `five`
+    /// (three + two advisors) and `advisors` (two advisor seats, the advisor
+    /// poll's party). Role names are the canonical vocabulary; seats declare
+    /// them (aliases normalize, e.g. lead → orchestrator).
+    public static func knownShapes() -> [String] { ["solo", "three", "five", "advisors"] }
 
     /// The roles one shape casts, in assign order.
     public static func shapeRoles(_ shape: String) throws -> [String] {
@@ -213,8 +216,12 @@ public enum PartyCasting {
             return ["worker"]
         case "three", "trio":
             return ["orchestrator", "primary-reviewer", "worker"]
+        case "five":
+            return ["orchestrator", "primary-reviewer", "worker", "advisor", "advisor"]
+        case "advisors":
+            return ["advisor", "advisor"]
         default:
-            throw PartyError.castRefused("unknown shape \(shape) (known shapes: solo, three)")
+            throw PartyError.castRefused("unknown shape \(shape) (known shapes: solo, three, five, advisors)")
         }
     }
 
@@ -243,11 +250,17 @@ public enum PartyCasting {
         var assignments: [PartySeatAssignment] = []
         var taken = Set<String>()
         let shapeRolesList = try shapeRoles(shape)
-        for role in shapeRolesList {
-            guard !assignments.contains(where: { $0.role == role }) else {
-                throw PartyError.castRefused("party cast refused: duplicate role \(role) in the roster")
+        // Unknown DECLARED roles refuse (agent-safety-1: a role comes from the
+        // config and is never guessed; the vocabulary is the shape's). A role may
+        // be declared by several seats (two advisors); the shape decides how many
+        // of each role a party binds.
+        for seat in seats {
+            guard seat.role == nil || normalizedRole(seat.role ?? "") != nil else {
+                throw PartyError.castRefused("seat \(seat.name) declares unknown role \(seat.role ?? "nil") — the canonical role vocabulary is orchestrator, primary-reviewer, worker, advisor")
             }
-            guard let seat = seats.first(where: { !taken.contains($0.name) && $0.role == role }) else {
+        }
+        for role in shapeRolesList {
+            guard let seat = seats.first(where: { !taken.contains($0.name) && normalizedRole($0.role ?? "") == role }) else {
                 throw PartyError.castRefused("role \(role) has no configured seat in the roster (TOB-6) — declare it in the seats config")
             }
             taken.insert(seat.name)

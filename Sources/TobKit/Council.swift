@@ -65,11 +65,14 @@ public enum CouncilFanout {
         public let verdicts: [CouncilVerdict]
         public let timedOut: [String]
         public let errors: [String]
+        /// The reason per errored seat, in the same order as `errors`.
+        public let errorReasons: [String]
 
-        public init(verdicts: [CouncilVerdict], timedOut: [String], errors: [String] = []) {
+        public init(verdicts: [CouncilVerdict], timedOut: [String], errors: [String] = [], errorReasons: [String] = []) {
             self.verdicts = verdicts
             self.timedOut = timedOut
             self.errors = errors
+            self.errorReasons = errorReasons
         }
     }
 
@@ -179,6 +182,7 @@ public enum CouncilFanout {
         var verdicts: [CouncilVerdict] = []
         var timedOut: [String] = []
         var errors: [String] = []
+        var errorReasons: [String] = []
         for advisor in advisors {
             let seat = advisor.seatName
             // The shared round deadline is recomputed before every wait and
@@ -258,11 +262,13 @@ public enum CouncilFanout {
                 verdicts.append(CouncilVerdict(seat: advisor.seatName, outcome: outcome, reply: reply, verdictKey: verdictKey, verdictFile: url.path))
             } catch {
                 // One advisor's error must not discard the answers already
-                // collected: record it as an error and keep the round honest.
+                // collected: record it as an error WITH ITS REASON and keep the
+                // round honest.
                 errors.append(seat)
+                errorReasons.append(String(describing: error))
                 continue
             }
         }
-        return CouncilRoundOutcome(verdicts: verdicts, timedOut: timedOut, errors: errors)
+        return CouncilRoundOutcome(verdicts: verdicts, timedOut: timedOut, errors: errors, errorReasons: errorReasons)
     }
 }

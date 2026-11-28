@@ -2388,6 +2388,10 @@ struct AgentParty: AsyncParsableCommand {
         if !round.timedOut.isEmpty {
             print("council \(party): timed out (honest outcomes recorded, no verdict invented): \(round.timedOut.joined(separator: ", "))")
         }
+        if !round.errors.isEmpty {
+            let reasons = zip(round.errors, round.errorReasons).map { "\($0): \($1)" }.joined(separator: "; ")
+            print("council \(party): errors (recorded honestly, the round continued): \(reasons)")
+        }
         if round.verdicts.isEmpty {
             // An advisor poll has no decision and no lead turn: a round that
             // produced no verdict failed — nothing was dispatched from it.
