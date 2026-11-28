@@ -1,6 +1,6 @@
 ---
 id: agent-safety-1
-state: verifying
+state: archived
 type: feature
 base_commit: 1cb4c45a1a07503a17480813bcdbd25f7d141c69
 ---

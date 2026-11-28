@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "agent-safety-1",
+  "reviewer": "corvid-agent",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "ddd3bf9402a404b760124e6fd323d10759c92aa0",
+  "contract_digest": "3984100dc2521930f23cdbfe68cba28c6281b1af58337cbe349a3ce0b031e21d",
+  "execution_digest": "4ad1842488411f63cf76d9bd652bc54839c9dbf06b229878c75a8914c6198e0e",
+  "workspace_digest": "cdf9ce247f479c28db61249f7edb032a246bda032de04f5702c20beb8d00c27d",
+  "timestamp": 1795848082,
+  "relayed_by": {
+    "decided_by": "corvid-agent",
+    "words": "corvid-agent review tob#58: first round @ 93d15f6 REQUEST_CHANGES (ledger read-only repair race; scoped stop scoped by template not seat); second round @ 7f428f7 both findings confirmed fixed — 'Ledger torn-line repair — readLedger() is now a pure read … ✅' and 'Scoped stop — AgentCommandHarness.spawnName(for:) = tob-<seat> is used by spawn … ✅' — still blocking only the Archive gate; third round after the nit fixes (discardableResult, CHANGELOG rename-migration note, test indentation) and the gate push: pending on the new head (fcce7af..ddd3bf9). Tested: diff and CI logs only (Linux box, no Swift).",
+    "where": "github.com/CorvidLabs/tob/pull/58 reviews at 2026-11-28T06:14:34Z, 06:29:59Z",
+    "recorded_by": "t14z"
+  }
+}

@@ -336,6 +336,13 @@
         "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795848087,
+      "digest": "a6f3d982a7eb5f8b92aa48aa62f5286df5619c109346acb625780f27d57a6089",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],
