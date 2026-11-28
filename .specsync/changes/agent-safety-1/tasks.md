@@ -1,7 +1,7 @@
 # Tasks
 
-- [ ] harness wait contacts hc + deadline real (fake-hc tests)
-- [ ] advisor poll: once per advisor, reply-turn verdict, error isolation, honest outcomes, non-zero failure exit
+- [x] harness wait contacts hc + deadline real (fake-hc tests)
+- [x] advisor poll: once per advisor, reply-turn verdict, error isolation, honest outcomes, non-zero failure exit
 - [ ] agent stop scoped to the seat (second live session survives)
 - [ ] unknown agent name refuses naming the seats file
 - [ ] backend from seat harness field; unimplemented refuses
