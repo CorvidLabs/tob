@@ -298,6 +298,20 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("└─ log"))
     }
 
+    func testAgentStatusSeatNameSelectsTheNamedPanelWithoutAName() async throws {
+        // agent-safety-1 scope 4: `tob agent status <seat>` — the positional seat
+        // name selects the named character panel (the roster view is `tob agent
+        // status` with no seat), and the driving commands take the seat the same
+        // name-first way.
+        let url = Self.realScorecard
+        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+            try await runAgentStatusCapture(["flint", "--scorecard", url.path])
+        }
+        XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "the seat name selects the flint panel: \(output)")
+        XCTAssertTrue(output.contains("├─ skills"))
+        XCTAssertTrue(output.contains("└─ log"))
+    }
+
     func testAgentStatusJSONDecodesToCharacterPanelJSON() async throws {
         let url = Self.realScorecard
         let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
@@ -816,7 +830,8 @@ final class CharacterTests: XCTestCase {
         try FileManager.default.createDirectory(at: profileDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: profileDir) }
 
-        // review_verdict 30: the flint extract computes 40 + 3×30 = 130 (level 1).
+        // The level curve comes from the profile; the award sizes are fixed in
+        // the binary (REQ-core-38), so a profile's xp_awards cannot change them.
         let raised = profileDir.appendingPathComponent("flint.md")
         try """
         ---
@@ -824,7 +839,7 @@ final class CharacterTests: XCTestCase {
         character_config:
           level_curve:
             curve: sqrt
-            base: 100
+            base: 25
           xp_awards:
             completion: 40
             review_verdict: 30
@@ -837,7 +852,10 @@ final class CharacterTests: XCTestCase {
         let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", raised.path])
         }
-        XCTAssertTrue(output.contains("FLINT Lv 1 · 130/400 xp"), "the profile config drives the computation: \(output)")
+        // Awards are fixed in the binary: the raised review_verdict is ignored and
+        // the flint extract still computes its fixed xp of 85 (on the profile's
+        // base-25 curve, that is level 1).
+        XCTAssertTrue(output.contains("FLINT Lv 1 · 85/100 xp"), "the level curve comes from the profile while the award sizes stay fixed: \(output)")
 
         // A profile without character_config: keeps the v0 defaults.
         let bare = profileDir.appendingPathComponent("bare.md")
@@ -1065,16 +1083,17 @@ final class CharacterTests: XCTestCase {
 
     // MARK: - helpers
 
-    /// Write a flint + glm53 seat roster to a temp `seats.toml` and return its
-    /// path, so handler-level tests pin the user roster they render (party-cast-1
-    /// replaced the hard-coded roster; the machine itself has no seats config).
+    /// Write a flint + glm53 seat roster to a temp `tob.toml` and return its
+    /// path, so handler-level tests pin the user roster they render (agent-safety-1
+    /// scope 2: the one seats file is `~/.config/tob/tob.toml`, overridable with
+    /// `TOB_SEATS`).
     /// The caller owns the temp directory's lifetime (withEnv restores env in its
     /// defer, which runs only after the returned path has been consumed).
     private func flintSeatsConfig() throws -> String {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-characters-seats-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("seats.toml", isDirectory: false)
+        let url = dir.appendingPathComponent("tob.toml", isDirectory: false)
         let text = """
         [seats.flint]
         harness = "herdr"

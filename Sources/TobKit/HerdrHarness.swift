@@ -9,8 +9,10 @@ import Foundation
  * - `hc run [--bg] [--name <N>] [--cwd <CWD>] [--json] <cmd|template> <task>` —
  *   `run` times out after 180 s by default (`--timeout S`), prints
  *   `[hc] still running as t3` and exits 124 while keeping the program alive.
- * - `hc send <t> <text> --wait [--timeout S]` — text is **positional**, there is
- *   no `--text` flag; `--wait` blocks for the settle outcome in the same call.
+ * - `hc send <t> <text> [--timeout S]` — text is **positional**, there is no
+ *   `--text` flag; the submit returns the turn and the settle is observed by the
+ *   backend through `hc wait <t> --json [--timeout S]`, so the conductor-side
+ *   deadline the caller passes bounds the wait.
  * - `hc read <t> --json` → `{complete, how, text, why}`.
  * - `hc wait <t> [--timeout S]` — **no `--turn` option**; per-turn outcomes come
  *   from `send --wait` or from what the backend observed.
@@ -100,11 +102,28 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
     // MARK: - send
 
     public func send(_ session: SessionID, text: String) throws -> TurnHandle {
-        var args: [String] = ["send", session, text, "--wait"]
+        // Submit only (agent-safety-1 scope 1, B3): the settle lives in `wait`,
+        // which owns the conductor-side deadline, so a shared round deadline
+        // bounds the whole round rather than the backend's default wait timeout.
+        var args: [String] = ["send", session, text]
         if let sendTimeout { args += ["--timeout", "\(Int(sendTimeout))"] }
-        let result = try client.run(args, environment: environment, timeout: sendTimeout)
-        guard result.exitCode == 0 else {
-            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        // A just-launched template session answers `send` with exit 5 "still
+        // starting" until its launch settles (caught live: the first send to a
+        // fresh session failed in seconds). Retry with a short backoff — the
+        // text goes out exactly once, on the first accepted attempt — until the
+        // send deadline is spent.
+        let deadline = Date().addingTimeInterval(sendTimeout ?? 30)
+        var result: Shell.Result
+        while true {
+            result = try client.run(args, environment: environment, timeout: sendTimeout)
+            if result.exitCode == 0 { break }
+            let output = result.standardOutput + result.standardError
+            let stillStarting = result.exitCode == 5 && output.contains("still starting")
+            if stillStarting, Date() < deadline {
+                Thread.sleep(forTimeInterval: 2)
+                continue
+            }
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: output)
         }
         let decoded: HarnessSendResult
         do {
@@ -113,15 +132,6 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             throw HarnessError.decodingFailed(executable: client.executable, arguments: args, output: result.standardOutput)
         }
         let turn = decoded.turn
-        var outcome: Outcome = .unobserved
-        if let waitResult = decoded.wait {
-            outcome = Self.outcome(from: waitResult, turn: turn)
-        }
-        queue.sync { () -> Void in
-            if turnOutcomes[session] == nil { turnOutcomes[session] = [:] }
-            turnOutcomes[session]?[turn] = outcome
-        }
-        try sessionStore.saveTurn(session: session, turn: turn, outcome: outcome)
         return HarnessTurn(session: session, turn: turn)
     }
 
@@ -178,9 +188,45 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             }
             return outcome
         }
-        // No tob process ever settled this turn (no spawn/send settle reached it):
-        // the honest answer is `.unobserved`, never an invented state.
-        return .unobserved
+        // No tob process ever settled this turn (no spawn/send settle reached
+        // it): the honest answer is `.unobserved`, never an invented state — so
+        // ask the backend, honouring the conductor-side deadline (B3).
+        return try self.observeTurn(for: turn, timeout: timeout)
+    }
+
+    /// Settle a send turn through the backend (`hc wait <t> --json`), honouring
+    /// the conductor-side deadline, and record the observed outcome for the turn.
+    /// Retrying on the same handle never resends: the recorded outcome is the
+    /// answer.
+    private func observeTurn(for turn: TurnHandle, timeout: TimeInterval?) throws -> Outcome {
+        var args: [String] = ["wait", turn.session, "--json"]
+        if let timeout { args += ["--timeout", "\(Int(timeout))"] }
+        let result: Shell.Result
+        let outcome: Outcome
+        do {
+            result = try client.run(args, environment: environment, timeout: timeout)
+            guard result.exitCode == 0 else {
+                throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+            }
+            let decoded = try JSONDecoder().decode(HarnessWaitResult.self, from: Data(result.standardOutput.utf8))
+            outcome = Self.outcome(from: decoded, turn: turn.turn)
+        } catch let error as HarnessError {
+            if case HarnessError.hcExitedNonZero(let executable, let exitCode, let output) = error {
+                if output.contains("not_found") {
+                    // The terminal is gone: nothing was ever observed for this
+                    // turn, so the honest answer is `.unobserved`.
+                    return .unobserved
+                }
+                throw HarnessError.hcExitedNonZero(executable: executable, exitCode: exitCode, output: output)
+            }
+            throw error
+        }
+        queue.sync { () -> Void in
+            if turnOutcomes[turn.session] == nil { turnOutcomes[turn.session] = [:] }
+            turnOutcomes[turn.session]?[turn.turn!] = outcome
+        }
+        try sessionStore.saveTurn(session: turn.session, turn: turn.turn!, outcome: outcome)
+        return outcome
     }
 
     // MARK: - ls
@@ -193,7 +239,7 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         let decoded = try JSONDecoder().decode(HarnessListResult.self, from: Data(result.standardOutput.utf8))
         return (decoded.terminals ?? []).compactMap { terminal -> SessionRef? in
             guard let address = terminal.address, let state = terminal.state else { return nil }
-            return SessionRef(address: address, state: state)
+            return SessionRef(address: address, state: state, name: terminal.name, template: terminal.template)
         }
     }
 
@@ -369,6 +415,25 @@ struct HarnessStatusPayload: Codable {
 
     enum CodingKeys: String, CodingKey {
         case state
+    }
+
+    init(from decoder: Decoder) throws {
+        // hc ls reports status as either an object {"state": …} or a plain
+        // string ("working") depending on the terminal's state — accept both
+        // (caught live: agent stop decoded a string status and failed).
+        let container = try decoder.singleValueContainer()
+        if let object = try? container.decode([String: String].self) {
+            state = object["state"]
+        } else if let text = try? container.decode(String.self) {
+            state = text
+        } else {
+            state = nil
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(state)
     }
 }
 

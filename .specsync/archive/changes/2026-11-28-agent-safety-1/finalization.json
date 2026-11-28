@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "agent-safety-1",
+  "implementation_commit": "ddd3bf9402a404b760124e6fd323d10759c92aa0",
+  "implementation_tree": "adb9f20abd22d319ccf76b0dd860e8dd78b161ca",
+  "contract_digest": "3984100dc2521930f23cdbfe68cba28c6281b1af58337cbe349a3ce0b031e21d",
+  "workspace_digest": "cdf9ce247f479c28db61249f7edb032a246bda032de04f5702c20beb8d00c27d",
+  "closing_digest": "a6f3d982a7eb5f8b92aa48aa62f5286df5619c109346acb625780f27d57a6089",
+  "review_digest": "78668cc4250d7901aed20c0795ff13796c3ff8ff501adea5df03f54b49dff4da",
+  "finalization_digest": "708ffc7481787df46dd9ae3ba4d3712aee2a191446408fe88caf6c2ec0913632",
+  "timestamp": 1795848087
+}

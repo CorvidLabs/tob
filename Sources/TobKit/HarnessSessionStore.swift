@@ -109,17 +109,24 @@ public final class HarnessSessionStore: @unchecked Sendable {
 
     /// Record the launch outcome plus the launch turn for one session.
     public func saveLaunch(session: String, outcome: Outcome?, turn: Int?) throws {
-        var record = try load(session: session) ?? HarnessSessionRecord(session: session)
-        record.launchOutcome = outcome
-        record.launchTurn = turn
-        try save(record)
+        // The read-modify-write runs under the instance's serial queue so two
+        // saves from one process cannot interleave (agent-safety-1 smaller
+        // item; cross-process remains atomic-write).
+        try queue.sync {
+            var record = try load(session: session) ?? HarnessSessionRecord(session: session)
+            record.launchOutcome = outcome
+            record.launchTurn = turn
+            try save(record)
+        }
     }
 
     /// Record the settled outcome for one turn of one session.
     public func saveTurn(session: String, turn: Int, outcome: Outcome) throws {
-        var record = try load(session: session) ?? HarnessSessionRecord(session: session)
-        record.turns[String(turn)] = outcome
-        try save(record)
+        try queue.sync {
+            var record = try load(session: session) ?? HarnessSessionRecord(session: session)
+            record.turns[String(turn)] = outcome
+            try save(record)
+        }
     }
 
     // MARK: - internals
