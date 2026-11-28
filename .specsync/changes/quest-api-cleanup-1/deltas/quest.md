@@ -5,7 +5,7 @@ module: quest
 
 # Deltas — quest
 
-## Modified
+## Added
 
 ### SPEC SECTION Public API
 

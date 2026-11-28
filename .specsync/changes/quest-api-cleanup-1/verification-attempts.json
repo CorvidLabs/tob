@@ -30,6 +30,22 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/quest-api-cleanup-1/testing.md"
+    },
+    {
+      "timestamp": 1795849950,
+      "commit": "08c46bcf8ae1730e4e5ad114cde0f89aad25c08b",
+      "contract_digest": "2137533d34c9df6aec437e7b38ef5265e2d5e4dd3caf594959e369d28ce55e87",
+      "execution_digest": "66ccda192818209ffd1016db5e9830b65344789d6dcc9d618d31848753d34eb3",
+      "workspace_digest": "c20b8b6d6d4d5a2fca749782fb0a74ed6ef7f44d32768c534b19c39c72c6318c",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec quest",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
     }
   ]
 }

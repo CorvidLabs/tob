@@ -7,11 +7,11 @@
   "title": "Quest-api-cleanup-1",
   "description": "quest-api-cleanup-1",
   "kind": "feature",
-  "state": "implementing",
+  "state": "verifying",
   "canonical_applied": true,
   "base_commit": "aac1b6c954874e1c4e6ddf868899e0239c351e2d",
   "created_at": 1795849840,
-  "updated_at": 1795849937,
+  "updated_at": 1795849951,
   "affected_specs": [
     "quest"
   ],
