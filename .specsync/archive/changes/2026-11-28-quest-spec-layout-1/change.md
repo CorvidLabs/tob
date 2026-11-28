@@ -1,6 +1,6 @@
 ---
 id: quest-spec-layout-1
-state: verifying
+state: archived
 type: documentation
 base_commit: 9735f1106c79a59370737d7e96f7bcd23e0876b1
 ---

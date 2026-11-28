@@ -36,6 +36,13 @@
         "where": "Leif's handoff brief to t14z, 2026-11-28; this docs micro-change executes corvid-agent's tob#58 layout finding under that brief's fix-forward directive",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795850989,
+      "digest": "78926957c89f0330f949c5034ea5c0e1d7b2294cc09223b78ff93a026cc29e50",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
