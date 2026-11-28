@@ -33,7 +33,9 @@ struct Tob: AsyncParsableCommand {
             SeatCommand.self,
             Omlx.self,
             Dashboard.self,
-            Agent.self
+            Agent.self,
+            Party.self,
+            Ledger.self
         ]
     )
 }
@@ -1748,7 +1750,7 @@ struct Agent: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "agent",
         abstract: "Character panels for the local agent team, computed from evidence.",
-        subcommands: [AgentStatus.self]
+        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self]
     )
 }
 
@@ -1821,6 +1823,20 @@ struct AgentStatus: AsyncParsableCommand {
             groups.append(CharacterScorecardGroup(characterId: Self.characterId(forScorecardPath: path.path), scorecardPath: path.path, rows: rows))
         }
 
+        // The evidence ledger (design §6; the ledger first slice of party-cast-1's
+        // XP kinds from real records): read the append-only hash chain the award
+        // and evidence events live in, so the panel computes XP per actor from the
+        // award values and not only from the scorecard proxy rows.
+        var ledgerEvents: [EvidenceLedgerEvent] = []
+        let ledgerURL = EvidenceLedger.eventsURL(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
+        do {
+            let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
+            ledgerEvents = try ledger.loadEvents()
+        } catch {
+            FileHandle.standardError.write(Data("agent status: \(String(describing: error))\n".utf8))
+            throw ExitCode(1)
+        }
+
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 
@@ -1838,8 +1854,11 @@ struct AgentStatus: AsyncParsableCommand {
             let useAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
             let group = groups.first { $0.characterId == target.id }
             let rows = group?.rows ?? []
-            let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
-            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config)
+            var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            if !ledgerEvents.isEmpty {
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count)
+            }
+            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
             let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             let log = Self.log(for: rows)
             let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
@@ -1883,8 +1902,11 @@ struct AgentStatus: AsyncParsableCommand {
         for character in roster.sorted(by: { $0.id < $1.id }) {
             let group = groups.first { $0.characterId == character.id }
             let rows = group?.rows ?? []
-            let source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
-            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config)
+            var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            if !ledgerEvents.isEmpty {
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count)
+            }
+            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
             let party = Self.party(for: character, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             entries.append((character, state, party))
         }
@@ -1924,7 +1946,13 @@ struct AgentStatus: AsyncParsableCommand {
             print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
         }
         if let first = entries.first {
-            print("computed from \(first.state.sources.scorecardPath) (\(first.state.sources.rowCount) rows)")
+            let source = first.state.sources
+            let computedLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows)"
+            if let ledgerPath = source.ledgerPath, let ledgerRowCount = source.ledgerRowCount, ledgerRowCount > 0 {
+                print(rosterAscii ? CharacterPanelRenderer.asciiify("computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows)") : "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows)")
+            } else {
+                print(rosterAscii ? CharacterPanelRenderer.asciiify(computedLine) : computedLine)
+            }
         }
 
         // Party DPS additive section (quest q-9-7): combined generation tok/s of
@@ -2023,6 +2051,188 @@ struct CharacterScorecardGroup: Equatable {
     let characterId: String
     let scorecardPath: String
     let rows: [ScorecardRow]
+}
+
+// MARK: - party
+
+/**
+ Parties: cast a party — bind roles to configured seats and write the pinned
+ party file (`~/.local/share/tob/parties/<name>.toml`).
+ */
+struct Party: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "party",
+        abstract: "Parties: cast a party and write the pinned party file.",
+        subcommands: [PartyCast.self]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct PartyCast: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "cast", abstract: "Cast a party: bind roles to configured seats and write the pinned party file.")
+
+    @Argument(help: "Party name.")
+    var party: String
+
+    @Option(name: .long, help: "Shape: solo, three.")
+    var shape: String?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let env = ProcessInfo.processInfo.environment
+        let seats = try SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
+        let file = try PartyCasting.cast(name: party, shape: shape ?? "three", seats: seats)
+        let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
+        try store.save(file)
+        print("wrote \(store.rootURL.appendingPathComponent("\(file.name).toml", isDirectory: false).path) (pinned; \(file.seats.count) seats)")
+    }
+}
+
+// MARK: - agent driving (party-cast-1 build step 4)
+
+/**
+ `tob agent <name> …` driving surface: one seated agent at a time, driven
+ through the conductor-facing `Harness` trait (design docs/DESIGN-party-layer.md
+ §9.2; the harness trait doc §2; party-cast-1 build step 2's cross-process outcome
+ persistence).
+
+ - `send`: spawn-if-needed → consume the launch handle → send → wait; the turn
+   handle lands in the session store, so retrying a wait never resends.
+ - `stop`: idempotent kill through the trait.
+ - `do quest <id>`: resolve the quest's open subquest worker onto a seat, then
+   run the quest goal through the same spawn-if-needed → consume-launch → send
+   path.
+ */
+struct AgentSend: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "send", abstract: "Send one turn to a seated agent through the harness trait (spawn-if-needed -> consume the launch handle -> send).")
+
+    @Argument(help: "The character/agent seat name, e.g. flint.")
+    var name: String
+
+    @Argument(help: "The text of the turn.")
+    var text: String
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let seat = try AgentSend.agentSeat(name: name)
+        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: seat.template ?? seat.name,
+            task: "agent send: \(text)",
+            cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+            options: HarnessSpawnOptions(background: true, template: seat.template)
+        )
+        // Consume the launch turn before submitting the send turn.
+        _ = try harness.wait(launchHandle, timeout: 600)
+        let sendHandle = try harness.send(sessionID, text: text)
+        let outcome = try harness.wait(sendHandle, timeout: 600)
+        AgentSend.report(sessionID, outcome: outcome)
+        if let code = AgentSend.exitCode(for: outcome) { throw code }
+    }
+
+    /// Resolve a character/agent name onto its configured seat through the
+    /// roster and the role → character mapping.
+    static func agentSeat(name: String) throws -> SeatsSeat {
+        let kit = TobKit()
+        let env = ProcessInfo.processInfo.environment
+        let seats = try SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
+        if let seat = seats.first(where: { $0.name == name }) { return seat }
+        let characterId = PartyCasting.preferredCharacter(forRole: name) ?? PartyCasting.preferredCharacter(forRole: "worker")
+        guard let characterId, let seat = seats.first(where: { $0.name == characterId }) else {
+            throw ExitCode(1)
+        }
+        return seat
+    }
+
+    /// The conductor-facing consequence of one settled turn, as the process exit
+    /// code for the driving command (design: done → 0, blocked → the human gate).
+    static func exitCode(for outcome: Outcome) -> ExitCode? {
+        switch outcome {
+        case .done: return nil
+        case .blocked: return ExitCode(9)
+        case .error: return ExitCode(1)
+        case .message: return nil
+        case .noTurn: return nil
+        case .unobserved: return nil
+        }
+    }
+
+    static func report(_ session: String, outcome: Outcome) {
+        switch outcome {
+        case .done:
+            print("\(session) done")
+        case .blocked:
+            print("\(session) blocked")
+        case .error(let reason):
+            print("agent send: \(session) error: \(reason)")
+        case .message(let message):
+            print("\(session) message: \(message)")
+        case .noTurn:
+            print("\(session) no turn")
+        case .unobserved:
+            print("\(session) unobserved")
+        }
+    }
+}
+
+struct AgentStop: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "stop", abstract: "Stop a seated agent through the harness trait (idempotent kill).")
+
+    @Argument(help: "The character/agent seat name, e.g. flint.")
+    var name: String
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let _seat = try AgentSend.agentSeat(name: name)
+        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary))
+        let sessions = try harness.ls()
+        let live = sessions.filter { $0.state.lowercased() == "live" }
+        if live.isEmpty {
+            print("\(name) no live session")
+            return
+        }
+        for session in live { try harness.kill(session.address) }
+        print("stopped \(live.map { $0.address })")
+    }
+}
+
+struct AgentDo: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "do", abstract: "Drive an agent to do a quest through the harness trait.", subcommands: [AgentDoQuest.self])
+
+    mutating func run() async throws {}
+}
+
+struct AgentDoQuest: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "quest", abstract: "Do one quest through the harness trait (spawn-if-needed -> consume the launch handle -> send the quest goal).")
+
+    @Argument(help: "The quest id.")
+    var quest: String
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let questsRoot = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        let quests = try Quest.listQuests(root: questsRoot)
+        guard let found = quests.first(where: { $0.id == quest }) else { throw ExitCode(1) }
+        let subs = (try? Quest.subs(of: found.id, root: questsRoot)) ?? []
+        let worker = subs.first?.worker ?? "flint"
+        let seat = try AgentSend.agentSeat(name: worker)
+        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary))
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: seat.template ?? seat.name,
+            task: "quest \(found.id): \(found.goal)",
+            cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+            options: HarnessSpawnOptions(background: true, template: seat.template)
+        )
+        // Consume the launch turn before submitting the send turn.
+        _ = try harness.wait(launchHandle, timeout: 600)
+        let sendHandle = try harness.send(sessionID, text: "quest \(found.id): \(found.goal)")
+        let outcome = try harness.wait(sendHandle, timeout: 600)
+        AgentSend.report(sessionID, outcome: outcome)
+        if let code = AgentSend.exitCode(for: outcome) { throw code }
+    }
 }
 
 // MARK: - quest
@@ -2632,5 +2842,77 @@ struct VaultPath: AsyncParsableCommand {
         let kit = TobKit()
         let root = Vault.resolveRoot(env: ProcessInfo.processInfo.environment["TOB_VAULT"], home: kit.homeDirectory)
         print(root.path)
+    }
+}
+
+// MARK: - ledger
+
+/**
+ * The evidence ledger: tob's append-only, hash-chained record of the
+ * award/evidence events behind the character layer (design §6; the ledger
+ * first slice of party-cast-1's XP kinds from real records). XP stays
+ * display-only (design §4): the ledger feeds the panel's award math, it never
+ * feeds dispatch, prompts, ranking or any decision about what a character is
+ * asked to do next.
+ */
+struct Ledger: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "ledger",
+        abstract: "The evidence ledger: append-only hash-chained award/evidence events.",
+        subcommands: [LedgerAdd.self, LedgerList.self]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct LedgerAdd: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "add", abstract: "Append one ledger event (no citation no award: claim + evidence + actor are required).")
+
+    @Argument(help: "The actor seat the event is attributed to.")
+    var actor: String
+
+    @Argument(help: "The kind: completion, review_verdict, scorecard_sample.")
+    var kind: String
+
+    @Option(name: .long, help: "What happened.")
+    var claim: String
+
+    @Option(name: .long, help: "The evidence behind it (chough:<id>, pr:<n>, review:<session>, scorecard:<file>:<row>:<ts>).")
+    var evidence: String?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
+        let event = try ledger.append(actor: actor, kind: kind, claim: claim, evidence: evidence ?? "")
+        print("appended ledger seq \(event.seq) kind \(event.kind) actor \(event.actor) claim \(event.claim) evidence \(event.evidence) witness \(event.witness)")
+    }
+}
+
+struct LedgerList: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "list", abstract: "List the ledger events.")
+
+    @Option(name: .long, help: "Filter by actor.")
+    var actor: String?
+
+    @Flag(name: .long, help: "Print one sorted-key JSON object instead of text.")
+    var json: Bool = false
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
+        let events = try ledger.loadEvents()
+        let filtered = actor.map { actor in events.filter { $0.actor == actor } } ?? events
+        if json {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            guard let data = try? encoder.encode(filtered), let text = String(data: data, encoding: .utf8) else { throw ExitCode(1) }
+            print(text)
+            return
+        }
+        for event in filtered {
+            print("seq \(event.seq) kind \(event.kind) actor \(event.actor) claim \(event.claim) evidence \(event.evidence) witness \(event.witness)")
+        }
     }
 }

@@ -40,19 +40,24 @@ public struct SeatsSeat: Sendable, Equatable {
     public let template: String?
     public let model: String?
     public let provider: String?
+    /// The seat's declared party role (lead | reviewer | worker | advisor),
+    /// from the optional `role` key in its config table. nil = unassigned.
+    public let role: String?
 
     public init(
         name: String,
         harness: String,
         template: String? = nil,
         model: String? = nil,
-        provider: String? = nil
+        provider: String? = nil,
+        role: String? = nil
     ) {
         self.name = name
         self.harness = harness
         self.template = template
         self.model = model
         self.provider = provider
+        self.role = role
     }
 }
 
@@ -92,7 +97,8 @@ public enum SeatsConfig {
             let template = fields["template"]
             let model = fields["model"]
             let provider = fields["provider"]
-            let allEmpty = harness.isEmpty && (template ?? "").isEmpty && (model ?? "").isEmpty && (provider ?? "").isEmpty
+            let role = fields["role"]
+            let allEmpty = harness.isEmpty && (template ?? "").isEmpty && (model ?? "").isEmpty && (provider ?? "").isEmpty && (role ?? "").isEmpty
             if allEmpty { continue }
             seats.append(
                 SeatsSeat(
@@ -100,7 +106,8 @@ public enum SeatsConfig {
                     harness: harness,
                     template: template,
                     model: model,
-                    provider: provider
+                    provider: provider,
+                    role: role
                 )
             )
         }

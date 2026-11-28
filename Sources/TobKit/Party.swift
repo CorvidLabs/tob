@@ -187,6 +187,27 @@ public enum PartyCasting {
         }
     }
 
+    /// Normalize a declared role to the party's role vocabulary.
+    static func normalizedRole(_ declared: String) -> String {
+        switch declared.lowercased() {
+        case "lead", "orchestrator": return "orchestrator"
+        case "reviewer", "primary-reviewer", "checker": return "primary-reviewer"
+        case "worker", "deep-reviewer": return "worker"
+        case "advisor": return "advisor"
+        default: return declared.lowercased()
+        }
+    }
+
+    /// Whether an unassigned seat plausibly fills a shape role (name hints).
+    static func seatFillsRole(_ seat: SeatsSeat, _ role: String) -> Bool {
+        switch role {
+        case "orchestrator": return ["glm53", "orchestrator", "lead"].contains(where: seat.name.lowercased().contains)
+        case "primary-reviewer": return ["qwen", "reviewer", "checker"].contains(where: seat.name.lowercased().contains)
+        case "worker": return ["flint", "worker", "writer"].contains(where: seat.name.lowercased().contains)
+        default: return false
+        }
+    }
+
     /// The character a role prefers (the shipped role → character binding), used
     /// to resolve the role onto a configured seat.
     public static func preferredCharacter(forRole role: String) -> String? {
@@ -203,16 +224,28 @@ public enum PartyCasting {
     /// the hard requirements (the reviewer independence) before returning the
     /// pinned party file.
     public static func cast(name: String, shape: String, seats: [SeatsSeat]) throws -> PartyFile {
-        let roles = try shapeRoles(shape)
+        // Config-driven first: seats that declare a role are cast by it (the
+        // user config is the source of truth for who fills which role). The
+        // shape presets then fill any remaining shape roles from seats whose
+        // declared role maps onto them; a shape role with no candidate refuses.
         var assignments: [PartySeatAssignment] = []
-        for role in roles {
-            guard let characterId = preferredCharacter(forRole: role) else {
-                throw PartyError.castRefused("unknown role \(role) for shape \(shape)")
+        var taken = Set<String>()
+        var roles = try shapeRoles(shape)
+        // Seats with a declared role join the party in config order.
+        for seat in seats {
+            guard let declared = seat.role else { continue }
+            let role = normalizedRole(declared)
+            assignments.append(PartySeatAssignment(role: role, character: seat.name, seat: seat.name, bindingDigest: PartyFileStore.bindingDigest(seat: seat)))
+            taken.insert(seat.name)
+            if !roles.contains(role) { roles.append(role) }
+        }
+        // Shape roles not yet filled by a declared role: fill from unassigned seats.
+        for role in roles where !assignments.contains(where: { $0.role == role }) {
+            guard let seat = seats.first(where: { !taken.contains($0.name) && Self.seatFillsRole($0, role) }) else {
+                throw PartyError.castRefused("role \(role) has no configured seat in the roster (TOB-6) — add one to the seats config or declare its role there")
             }
-            guard let seat = seats.first(where: { $0.name == characterId }) else {
-                throw PartyError.castRefused("role \(role) needs a configured seat for character \(characterId); no such seat in the roster (TOB-6)")
-            }
-            assignments.append(PartySeatAssignment(role: role, character: characterId, seat: seat.name, bindingDigest: PartyFileStore.bindingDigest(seat: seat)))
+            taken.insert(seat.name)
+            assignments.append(PartySeatAssignment(role: role, character: seat.name, seat: seat.name, bindingDigest: PartyFileStore.bindingDigest(seat: seat)))
         }
 
         // The one hard requirement the cast can check today: a reviewer must be
