@@ -27,8 +27,10 @@ public protocol Harness: Sendable {
 
     /// Submit input and give me its outcome handle. Retrying `wait` on the
     /// handle never resends input; the backend records the observed outcome for
-    /// the turn. This slice keeps outcomes in process memory (lost when the tob
-    /// process exits); cross-process persistence is 1.0 work.
+    /// the turn. The record lands in the session store (spawn/send write it, a
+    /// later invocation reads it back) so a settled turn stays answerable after
+    /// the one-shot conductor command that settled it has exited; a turn no
+    /// tob process ever waited on is `.unobserved`.
     func send(_ session: SessionID, text: String) throws -> TurnHandle
 
     /// What did it say / is it done. Carries the structured status *and* the
@@ -38,8 +40,8 @@ public protocol Harness: Sendable {
     /// When has this turn been answered. Returns the recorded outcome for the
     /// turn the backend settled (done / blocked / error / message); when the
     /// settled turn differs from the handle's, the outcome is attributed to the
-    /// settled turn, and a later wait re-observes without resending. A turn no
-    /// tob process waited on is `.unobserved`.
+    /// settled turn, and a later wait re-reads the recorded outcome without
+    /// resending. A turn no tob process waited on is `.unobserved`.
     func wait(_ turn: TurnHandle, timeout: TimeInterval?) throws -> Outcome
 
     /// What is alive / what exists.
@@ -85,8 +87,10 @@ public struct SessionRef: Sendable, Equatable {
 
 /// The typed outcome of one turn (design §2.1/§2.4): done / blocked / error /
 /// message, plus `.no_turn` for turn-less launches and `.unobserved` for turns
-/// no tob process ever waited on.
-public enum Outcome: Sendable, Equatable {
+/// no tob process ever waited on. Codable: the outcome travels in the durable
+/// session record (party-cast-1 build step 2), which a later invocation reads
+/// back.
+public enum Outcome: Sendable, Equatable, Codable {
     /// The turn ran to a settled done.
     case done
     /// A person is needed (permission or question).
@@ -99,6 +103,47 @@ public enum Outcome: Sendable, Equatable {
     case noTurn
     /// No tob process ever waited on this turn.
     case unobserved
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let kind = try container.decode(String.self, forKey: .kind)
+        switch kind {
+        case "done": self = .done
+        case "blocked": self = .blocked
+        case "noTurn": self = .noTurn
+        case "unobserved": self = .unobserved
+        case "error": self = .error(try container.decode(String.self, forKey: .value))
+        case "message": self = .message(try container.decode(String.self, forKey: .value))
+        default: throw DecodingError.dataCorrupted(DecodingError.Context(
+            codingPath: decoder.codingPath,
+            debugDescription: "unknown outcome kind \(kind)"))
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .done:
+            try container.encode("done", forKey: .kind)
+        case .blocked:
+            try container.encode("blocked", forKey: .kind)
+        case .noTurn:
+            try container.encode("noTurn", forKey: .kind)
+        case .unobserved:
+            try container.encode("unobserved", forKey: .kind)
+        case .error(let reason):
+            try container.encode("error", forKey: .kind)
+            try container.encode(reason, forKey: .value)
+        case .message(let text):
+            try container.encode("message", forKey: .kind)
+            try container.encode(text, forKey: .value)
+        }
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case kind
+        case value
+    }
 }
 
 /// The conductor-facing transcript view (design §2.3): structured status plus
