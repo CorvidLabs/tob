@@ -467,6 +467,7 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// Quarantine a torn final line and write back the valid prefix — ONLY
     /// callable while the flock is held (append holds it). Reports what it did
     /// by returning the quarantine path.
+    @discardableResult
     private func repairTornLineLocked() throws -> URL? {
         let url = eventsURL()
         guard fileManager.fileExists(atPath: url.path) else { return nil }
