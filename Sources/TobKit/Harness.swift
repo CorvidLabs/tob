@@ -74,14 +74,21 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
     }
 }
 
-/// A harness session as seen by the backend (`ls`): identity + resolved state.
+/// A harness session as seen by the backend (`ls`): identity + resolved state,
+/// plus the backend terminal name and template when `hc ls --json` carries them
+/// (they identify which seat a live session belongs to, so a seat-scoped stop
+/// never kills an unrelated session).
 public struct SessionRef: Sendable, Equatable {
     public let address: String
     public let state: String
+    public let name: String?
+    public let template: String?
 
-    public init(address: String, state: String) {
+    public init(address: String, state: String, name: String? = nil, template: String? = nil) {
         self.address = address
         self.state = state
+        self.name = name
+        self.template = template
     }
 }
 
@@ -192,4 +199,14 @@ public struct HarnessTurn: Sendable, Equatable {
         self.session = session
         self.turn = turn
     }
+}
+
+/// agent-safety-1 scope 4/5: every live session belonging to a seat, by the
+/// spawn-time terminal name (template when set, else the seat name) — at the
+/// trait level, for conductors generic over the harness trait.
+public func liveSessions<H: Harness>(for seat: SeatsSeat, harness: H) throws -> [String] where H.SessionID == String {
+    let spawnName = seat.template ?? seat.name
+    return try harness.ls().filter {
+        $0.state.lowercased() == "live" && $0.name == spawnName
+    }.map { $0.address }
 }

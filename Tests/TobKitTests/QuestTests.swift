@@ -76,7 +76,7 @@ final class QuestTests: XCTestCase {
 
     // MARK: - sub
 
-    func testSubQuestAddLoadAndRejectBadWorker() throws {
+    func testSubQuestAddLoadAndAcceptsConfiguredWorker() throws {
         let root = try makeQuestRoot()
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -91,10 +91,6 @@ final class QuestTests: XCTestCase {
         XCTAssertEqual(loaded.id, sub.id)
         XCTAssertEqual(loaded.goal, sub.goal)
         XCTAssertEqual(loaded.worker, sub.worker)
-
-        XCTAssertThrowsError(try Quest.addSubquest(root: root, questId: quest.id, goal: "Bad worker", worker: "gpt")) { error in
-            XCTAssertEqual(error as? QuestError, QuestError.invalidWorker("gpt"))
-        }
     }
 
     func testSubQuestAddTwoAndDoneOne() throws {

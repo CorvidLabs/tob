@@ -429,49 +429,30 @@ Acceptance Criteria:
 
 ### REQ-core-27
 
-`tob agent status` SHALL render the character panel: one line per character
-from the user's seats config (`~/.config/tob/seats.toml`, `TOB_SEATS`
-override) with name, level, XP bar (`<xp>/<xp_next> xp`) and party line,
-stating the computed sources (scorecard path + row count); a character with
-no evidence rows renders an honest empty sheet at level 0 with n/a stats and
-is not an error. The roster SHALL NOT be hard-coded: no built-in model list
-or sample scorecard exists; a missing or empty config yields an empty roster
-plus a plain pointer to the documented seats format. `--panel <name>` SHALL
-render the full sheet per design §5 and §11.5: skills bars in fixed order
-(`code`, `review`, `process`, `writing`, `testing`; zero skills rendered,
-capped skills annotated), stats with their row-level provenance lines (one
-line per stat with a non-empty citation list, in stat order, then a
-`tasks_completed` line when it has citations), party, log — with the design's
-box-drawing (`├─`/`└─`), `█`/`░` bars, and character glyphs. The stats line
-SHALL render `tests <pct>%` when `test_pass_rate` has evidence and `tests
-n/a` otherwise. `--profile <path>` SHALL read the `character_config:` block
-from that profile's front matter (design §11.1) and drive the computation
-(level curve, base, award values); a missing profile is a plain error naming
-the path, and an invalid config is a plain error naming the bad value. When
-the terminal is not UTF-8, the render SHALL degrade to plain ASCII
-(`+`/`-`/`|`, no emoji), and `--ascii` SHALL force it. The command SHALL
-state its computed sources and SHALL be read-only: it SHALL NOT create or
-modify anything under `~/.local/share/tob/characters/` in v0, and a stored
-block that differs from the fresh computation or carries a `computed:`
-timestamp older than the newest evidence row SHALL render a ⚠ marker next to
-the panel. The party line SHALL come from the tob party store (read-only):
-the party a character belongs to is the cast party whose seat reference
-names that character; if no cast party includes the character the line SHALL
-read `party: none`. `--json` SHALL print one sorted-key JSON object with,
-per character: name, model id, level, xp, xp_next, skills with row counts,
-stats with their provenance citation lists, `tasks_completed` with its
-citation list, party, sources (paths + row counts), and the computed
-timestamp. An unknown `--panel` name and a missing or unreadable scorecard
-file SHALL exit non-zero with a plain message naming the problem and the next
-action. Satisfies TOB-1, TOB-2, TOB-6, and TOB-8.
+The seats config SHALL be `~/.config/tob/tob.toml` (`TOB_SEATS` override): the
+change removes `seats.toml`, SeatsConfig's second parser and the duplicate seat
+type; seats SHALL accept an optional `role` field; `tob seat`, `tob harness run`,
+`tob agent` and `tob party` SHALL read the same seats. A leftover `seats.toml`
+SHALL be refused with a plain migration hint, never silently ignored. All tob path
+resolution SHALL honour `$HOME`. The roster SHALL contain no built-in names:
+`seatFillsRole`, `preferredCharacter`, `isValidWorker`, the glyph table, the panel
+party line and `Character.seated` SHALL be removed; a subquest worker SHALL be any
+configured seat; a role SHALL come from the config and SHALL NOT be guessed from a
+name; cast SHALL respect the shape and SHALL refuse duplicate and unknown roles.
 
 Acceptance Criteria:
-- With a seats config naming three seats, the panel renders exactly those
-  three characters (config order), not a built-in list.
-- With `TOB_SEATS` pointing at a missing file, the roster is empty and the
-  output names the documented config path — no sample roster, no crash.
-- A configured seat with no evidence renders level 0, n/a stats, honest
-  empty sheet (pinned by test).
+- The seats config is `~/.config/tob/tob.toml` (`TOB_SEATS` override); `seats.toml`
+  is removed with SeatsConfig's second parser and the duplicate seat type; seats gain
+  an optional `role` field; `tob seat`, `tob harness run`, `tob agent` and `tob party`
+  read the same seats.
+- A leftover `seats.toml` is refused with a plain migration hint, never silently
+  ignored; all path resolution honours `$HOME` (empty-HOME run renders an empty
+  roster, prints the pointer, exits 0).
+- The roster has zero built-in names: `seatFillsRole`, `preferredCharacter`,
+  `isValidWorker`, the glyph table, the panel party line and `Character.seated` are
+  removed; a subquest worker is any configured seat; a role comes from the config and
+  is never guessed from a name; cast respects the shape and refuses duplicate and
+  unknown roles.
 
 ### REQ-core-28
 
@@ -647,4 +628,71 @@ Acceptance Criteria:
   stop only the command's own job; the foreign job completes. The real-run
   record is not yet made; the behavior is pinned by the fake-server tests
   above until then.
+
+### REQ-core-36
+
+Agent driving SHALL be scoped and honest: `tob agent <name> stop` SHALL stop only
+that seat's live session; an unknown agent name SHALL refuse with a plain message
+naming the seats file; the backend SHALL be picked from the seat's `harness` field;
+a seat SHALL spawn only when it has no live session; the text SHALL be sent exactly
+once; a seat with no template SHALL refuse; `.unobserved` SHALL exit non-zero;
+unknown quests SHALL print why; timeouts SHALL be options with defaults.
+
+Acceptance Criteria:
+- `tob agent <name> stop` stops only that seat's live session; a second live session
+  survives (pinned by test against a fake `hc` executable).
+- An unknown agent name refuses with a plain message naming the seats file — no
+  fallback recipient.
+- The backend is picked from the seat's `harness` field; an unimplemented one refuses.
+- A seat spawns only when it has no live session; the text is sent exactly once; a
+  seat with no template refuses instead of handing task text to `hc run`.
+- `.unobserved` exits non-zero; `do quest` on an unknown quest prints why; timeouts
+  are options with defaults.
+
+### REQ-core-37
+
+`HerdrHarness.wait` SHALL contact `hc` and honour its timeout, so the advisor
+poll's shared round deadline SHALL bound the whole round. The poll SHALL send the
+question once per advisor, SHALL take verdicts from the reply to that advisor's
+turn, SHALL isolate one advisor's error from answers already collected, SHALL
+report errors as errors and timeouts as timeouts, SHALL treat blocked/no-turn as
+not a verdict, and SHALL exit non-zero when the round fails. Help text and docs
+SHALL name it an advisor poll; there SHALL be no lead turn and no decision.
+
+Acceptance Criteria:
+- `HerdrHarness.wait` contacts `hc` and honours its timeout; blocking is not buried
+  inside `send`; the poll's shared round deadline bounds the whole round.
+- Tests drive the real `HerdrHarness` against a fake `hc` executable for the
+  launch-handle and deadline paths.
+- The poll sends the question once per advisor; verdicts come from the reply to that
+  advisor's turn, never the transcript's first line; one advisor's error preserves
+  answers already collected; errors report as errors and timeouts as timeouts;
+  blocked/no-turn is not a verdict; a failed round exits non-zero.
+- Help text and docs name it an advisor poll; no lead turn, no decision.
+
+### REQ-core-38
+
+The ledger SHALL be written by tob alone: `tob ledger add` SHALL be removed and
+`tob ledger verify` SHALL check the stored head hash against last-row edits,
+truncation, forged appends and file replacement. Events SHALL carry an explicit
+work-item field with dedup on (beneficiary, kind, work item); lines SHALL be
+hashed as written; a torn final line SHALL be reported and repaired without silent
+rewrite. Award sizes SHALL be fixed in the binary; the panel and README SHALL say
+"unverified" until evidence is cross-checked against artifacts. Binding digests
+(including `template`) SHALL be compared before every spawn with both bindings
+named on refusal. XP SHALL stay display-only, and a test SHALL fail if casting
+ever reads character state.
+
+Acceptance Criteria:
+- `tob ledger add` is removed; only tob writes ledger rows for events it witnesses;
+  `tob ledger verify` checks the stored head hash and catches last-row edits,
+  truncation, forged appends and file replacement.
+- Events carry an explicit work-item field; dedup keys on (beneficiary, kind, work
+  item); lines are hashed as written; a torn final line is reported and repaired
+  without silent rewrite and must not brick `tob agent status`.
+- Award sizes are fixed in the binary, never read from `--profile`; until evidence is
+  cross-checked against artifacts the panel and README say "unverified".
+- Binding digests (including `template`) are compared before every spawn; refusal
+  names the cast-time and current bindings.
+- XP stays display-only; a test fails if casting ever reads character state.
 
