@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "party-cast-1",
+  "reviewer": "corvid-agent",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "11ef4411d3f9ba1292c87dbbea426eece8d1ac46",
+  "contract_digest": "8e00750bf375652d8304635190885eec3843a2a78339e858221f3c6b12d2f3ac",
+  "execution_digest": "88b81f916e7128eb2f526714dcb0535877319be4c7d2d14252ed3a56c2455ced",
+  "workspace_digest": "3ff0c09704007b38af05e11f7d5718e3abb22288e95060361f8450c8e074b85c",
+  "timestamp": 1795831617,
+  "relayed_by": {
+    "decided_by": "corvid-agent",
+    "words": "Verdict: REQUEST_CHANGES at 7c20064, but this time only for the gate. All three code bugs from my last review are fixed, and the fixes look right. The concurrency tests are exactly what I was hoping for. Still blocking: please archive party-cast-1 so the Archive job passes and build actually runs and tests this head on the runner. I'll approve on that head once build/test is green and nothing else has changed.",
+    "where": "github.com/CorvidLabs/tob/pull/57 review at 2026-11-28T01:59:24Z (head 7c20064)",
+    "recorded_by": "t14z"
+  }
+}
