@@ -402,6 +402,25 @@ struct HarnessStatusPayload: Codable {
     enum CodingKeys: String, CodingKey {
         case state
     }
+
+    init(from decoder: Decoder) throws {
+        // hc ls reports status as either an object {"state": …} or a plain
+        // string ("working") depending on the terminal's state — accept both
+        // (caught live: agent stop decoded a string status and failed).
+        let container = try decoder.singleValueContainer()
+        if let object = try? container.decode([String: String].self) {
+            state = object["state"]
+        } else if let text = try? container.decode(String.self) {
+            state = text
+        } else {
+            state = nil
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(state)
+    }
 }
 
 struct HarnessListResult: Codable {
