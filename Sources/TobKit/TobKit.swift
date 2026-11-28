@@ -136,7 +136,8 @@ public struct TobKit {
     /// `model_index.json` or a `*.safetensors`.
     /// - Parameter cacheRoot: injectable cache root (tests pass a temp directory).
     public static func imageModelInstalled(_ model: ImageModel, cacheRoot: URL? = nil) -> Bool {
-        let root = cacheRoot ?? URL(fileURLWithPath: NSHomeDirectory() + "/.cache/huggingface/hub", isDirectory: true)
+        let root = cacheRoot ?? TobKit.resolvedHomeDirectory(in: ProcessInfo.processInfo.environment)
+            .appendingPathComponent(".cache/huggingface/hub", isDirectory: true)
         guard let repo = model.repo, !repo.isEmpty else { return false }
         let snapshots = root
             .appendingPathComponent("models--" + repo.replacingOccurrences(of: "/", with: "--"), isDirectory: true)
@@ -187,9 +188,22 @@ public struct TobKit {
 
     // MARK: - Canonical paths on this Mac
 
-    /// Home directory of the current user.
+    /// Home directory of the current user, honouring the `HOME` environment
+    /// variable. agent-safety-1 scope 2 / decision 1: the live empty-`HOME` run
+    /// proved that `NSHomeDirectory()` ignores the variable and read the real
+    /// ledger anyway, so every tob path resolution goes through the environment
+    /// first and falls back to the current user's home.
     public var homeDirectory: URL {
-        URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        TobKit.resolvedHomeDirectory(in: ProcessInfo.processInfo.environment)
+    }
+
+    /// The home directory of one environment: the `HOME` variable when set and
+    /// non-empty, else the current user's home (`NSHomeDirectory`).
+    public static func resolvedHomeDirectory(in environment: [String: String]) -> URL {
+        if let raw = environment["HOME"], !raw.isEmpty {
+            return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: true)
+        }
+        return URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
     }
 
     /// The `_tob` development folder — this Mac's local agent/tools workspace.
@@ -242,7 +256,7 @@ public struct TobKit {
         let env = ProcessInfo.processInfo.environment
         if let override = env["TOB_SPECSYNC"], !override.isEmpty { return override }
         if let fromPath = Self.executableOnPath("specsync", env: env) { return fromPath }
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = TobKit.resolvedHomeDirectory(in: env)
         let brew = URL(fileURLWithPath: "/opt/homebrew/bin/specsync")
         if FileManager.default.isExecutableFile(atPath: brew.path) { return brew.path }
         return home.appendingPathComponent(".local/bin/specsync").path
@@ -269,7 +283,7 @@ public struct TobKit {
         let env = ProcessInfo.processInfo.environment
         if let override = env[envOverride], !override.isEmpty { return override }
         if let fromPath = Self.executableOnPath(name, env: env) { return fromPath }
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = TobKit.resolvedHomeDirectory(in: env)
         return home.appendingPathComponent(".local/bin/\(name)").path
     }
 

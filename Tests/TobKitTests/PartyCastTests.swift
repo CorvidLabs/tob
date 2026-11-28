@@ -9,20 +9,21 @@ import Glibc
 @testable import TobKit
 @testable import tob
 
-/// Party-cast-1 build step 3: the pinned party file, the shipped roles with
-/// their hard requirements, and the `tob party cast` command that writes it.
+/// agent-safety-1 scope 2 (w-toml): the party cast reads the one seats config
+/// roster and binds shape roles from the seats' declared roles — no built-in
+/// names, no name-hint fallback, duplicate/unknown roles refused.
 final class PartyCastTests: XCTestCase {
 
     // MARK: - cast: solo and trio
 
     func testCastSoloShapeAssignsTheWorkerSeat() throws {
-        let file = try PartyCasting.cast(name: "solo", shape: "solo", seats: try self.flintRoster())
+        let file = try PartyCasting.cast(name: "solo", shape: "solo", seats: try self.workerSeatRoster())
         XCTAssertEqual(file.name, "solo")
         XCTAssertEqual(file.seats.map { $0.role }, ["worker"])
         XCTAssertEqual(file.seats.map { $0.seat }, ["flint"])
     }
 
-    func testCastThreeShapeAssignsTheTrio() throws {
+    func testCastThreeShapeAssignsTheTrioFromDeclaredRoles() throws {
         let file = try PartyCasting.cast(name: "main-three", shape: "three", seats: try self.flintRoster())
         XCTAssertEqual(file.name, "main-three")
         XCTAssertEqual(file.seats.map { $0.role }, ["orchestrator", "primary-reviewer", "worker"])
@@ -38,21 +39,36 @@ final class PartyCastTests: XCTestCase {
         }
     }
 
-    // MARK: - cast: the hard requirement (reviewer independence)
+    func testCastRefusesShapeRoleWithoutADeclaringSeat() {
+        let seats = [SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "omlx/flint-oQ4e", provider: "omlx", role: "worker")]
+        XCTAssertThrowsError(try PartyCasting.cast(name: "main-three", shape: "three", seats: seats)) { thrown in
+            guard let partyError = thrown as? PartyError, case .castRefused = partyError else { return XCTFail("expected PartyError.castRefused, got \(thrown)") }
+            XCTAssertTrue(partyError.description.contains("orchestrator"), "the refusal names the missing role: \(partyError.description)")
+        }
+    }
+
+    func testCastRefusesADeclaredRoleThatIsNotARoleOfTheShape() {
+        // `deep-reviewer` must not map onto the worker role (agent-safety-1 scope 2).
+        let seats = [SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "omlx/flint-oQ4e", provider: "omlx", role: "deep-reviewer")]
+        XCTAssertThrowsError(try PartyCasting.cast(name: "solo", shape: "solo", seats: seats)) { thrown in
+            guard let partyError = thrown as? PartyError, case .castRefused = partyError else { return XCTFail("expected PartyError.castRefused, got \(thrown)") }
+            XCTAssertTrue(partyError.description.contains("worker"), "the unknown declared role must refuse the worker fill: \(partyError.description)")
+        }
+    }
+
+    // MARK: - the hard requirement (reviewer independence)
 
     /// A reviewer bound to the same model family as the worker cannot satisfy
     /// the level-1 independence hard requirement: the cast refuses loudly and
     /// names what is missing (TOB-6).
     func testCastRefusesWhenReviewerIsSameFamilyAsWorker() {
         let seats = [
-            SeatsSeat(name: "glm53", harness: "herdr", template: "glm53-orchestrator", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx"),
-            SeatsSeat(name: "qwen38", harness: "herdr", template: "qwen38-reviewer", model: "omlx/flint-oQ4e", provider: "omlx"),
-            SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "omlx/flint-oQ4e", provider: "omlx"),
+            SeatsSeat(name: "glm53", harness: "herdr", template: "glm53-orchestrator", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "orchestrator"),
+            SeatsSeat(name: "qwen38", harness: "herdr", template: "qwen38-reviewer", model: "omlx/flint-oQ4e", provider: "omlx", role: "primary-reviewer"),
+            SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "omlx/flint-oQ4e", provider: "omlx", role: "worker"),
         ]
         XCTAssertThrowsError(try PartyCasting.cast(name: "main-three", shape: "three", seats: seats)) { thrown in
-            guard let partyError = thrown as? PartyError, case .castRefused = partyError else {
-                return XCTFail("expected PartyError.castRefused, got \(thrown)")
-            }
+            guard let partyError = thrown as? PartyError, case .castRefused = partyError else { return XCTFail("expected PartyError.castRefused, got \(thrown)") }
             XCTAssertTrue(partyError.description.contains("independence"), "the refusal names the missing independence: \(partyError.description)")
         }
     }
@@ -108,35 +124,55 @@ final class PartyCastTests: XCTestCase {
 
     // MARK: - helpers
 
-    /// A flint + glm53 + qwen38 seat roster in a temp `seats.toml`, resolved
+    /// A flint + glm53 + qwen38 seat roster in a temp `tob.toml`, resolved
     /// through the real seats reader (`TOB_SEATS`).
     private func flintRoster() throws -> [SeatsSeat] {
         try self.flintSeatsConfigRoster()
     }
 
-    private func flintSeatsConfig() throws -> String {
+    private func workerSeatRoster() throws -> [SeatsSeat] {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-party-cast-seats-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("seats.toml", isDirectory: false)
+        let url = dir.appendingPathComponent("tob.toml", isDirectory: false)
         let text = """
         [seats.flint]
         harness = "herdr"
         template = "flint-worker"
         model = "omlx/flint-oQ4e"
         provider = "omlx"
+        role = "worker"
+        """
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return try SeatsConfig.seats(inHome: dir, env: url.path)
+    }
+
+    private func flintSeatsConfig() throws -> String {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-cast-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("tob.toml", isDirectory: false)
+        let text = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        role = "worker"
 
         [seats.glm53]
         harness = "herdr"
         template = "glm53-orchestrator"
         model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
         provider = "omlx"
+        role = "orchestrator"
 
         [seats.qwen38]
         harness = "herdr"
         template = "qwen38-reviewer"
         model = "omlx/Qwen3.8-27B-oQ6e-mtp"
         provider = "omlx"
+        role = "primary-reviewer"
         """
         try text.write(to: url, atomically: true, encoding: .utf8)
         return url.path
@@ -146,25 +182,28 @@ final class PartyCastTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-party-cast-seats-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("seats.toml", isDirectory: false)
+        let url = dir.appendingPathComponent("tob.toml", isDirectory: false)
         let text = """
         [seats.flint]
         harness = "herdr"
         template = "flint-worker"
         model = "omlx/flint-oQ4e"
         provider = "omlx"
+        role = "worker"
 
         [seats.glm53]
         harness = "herdr"
         template = "glm53-orchestrator"
         model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
         provider = "omlx"
+        role = "orchestrator"
 
         [seats.qwen38]
         harness = "herdr"
         template = "qwen38-reviewer"
         model = "omlx/Qwen3.8-27B-oQ6e-mtp"
         provider = "omlx"
+        role = "primary-reviewer"
         """
         try text.write(to: url, atomically: true, encoding: .utf8)
         return try SeatsConfig.seats(inHome: dir, env: url.path)
@@ -212,13 +251,9 @@ final class PartyCastTests: XCTestCase {
         do {
             try await body()
             fflush(stdout)
-            // readDataToEndOfFile only reaches EOF when every writer of the pipe
-            // is closed — and both fd 1 (dup2'd above) and fds[1] are writers in
-            // this very process. Restore the real stdout and close the write
-            // ends before reading, or the read blocks forever.
             dup2(savedStdout, STDOUT_FILENO)
             close(fds[1])
-            fds[1] = -1 // already closed: the defer must not close it a second time
+            fds[1] = -1
             let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
             return String(data: data, encoding: .utf8) ?? ""
         } catch {

@@ -7,9 +7,9 @@
 - [ ] backend from seat harness field; unimplemented refuses
 - [ ] spawn only when no live session; text sent once; no-template refusal
 - [ ] .unobserved exits non-zero; timeout options with defaults; unknown quest prints why
-- [ ] one tob.toml seats file (parser unified, role field, README moved)
-- [ ] roster de-hardcoded (all built-in names removed; roles from config)
-- [ ] $HOME honoured everywhere
+- [x] one tob.toml seats file (parser unified, role field, README moved)
+- [x] roster de-hardcoded (all built-in names removed; roles from config)
+- [x] $HOME honoured everywhere
 - [ ] ledger work-item dedup + head hash + tob ledger verify
 - [ ] torn-line repair without silent rewrite; award sizes in binary; ledger add removed
 - [ ] panel/README say unverified until evidence cross-check
