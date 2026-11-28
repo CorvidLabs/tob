@@ -1869,15 +1869,26 @@ struct AgentStatus: AsyncParsableCommand {
             config = .default
         }
 
+        // F4 (agent-safety-2): the roster resolves FIRST; the default scorecard
+        // under the tob workspace is a bonus, not a requirement — a fresh machine
+        // with no default scorecard renders the roster with an empty state and
+        // exits 0 (an explicitly-passed --scorecard that is unreadable still fails).
+        let roster = try Self.characterRoster(env: ProcessInfo.processInfo.environment)
         var groups: [CharacterScorecardGroup] = []
         for path in scorecardPaths {
             let rows: [ScorecardRow]
             do {
                 rows = try CharacterEvidence.loadScorecardRows(from: path)
             } catch let error as CharacterError {
+                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
+                    continue
+                }
                 FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
                 throw ExitCode(1)
             } catch {
+                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
+                    continue
+                }
                 FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
                 throw ExitCode(1)
             }
@@ -1889,19 +1900,23 @@ struct AgentStatus: AsyncParsableCommand {
         // and evidence events live in, so the panel computes XP per actor from the
         // award values and not only from the scorecard proxy rows.
         var ledgerEvents: [EvidenceLedgerEvent] = []
+        var ledgerVerified = false
         let ledgerURL = EvidenceLedger.eventsURL(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
+        // F5 (agent-safety-2): the panel verifies the ledger the same way
+        // `tob ledger verify` does; a missing or torn ledger is an honest
+        // unverified state, never an exit-1 (the roster still renders).
         do {
             let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
             ledgerEvents = try ledger.loadEvents()
+            _ = try ledger.verify()
+            ledgerVerified = true
         } catch {
-            FileHandle.standardError.write(Data("agent status: \(String(describing: error))\n".utf8))
-            throw ExitCode(1)
+            ledgerEvents = []
+            ledgerVerified = false
         }
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-
-        let roster = try Self.characterRoster(env: ProcessInfo.processInfo.environment)
 
         let resolvedPanel: String? = seatName ?? panel
         if let resolvedPanel, !resolvedPanel.isEmpty {
@@ -1918,7 +1933,9 @@ struct AgentStatus: AsyncParsableCommand {
             let rows = group?.rows ?? []
             var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
             if !ledgerEvents.isEmpty {
-                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count)
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
+            } else if ledgerVerified {
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
             let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
             let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
@@ -1970,7 +1987,9 @@ struct AgentStatus: AsyncParsableCommand {
             let rows = group?.rows ?? []
             var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
             if !ledgerEvents.isEmpty {
-                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count)
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
+            } else if ledgerVerified {
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
             let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
             let party = Self.party(for: character, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
@@ -2015,10 +2034,14 @@ struct AgentStatus: AsyncParsableCommand {
             let source = first.state.sources
             let computedLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows)"
             if let ledgerPath = source.ledgerPath, let ledgerRowCount = source.ledgerRowCount, ledgerRowCount > 0 {
-                // REQ-core-38: the ledger is an award source, and it is UNVERIFIED
-                // until the evidence behind it is cross-checked against artifacts.
+                // REQ-core-38: the ledger is an award source. F5: the panel now
+                // RUNS the same verify `tob ledger verify` runs; the honest
+                // marker reflects that result, and the artifact cross-check
+                // wording stays (verify passing is the hash chain, not proof
+                // the evidence behind the rows is true).
                 let ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows)"
-                let line = ledgerLine + " · unverified until evidence is cross-checked against artifacts"
+                let verifyWord = (source.ledgerVerified == true) ? "hash chain verified" : "unverified"
+                let line = ledgerLine + " · \(verifyWord) · unverified until evidence is cross-checked against artifacts"
                 print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
             } else {
                 print(rosterAscii ? CharacterPanelRenderer.asciiify(computedLine) : computedLine)
