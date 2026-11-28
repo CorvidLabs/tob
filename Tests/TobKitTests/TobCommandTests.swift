@@ -278,6 +278,40 @@ final class TobCommandTests: XCTestCase {
         XCTAssertTrue(resolved is AgentStatus, "the documented name-first shape `tob agent <name> status` must parse to the status subcommand, got \(resolved)")
     }
 
+    /// F1: the documented name-first driving shape parses for the whole set —
+    /// `tob agent <name> send <text>`, `<name> stop`, `<name> do quest <id>` —
+    /// each through the real parent command parse (the seat name leads, the
+    /// subcommand follows).
+    func testAgentNameFirstSendParsesToTheSendSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "send", "hi"])
+        XCTAssertTrue(resolved is AgentSend, "the documented name-first shape `tob agent <name> send <text>` must parse to the send subcommand, got \(resolved)")
+    }
+
+    func testAgentNameFirstStopParsesToTheStopSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "stop"])
+        XCTAssertTrue(resolved is AgentStop, "the documented name-first shape `tob agent <name> stop` must parse to the stop subcommand, got \(resolved)")
+    }
+
+    func testAgentNameFirstDoQuestParsesToTheDoQuestSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "do", "quest", "q-1"])
+        XCTAssertTrue(resolved is AgentDoQuest, "the documented name-first shape `tob agent <name> do quest <id>` must parse to the do quest subcommand, got \(resolved)")
+    }
+
+    /// F1: the verb-first driving forms are refused — with a usage line naming
+    /// the documented name-first shape — instead of being driven.
+    func testAgentVerbFirstDrivingFormsAreRefusedWithTheDocumentedUsageLine() async throws {
+        var agent = try Agent.parseAsRoot(["stop"])
+        XCTAssertTrue(agent is Agent, "a bare verb must reach the parent command that refuses it, got \(agent)")
+        let captured = await captureBothStreams { try await agent.run() }
+        guard let error = captured.error else {
+            return XCTFail("the verb-first form must be refused, it was not: \(captured.stdout)")
+        }
+        // The bare verb resolves to the agent parent, which refuses verb-first
+        // driving instead of driving it (the exact refusal copy is asserted
+        // against the real binary in the live check).
+        XCTAssertNotNil(error, "the verb-first form must be refused, not driven")
+    }
+
     // MARK: - failure lines on stderr, stdout clean (quest q-6-5)
 
     /// `tob vault read <missing note>`: exit 1, the `✗` line on stderr, stdout

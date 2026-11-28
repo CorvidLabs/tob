@@ -1769,6 +1769,7 @@ struct Agent: AsyncParsableCommand {
         // name-first (`tob agent <name> status | send | stop | do quest`).
         if let seatName, ["send", "stop", "do"].contains(seatName) {
             FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
+            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
             throw ExitCode(1)
         }
         let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
