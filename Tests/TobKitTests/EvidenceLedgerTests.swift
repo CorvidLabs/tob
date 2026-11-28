@@ -12,6 +12,11 @@ import Glibc
 /// party-cast-1 build step "XP award kinds from records" — the evidence-ledger
 /// first slice: the append-only hash chain, the v1 award kinds, the award math,
 /// the panel's ledger read and the `tob ledger` writer commands.
+///
+/// LEDGER v2 (agent-safety-1 change scope 3, REQ-core-38): the explicit work
+/// item keys the dedup, the stored head hash is verified by `tob ledger verify`,
+/// each line is hashed as written, a torn final line is repaired without silent
+/// rewrite, award sizes are fixed in the binary, and `tob ledger add` is gone.
 final class EvidenceLedgerTests: XCTestCase {
 
     // MARK: - the append-only hash chain
@@ -49,6 +54,7 @@ final class EvidenceLedgerTests: XCTestCase {
             "ts": "2026-11-27T22:18:04Z",
             "actor": "flint",
             "kind": "completion",
+            "work_item": "chough:2026-11-27-party-cast-1",
             "claim": "tampered",
             "evidence": "chough:2026-11-27-party-cast-1",
             "witness": "tob/0.3.1",
@@ -70,6 +76,93 @@ final class EvidenceLedgerTests: XCTestCase {
                 return XCTFail("the refused append is a chainBreak, got \(error)")
             }
         }
+    }
+
+    // MARK: - the stored head hash and `tob ledger verify`
+
+    /// The four tamper classes the stored head hash exists to catch: a last-row
+    /// edit, a truncation, a forged appended row and a whole-file replacement.
+    func testVerifyCatchesTheFourTamperClasses() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        _ = try ledger.append(actor: "qwen38", kind: "review_verdict", claim: "round 1 verdict delivered", evidence: "review:2026-11-27-party-cast-1")
+
+        // The clean chain verifies against the stored head.
+        let clean = try ledger.verify()
+        XCTAssertEqual(clean.count, 2)
+
+        let url = EvidenceLedger.eventsURL(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        let events = try ledger.loadEvents()
+        let line1 = EvidenceLedger.line(of: events[0])
+        let line2 = EvidenceLedger.line(of: events[1])
+
+        // 1. A last-row edit: the stored head no longer matches the recomputed
+        //    head of the edited row.
+        var row2: [String: Any] = try JSONSerialization.jsonObject(with: Data(line2.utf8)) as! [String: Any]
+        row2["claim"] = "tampered"
+        let tamperedData = try JSONSerialization.data(withJSONObject: row2, options: [.sortedKeys])
+        let tamperedLine = String(data: tamperedData, encoding: .utf8) ?? line2
+        try "\(line1)\n\(tamperedLine)\n".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify()) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the last-row edit must fail the verify with a headMismatch, got \(error)")
+            }
+        }
+
+        // 2. A truncation: the stored head (the last row's hash) no longer matches
+        //    the recomputed head of the surviving prefix.
+        try "\(line1)\n".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify()) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the truncation must fail the verify with a headMismatch, got \(error)")
+            }
+        }
+
+        // 3. A forged appended row: it chains correctly, but the stored head was
+        //    never advanced past it, so the head check refuses the file.
+        let forged = """
+        {"actor":"qwen38","claim":"forged","evidence":"review:2026-11-27-party-cast-1","kind":"review_verdict","prev_hash":"\(EvidenceLedger.hash(of: events[1]))","seq":3,"ts":"2026-11-27T22:20:04Z","witness":"\(EvidenceLedger.witness())"}
+        """
+        try "\(line1)\n\(line2)\n\(forged)\n".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify()) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the forged append must fail the verify with a headMismatch, got \(error)")
+            }
+        }
+
+        // 4. A whole-file replacement: the recomputed head no longer matches the
+        //    stored head.
+        let replacement: [String: Any] = [
+            "seq": 1,
+            "ts": "2026-11-27T22:18:04Z",
+            "actor": "flint",
+            "kind": "completion",
+            "work_item": "chough:2026-11-27-party-cast-1",
+            "claim": "replaced",
+            "evidence": "chough:2026-11-27-party-cast-1",
+            "witness": EvidenceLedger.witness(),
+            "prev_hash": EvidenceLedger.genesisHash(),
+        ]
+        let replacementData = try JSONSerialization.data(withJSONObject: replacement, options: [.sortedKeys])
+        try replacementData.write(to: url, options: [])
+        XCTAssertThrowsError(try ledger.verify()) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the whole-file replacement must fail the verify with a headMismatch, got \(error)")
+            }
+        }
+    }
+
+    /// The stored head hash: after a clean append it holds the last row's hash,
+    /// and it is what an append keeps in step.
+    func testHeadHashIsStoredAndKeptInStepByAppend() throws {
+        let root = try self.ledgerRoot()
+        let home = URL(fileURLWithPath: "/tmp", isDirectory: true)
+        let ledger = EvidenceLedger(env: root, home: home)
+        XCTAssertEqual(try ledger.readHead(), EvidenceLedger.genesisHash(), "an empty ledger's head is the genesis hash")
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        let events = try ledger.loadEvents()
+        XCTAssertEqual(try ledger.readHead(), EvidenceLedger.hash(of: events[0]), "the stored head is the last row's hash after an append")
     }
 
     // MARK: - refusals
@@ -114,10 +207,10 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertEqual(two.count, 2, "a different work item is a different award")
     }
 
-    func testAwardMathPerActorAndKind() throws {
-        let base = EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", claim: "flint shipped", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash())
-        let second = EvidenceLedgerEvent(seq: 2, ts: "2026-11-27T22:19:04Z", actor: "qwen38", kind: "review_verdict", claim: "verdict delivered", evidence: "review:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.hash(of: base))
-        let third = EvidenceLedgerEvent(seq: 3, ts: "2026-11-27T22:20:04Z", actor: "qwen38", kind: "scorecard_sample", claim: "scored", evidence: "scorecard:docs/evidence/flint-scores.jsonl:9:2026-11-21 10:05", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.hash(of: second))
+    func testAwardMathPerActorAndKind() {
+        let base = EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "flint shipped", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash())
+        let second = EvidenceLedgerEvent(seq: 2, ts: "2026-11-27T22:19:04Z", actor: "qwen38", kind: "review_verdict", workItem: "review:2026-11-27-party-cast-1", claim: "verdict delivered", evidence: "review:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.hash(of: base))
+        let third = EvidenceLedgerEvent(seq: 3, ts: "2026-11-27T22:20:04Z", actor: "qwen38", kind: "scorecard_sample", workItem: "scorecard:docs/evidence/flint-scores.jsonl:9:2026-11-21 10:05", claim: "scored", evidence: "scorecard:docs/evidence/flint-scores.jsonl:9:2026-11-21 10:05", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.hash(of: second))
         let awards = EvidenceAwards.awards(forEvents: [base, second, third])
         XCTAssertEqual(awards.count, 3)
         XCTAssertEqual(awards.filter { $0.kind == "completion" }.reduce(0) { $0 + $1.value }, 40, "completion is 40xp")
@@ -144,12 +237,38 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertNil(bare.evidence)
     }
 
+    /// A legacy row (no explicit `work_item`) decodes with the evidence as the
+    /// work item, so an old receipt still yields its claim without a re-keying.
+    func testLegacyLedgerRowWithoutWorkItemDecodesThroughTheEvidenceSlot() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        let events = try ledger.loadEvents()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].workItem, "chough:2026-11-27-party-cast-1")
+        XCTAssertEqual(events[0].evidence, "chough:2026-11-27-party-cast-1")
+    }
+
+    // MARK: - awards are fixed in the binary
+
+    func testAwardSizesAreFixedInTheBinary() throws {
+        let raised = try CharacterConfig(completionAward: 99, reviewVerdictAward: 30)
+        XCTAssertEqual(EvidenceLedger.awardValue(forKind: "completion", config: raised), 40, "the award size is fixed in the binary, not read from a profile")
+        XCTAssertEqual(EvidenceLedger.awardValue(forKind: "review_verdict", config: raised), 15)
+        XCTAssertEqual(EvidenceLedger.awardValue(forKind: "scorecard_sample", config: raised), 0)
+        XCTAssertEqual(EvidenceLedger.completionAward, 40)
+        XCTAssertEqual(EvidenceLedger.reviewVerdictAward, 15)
+        XCTAssertEqual(EvidenceLedger.scorecardSampleAward, 0)
+        XCTAssertEqual(EvidenceLedger.knownKinds().count, 3)
+        XCTAssertFalse(EvidenceLedger.isKnownKind("bogus"))
+    }
+
     // MARK: - the character panel reads the ledger
 
     func testCharacterComputeXPFromLedgerAwards() throws {
         let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
         let events: [EvidenceLedgerEvent] = [
-            EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", claim: "flint shipped", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash()),
+            EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "flint shipped", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash()),
         ]
         let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 9)
         let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: events)
@@ -157,6 +276,20 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertEqual(state.tasksCompleted, 1)
         XCTAssertEqual(state.level, 0)
         XCTAssertEqual(state.xpNext, 100)
+    }
+
+    /// One task cannot pay twice across the ledger + scorecard union: the same
+    /// (beneficiary, kind, work item) arriving from both sources is one award.
+    func testDedupOnWorkItemAcrossLedgerAndScorecardUnion() throws {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
+        let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 1)
+        let rows: [ScorecardRow] = [
+            ScorecardRow(ts: "2026-11-27 22:18:04", role: "worker", task: "agent-safety-1-ledger", scores: ScorecardScores(chough: 60)),
+        ]
+        let event = EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", workItem: "agent-safety-1-ledger", claim: "flint shipped the ledger", evidence: "chough:2026-11-27-agent-safety-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash())
+        let state = CharacterCompute.state(character: flint, rows: rows, source: source, ledgerEvents: [event])
+        XCTAssertEqual(state.xp, 40, "the ledger event and the scorecard row for one work item dedup to a single award")
+        XCTAssertEqual(state.tasksCompleted, 1)
     }
 
     func testAgentStatusSourcesLineGainsTheLedgerWhenRowsExist() async throws {
@@ -167,16 +300,15 @@ final class EvidenceLedgerTests: XCTestCase {
             try await self.runAgentStatusCapture([])
         }
         XCTAssertTrue(output.contains("ledger: "), "the sources line gains the ledger when rows exist: \(output)")
+        XCTAssertTrue(output.contains("unverified"), "the sources line says unverified until evidence is cross-checked: \(output)")
     }
 
-    // MARK: - the `tob ledger` writer commands
+    // MARK: - the `tob ledger` command surface
 
-    func testLedgerAddAndListRoundTripThroughTheRealHandler() async throws {
+    func testLedgerListRoundTripsTheAppendedEventThroughTheRealHandler() async throws {
         let root = try self.ledgerRoot()
-        let added = try await self.withEnv(["TOB_LEDGER": root]) {
-            try await self.runLedgerAddCapture(["flint", "completion", "--claim", "flint shipped the party cast", "--evidence", "chough:2026-11-27-party-cast-1"])
-        }
-        XCTAssertTrue(added.contains("appended ledger seq 1"), "the add report names the seq: \(added)")
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
 
         let listed = try await self.withEnv(["TOB_LEDGER": root]) {
             try await self.runLedgerListCapture([])
@@ -187,6 +319,16 @@ final class EvidenceLedgerTests: XCTestCase {
             try await self.runLedgerListCapture(["--json"])
         }
         XCTAssertTrue(json.contains("chough:2026-11-27-party-cast-1"), "the json list is one sorted-key JSON object: \(json)")
+    }
+
+    func testLedgerAddIsGone() async throws {
+        // LEDGER v2: `tob ledger add` is removed — tob is the only writer. The
+        // command must no longer resolve; an unknown subcommand is refused.
+        let arguments = ["add", "flint", "completion", "--claim", "flint shipped the party cast", "--evidence", "chough:2026-11-27-party-cast-1"]
+        XCTAssertThrowsError(try Ledger.parseAsRoot(arguments)) { error in
+            // The refusal is the expected answer: the add subcommand is gone.
+            XCTAssertNotNil(error)
+        }
     }
 
     // MARK: - cross-process concurrency
@@ -223,6 +365,7 @@ final class EvidenceLedgerTests: XCTestCase {
             XCTAssertEqual(event.prevHash, prevHash, "the chain holds at seq \(event.seq)")
             prevHash = EvidenceLedger.hash(of: event)
         }
+        XCTAssertEqual(try ledgerA.verify().count, 8, "the concurrent chain verifies against the stored head")
     }
 
     /// A thread-safe recorder for failures surfaced from concurrent test work.
@@ -256,7 +399,7 @@ final class EvidenceLedgerTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-evidence-ledger-seats-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("seats.toml", isDirectory: false)
+        let url = dir.appendingPathComponent("tob.toml", isDirectory: false)
         let text = """
         [seats.flint]
         harness = "herdr"
@@ -284,14 +427,6 @@ final class EvidenceLedgerTests: XCTestCase {
 
     private func runAgentStatusCapture(_ arguments: [String]) async throws -> String {
         let command = try AgentStatus.parseAsRoot(arguments)
-        if var asyncCommand = command as? AsyncParsableCommand {
-            return try await captureStdout { try await asyncCommand.run() }
-        }
-        return ""
-    }
-
-    private func runLedgerAddCapture(_ arguments: [String]) async throws -> String {
-        let command = try LedgerAdd.parseAsRoot(arguments)
         if var asyncCommand = command as? AsyncParsableCommand {
             return try await captureStdout { try await asyncCommand.run() }
         }

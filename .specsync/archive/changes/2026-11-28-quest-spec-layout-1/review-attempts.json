@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "quest-spec-layout-1",
+      "reviewer": "corvid-agent",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "c0ce3fba86053a8319b9c578ead6181582de9b63",
+      "contract_digest": "dc2dcbd0ecedeba85a80231f4f1763fab28793ce52df8bc13f074d8607063692",
+      "execution_digest": "94dfc70a5ef423aab6fe591a5aac4050270e8fdc49af615e8fa9bfa3d85b7dcb",
+      "workspace_digest": "621a4dcf1ac9cc15961a64a5ef104800043212f398978a327faabcf243273e67",
+      "timestamp": 1795850986,
+      "relayed_by": {
+        "decided_by": "corvid-agent",
+        "words": "corvid-agent review tob#58 @ 9735f11: 'Suggested fix. Keep the earlier layout and delete only the three stale bits. Starting from the aac1b6c file, this is the whole intended diff: [isValidWorker row -, QuestError description fix, invalidWorker row -] … Afterwards, grep -n \"^#\" specs/quest/quest.spec.md should show ## Public API → ### Exported Functions / ### Exported Types at l.20–54 and ## Error Cases at its own h2.' — exactly applied: layout restored at those line positions, three rows deleted, rg matches only invariant 4. Recorded as a no-spec-change docs fix because the delta materializer appends instead of replacing in place (the bug this round exposed).",
+        "where": "github.com/CorvidLabs/tob/pull/58 review at 2026-11-28T07:14:57Z",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}

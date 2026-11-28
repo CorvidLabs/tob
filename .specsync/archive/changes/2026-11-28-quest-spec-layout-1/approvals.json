@@ -1,0 +1,49 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795850976,
+      "digest": "dc2dcbd0ecedeba85a80231f4f1763fab28793ce52df8bc13f074d8607063692",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-spec-layout-1",
+        "title": "Quest-spec-layout-1",
+        "description": "quest-spec-layout-1",
+        "kind": "documentation",
+        "affected_specs": [],
+        "affected_paths": [
+          "specs/quest/quest.spec.md"
+        ],
+        "no_spec_change": true,
+        "no_spec_change_rationale": "The quest spec layout fix (restore canonical section order, delete three removed-API rows) is a docs-level correction to the spec file itself. The semantic delta materializer cannot express in-place h3 subsection edits (it appends a rewritten copy instead — observed twice, corvid-agent tob#58 fourth round); the canonical layout with rows deleted IS the intended final state, recorded here with the spec file as the delivered artifact.",
+        "acceptance_criteria": [
+          "specs/quest/quest.spec.md keeps its canonical layout (## Public API after ## Purpose with ### Exported Functions / ### Exported Types at h3, ## Error Cases at its own h2) while the removed-API rows stay deleted: no isValidWorker row, the QuestError description without 'invalid worker', no invalidWorker error row; rg -n 'isValidWorker|invalidWorker' specs/quest matches only invariant 4."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {},
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28; this docs micro-change executes corvid-agent's tob#58 layout finding under that brief's fix-forward directive",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795850989,
+      "digest": "78926957c89f0330f949c5034ea5c0e1d7b2294cc09223b78ff93a026cc29e50",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

@@ -31,7 +31,6 @@ public enum QuestError: Error, Equatable, CustomStringConvertible {
     case unknownQuest(String)
     case unknownSubquest(String)
     case subNotInQuest(String, String)
-    case invalidWorker(String)
     case unreadableQuestFile(String)
     case unreadableSubquestFile(String)
     case invalidBlockedReason(String)
@@ -43,7 +42,6 @@ public enum QuestError: Error, Equatable, CustomStringConvertible {
         case .unknownQuest(let id): return "unknown quest: \(id)"
         case .unknownSubquest(let id): return "unknown subquest: \(id)"
         case .subNotInQuest(let quest, let sub): return "subquest \(sub) is not a sub of quest \(quest)"
-        case .invalidWorker(let worker): return "invalid worker: \(worker) (use qwen, flint, or none)"
         case .unreadableQuestFile(let id): return "could not read quest file: \(id)"
         case .unreadableSubquestFile(let id): return "could not read subquest file: \(id)"
         case .invalidBlockedReason(let reason): return "invalid blocked reason: \(reason)"
@@ -179,11 +177,6 @@ public struct Quest: Sendable, Equatable {
 
     // MARK: - small helpers
 
-    /// The worker values a subquest may carry: `qwen`, `flint`, or `none`.
-    public static func isValidWorker(_ worker: String) -> Bool {
-        worker == "qwen" || worker == "flint" || worker == "none"
-    }
-
     /// The `quest.md` body: front matter with id, goal, status, created, then a heading.
     /// A blocked quest adds its `blocked_reason` line.
     public static func questMarkdown(_ quest: Quest) -> String {
@@ -248,7 +241,6 @@ public struct Quest: Sendable, Equatable {
     public static func addSubquest(root: URL, questId: String, goal: String, worker: String) throws -> Subquest {
         try withQuestLock(root) {
             let quest = try loadQuest(root: root, id: questId)
-            guard isValidWorker(worker) else { throw QuestError.invalidWorker(worker) }
             let subId = try nextSubID(questId: questId, in: root)
             let sub = Subquest(id: subId, goal: goal, worker: worker)
             try writeAtomically(subquestMarkdown(sub), to: subquestFileURL(root: root, questId: quest.id, subId: sub.id))
