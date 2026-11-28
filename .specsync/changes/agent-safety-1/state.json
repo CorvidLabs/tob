@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "agent-safety-1",
   "slug": "agent-safety-1",
   "title": "Agent-safety-1",
   "description": "agent-safety-1",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "1cb4c45a1a07503a17480813bcdbd25f7d141c69",
   "created_at": 1795833162,
-  "updated_at": 1795833194,
+  "updated_at": 1795833357,
   "affected_specs": [
     "core"
   ],
