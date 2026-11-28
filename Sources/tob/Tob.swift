@@ -34,6 +34,7 @@ struct Tob: AsyncParsableCommand {
             Omlx.self,
             Dashboard.self,
             Agent.self,
+            AgentCouncil.self,
             Party.self,
             Ledger.self
         ]
@@ -1756,17 +1757,39 @@ struct Agent: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "agent",
         abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
-        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentParty.self]
+        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentCouncil.self]
     )
+
+    /// No subcommand dispatched: the optional seat positional above consumed
+    /// the leading token, so a bare (`tob agent`) or verb-led (`tob agent status`)
+    /// invocation lands here and renders the roster unless the consumed token
+    /// named a configured seat.
+    mutating func run() async throws {
+        // Verb-first driving forms are refused: the documented shape is
+        // name-first (`tob agent <name> status | send | stop | do quest`).
+        if let seatName, ["send", "stop", "do"].contains(seatName) {
+            FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
+            throw ExitCode(1)
+        }
+        let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
+        let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
+        let text = try await AgentStatus.render(
+            env: ProcessInfo.processInfo.environment,
+            seatName: resolvedSeat?.id,
+            panel: nil,
+            scorecard: [],
+            json: false,
+            ascii: false,
+            profile: nil
+        )
+        print(text)
+    }
 }
 
 struct AgentStatus: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
 
-    /// Name-first shape: the seat name preceding the subcommand
-    /// (`tob agent <name> status`). nil renders the whole roster.
-    @Argument(help: "The agent seat/character name; omit for the roster view.")
-    var seatName: String?
+    @ParentCommand var parent: Agent
 
     @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
@@ -1784,6 +1807,23 @@ struct AgentStatus: AsyncParsableCommand {
     var profile: String?
 
     mutating func run() async throws {
+        let text = try await Self.render(
+            env: ProcessInfo.processInfo.environment,
+            seatName: parent.seatName,
+            panel: panel,
+            scorecard: scorecard,
+            json: json,
+            ascii: ascii,
+            profile: profile
+        )
+        print(text)
+    }
+
+    /// Renders the character panel for one seat, or the whole roster when no
+    /// seat was named: the single implementation behind the name-first driving
+    /// shape (`tob agent <name> status`) and the roster view (`tob agent status`,
+    /// the bare parent view).
+    static func render(env: [String: String], seatName: String?, panel: String?, scorecard: [String], json: Bool, ascii: Bool, profile: String?) async throws -> String {
         let kit = TobKit()
         var scorecardPaths: [URL] = []
         if scorecard.isEmpty {
@@ -1907,14 +1947,12 @@ struct AgentStatus: AsyncParsableCommand {
                 )
                 let payload = CharacterPanelJSON(characters: [entry])
                 if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
-                    print(printed)
+                    return printed
                 } else {
                     throw ExitCode(1)
                 }
-                return
             }
-            for line in CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: useAscii, stale: stale) { print(line) }
-            return
+            return CharacterPanelRenderer.panelLines(for: state, party: party, log: log, ascii: useAscii, stale: stale).joined(separator: "\n")
         }
 
         // Roster mode: one line per seated character, plus the computed sources.
@@ -1922,8 +1960,7 @@ struct AgentStatus: AsyncParsableCommand {
         // so print the pointer to the one seats file and exit 0 — never a built-in
         // example roster.
         if roster.isEmpty {
-            print("no seats configured at \(SeatsConfig.homeDirectory.path)/tob.toml — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders")
-            return
+            return "no seats configured at \(SeatsConfig.homeDirectory.path)/tob.toml — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders"
         }
         let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
@@ -1963,15 +2000,15 @@ struct AgentStatus: AsyncParsableCommand {
                 )
             }, dps: partyDpsReport?.dps)
             if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
-                print(printed)
+                return printed
             } else {
                 throw ExitCode(1)
             }
-            return
         }
+        var text = ""
         for entry in entries {
             let line = CharacterPanelRenderer.rosterLine(for: entry.state)
-            print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
+            text += (rosterAscii ? CharacterPanelRenderer.asciiify(line) : line) + "\n"
         }
         if let first = entries.first {
             let source = first.state.sources
@@ -1993,10 +2030,8 @@ struct AgentStatus: AsyncParsableCommand {
         if partyDpsReport == nil {
             FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
         }
-        guard let partyDpsReport else { return }
-        for line in renderPartyDps(partyDpsReport).split(separator: "\n") {
-            print(String(line))
-        }
+        guard let partyDpsReport else { return text }
+        return text + renderPartyDps(partyDpsReport)
     }
 
     /// Party DPS additive section (quest q-9-7): combine the live seats' generation
@@ -2145,8 +2180,7 @@ struct PartyCast: AsyncParsableCommand {
 struct AgentSend: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "send", abstract: "Send one turn to a seated agent through the harness trait (spawn-if-needed -> consume the launch handle -> send).")
 
-    @Argument(help: "The character/agent seat name, e.g. flint.")
-    var name: String
+    @ParentCommand var parent: Agent
 
     @Argument(help: "The text of the turn.")
     var text: String
@@ -2156,7 +2190,7 @@ struct AgentSend: AsyncParsableCommand {
 
     mutating func run() async throws {
         let kit = TobKit()
-        let seat = try AgentCommandHarness.seat(forName: name)
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? "")
         let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
         let wait = AgentCommandHarness.waitSeconds(timeout)
         // Spawn only when the seat has no live session; a live seat receives the
@@ -2222,12 +2256,11 @@ struct AgentSend: AsyncParsableCommand {
 struct AgentStop: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "stop", abstract: "Stop a seated agent through the harness trait (idempotent kill).")
 
-    @Argument(help: "The character/agent seat name, e.g. flint.")
-    var name: String
+    @ParentCommand var parent: Agent
 
     mutating func run() async throws {
         let kit = TobKit()
-        let seat = try AgentCommandHarness.seat(forName: name)
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? "")
         let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
         // Scoped to THIS seat's sessions only: match the tob-owned spawn-time
         // terminal name. Other seats' live sessions are never touched, and a
@@ -2238,11 +2271,11 @@ struct AgentStop: AsyncParsableCommand {
             $0.state.lowercased() == "live" && $0.name == spawnName
         }
         if live.isEmpty {
-            print("\(name) no live session")
+            print("\(parent.seatName ?? "") no live session")
             return
         }
         for session in live { try harness.kill(session.address) }
-        print("stopped \(name): \(live.map { $0.address })")
+        print("stopped \(parent.seatName ?? ""): \(live.map { $0.address })")
     }
 }
 
@@ -2254,6 +2287,8 @@ struct AgentDo: AsyncParsableCommand {
 
 struct AgentDoQuest: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "quest", abstract: "Do one quest through the harness trait (spawn-if-needed -> consume the launch handle -> send the quest goal).")
+
+    @ParentCommand var parent: Agent
 
     @Argument(help: "The quest id.")
     var quest: String
@@ -2275,7 +2310,7 @@ struct AgentDoQuest: AsyncParsableCommand {
             FileHandle.standardError.write(Data("agent do quest: no worker assigned to a subquest of \(found.id) — a subquest worker is any configured seat, assign one in the quest records\n".utf8))
             throw ExitCode(1)
         }
-        let seat = try AgentCommandHarness.seat(forName: worker)
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? worker)
         let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
         let wait = AgentCommandHarness.waitSeconds(timeout)
         let goal = "quest \(found.id): \(found.goal)"
@@ -2411,6 +2446,14 @@ struct AgentParty: AsyncParsableCommand {
             throw ExitCode(1)
         }
     }
+}
+
+struct AgentCouncil: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "council",
+        abstract: "Convene an advisor poll: fan the message out to advisor seats in turn, collect verdicts.",
+        subcommands: [AgentParty.self]
+    )
 }
 
 // MARK: - quest
