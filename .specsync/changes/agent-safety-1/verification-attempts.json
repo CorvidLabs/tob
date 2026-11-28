@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795846253,
+      "commit": "30c34e73167aab8c370bb3b1b96fb9c826ffff97",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 12 open tasks in `.specsync/changes/agent-safety-1/tasks.md` (line 5: \"agent stop scoped to the seat (second live session survives)\"; line 6: \"unknown agent name refuses naming the seats file\"; line 7: \"backend from seat harness field; unimplemented refuses\"; line 8: \"spawn only when no live session; text sent once; no-template refusal\"; line 9: \".unobserved exits non-zero; timeout options with defaults; unknown quest prints ...\"; and 7 more) and mark each one `[x]`, then re-run `specsync change check agent-safety-1 --commit`"
+    },
+    {
+      "timestamp": 1795846271,
+      "commit": "30c34e73167aab8c370bb3b1b96fb9c826ffff97",
+      "contract_digest": "7ea18010ebad80b2fd8bd5c597f4afaa24604a4317afb9f6792f65c6f1d20f75",
+      "execution_digest": "1c49fe49feda9f91c3d9fde22bf99b239e8ae62a5e3c8fdd7155bce62796b7f4",
+      "workspace_digest": "4a7058cb875e48efd20c5d9611a3a3b955d098072b7d0a86ade2584c0adc156b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-27",
+        "REQ-core-36",
+        "REQ-core-37",
+        "REQ-core-38"
+      ]
+    }
+  ]
+}

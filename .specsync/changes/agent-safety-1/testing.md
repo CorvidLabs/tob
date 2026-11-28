@@ -11,6 +11,21 @@ harness). Per the hands-off rule, real-machine commands are frozen; the only liv
 runs are the supervised ones this brief asks for (done pre-fix: poll, send, empty-HOME;
 re-run post-fix to prove honest outcomes and non-zero failure exits).
 
+## LIVE post-fix re-runs (supervised, 2026-11-28)
+
+1. `tob agent stop flint` → `stopped flint: ["t1cb"]`, live sessions 82 → 81, the
+   disposable other session untouched (LIVE 1, B1 proven on the real machine).
+2. `tob agent send flint "Reply with the single word ACK."` → exit 0, `t1cp done`,
+   transcript contains the text exactly once (LIVE 2, send-once + settle proven).
+3. `tob agent party main-five "…"` → exit 0, `1 verdict(s) from 2 advisor(s)`,
+   astra's verdict from its reply turn, fable honestly timed out (LIVE 3).
+   Also caught live and fixed en route: hc ls reports terminal status as a plain
+   string for some terminals (decoder now accepts both), the first send to a
+   just-launched session exited 5 "still starting" (send now retries with backoff,
+   text still sent once), legacy ledger rows without work_item broke the chain
+   walk (chain now hashes lines as written), and the cast ignored the declared-role
+   aliases (normalization wired into the role match).
+
 ## Requirement evidence
 
 | Requirement | Evidence |

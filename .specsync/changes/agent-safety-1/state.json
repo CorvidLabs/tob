@@ -7,10 +7,11 @@
   "title": "Agent-safety-1",
   "description": "agent-safety-1",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "1cb4c45a1a07503a17480813bcdbd25f7d141c69",
   "created_at": 1795833162,
-  "updated_at": 1795833357,
+  "updated_at": 1795846271,
   "affected_specs": [
     "core"
   ],
