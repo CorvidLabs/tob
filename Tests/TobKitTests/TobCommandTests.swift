@@ -310,6 +310,8 @@ final class TobCommandTests: XCTestCase {
         // driving instead of driving it (the exact refusal copy is asserted
         // against the real binary in the live check).
         XCTAssertNotNil(error, "the verb-first form must be refused, not driven")
+    }
+
     // MARK: - `tob ledger ci-sync` (xp-sources-1 source 4)
 
     /// SOURCE 4: `tob ledger ci-sync` with no `gh` on PATH is an honest n/a — it
