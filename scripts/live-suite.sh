@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# Live end-to-end suite for live-suite-1: one command drives the real tob
+# binary through the full agent loop and stays safe on the real machine.
+#
+# Steps: cast -> send -> do-quest -> poll -> stop -> status -> ledger-verify.
+# Each step prints "PASS <name>" or "FAIL <name>" with the captured output; the
+# suite exits non-zero naming the first failing step.
+#
+# Run-tagged sessions: RUNID=$(date +%s)-$$ and RUNTAG=tob-live-$RUNID, so the
+# sessions this run starts are named tob-live-<runid>-* (the spawn name `tob-<seat>`
+# with seat `live-<runid>-<n>`).
+#
+# Temp root: TOB_QUESTS/TOB_PARTIES/TOB_CONFIG_HOME/TOB_LEDGER/TOB_SEATS all point
+# inside a mktemp -d root, and a sentinel file is placed in the real paths' place
+# when those directories exist; the exit cleanup asserts it stayed untouched.
+
+set -euo pipefail
+
+RUNID=$(date +%s)-$$
+RUNTAG=tob-live-$RUNID
+LIVE_SEAT_LEAD="live-${RUNID}-lead"
+LIVE_SEAT_ADVISOR_A="live-${RUNID}-advisor-a"
+LIVE_SEAT_ADVISOR_B="live-${RUNID}-advisor-b"
+LIVE_PARTY="$RUNTAG"
+LIVE_SESSION_TAG_PREFIX="tob-live-${RUNID}-"
+PARTY_SHAPE="advisors"
+POLL_MESSAGE="live-suite-1: the advisor poll returns an honest verdict or an honest timeout"
+POLL_DEADLINE=600
+
+TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/tob-live-suite.XXXXXXXX")
+
+# The real (pre-override) paths this run must never touch; a sentinel file is
+# placed there when the path exists and must survive the run untouched.
+REAL_QUESTS="${HOME}/.tob/quests"
+REAL_PARTIES="${HOME}/parties"
+REAL_LEDGER="${HOME}/.local/share/tob/ledger"
+REAL_CONFIG_HOME="${HOME}/.config/tob"
+SENTINEL_NAME="tob-live-suite-sentinel"
+SENTINEL_CONTENT="tob-live-suite-sentinel"
+
+export TOB_QUESTS="${TMPROOT}/quests"
+export TOB_PARTIES="${TMPROOT}/parties"
+export TOB_CONFIG_HOME="${TMPROOT}/config"
+export TOB_LEDGER="${TMPROOT}/ledger"
+export TOB_SEATS="${TMPROOT}/config/tob.toml"
+
+mkdir -p "${TOB_QUESTS}" "${TOB_PARTIES}" "${TOB_CONFIG_HOME}" "${TOB_LEDGER}"
+
+cat > "${TOB_SEATS}" <<EOF
+[seats.${LIVE_SEAT_LEAD}]
+template = "flint-worker"
+harness = "herdr"
+model = "omlx/flint-oQ4e"
+role = "lead"
+
+[seats.${LIVE_SEAT_ADVISOR_A}]
+template = "qwen38-reviewer"
+harness = "herdr"
+model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+role = "advisor"
+
+[seats.${LIVE_SEAT_ADVISOR_B}]
+template = "glm53-reviewer"
+harness = "herdr"
+model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
+role = "advisor"
+EOF
+
+place_sentinels() {
+  local d
+  for d in "${REAL_QUESTS}" "${REAL_PARTIES}" "${REAL_LEDGER}" "${REAL_CONFIG_HOME}"; do
+    if [ -d "$d" ]; then
+      printf '%s\n' "$SENTINEL_CONTENT" > "${d}/${SENTINEL_NAME}"
+    fi
+  done
+}
+
+check_sentinels() {
+  local d
+  for d in "${REAL_QUESTS}" "${REAL_PARTIES}" "${REAL_LEDGER}" "${REAL_CONFIG_HOME}"; do
+    if [ -f "${d}/${SENTINEL_NAME}" ]; then
+      if [ "$(cat "${d}/${SENTINEL_NAME}")" != "$SENTINEL_CONTENT" ]; then
+        echo "FAIL sentinel touched: ${d}/${SENTINEL_NAME}" >&2
+        return 1
+      fi
+      rm -f "${d}/${SENTINEL_NAME}"
+    fi
+  done
+  return 0
+}
+
+FAILED=0
+FAILED_STEP=""
+
+do_cast() { tob party cast "$LIVE_PARTY" --shape "$PARTY_SHAPE"; }
+do_send() { tob agent "$LIVE_SEAT_LEAD" send "live-suite-1: observe one settled agent turn"; }
+do_do_quest() {
+  local q
+  q=$(tob quest new "live-suite-1 disposable quest: drive a settled agent turn")
+  tob quest sub "$q" "live-suite-1 disposable subquest: settle the driven turn" --worker flint
+  tob agent "$LIVE_SEAT_LEAD" do quest "$q"
+}
+do_poll() { tob agent party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
+do_stop() {
+  local before after
+  before=$(tob hc ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  tob agent "$LIVE_SEAT_LEAD" stop
+  after=$(tob hc ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  echo "stop: tagged sessions before=${before} after=${after}"
+  [ "$after" -eq 0 ]
+}
+do_status() { tob agent status; }
+do_ledger_verify() { tob ledger verify; }
+
+run_step() {
+  local name="$1"
+  shift
+  local out rc=0
+  out=$("$@" 2>&1) || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    echo "PASS ${name}"
+    if [ -n "$out" ]; then printf '%s\n' "$out"; fi
+  else
+    echo "FAIL ${name}"
+    if [ -n "$out" ]; then printf '%s\n' "$out"; fi
+    FAILED=1
+    FAILED_STEP="${FAILED_STEP:-${name}}"
+  fi
+}
+
+cleanup() {
+  local status=$?
+  tob agent "${LIVE_SEAT_LEAD}" stop >/dev/null 2>&1 || true
+  tob agent "${LIVE_SEAT_ADVISOR_A}" stop >/dev/null 2>&1 || true
+  tob agent "${LIVE_SEAT_ADVISOR_B}" stop >/dev/null 2>&1 || true
+  if ! check_sentinels; then
+    FAILED=1
+    FAILED_STEP="${FAILED_STEP:-sentinel}"
+  fi
+  rm -rf "$TMPROOT"
+  if [ "$FAILED" -eq 1 ]; then
+    echo "live-suite: first failing step: ${FAILED_STEP}" >&2
+    exit 1
+  fi
+  return 0
+}
+trap cleanup EXIT
+
+place_sentinels
+
+FAILED=0
+FAILED_STEP=""
+run_step cast do_cast
+run_step send do_send
+run_step do-quest do_do_quest
+run_step poll do_poll
+run_step stop do_stop
+run_step status do_status
+run_step ledger-verify do_ledger_verify
+
+if [ "$FAILED" -eq 1 ]; then
+  exit 1
+fi
+exit 0
