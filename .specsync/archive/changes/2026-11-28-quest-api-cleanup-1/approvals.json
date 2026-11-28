@@ -127,6 +127,13 @@
         "where": "Leif's handoff brief to t14z, 2026-11-28; this micro-change executes corvid-agent's tob#58 spec-cleanup finding under that brief's fix-forward directive",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795850023,
+      "digest": "51a0f0f7bce9b4ba8b24f2842ff5c615eba533814777e6ba9178ceeba5a26a60",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

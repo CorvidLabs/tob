@@ -1,6 +1,6 @@
 ---
 id: quest-api-cleanup-1
-state: verifying
+state: archived
 type: feature
 base_commit: aac1b6c954874e1c4e6ddf868899e0239c351e2d
 ---
