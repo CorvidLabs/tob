@@ -2302,7 +2302,8 @@ struct AgentParty: AsyncParsableCommand {
             advisors: advisors,
             message: message,
             roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: deadline)),
-            verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory)
+            verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory),
+            roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: deadline)
         )
 
         let questsRoot = Quest.questsRoot(env: env["TOB_QUESTS"], home: kit.homeDirectory)

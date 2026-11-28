@@ -1,5 +1,10 @@
 import Foundation
 import CryptoKit
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 /**
  * The evidence ledger — tob's append-only, hash-chained record of the
@@ -22,6 +27,7 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
     case chainBreak(String)
     case unreadableLedger(String)
     case rowParse(String)
+    case lockFailed(String)
 
     public var description: String {
         switch self {
@@ -39,6 +45,8 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
             return "ledger unreadable: \(path)"
         case .rowParse(let detail):
             return "ledger row parse error: \(detail)"
+        case .lockFailed(let path):
+            return "ledger append refused: could not lock \(path)"
         }
     }
 }
@@ -126,6 +134,10 @@ public final class EvidenceLedger: @unchecked Sendable {
     private let root: URL
     private let fileManager: FileManager
     private let lockQueue = DispatchQueue(label: "tob.evidenceledger", qos: .userInitiated)
+
+    /// The cross-process lock file guarding the append-only ledger: one writer
+    /// at a time across tob processes (flock(LOCK_EX) on the ledger's lock file).
+    private static let lockFileName = "events.jsonl.lock"
 
     /// The ledger directory: `~/.local/share/tob/ledger`, overridable with the
     /// `TOB_LEDGER` environment variable (tests pass a temp directory).
@@ -279,6 +291,16 @@ public final class EvidenceLedger: @unchecked Sendable {
         guard EvidenceLedger.isKnownKind(kind) else { throw EvidenceLedgerError.unknownKind(kind) }
 
         return try lockQueue.sync {
+            // Cross-process serialisation: one writer at a time across tob
+            // processes (flock(LOCK_EX) on the ledger's lock file) around the
+            // load → compute seq/prev_hash → append sequence.
+            let url = self.eventsURL()
+            let dir = url.deletingLastPathComponent()
+            if !self.fileManager.fileExists(atPath: dir.path) { try self.fileManager.createDirectory(at: dir, withIntermediateDirectories: true) }
+            let lockURL = dir.appendingPathComponent(EvidenceLedger.lockFileName, isDirectory: false)
+            let lockFD = try EvidenceLedger.openLockFile(at: lockURL)
+            defer { close(lockFD) }
+            if flock(lockFD, LOCK_EX) != 0 { throw EvidenceLedgerError.lockFailed(lockURL.path) }
             let events = try self.loadEvents()
             let seq = (events.last?.seq ?? 0) + 1
             let prevHash = events.last.map { EvidenceLedger.hash(of: $0) } ?? EvidenceLedger.genesisHash()
@@ -292,11 +314,18 @@ public final class EvidenceLedger: @unchecked Sendable {
                 witness: EvidenceLedger.witness(),
                 prevHash: prevHash
             )
-            let url = self.eventsURL()
             let line = Self.line(of: event) + "\n"
             try self.appendLine(line, to: url)
             return event
         }
+    }
+
+    /// Open the ledger's cross-process lock file and return its file
+    /// descriptor (the caller closes it; the advisory lock is released on close).
+    private static func openLockFile(at url: URL) throws -> Int32 {
+        let fd = open(url.path, O_RDWR | O_CREAT, 0o644)
+        if fd < 0 { throw EvidenceLedgerError.lockFailed(url.path) }
+        return fd
     }
 
     /// The single ledger row as one JSON line.
@@ -307,12 +336,21 @@ public final class EvidenceLedger: @unchecked Sendable {
         return text
     }
 
-    /// Append one line to the ledger file under the ledger's serial lock.
+    /// Append one line to the ledger file under the ledger's serial lock: open
+    /// for writing, seek to the end, one write — append-only (never a
+    /// read-modify-write rewrite that races) and never a doubled trailing
+    /// newline (the row carries its own newline).
     private func appendLine(_ line: String, to url: URL) throws {
         let dir = url.deletingLastPathComponent()
         if !fileManager.fileExists(atPath: dir.path) { try fileManager.createDirectory(at: dir, withIntermediateDirectories: true) }
         if !fileManager.fileExists(atPath: url.path) { try fileManager.createFile(atPath: url.path, contents: nil) }
-        let existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-        try (existing + line + "\n").write(to: url, atomically: true, encoding: .utf8)
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        var size: UInt64 = 0
+        if let attrs = try? fileManager.attributesOfItem(atPath: url.path), let number = attrs[.size] as? NSNumber {
+            size = number.uint64Value
+        }
+        try handle.seek(toOffset: size)
+        handle.write(Data((line).utf8))
     }
 }

@@ -100,7 +100,11 @@ public final class HarnessSessionStore: @unchecked Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(record)
-        try data.write(to: url)
+        // Atomic replace: a concurrent reader (another tob process settling the
+        // same session) never observes a torn record (the same read-modify-write
+        // race class as the ledger — write the full replace atomically, never in
+        // place).
+        try data.write(to: url, options: .atomic)
     }
 
     /// Record the launch outcome plus the launch turn for one session.

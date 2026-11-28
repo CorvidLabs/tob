@@ -129,6 +129,53 @@ final class AgentPartyCouncilTests: XCTestCase {
         XCTAssertEqual(round.verdicts.first?.verdictKey, "block — the cache path fix misses the bug.")
     }
 
+    /// The round deadline is ONE shared budget: the send wait gets only the
+    /// REMAINING round time after the launch wait consumed part of it — the
+    /// pre-fix code reused the launch wait's `remaining` for both waits, so a
+    /// member could spend ~2x the round budget. The fake launch turn is slow, so
+    /// the send wait must get strictly less than the full round deadline.
+    func testCouncilSendWaitGetsOnlyTheRemainingRoundBudget() async throws {
+        let fake = FakeCouncilHarness()
+        fake.launchDelays["council-fake-1"] = 2
+        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+        fake.replies["council-fake-2"] = "PASS — all fixes verified."
+
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: "aa"),
+                seat: SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+            ),
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: "bb"),
+                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+            ),
+        ]
+
+        let round = try await CouncilFanout.runCouncil(
+            harness: fake,
+            advisors: advisors,
+            message: "the council reviews the fix round",
+            roundDeadline: Date().addingTimeInterval(60),
+            verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-\(UUID().uuidString)", isDirectory: true),
+            roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: nil)
+        )
+
+        XCTAssertEqual(round.verdicts.count, 2, "both advisors spoke and produced verdicts")
+        XCTAssertEqual(round.timedOut, [], "no member timed out in the fake round")
+
+        // Two waits per advisor: the launch turn and the send turn of advisor 1
+        // (the slow launch).
+        XCTAssertEqual(fake.waitTimeouts.count, 4, "the round waits launch then send per advisor")
+        guard let launchWait = fake.waitTimeouts[0], let sendWait = fake.waitTimeouts[1] else {
+            return XCTFail("the round must wait on the launch handle and then the send handle")
+        }
+        // The launch turn took ~2s of the 60s shared round budget, so the send
+        // wait must get only the remaining ~58s — strictly less than the full
+        // round budget, and still positive.
+        XCTAssertTrue(sendWait < launchWait - 1, "the send wait must get only the remaining round budget, not the full budget again: launch=\(launchWait) send=\(sendWait)")
+        XCTAssertTrue(sendWait > 50, "the send wait keeps the round's remaining budget (~58s), got \(sendWait)")
+    }
+
     /// The fake conductor-facing harness for the council round: advisor seats,
     /// fake short-lived tasks (the fake replies settle immediately), plus an
     /// opt-in set of sessions whose turn never settles (the honest timeout).
@@ -143,6 +190,11 @@ final class AgentPartyCouncilTests: XCTestCase {
         private(set) var turns: [String: [Int: Outcome]] = [:]
         var replies: [String: String] = [:]
         var unobserved: Set<String> = []
+        /// The per-session launch-turn delay (seconds) before it settles — the
+        /// "slow launch" the round-budget test drives.
+        var launchDelays: [String: Double] = [:]
+        /// The timeout each `wait` was asked for, in ask order.
+        private(set) var waitTimeouts: [TimeInterval?] = []
 
         func spawn(name: String?, task: String, cwd: URL?, options: SpawnOptions?) throws -> (SessionID, TurnHandle) {
             nextSession += 1
@@ -163,7 +215,12 @@ final class AgentPartyCouncilTests: XCTestCase {
         }
 
         func wait(_ turn: TurnHandle, timeout: TimeInterval?) throws -> Outcome {
-            if turn.turn == nil { return launchOutcomes[turn.session] ?? .noTurn }
+            waitTimeouts.append(timeout)
+            if turn.turn == nil {
+                let delay = launchDelays[turn.session] ?? 0
+                if delay > 0 { Thread.sleep(forTimeInterval: delay) }
+                return launchOutcomes[turn.session] ?? .noTurn
+            }
             if let outcome = turns[turn.session]?[turn.turn!] { return outcome }
             return .unobserved
         }

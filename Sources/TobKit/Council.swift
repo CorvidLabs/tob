@@ -145,20 +145,32 @@ public enum CouncilFanout {
 
     /// Run one council round: for each advisor in order, spawn-if-needed →
     /// consume the launch handle → one send of the convening message → wait on
-    /// the send handle against the round's shared deadline; write each settled
-    /// member's verdict file from the turn output; collect the replies.
+    /// the send handle against the round's ONE shared conductor deadline (default
+    /// 600s, `--deadline` override); write each settled member's verdict file from
+    /// the turn output; collect the replies. The round deadline is ONE shared
+    /// budget: every wait gets the REMAINING time of the round, recomputed before
+    /// each wait (the launch wait consumes part of it before the send wait).
     @discardableResult
     public static func runCouncil<HarnessType: Harness>(
         harness: HarnessType,
         advisors: [CouncilAdvisor],
         message: String,
         roundDeadline: Date,
-        verdictsRoot: URL
+        verdictsRoot: URL,
+        roundDeadlineSeconds: Double = CouncilFanout.defaultCouncilRoundDeadlineSeconds
     ) async throws -> CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript {
         var verdicts: [CouncilVerdict] = []
         var timedOut: [String] = []
         for advisor in advisors {
-            let remaining = max(0, roundDeadline.timeIntervalSinceNow)
+            // The shared round deadline is recomputed before every wait and
+            // before any spawn: a spent deadline records the seat timed out and
+            // continues — no launch is started for a round that can no longer
+            // settle the member's turn.
+            let remainingBeforeLaunch = max(0, roundDeadline.timeIntervalSinceNow)
+            if remainingBeforeLaunch <= 0 {
+                timedOut.append(advisor.seatName)
+                continue
+            }
             let (sessionID, launchHandle) = try harness.spawn(
                 name: advisor.seat.template ?? advisor.seat.name,
                 task: "agent party council: \(message)",
@@ -166,21 +178,24 @@ public enum CouncilFanout {
                 options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template)
             )
             let launchOutcome: Outcome
-            if remaining > 0 {
-                launchOutcome = try harness.wait(launchHandle, timeout: remaining)
+            if remainingBeforeLaunch > 0 {
+                launchOutcome = try harness.wait(launchHandle, timeout: remainingBeforeLaunch)
             } else {
-                launchOutcome = .error("the shared council round deadline of \(CouncilFanout.roundDeadlineSeconds(for: nil)) seconds elapsed before this member's launch turn settled")
+                launchOutcome = .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's launch turn settled")
             }
             if CouncilFanout.didNotSettle(launchOutcome) {
                 timedOut.append(advisor.seatName)
                 continue
             }
             let sendHandle = try harness.send(sessionID, text: message)
+            // The send wait gets only the REMAINING round budget — the launch wait
+            // already consumed part of it; never the whole round budget again.
+            let remainingBeforeSend = max(0, roundDeadline.timeIntervalSinceNow)
             let outcome: Outcome
-            if remaining > 0 {
-                outcome = try harness.wait(sendHandle, timeout: remaining)
+            if remainingBeforeSend > 0 {
+                outcome = try harness.wait(sendHandle, timeout: remainingBeforeSend)
             } else {
-                outcome = .error("the shared council round deadline of \(CouncilFanout.roundDeadlineSeconds(for: nil)) seconds elapsed before this member's turn settled")
+                outcome = .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's turn settled")
             }
             if CouncilFanout.didNotSettle(outcome) {
                 timedOut.append(advisor.seatName)

@@ -189,6 +189,60 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertTrue(json.contains("chough:2026-11-27-party-cast-1"), "the json list is one sorted-key JSON object: \(json)")
     }
 
+    // MARK: - cross-process concurrency
+
+    /// Two ledger instances appending concurrently on the same dir keep the
+    /// chain intact: the cross-process flock serialises the load → compute seq /
+    /// prev_hash → append sequence, so no event is lost and no torn row lands.
+    func testConcurrentLedgerAppendsFromTwoInstancesKeepTheChainIntact() throws {
+        let root = try self.ledgerRoot()
+        let home = URL(fileURLWithPath: "/tmp", isDirectory: true)
+        let ledgerA = EvidenceLedger(env: root, home: home)
+        let ledgerB = EvidenceLedger(env: root, home: home)
+        let recorder = LedgerAppendRecorder()
+
+        DispatchQueue.concurrentPerform(iterations: 8) { index in
+            let ledger: EvidenceLedger = index % 2 == 0 ? ledgerA : ledgerB
+            do {
+                _ = try ledger.append(
+                    actor: index % 2 == 0 ? "flint" : "qwen38",
+                    kind: index % 2 == 0 ? "completion" : "review_verdict",
+                    claim: "concurrent award \(index)",
+                    evidence: "chough:2026-11-27-party-cast-1"
+                )
+            } catch {
+                recorder.record("append \(index) failed: \(error)")
+            }
+        }
+
+        let events = try ledgerA.loadEvents()
+        XCTAssertEqual(events.count, 8, "all concurrent appends landed on the shared chain (no lost event): \(recorder.recordedMessages)")
+        XCTAssertEqual(events.map { $0.seq }, Array(1...8))
+        var prevHash = EvidenceLedger.genesisHash()
+        for event in events {
+            XCTAssertEqual(event.prevHash, prevHash, "the chain holds at seq \(event.seq)")
+            prevHash = EvidenceLedger.hash(of: event)
+        }
+    }
+
+    /// A thread-safe recorder for failures surfaced from concurrent test work.
+    private final class LedgerAppendRecorder: @unchecked Sendable {
+        private let lock = NSLock()
+        private var messages: [String] = []
+
+        func record(_ message: String) {
+            lock.lock()
+            messages.append(message)
+            lock.unlock()
+        }
+
+        var recordedMessages: [String] {
+            lock.lock()
+            defer { lock.unlock() }
+            return messages
+        }
+    }
+
     // MARK: - helpers
 
     private func ledgerRoot() throws -> String {

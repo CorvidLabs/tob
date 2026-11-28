@@ -251,6 +251,33 @@ final class HarnessRealPathTests: XCTestCase {
         XCTAssertEqual(try nextStore.load(session: "missing-session-xyz"), nil)
     }
 
+    /// Concurrent saves from two store instances over the same root keep the
+    /// records intact: the save is an atomic replace, so a concurrent reader (or
+    /// a second instance settling the same session) never observes a torn record
+    /// — the same read-modify-write race class the ledger hit.
+    func testConcurrentSessionSavesFromTwoInstancesKeepRecordsIntact() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-harness-store-concurrent-\(UUID().uuidString)", isDirectory: true)
+        let storeA = HarnessSessionStore(root: root)
+        let storeB = HarnessSessionStore(root: root)
+
+        DispatchQueue.concurrentPerform(iterations: 6) { index -> Void in
+            let store = index % 2 == 0 ? storeA : storeB
+            let record = HarnessSessionRecord(session: "cs-\(index)", launchOutcome: .noTurn, launchTurn: nil, turns: ["1": .done])
+            do {
+                try store.save(record)
+            } catch {
+                // A failed save surfaces on the read side: the load below asserts
+                // the records came back intact.
+            }
+        }
+
+        for index in 0..<6 {
+            let loaded = try storeA.load(session: "cs-\(index)")
+            XCTAssertNotNil(loaded, "the concurrent save of session cs-\(index) left an intact record")
+        }
+    }
+
     // MARK: - helpers
 
     /// hc `--name` is 1-32 of a-z 0-9 - _ , starting with a letter or digit and
