@@ -142,7 +142,12 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob context [show\|remember\|recall\|list-domains]` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done\|block>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
 | `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from the user seats roster (`~/.config/tob/tob.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve config from a profile's front matter (award sizes are fixed in the binary); when the ledger is the award source the panel says unverified until evidence is cross-checked against artifacts) |
-| `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr-core today) |
+| `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr today) |
+| `tob agent <name> send "<text>"` | Send one turn to a seated agent through the harness trait (spawn-if-needed, text sent once, `--timeout` default 600s; unknown names refuse naming the seats file) |
+| `tob agent <name> stop` | Stop only that seat's live session (other seats' sessions survive) |
+| `tob agent <name> do quest <id>` | Drive the quest's assigned worker seat through the quest goal (unknown quests print why; spawn-if-needed) |
+| `tob agent party <party> "<message>"` | Advisor poll: fan the message out to the party's advisor seats in turn under one shared deadline (`--deadline`, default 600s), verdict files + disagreement line; a round with no verdict fails (exit 1) — no lead turn, no decision (the §9.3 council waits for the quest board) |
+| `tob ledger <list\|verify>` | The evidence ledger: list rows; verify re-walks the hash chain against the stored head hash. Only tob writes the ledger (no `add`) |
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
@@ -219,16 +224,17 @@ See [docs/AGENTS.md](docs/AGENTS.md) for the agent-side details.
 
 ## Built versus designed
 
-What party-cast-1 landed, against the design docs it implements (the design stays
-the contract; the rows say which half is now real code):
+What party-cast-1 + agent-safety-1 landed, against the design docs they implement
+(the design stays the contract; the rows say which half is now real code):
 
-| Capability | Design | Built in party-cast-1 | Still designed |
+| Capability | Design | Built | Still designed |
 |---|---|---|---|
-| Character roster from user config | party layer + character layer: user seats config only, honest empty roster | **built**: `SeatsConfig` reads `~/.config/tob/tob.toml` (`TOB_SEATS`), no built-in roster, empty roster → level 0 / `n/a`, leftover `seats.toml` refused with a migration hint | — |
-| Harness outcome persistence | harness layer §2.1: durable turn handles, `.unobserved` | **not built**: outcomes still live in process memory | cross-process turn records under the tob sessions store |
-| Party file + cast | party layer §6: roles, cast, hard-requirement refusal | **not built** | party file, `tob party cast`, role hard requirements |
-| Council fanout | party layer §9.3: advisor seats in turn, verdict files, disagreement line | **not built** | `tob agent party <party> "…"` |
-| XP award kinds | character layer §4: seven award kinds from real evidence | **not built** | merged-PR / review-verdict / gate-outcome / tok-s feeds |
+| Character roster from user config | party + character layers: user seats config only, honest empty roster | **built**: one seats file `~/.config/tob/tob.toml` (`TOB_SEATS`), no built-in roster, empty roster → level 0 / `n/a`, leftover `seats.toml` refused with a migration hint | — |
+| Evidence ledger | character layer §6: append-only hash-chained award events, tob-only writer | **built**: `events.jsonl` + stored head hash, `tob ledger verify` (catches last-row edits, truncation, forged appends, file replacement), work-item dedup, award sizes in the binary; panel says **unverified** until evidence is cross-checked | evidence-vs-artifact cross-check; XP sources 3–4 (review verdicts from witnessed turns, CI results) |
+| Party file + cast | party layer §6: roles bound to configured seats, refusals name what's missing | **built**: `tob party cast` from the seats roster (declared roles first), role-coverage refusals, binding digests (incl. template) checked before every spawn; review-independence enforcement removed (deferred) | affinity/memory/budget until provider measured profiles |
+| Agent driving | party layer §9.2: name-first commands through the harness trait | **built**: `tob agent <name> send\|stop\|do quest\|status` — spawn-if-needed, text once, seat-scoped stop, backend from the seat's `harness` field, `.unobserved` exits non-zero | rune-shell backend |
+| Advisor poll (§9.3 stand-in) | party layer §9.3: advisor seats in turn, verdict files, disagreement line | **built**: `tob agent party` — one shared real deadline (HerdrHarness.wait contacts hc), per-advisor error isolation, honest error/timeout outcomes, non-zero exit on a failed round; no lead turn, no decision | the quest-board council, lead turns, decisions |
+| XP award sources | character layer §4: quests done, settled turns, review verdicts, CI results | **built**: source 1 partially (settled agent turns recorded by tob at settle time — wiring in progress); scorecard backfill remains | subquest-done rule (proposed, awaiting Leif), review-verdict turns, CI check runs |
 
 ## Learn more
 
