@@ -1747,6 +1747,12 @@ struct DashboardUninstall: ParsableCommand {
  * plain-ASCII fallback. Read-only: no ledger, no character state writes.
  */
 struct Agent: AsyncParsableCommand {
+    /// The agent seat/character name — the documented name-first shape
+    /// (`tob agent <name> status | send | stop | do quest`); nil renders the
+    /// roster (`tob agent status`).
+    @Argument(help: "The agent seat/character name; omit for the roster view (name-first: tob agent <name> status | send | stop | do quest).")
+    var seatName: String?
+
     static let configuration = CommandConfiguration(
         commandName: "agent",
         abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
