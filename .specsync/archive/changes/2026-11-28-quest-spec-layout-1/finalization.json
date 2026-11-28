@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "quest-spec-layout-1",
+  "implementation_commit": "c0ce3fba86053a8319b9c578ead6181582de9b63",
+  "implementation_tree": "8a1c3372da97a4e8cfdb24ba1019ce9c3144ed4c",
+  "contract_digest": "dc2dcbd0ecedeba85a80231f4f1763fab28793ce52df8bc13f074d8607063692",
+  "workspace_digest": "621a4dcf1ac9cc15961a64a5ef104800043212f398978a327faabcf243273e67",
+  "closing_digest": "78926957c89f0330f949c5034ea5c0e1d7b2294cc09223b78ff93a026cc29e50",
+  "review_digest": "2b7a3a076ed43e3c7ce3668ac32815d7945c793cac77d1b906f5533c51202ef9",
+  "finalization_digest": "db19156db2be1ddc54763a1e386192616c1b7f33f0f7fd7700aa56fd0160c57d",
+  "timestamp": 1795850989
+}

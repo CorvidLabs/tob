@@ -2,6 +2,14 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **Agent sessions get tob-owned terminal names** (`tob-<seat>`): sessions launched by an
+  older tob are named after the seat's template, so the first `tob agent <name> stop` after
+  upgrading will not see them and `tob agent <name> send` will spawn a fresh session beside
+  the old one. Stop the old session once by hand (`hc kill <address>`) or let it finish.
+
 ## [0.3.1] - 2026-11-23
 
 ### Fixed

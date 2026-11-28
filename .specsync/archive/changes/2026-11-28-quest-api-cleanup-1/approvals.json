@@ -1,0 +1,140 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795849856,
+      "digest": "2137533d34c9df6aec437e7b38ef5265e2d5e4dd3caf594959e369d28ce55e87",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-api-cleanup-1",
+        "title": "Quest-api-cleanup-1",
+        "description": "quest-api-cleanup-1",
+        "kind": "feature",
+        "affected_specs": [
+          "quest"
+        ],
+        "affected_paths": [
+          "specs/quest/quest.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specs/quest/quest.spec.md no longer documents the removed API: the Public API table row for Quest.isValidWorker and the Error table row for QuestError.invalidWorker are deleted; rg -n 'isValidWorker|invalidWorker' specs/quest matches only invariant 4 (which states their removal). No source changes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "quest": "34e04d5bcb934cc34f3791767acd07ebd20c18738993c2e820469af7935a61a7"
+      },
+      "approved_delta_bases": {
+        "quest: SPEC SECTION Error Cases": "42845aed70423b8dd9aae41cf881a50c48b84ae7b45ced95910c38fe499b5892",
+        "quest: SPEC SECTION Public API": "a5ae611da4d936ba6b99f9975b9e598d3914138c389afbf5ae0631f01ecf1531"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28; this micro-change executes corvid-agent's tob#58 spec-cleanup finding under that brief's fix-forward directive",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795849937,
+      "digest": "2137533d34c9df6aec437e7b38ef5265e2d5e4dd3caf594959e369d28ce55e87",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-api-cleanup-1",
+        "title": "Quest-api-cleanup-1",
+        "description": "quest-api-cleanup-1",
+        "kind": "feature",
+        "affected_specs": [
+          "quest"
+        ],
+        "affected_paths": [
+          "specs/quest/quest.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specs/quest/quest.spec.md no longer documents the removed API: the Public API table row for Quest.isValidWorker and the Error table row for QuestError.invalidWorker are deleted; rg -n 'isValidWorker|invalidWorker' specs/quest matches only invariant 4 (which states their removal). No source changes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "quest": "faa79d609739fed5137a0bacb936ff379d094d944f68f966d0f1a243bd5e1ee0"
+      },
+      "approved_delta_bases": {
+        "quest: SPEC SECTION Public API": "ed68ecddc12c6f09f82d3b23b79cd63b26740c21f6524994168ab1f6587c400a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28; this micro-change executes corvid-agent's tob#58 spec-cleanup finding under that brief's fix-forward directive",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795849949,
+      "digest": "2137533d34c9df6aec437e7b38ef5265e2d5e4dd3caf594959e369d28ce55e87",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-api-cleanup-1",
+        "title": "Quest-api-cleanup-1",
+        "description": "quest-api-cleanup-1",
+        "kind": "feature",
+        "affected_specs": [
+          "quest"
+        ],
+        "affected_paths": [
+          "specs/quest/quest.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "specs/quest/quest.spec.md no longer documents the removed API: the Public API table row for Quest.isValidWorker and the Error table row for QuestError.invalidWorker are deleted; rg -n 'isValidWorker|invalidWorker' specs/quest matches only invariant 4 (which states their removal). No source changes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "quest": "c75817c6c8172420c19ad5d2b76d7637692147452de64bd2b3254f486fe3386c"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28; this micro-change executes corvid-agent's tob#58 spec-cleanup finding under that brief's fix-forward directive",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795850023,
+      "digest": "51a0f0f7bce9b4ba8b24f2842ff5c615eba533814777e6ba9178ceeba5a26a60",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

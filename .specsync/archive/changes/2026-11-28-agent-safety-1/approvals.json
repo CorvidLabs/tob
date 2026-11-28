@@ -1,0 +1,443 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795833357,
+      "digest": "7ea18010ebad80b2fd8bd5c597f4afaa24604a4317afb9f6792f65c6f1d20f75",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "agent-safety-1",
+        "title": "Agent-safety-1",
+        "description": "agent-safety-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/Seats.swift",
+          "Sources/TobKit/SeatsConfig.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/PartyCastTests.swift",
+          "Tests/TobKitTests/SeatsConfigTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names (seatFillsRole, preferredCharacter, isValidWorker, glyph table, panel party line, Character.seated removed; a worker is any configured seat; roles come from config, never guessed; cast refuses duplicate and unknown roles and respects the shape); home resolution honours ~ (verified with an empty-HOME run); ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary (no --profile read), ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality. Tests: casting never reads character state (test fails if it does). No award values changed; independence enforcement stays deferred."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "488d05c4b95030603e780db7922c147181545fbb1ba151928c51a05a34776375"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "7e41e756fd1ea7f4d0f30744dc79afc138ab44b09ffa0de4286017f996f2a2a9"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795847988,
+      "digest": "7ea18010ebad80b2fd8bd5c597f4afaa24604a4317afb9f6792f65c6f1d20f75",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "agent-safety-1",
+        "title": "Agent-safety-1",
+        "description": "agent-safety-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/Seats.swift",
+          "Sources/TobKit/SeatsConfig.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/PartyCastTests.swift",
+          "Tests/TobKitTests/SeatsConfigTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names (seatFillsRole, preferredCharacter, isValidWorker, glyph table, panel party line, Character.seated removed; a worker is any configured seat; roles come from config, never guessed; cast refuses duplicate and unknown roles and respects the shape); home resolution honours ~ (verified with an empty-HOME run); ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary (no --profile read), ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality. Tests: casting never reads character state (test fails if it does). No award values changed; independence enforcement stays deferred."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "488d05c4b95030603e780db7922c147181545fbb1ba151928c51a05a34776375"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "7e41e756fd1ea7f4d0f30744dc79afc138ab44b09ffa0de4286017f996f2a2a9"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795848049,
+      "digest": "3984100dc2521930f23cdbfe68cba28c6281b1af58337cbe349a3ce0b031e21d",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "agent-safety-1",
+        "title": "Agent-safety-1",
+        "description": "agent-safety-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "quest"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/Quest.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/SeatsConfig.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentCommandHarnessTests.swift",
+          "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/PartyCastTests.swift",
+          "Tests/TobKitTests/QuestTests.swift",
+          "Tests/TobKitTests/SeatsConfigTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names; home resolution honours $HOME; ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary, ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality; spawn uses tob-owned per-seat terminal names so shared-template seats are distinct. Tests: casting never reads character state. No award values changed; independence enforcement stays deferred."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "488d05c4b95030603e780db7922c147181545fbb1ba151928c51a05a34776375",
+        "quest": "b66a32b389557bc5996e5967b5776aa40212633021757f03b6a1ee281a8675f7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "7e41e756fd1ea7f4d0f30744dc79afc138ab44b09ffa0de4286017f996f2a2a9",
+        "quest: SPEC SECTION Acceptance Criteria": "2080165e9678487c4686985420fa35e575ba03f92629f84db79166c31c9d8f7a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795848054,
+      "digest": "3984100dc2521930f23cdbfe68cba28c6281b1af58337cbe349a3ce0b031e21d",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "agent-safety-1",
+        "title": "Agent-safety-1",
+        "description": "agent-safety-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "quest"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/Quest.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/SeatsConfig.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentCommandHarnessTests.swift",
+          "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/PartyCastTests.swift",
+          "Tests/TobKitTests/QuestTests.swift",
+          "Tests/TobKitTests/SeatsConfigTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names; home resolution honours $HOME; ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary, ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality; spawn uses tob-owned per-seat terminal names so shared-template seats are distinct. Tests: casting never reads character state. No award values changed; independence enforcement stays deferred."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "488d05c4b95030603e780db7922c147181545fbb1ba151928c51a05a34776375",
+        "quest": "b66a32b389557bc5996e5967b5776aa40212633021757f03b6a1ee281a8675f7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "7e41e756fd1ea7f4d0f30744dc79afc138ab44b09ffa0de4286017f996f2a2a9",
+        "quest: SPEC SECTION Acceptance Criteria": "2080165e9678487c4686985420fa35e575ba03f92629f84db79166c31c9d8f7a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795848067,
+      "digest": "3984100dc2521930f23cdbfe68cba28c6281b1af58337cbe349a3ce0b031e21d",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "agent-safety-1",
+        "title": "Agent-safety-1",
+        "description": "agent-safety-1",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "quest"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/Quest.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/SeatsConfig.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentCommandHarnessTests.swift",
+          "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift",
+          "Tests/TobKitTests/PartyCastTests.swift",
+          "Tests/TobKitTests/QuestTests.swift",
+          "Tests/TobKitTests/SeatsConfigTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every command Leif froze (agent send/stop/do/party, ledger) is safe before it unfreezes: agent stop stops only the named seat's live session (a second live session survives, fake-hc tested); unknown agent names refuse with a plain message naming the seats file (no flint fallback); binding digests are compared before every spawn with cast-time and current bindings both named and template included; the harness wait contacts hc and honours its timeout so the advisor poll's shared deadline bounds the round for real (fake-hc tests for launch-handle and deadline paths; one supervised live poll + one live send recorded as pre-fix evidence, both confirmed the review); the poll sends the question once per advisor, takes verdicts from the reply turn (not the transcript's first line), isolates one advisor's error from collected answers, reports errors as errors and timeouts as timeouts, and exits non-zero on failure; seats come from one file ~/.config/tob/tob.toml (seats.toml removed, one parser, one seat type, optional role field, README example moved); roster has zero built-in names; home resolution honours $HOME; ledger: explicit work-item field keys the dedup, stored head hash + tob ledger verify catches last-row edits/truncation/forged appends/file replacement, lines hashed as written, torn final line reported with a repair path that never silently rewrites, award sizes fixed in the binary, ledger add removed (tob-only writer), panel+README say unverified until evidence is checked against artifacts; XP sources in difficulty order with quest-done gated on witnessed settled turns pending Leif's rule confirmation; .unobserved exits non-zero; timeouts are options with defaults; README built-versus-designed table matches reality; spawn uses tob-owned per-seat terminal names so shared-template seats are distinct. Tests: casting never reads character state. No award values changed; independence enforcement stays deferred."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "488d05c4b95030603e780db7922c147181545fbb1ba151928c51a05a34776375",
+        "quest": "7b4b8ecbf1d8fd0114de2c533616ff08308708fd5bc795b823ae08c8b4623d99"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "7e41e756fd1ea7f4d0f30744dc79afc138ab44b09ffa0de4286017f996f2a2a9",
+        "quest: SPEC SECTION Invariants": "67f98d0a89df33c206a58873834b6c6ee757787d0d46d621a7396ff4312403e5"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Tob, the external review of PR #57 (main at 1cb4c45) came back not-ready, and Leif has answered the open decisions in an interview on 2026-11-28. This brief replaces any earlier fix list for that review. Nothing gets reverted: fix forward. … Leif's decisions 1-7, blockers B1-B5, agent driving, roster, XP and advisor-poll sections of the 2026-11-28 handoff brief — dictated scope, command shapes and acceptance criteria verbatim.",
+        "where": "Leif's handoff brief to t14z, 2026-11-28 (full text in the session record; the canonical requirements materialize his dictated spec)",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795848087,
+      "digest": "a6f3d982a7eb5f8b92aa48aa62f5286df5619c109346acb625780f27d57a6089",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "agent-safety-1",
+      "actor": "t14z",
+      "reason": "narrow affected_paths to the files this change actually adds, edits or deletes (Seats.swift was declared but untouched); re-approving on Leif's same dictated brief",
+      "timestamp": 1795847987,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-27",
+          "content": "The seats config SHALL be `~/.config/tob/tob.toml` (`TOB_SEATS` override): the\nchange removes `seats.toml`, SeatsConfig's second parser and the duplicate seat\ntype; seats SHALL accept an optional `role` field; `tob seat`, `tob harness run`,\n`tob agent` and `tob party` SHALL read the same seats. A leftover `seats.toml`\nSHALL be refused with a plain migration hint, never silently ignored. All tob path\nresolution SHALL honour `$HOME`. The roster SHALL contain no built-in names:\n`seatFillsRole`, `preferredCharacter`, `isValidWorker`, the glyph table, the panel\nparty line and `Character.seated` SHALL be removed; a subquest worker SHALL be any\nconfigured seat; a role SHALL come from the config and SHALL NOT be guessed from a\nname; cast SHALL respect the shape and SHALL refuse duplicate and unknown roles.\n\nAcceptance Criteria:\n- The seats config is `~/.config/tob/tob.toml` (`TOB_SEATS` override); `seats.toml`\n  is removed with SeatsConfig's second parser and the duplicate seat type; seats gain\n  an optional `role` field; `tob seat`, `tob harness run`, `tob agent` and `tob party`\n  read the same seats.\n- A leftover `seats.toml` is refused with a plain migration hint, never silently\n  ignored; all path resolution honours `$HOME` (empty-HOME run renders an empty\n  roster, prints the pointer, exits 0).\n- The roster has zero built-in names: `seatFillsRole`, `preferredCharacter`,\n  `isValidWorker`, the glyph table, the panel party line and `Character.seated` are\n  removed; a subquest worker is any configured seat; a role comes from the config and\n  is never guessed from a name; cast respects the shape and refuses duplicate and\n  unknown roles.",
+          "previous_content": "`tob agent status` SHALL render the character panel: one line per character\nfrom the user's seats config (`~/.config/tob/seats.toml`, `TOB_SEATS`\noverride) with name, level, XP bar (`<xp>/<xp_next> xp`) and party line,\nstating the computed sources (scorecard path + row count); a character with\nno evidence rows renders an honest empty sheet at level 0 with n/a stats and\nis not an error. The roster SHALL NOT be hard-coded: no built-in model list\nor sample scorecard exists; a missing or empty config yields an empty roster\nplus a plain pointer to the documented seats format. `--panel <name>` SHALL\nrender the full sheet per design §5 and §11.5: skills bars in fixed order\n(`code`, `review`, `process`, `writing`, `testing`; zero skills rendered,\ncapped skills annotated), stats with their row-level provenance lines (one\nline per stat with a non-empty citation list, in stat order, then a\n`tasks_completed` line when it has citations), party, log — with the design's\nbox-drawing (`├─`/`└─`), `█`/`░` bars, and character glyphs. The stats line\nSHALL render `tests <pct>%` when `test_pass_rate` has evidence and `tests\nn/a` otherwise. `--profile <path>` SHALL read the `character_config:` block\nfrom that profile's front matter (design §11.1) and drive the computation\n(level curve, base, award values); a missing profile is a plain error naming\nthe path, and an invalid config is a plain error naming the bad value. When\nthe terminal is not UTF-8, the render SHALL degrade to plain ASCII\n(`+`/`-`/`|`, no emoji), and `--ascii` SHALL force it. The command SHALL\nstate its computed sources and SHALL be read-only: it SHALL NOT create or\nmodify anything under `~/.local/share/tob/characters/` in v0, and a stored\nblock that differs from the fresh computation or carries a `computed:`\ntimestamp older than the newest evidence row SHALL render a ⚠ marker next to\nthe panel. The party line SHALL come from the tob party store (read-only):\nthe party a character belongs to is the cast party whose seat reference\nnames that character; if no cast party includes the character the line SHALL\nread `party: none`. `--json` SHALL print one sorted-key JSON object with,\nper character: name, model id, level, xp, xp_next, skills with row counts,\nstats with their provenance citation lists, `tasks_completed` with its\ncitation list, party, sources (paths + row counts), and the computed\ntimestamp. An unknown `--panel` name and a missing or unreadable scorecard\nfile SHALL exit non-zero with a plain message naming the problem and the next\naction. Satisfies TOB-1, TOB-2, TOB-6, and TOB-8.\n\nAcceptance Criteria:\n- With a seats config naming three seats, the panel renders exactly those\n  three characters (config order), not a built-in list.\n- With `TOB_SEATS` pointing at a missing file, the roster is empty and the\n  output names the documented config path — no sample roster, no crash.\n- A configured seat with no evidence renders level 0, n/a stats, honest\n  empty sheet (pinned by test)."
+        },
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-36",
+          "content": "Agent driving SHALL be scoped and honest: `tob agent <name> stop` SHALL stop only\nthat seat's live session; an unknown agent name SHALL refuse with a plain message\nnaming the seats file; the backend SHALL be picked from the seat's `harness` field;\na seat SHALL spawn only when it has no live session; the text SHALL be sent exactly\nonce; a seat with no template SHALL refuse; `.unobserved` SHALL exit non-zero;\nunknown quests SHALL print why; timeouts SHALL be options with defaults.\n\nAcceptance Criteria:\n- `tob agent <name> stop` stops only that seat's live session; a second live session\n  survives (pinned by test against a fake `hc` executable).\n- An unknown agent name refuses with a plain message naming the seats file — no\n  fallback recipient.\n- The backend is picked from the seat's `harness` field; an unimplemented one refuses.\n- A seat spawns only when it has no live session; the text is sent exactly once; a\n  seat with no template refuses instead of handing task text to `hc run`.\n- `.unobserved` exits non-zero; `do quest` on an unknown quest prints why; timeouts\n  are options with defaults."
+        },
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-37",
+          "content": "`HerdrHarness.wait` SHALL contact `hc` and honour its timeout, so the advisor\npoll's shared round deadline SHALL bound the whole round. The poll SHALL send the\nquestion once per advisor, SHALL take verdicts from the reply to that advisor's\nturn, SHALL isolate one advisor's error from answers already collected, SHALL\nreport errors as errors and timeouts as timeouts, SHALL treat blocked/no-turn as\nnot a verdict, and SHALL exit non-zero when the round fails. Help text and docs\nSHALL name it an advisor poll; there SHALL be no lead turn and no decision.\n\nAcceptance Criteria:\n- `HerdrHarness.wait` contacts `hc` and honours its timeout; blocking is not buried\n  inside `send`; the poll's shared round deadline bounds the whole round.\n- Tests drive the real `HerdrHarness` against a fake `hc` executable for the\n  launch-handle and deadline paths.\n- The poll sends the question once per advisor; verdicts come from the reply to that\n  advisor's turn, never the transcript's first line; one advisor's error preserves\n  answers already collected; errors report as errors and timeouts as timeouts;\n  blocked/no-turn is not a verdict; a failed round exits non-zero.\n- Help text and docs name it an advisor poll; no lead turn, no decision."
+        },
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-38",
+          "content": "The ledger SHALL be written by tob alone: `tob ledger add` SHALL be removed and\n`tob ledger verify` SHALL check the stored head hash against last-row edits,\ntruncation, forged appends and file replacement. Events SHALL carry an explicit\nwork-item field with dedup on (beneficiary, kind, work item); lines SHALL be\nhashed as written; a torn final line SHALL be reported and repaired without silent\nrewrite. Award sizes SHALL be fixed in the binary; the panel and README SHALL say\n\"unverified\" until evidence is cross-checked against artifacts. Binding digests\n(including `template`) SHALL be compared before every spawn with both bindings\nnamed on refusal. XP SHALL stay display-only, and a test SHALL fail if casting\never reads character state.\n\nAcceptance Criteria:\n- `tob ledger add` is removed; only tob writes ledger rows for events it witnesses;\n  `tob ledger verify` checks the stored head hash and catches last-row edits,\n  truncation, forged appends and file replacement.\n- Events carry an explicit work-item field; dedup keys on (beneficiary, kind, work\n  item); lines are hashed as written; a torn final line is reported and repaired\n  without silent rewrite and must not brick `tob agent status`.\n- Award sizes are fixed in the binary, never read from `--profile`; until evidence is\n  cross-checked against artifacts the panel and README say \"unverified\".\n- Binding digests (including `template`) are compared before every spawn; refusal\n  names the cast-time and current bindings.\n- XP stays display-only; a test fails if casting ever reads character state."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "change_id": "agent-safety-1",
+      "actor": "t14z",
+      "reason": "narrow affected_paths (Seats.swift untouched by this change); answers first, then approve",
+      "timestamp": 1795848005,
+      "from_state": "approved",
+      "to_state": "draft",
+      "cancelled_approvals": 2,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": false,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-27",
+          "content": "The seats config SHALL be `~/.config/tob/tob.toml` (`TOB_SEATS` override): the\nchange removes `seats.toml`, SeatsConfig's second parser and the duplicate seat\ntype; seats SHALL accept an optional `role` field; `tob seat`, `tob harness run`,\n`tob agent` and `tob party` SHALL read the same seats. A leftover `seats.toml`\nSHALL be refused with a plain migration hint, never silently ignored. All tob path\nresolution SHALL honour `$HOME`. The roster SHALL contain no built-in names:\n`seatFillsRole`, `preferredCharacter`, `isValidWorker`, the glyph table, the panel\nparty line and `Character.seated` SHALL be removed; a subquest worker SHALL be any\nconfigured seat; a role SHALL come from the config and SHALL NOT be guessed from a\nname; cast SHALL respect the shape and SHALL refuse duplicate and unknown roles.\n\nAcceptance Criteria:\n- The seats config is `~/.config/tob/tob.toml` (`TOB_SEATS` override); `seats.toml`\n  is removed with SeatsConfig's second parser and the duplicate seat type; seats gain\n  an optional `role` field; `tob seat`, `tob harness run`, `tob agent` and `tob party`\n  read the same seats.\n- A leftover `seats.toml` is refused with a plain migration hint, never silently\n  ignored; all path resolution honours `$HOME` (empty-HOME run renders an empty\n  roster, prints the pointer, exits 0).\n- The roster has zero built-in names: `seatFillsRole`, `preferredCharacter`,\n  `isValidWorker`, the glyph table, the panel party line and `Character.seated` are\n  removed; a subquest worker is any configured seat; a role comes from the config and\n  is never guessed from a name; cast respects the shape and refuses duplicate and\n  unknown roles.",
+          "previous_content": "`tob agent status` SHALL render the character panel: one line per character\nfrom the user's seats config (`~/.config/tob/seats.toml`, `TOB_SEATS`\noverride) with name, level, XP bar (`<xp>/<xp_next> xp`) and party line,\nstating the computed sources (scorecard path + row count); a character with\nno evidence rows renders an honest empty sheet at level 0 with n/a stats and\nis not an error. The roster SHALL NOT be hard-coded: no built-in model list\nor sample scorecard exists; a missing or empty config yields an empty roster\nplus a plain pointer to the documented seats format. `--panel <name>` SHALL\nrender the full sheet per design §5 and §11.5: skills bars in fixed order\n(`code`, `review`, `process`, `writing`, `testing`; zero skills rendered,\ncapped skills annotated), stats with their row-level provenance lines (one\nline per stat with a non-empty citation list, in stat order, then a\n`tasks_completed` line when it has citations), party, log — with the design's\nbox-drawing (`├─`/`└─`), `█`/`░` bars, and character glyphs. The stats line\nSHALL render `tests <pct>%` when `test_pass_rate` has evidence and `tests\nn/a` otherwise. `--profile <path>` SHALL read the `character_config:` block\nfrom that profile's front matter (design §11.1) and drive the computation\n(level curve, base, award values); a missing profile is a plain error naming\nthe path, and an invalid config is a plain error naming the bad value. When\nthe terminal is not UTF-8, the render SHALL degrade to plain ASCII\n(`+`/`-`/`|`, no emoji), and `--ascii` SHALL force it. The command SHALL\nstate its computed sources and SHALL be read-only: it SHALL NOT create or\nmodify anything under `~/.local/share/tob/characters/` in v0, and a stored\nblock that differs from the fresh computation or carries a `computed:`\ntimestamp older than the newest evidence row SHALL render a ⚠ marker next to\nthe panel. The party line SHALL come from the tob party store (read-only):\nthe party a character belongs to is the cast party whose seat reference\nnames that character; if no cast party includes the character the line SHALL\nread `party: none`. `--json` SHALL print one sorted-key JSON object with,\nper character: name, model id, level, xp, xp_next, skills with row counts,\nstats with their provenance citation lists, `tasks_completed` with its\ncitation list, party, sources (paths + row counts), and the computed\ntimestamp. An unknown `--panel` name and a missing or unreadable scorecard\nfile SHALL exit non-zero with a plain message naming the problem and the next\naction. Satisfies TOB-1, TOB-2, TOB-6, and TOB-8.\n\nAcceptance Criteria:\n- With a seats config naming three seats, the panel renders exactly those\n  three characters (config order), not a built-in list.\n- With `TOB_SEATS` pointing at a missing file, the roster is empty and the\n  output names the documented config path — no sample roster, no crash.\n- A configured seat with no evidence renders level 0, n/a stats, honest\n  empty sheet (pinned by test)."
+        },
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-36",
+          "content": "Agent driving SHALL be scoped and honest: `tob agent <name> stop` SHALL stop only\nthat seat's live session; an unknown agent name SHALL refuse with a plain message\nnaming the seats file; the backend SHALL be picked from the seat's `harness` field;\na seat SHALL spawn only when it has no live session; the text SHALL be sent exactly\nonce; a seat with no template SHALL refuse; `.unobserved` SHALL exit non-zero;\nunknown quests SHALL print why; timeouts SHALL be options with defaults.\n\nAcceptance Criteria:\n- `tob agent <name> stop` stops only that seat's live session; a second live session\n  survives (pinned by test against a fake `hc` executable).\n- An unknown agent name refuses with a plain message naming the seats file — no\n  fallback recipient.\n- The backend is picked from the seat's `harness` field; an unimplemented one refuses.\n- A seat spawns only when it has no live session; the text is sent exactly once; a\n  seat with no template refuses instead of handing task text to `hc run`.\n- `.unobserved` exits non-zero; `do quest` on an unknown quest prints why; timeouts\n  are options with defaults."
+        },
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-37",
+          "content": "`HerdrHarness.wait` SHALL contact `hc` and honour its timeout, so the advisor\npoll's shared round deadline SHALL bound the whole round. The poll SHALL send the\nquestion once per advisor, SHALL take verdicts from the reply to that advisor's\nturn, SHALL isolate one advisor's error from answers already collected, SHALL\nreport errors as errors and timeouts as timeouts, SHALL treat blocked/no-turn as\nnot a verdict, and SHALL exit non-zero when the round fails. Help text and docs\nSHALL name it an advisor poll; there SHALL be no lead turn and no decision.\n\nAcceptance Criteria:\n- `HerdrHarness.wait` contacts `hc` and honours its timeout; blocking is not buried\n  inside `send`; the poll's shared round deadline bounds the whole round.\n- Tests drive the real `HerdrHarness` against a fake `hc` executable for the\n  launch-handle and deadline paths.\n- The poll sends the question once per advisor; verdicts come from the reply to that\n  advisor's turn, never the transcript's first line; one advisor's error preserves\n  answers already collected; errors report as errors and timeouts as timeouts;\n  blocked/no-turn is not a verdict; a failed round exits non-zero.\n- Help text and docs name it an advisor poll; no lead turn, no decision."
+        },
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-38",
+          "content": "The ledger SHALL be written by tob alone: `tob ledger add` SHALL be removed and\n`tob ledger verify` SHALL check the stored head hash against last-row edits,\ntruncation, forged appends and file replacement. Events SHALL carry an explicit\nwork-item field with dedup on (beneficiary, kind, work item); lines SHALL be\nhashed as written; a torn final line SHALL be reported and repaired without silent\nrewrite. Award sizes SHALL be fixed in the binary; the panel and README SHALL say\n\"unverified\" until evidence is cross-checked against artifacts. Binding digests\n(including `template`) SHALL be compared before every spawn with both bindings\nnamed on refusal. XP SHALL stay display-only, and a test SHALL fail if casting\never reads character state.\n\nAcceptance Criteria:\n- `tob ledger add` is removed; only tob writes ledger rows for events it witnesses;\n  `tob ledger verify` checks the stored head hash and catches last-row edits,\n  truncation, forged appends and file replacement.\n- Events carry an explicit work-item field; dedup keys on (beneficiary, kind, work\n  item); lines are hashed as written; a torn final line is reported and repaired\n  without silent rewrite and must not brick `tob agent status`.\n- Award sizes are fixed in the binary, never read from `--profile`; until evidence is\n  cross-checked against artifacts the panel and README say \"unverified\".\n- Binding digests (including `template`) are compared before every spawn; refusal\n  names the cast-time and current bindings.\n- XP stays display-only; a test fails if casting ever reads character state."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    }
+  ]
+}

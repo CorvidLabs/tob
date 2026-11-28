@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "quest-invariants-1",
+  "slug": "quest-invariants-1",
+  "title": "Quest-invariants-1",
+  "description": "quest-invariants-1",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "e51078bf23de28cb3738a8fb90d47bd60cccc248",
+  "created_at": 1795848920,
+  "updated_at": 1795848970,
+  "affected_specs": [
+    "quest"
+  ],
+  "affected_paths": [
+    "specs/quest/quest.spec.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "The quest module spec's Invariants section carries all four invariants: (1) atomic quest-record writes (temp + rename), (2) the exclusive <TOB_QUESTS>/.lock for multi-record operations with lock-free single-file reads, (3) a quest is a pointer record never a second ledger, and (4) zero built-in worker names — Quest.isValidWorker and the invalidWorker error are removed, a subquest worker is any configured seat from ~/.config/tob/tob.toml (TOB_SEATS override), and tob agent <name> do quest <id> resolves the assigned worker onto that seat, refusing an unknown seat with a plain message naming the seats file. No source code changes: this restores the three invariants the agent-safety-1 Invariants-section delta replaced and adds the fourth."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
