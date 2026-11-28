@@ -2120,7 +2120,9 @@ struct PartyCast: AsyncParsableCommand {
     }
 }
 
-// MARK: - agent driving (party-cast-1 build step 4)
+// MARK: - agent driving (party-cast-1 build step 4; agent-safety-1 scope 4)
+
+
 
 /**
  `tob agent <name> …` driving surface: one seated agent at a time, driven
@@ -2144,38 +2146,43 @@ struct AgentSend: AsyncParsableCommand {
     @Argument(help: "The text of the turn.")
     var text: String
 
+    @Option(name: .long, help: "Seconds to wait for the turn to settle. Default 600.")
+    var timeout: Double?
+
     mutating func run() async throws {
         let kit = TobKit()
-        let seat = try AgentSend.agentSeat(name: name)
-        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
-        let (sessionID, launchHandle) = try harness.spawn(
-            name: seat.template ?? seat.name,
-            task: "agent send: \(text)",
-            cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
-            options: HarnessSpawnOptions(background: true, template: seat.template)
-        )
-        // Consume the launch turn before submitting the send turn.
-        _ = try harness.wait(launchHandle, timeout: 600)
+        let seat = try AgentCommandHarness.seat(forName: name)
+        let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
+        let wait = AgentCommandHarness.waitSeconds(timeout)
+        // Spawn only when the seat has no live session; a live seat receives the
+        // turn on its existing session.
+        let (sessionID, launchHandle): (String, HarnessTurn?)
+        if let live = try AgentCommandHarness.liveSession(for: seat, harness: harness) {
+            (sessionID, launchHandle) = (live, nil)
+        } else {
+            guard let template = seat.template, !template.isEmpty else {
+                FileHandle.standardError.write(Data("agent send: seat \(seat.name) has no template to launch — set template in its tob.toml table, or send to an already-live session\n".utf8))
+                throw ExitCode(1)
+            }
+            let (id, handle) = try harness.spawn(
+                name: template,
+                task: "launched by tob agent send for seat \(seat.name)",
+                cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+                options: HarnessSpawnOptions(background: true, template: seat.template)
+            )
+            (sessionID, launchHandle) = (id, handle)
+        }
+        // Consume the launch turn before submitting the send turn; the launch
+        // task is NOT the user's text — the text goes out exactly once, below.
+        if let launchHandle {
+            _ = try harness.wait(launchHandle, timeout: wait)
+        }
         let sendHandle = try harness.send(sessionID, text: text)
-        let outcome = try harness.wait(sendHandle, timeout: 600)
+        let outcome = try harness.wait(sendHandle, timeout: wait)
         AgentSend.report(sessionID, outcome: outcome)
         if let code = AgentSend.exitCode(for: outcome) { throw code }
     }
 
-    /// Resolve a character/agent name onto its configured seat through the one
-    /// seats config roster. A name that is not a configured seat refuses plainly
-    /// — there is no built-in character fallback (agent-safety-1 scope 2 roster
-    /// de-hardcoding; TOB-6).
-    static func agentSeat(name: String) throws -> SeatsSeat {
-        let kit = TobKit()
-        let env = ProcessInfo.processInfo.environment
-        let seats = try SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
-        guard let seat = seats.first(where: { $0.name == name }) else {
-            FileHandle.standardError.write(Data("agent: unknown agent: \(name) (no seat named \(name) in the seats config — the roster is the one seats file ~/.config/tob/tob.toml, overridable with TOB_SEATS)\n".utf8))
-            throw ExitCode(1)
-        }
-        return seat
-    }
 
     /// The conductor-facing consequence of one settled turn, as the process exit
     /// code for the driving command (design: done → 0, blocked → the human gate).
@@ -2186,7 +2193,7 @@ struct AgentSend: AsyncParsableCommand {
         case .error: return ExitCode(1)
         case .message: return nil
         case .noTurn: return nil
-        case .unobserved: return nil
+        case .unobserved: return ExitCode(2)
         }
     }
 
@@ -2216,16 +2223,21 @@ struct AgentStop: AsyncParsableCommand {
 
     mutating func run() async throws {
         let kit = TobKit()
-        let _seat = try AgentSend.agentSeat(name: name)
-        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary))
-        let sessions = try harness.ls()
-        let live = sessions.filter { $0.state.lowercased() == "live" }
+        let seat = try AgentCommandHarness.seat(forName: name)
+        let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
+        // Scoped to THIS seat's sessions only: match the spawn-time terminal
+        // name (template when set, else the seat name). Other seats' live
+        // sessions are never touched (agent-safety-1 B1).
+        let spawnName = seat.template ?? seat.name
+        let live = try harness.ls().filter {
+            $0.state.lowercased() == "live" && ($0.name == spawnName || $0.address == name)
+        }
         if live.isEmpty {
             print("\(name) no live session")
             return
         }
         for session in live { try harness.kill(session.address) }
-        print("stopped \(live.map { $0.address })")
+        print("stopped \(name): \(live.map { $0.address })")
     }
 }
 
@@ -2241,29 +2253,50 @@ struct AgentDoQuest: AsyncParsableCommand {
     @Argument(help: "The quest id.")
     var quest: String
 
+    @Option(name: .long, help: "Seconds to wait for the turn to settle. Default 600.")
+    var timeout: Double?
+
     mutating func run() async throws {
         let kit = TobKit()
         let questsRoot = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
         let quests = try Quest.listQuests(root: questsRoot)
-        guard let found = quests.first(where: { $0.id == quest }) else { throw ExitCode(1) }
+        guard let found = quests.first(where: { $0.id == quest }) else {
+            FileHandle.standardError.write(Data("agent do quest: no quest \(quest) at \(questsRoot.path) — list them with: tob quest list\n".utf8))
+            throw ExitCode(1)
+        }
         let subs = (try? Quest.subs(of: found.id, root: questsRoot)) ?? []
         let worker = subs.first?.worker
         guard let worker, !worker.isEmpty else {
             FileHandle.standardError.write(Data("agent do quest: no worker assigned to a subquest of \(found.id) — a subquest worker is any configured seat, assign one in the quest records\n".utf8))
             throw ExitCode(1)
         }
-        let seat = try AgentSend.agentSeat(name: worker)
-        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary))
-        let (sessionID, launchHandle) = try harness.spawn(
-            name: seat.template ?? seat.name,
-            task: "quest \(found.id): \(found.goal)",
-            cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
-            options: HarnessSpawnOptions(background: true, template: seat.template)
-        )
-        // Consume the launch turn before submitting the send turn.
-        _ = try harness.wait(launchHandle, timeout: 600)
-        let sendHandle = try harness.send(sessionID, text: "quest \(found.id): \(found.goal)")
-        let outcome = try harness.wait(sendHandle, timeout: 600)
+        let seat = try AgentCommandHarness.seat(forName: worker)
+        let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
+        let wait = AgentCommandHarness.waitSeconds(timeout)
+        let goal = "quest \(found.id): \(found.goal)"
+        // Spawn only when the seat has no live session; the goal text goes out
+        // exactly once (never as the launch task AND the send).
+        let (sessionID, launchHandle): (String, HarnessTurn?)
+        if let live = try AgentCommandHarness.liveSession(for: seat, harness: harness) {
+            (sessionID, launchHandle) = (live, nil)
+        } else {
+            guard let template = seat.template, !template.isEmpty else {
+                FileHandle.standardError.write(Data("agent do quest: seat \(seat.name) has no template to launch — set template in its tob.toml table\n".utf8))
+                throw ExitCode(1)
+            }
+            let (id, handle) = try harness.spawn(
+                name: template,
+                task: "launched by tob agent do quest \(found.id) for seat \(seat.name)",
+                cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+                options: HarnessSpawnOptions(background: true, template: seat.template)
+            )
+            (sessionID, launchHandle) = (id, handle)
+        }
+        if let launchHandle {
+            _ = try harness.wait(launchHandle, timeout: wait)
+        }
+        let sendHandle = try harness.send(sessionID, text: goal)
+        let outcome = try harness.wait(sendHandle, timeout: wait)
         AgentSend.report(sessionID, outcome: outcome)
         if let code = AgentSend.exitCode(for: outcome) { throw code }
     }
