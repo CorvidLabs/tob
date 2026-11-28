@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795901258,
+      "commit": "ec79dbd4bf8bcbaad91cf58f0f7e36aa6cc7c2ff",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 6 open tasks in `.specsync/changes/xp-sources-1/tasks.md` (line 3: \"source 1: do-quest settled done records a completion row (seat + quest work_item...\"; line 4: \"source 2: witnessed-turn rule (witnessed pays; bare sub-done = 0 XP unwitnessed ...\"; line 5: \"source 3: review-verdict pay with turn->reviewed-work mapping; self-review earns...\"; line 6: \"source 4: gh-shelled CI green-run evidence; unavailable = honest n/a\"; line 7: \"panel + ledger list distinguish witnessed vs unwitnessed rows\"; and 1 more) and mark each one `[x]`, then re-run `specsync change check xp-sources-1 --commit`"
+    }
+  ]
+}
