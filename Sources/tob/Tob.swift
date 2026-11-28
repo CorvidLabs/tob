@@ -1541,10 +1541,10 @@ struct SeatCommand: AsyncParsableCommand {
         abstract: "Seats: agent runtime + model + provider + harness bindings from the user config.",
         discussion: """
         A seat lives in `~/.config/tob/tob.toml` under `[seats.<name>]` with the
-        fields `runtime`, `model`, `provider` and `harness`. Resolution is by
-        explicit binding only — no environment variable and no global pointer.
-        Unknown seat, harness or provider names refuse with a plain non-zero
-        message.
+        fields `runtime`, `model`, `provider`, `harness`, `template` and the
+        optional `role`. Resolution is by explicit binding only — no environment
+        variable and no global pointer. Unknown seat, harness or provider names
+        refuse with a plain non-zero message.
         """,
         subcommands: [
             SeatList.self,
@@ -1573,7 +1573,7 @@ struct SeatList: AsyncParsableCommand {
             return
         }
         for seat in seats {
-            print("\(seat.name)  runtime: \(seat.runtime)  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider)  harness: \(seat.harness)")
+            print("\(seat.name)  runtime: \(seat.runtime ?? "-")  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider ?? "-")  harness: \(seat.harness)")
         }
     }
 }
@@ -1596,7 +1596,7 @@ struct SeatShow: AsyncParsableCommand {
             FileHandle.standardError.write(Data("seat show: seat resolution failed: \(error)\n".utf8))
             throw ExitCode(1)
         }
-        print("\(seat.name)  runtime: \(seat.runtime)  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider)  harness: \(seat.harness)")
+        print("\(seat.name)  runtime: \(seat.runtime ?? "-")  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider ?? "-")  harness: \(seat.harness)")
     }
 }
 
@@ -1769,7 +1769,7 @@ struct AgentStatus: AsyncParsableCommand {
     @Flag(name: .long, help: "Print the plain ASCII fallback (no emoji, +,-,| edges, #/. bars).")
     var ascii: Bool = false
 
-    @Option(name: .long, help: "Profile markdown path: the character_config: front-matter block (level curve, base, award values) drives the computation.")
+    @Option(name: .long, help: "Profile markdown path: the character_config: front-matter block (level curve, base; award values are fixed in the binary) drives the computation.")
     var profile: String?
 
     mutating func run() async throws {
@@ -1785,7 +1785,7 @@ struct AgentStatus: AsyncParsableCommand {
         // --profile (depth, design §11.1/§11.2): read the character_config:
         // block from the profile's front matter. Plain errors name the path
         // (missing/unreadable) or the bad value (invalid config).
-        let config: CharacterConfig
+        var config: CharacterConfig
         if let profile, !profile.isEmpty {
             let profilePath = (profile as NSString).expandingTildeInPath
             let profileURL = URL(fileURLWithPath: profilePath, isDirectory: false)
@@ -1797,6 +1797,15 @@ struct AgentStatus: AsyncParsableCommand {
                 let contents = try String(contentsOf: profileURL, encoding: .utf8)
                 let matter = try CharacterFrontMatterParser.parse(contents, path: profilePath)
                 config = matter.config ?? .default
+                // REQ-core-38: award sizes are fixed in the binary; the profile
+                // may shape the level curve / base but never the award values.
+                config = try CharacterConfig(
+                    curve: config.curve,
+                    base: config.base,
+                    completionAward: EvidenceLedger.completionAward,
+                    reviewVerdictAward: EvidenceLedger.reviewVerdictAward,
+                    completionMinChough: config.completionMinChough
+                )
             } catch let error as CharacterError {
                 FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
                 throw ExitCode(1)
@@ -1897,6 +1906,13 @@ struct AgentStatus: AsyncParsableCommand {
         }
 
         // Roster mode: one line per seated character, plus the computed sources.
+        // An honest empty roster (agent-safety-1 scope 2): no seats are configured,
+        // so print the pointer to the one seats file and exit 0 — never a built-in
+        // example roster.
+        if roster.isEmpty {
+            print("no seats configured at \(SeatsConfig.homeDirectory.path)/tob.toml — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders")
+            return
+        }
         let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
         for character in roster.sorted(by: { $0.id < $1.id }) {
@@ -1949,7 +1965,11 @@ struct AgentStatus: AsyncParsableCommand {
             let source = first.state.sources
             let computedLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows)"
             if let ledgerPath = source.ledgerPath, let ledgerRowCount = source.ledgerRowCount, ledgerRowCount > 0 {
-                print(rosterAscii ? CharacterPanelRenderer.asciiify("computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows)") : "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows)")
+                // REQ-core-38: the ledger is an award source, and it is UNVERIFIED
+                // until the evidence behind it is cross-checked against artifacts.
+                let ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows)"
+                let line = ledgerLine + " · unverified until evidence is cross-checked against artifacts"
+                print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
             } else {
                 print(rosterAscii ? CharacterPanelRenderer.asciiify(computedLine) : computedLine)
             }
@@ -2012,9 +2032,10 @@ struct AgentStatus: AsyncParsableCommand {
         return stem
     }
 
-    /// The character roster for this invocation (party-cast-1): the seats
-    /// config roster (`~/.config/tob/seats.toml`, `TOB_SEATS` override), mapped
-    /// onto characters. A missing or empty seats config yields an honest empty
+    /// The character roster for this invocation (party-cast-1, amended by
+    /// agent-safety-1 scope 2): the one seats config roster
+    /// (`~/.config/tob/tob.toml`, `TOB_SEATS` override), mapped onto
+    /// characters. A missing or empty seats config yields an honest empty
     /// roster — never a built-in example roster.
     static func characterRoster(env: [String: String]) throws -> [Character] {
         let home = SeatsConfig.configHome(in: env)
@@ -2031,9 +2052,12 @@ struct AgentStatus: AsyncParsableCommand {
         do { quests = try Quest.listQuests(root: questRoot) } catch { return CharacterPartyLine(questId: nil, memberIds: []) }
         for quest in quests.sorted(by: { $0.id < $1.id }) {
             let subs = (try? Quest.subs(of: quest.id, root: questRoot)) ?? []
-            let workers = Set(subs.map { $0.worker }.filter { $0 == "qwen" || $0 == "flint" })
+            // A subquest worker is any configured seat (the roster is config-only);
+            // a party is a quest with 2+ distinct assigned workers the character
+            // belongs to.
+            let workers = Set((subs.map { $0.worker }).filter { !$0.isEmpty })
             guard workers.count >= 2, workers.contains(seat) else { continue }
-            let members = roster.filter { ($0.seat ?? "") != "" && workers.contains($0.seat ?? "") }
+            let members = roster.filter { !($0.seat ?? "").isEmpty && workers.contains($0.seat ?? "") }
             return CharacterPartyLine(questId: quest.id, memberIds: members.map { $0.id })
         }
         return CharacterPartyLine(questId: nil, memberIds: [])
@@ -2133,15 +2157,16 @@ struct AgentSend: AsyncParsableCommand {
         if let code = AgentSend.exitCode(for: outcome) { throw code }
     }
 
-    /// Resolve a character/agent name onto its configured seat through the
-    /// roster and the role → character mapping.
+    /// Resolve a character/agent name onto its configured seat through the one
+    /// seats config roster. A name that is not a configured seat refuses plainly
+    /// — there is no built-in character fallback (agent-safety-1 scope 2 roster
+    /// de-hardcoding; TOB-6).
     static func agentSeat(name: String) throws -> SeatsSeat {
         let kit = TobKit()
         let env = ProcessInfo.processInfo.environment
         let seats = try SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
-        if let seat = seats.first(where: { $0.name == name }) { return seat }
-        let characterId = PartyCasting.preferredCharacter(forRole: name) ?? PartyCasting.preferredCharacter(forRole: "worker")
-        guard let characterId, let seat = seats.first(where: { $0.name == characterId }) else {
+        guard let seat = seats.first(where: { $0.name == name }) else {
+            FileHandle.standardError.write(Data("agent: unknown agent: \(name) (no seat named \(name) in the seats config — the roster is the one seats file ~/.config/tob/tob.toml, overridable with TOB_SEATS)\n".utf8))
             throw ExitCode(1)
         }
         return seat
@@ -2217,7 +2242,11 @@ struct AgentDoQuest: AsyncParsableCommand {
         let quests = try Quest.listQuests(root: questsRoot)
         guard let found = quests.first(where: { $0.id == quest }) else { throw ExitCode(1) }
         let subs = (try? Quest.subs(of: found.id, root: questsRoot)) ?? []
-        let worker = subs.first?.worker ?? "flint"
+        let worker = subs.first?.worker
+        guard let worker, !worker.isEmpty else {
+            FileHandle.standardError.write(Data("agent do quest: no worker assigned to a subquest of \(found.id) — a subquest worker is any configured seat, assign one in the quest records\n".utf8))
+            throw ExitCode(1)
+        }
         let seat = try AgentSend.agentSeat(name: worker)
         let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary))
         let (sessionID, launchHandle) = try harness.spawn(
@@ -2238,10 +2267,10 @@ struct AgentDoQuest: AsyncParsableCommand {
 // MARK: - agent party (council fanout, party-cast-1 build step 5)
 
 /**
- `tob agent party <party> "<message>"` — the party as council (design
+ `tob agent party <party> "<message>"` — the party as advisor poll (design
  docs/DESIGN-party-layer.md §9.3; party-cast-1 design: Leif's decision that the
- council has no quest board — advisor seats in turn, verdict files, collected
- replies plus a disagreement line, honest outcomes).
+ poll has no quest board, no lead turn and no decision — advisor seats in turn,
+ verdict files, collected replies plus a disagreement line, honest outcomes).
 
  - The party file is read through the party file store; the advisor-role seats
    are resolved from it onto the configured seats.
@@ -2256,10 +2285,10 @@ struct AgentDoQuest: AsyncParsableCommand {
    (`<sessions>/<seat>/verdict-<ts>.md`, the turn output) and every reply is
    collected and printed; a disagreement line prints when the verdicts differ.
  - The round is written as a quest log entry through the existing quest log
-   mechanism.
+   mechanism; a round that produces no verdict failed and exits non-zero.
  */
 struct AgentParty: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "party", abstract: "Convene a party as a council: fan the message out to advisor seats in turn, collect verdicts.")
+    static let configuration = CommandConfiguration(commandName: "party", abstract: "Convene an advisor poll: fan the message out to advisor seats in turn, collect verdicts.")
 
     @Argument(help: "The party name, e.g. main-five.")
     var party: String
@@ -2322,6 +2351,17 @@ struct AgentParty: AsyncParsableCommand {
         }
         if !round.timedOut.isEmpty {
             print("council \(party): timed out (honest outcomes recorded, no verdict invented): \(round.timedOut.joined(separator: ", "))")
+        }
+        if round.verdicts.isEmpty {
+            // An advisor poll has no decision and no lead turn: a round that
+            // produced no verdict failed — nothing was dispatched from it.
+            if let quest, !quest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let note = CouncilFanout.roundNote(party: party, message: message, verdicts: round.verdicts, timedOut: round.timedOut)
+                let content = try Quest.log(root: questsRoot, questId: quest, note: note)
+                print(content.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            FileHandle.standardError.write(Data("agent party: advisor poll \(party): no advisor produced a verdict; the round failed and nothing was dispatched\n".utf8))
+            throw ExitCode(1)
         }
     }
 }
@@ -2950,7 +2990,7 @@ struct Ledger: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "ledger",
         abstract: "The evidence ledger: append-only hash-chained award/evidence events.",
-        subcommands: [LedgerAdd.self, LedgerList.self]
+        subcommands: [LedgerList.self, LedgerVerify.self]
     )
 
     mutating func run() async throws {
@@ -2958,26 +2998,15 @@ struct Ledger: AsyncParsableCommand {
     }
 }
 
-struct LedgerAdd: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "add", abstract: "Append one ledger event (no citation no award: claim + evidence + actor are required).")
-
-    @Argument(help: "The actor seat the event is attributed to.")
-    var actor: String
-
-    @Argument(help: "The kind: completion, review_verdict, scorecard_sample.")
-    var kind: String
-
-    @Option(name: .long, help: "What happened.")
-    var claim: String
-
-    @Option(name: .long, help: "The evidence behind it (chough:<id>, pr:<n>, review:<session>, scorecard:<file>:<row>:<ts>).")
-    var evidence: String?
+struct LedgerVerify: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "verify", abstract: "Verify the ledger hash chain against the stored head hash.")
 
     mutating func run() async throws {
         let kit = TobKit()
         let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
-        let event = try ledger.append(actor: actor, kind: kind, claim: claim, evidence: evidence ?? "")
-        print("appended ledger seq \(event.seq) kind \(event.kind) actor \(event.actor) claim \(event.claim) evidence \(event.evidence) witness \(event.witness)")
+        let events = try ledger.verify()
+        let head = events.last.map { EvidenceLedger.hash(of: $0) } ?? EvidenceLedger.genesisHash()
+        print("ledger ok: seq \(events.count) event(s), head \(head)")
     }
 }
 

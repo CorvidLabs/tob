@@ -71,19 +71,21 @@ tob env                   # print this machine's tooling summary
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
 
-### The agent roster: `~/.config/tob/seats.toml`
+### The agent roster: `~/.config/tob/tob.toml`
 
 `tob agent status` reads the character roster from the user's seats config
-(party-cast-1):
+(agent-safety-1 scope 2: the one seats file):
 
-- **Path:** `~/.config/tob/seats.toml`; the `TOB_SEATS` environment variable
+- **Path:** `~/.config/tob/tob.toml`; the `TOB_SEATS` environment variable
   overrides it (tests and local runs pin it to a temp file).
 - **Shape:** one `[seats.<name>]` table per character seat with `harness`,
-  `template`, `model` and `provider`.
+  `template`, `model`, `provider` and the optional `role`
+  (`lead | reviewer | worker | advisor`).
 - **Missing or empty file:** an honest empty roster — no built-in example roster,
   no sample scorecard. The panel renders no characters until a roster is
   configured, and a configured seat with no evidence renders an empty sheet at
-  level 0 with `n/a` stats.
+  level 0 with `n/a` stats. A leftover `seats.toml` is refused with a plain
+  migration hint, never silently ignored.
 
 ```toml
 [seats.flint]
@@ -91,6 +93,7 @@ harness = "herdr"
 template = "flint-worker"
 model = "omlx/flint-oQ4e"
 provider = "omlx"
+role = "worker"
 
 [seats.qwen38]
 harness = "herdr"
@@ -138,7 +141,7 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob vault <init\|add\|new\|find\|read\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
 | `tob context [show\|remember\|recall\|list-domains]` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done\|block>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
-| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from the user seats roster (`~/.config/tob/seats.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve/award config from a profile's front matter) |
+| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from the user seats roster (`~/.config/tob/tob.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve config from a profile's front matter (award sizes are fixed in the binary); when the ledger is the award source the panel says unverified until evidence is cross-checked against artifacts) |
 | `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr-core today) |
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
@@ -148,6 +151,18 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob dashboard <install\|open\|run\|uninstall>` | The live one-screen HTML status page |
 | `tob guide [topic]` | Copy-pasteable reference (hi, specsync, chough, models) |
 | `tob state` | Confirm AppState is wired in |
+
+### Award sources and the unverified marker
+
+`tob agent status` computes XP from evidence: scorecard rows and the
+append-only ledger at `~/.local/share/tob/ledger/events.jsonl` (`tob ledger
+list`, `tob ledger verify`). Award sizes are fixed in the binary (completion
+40xp, review verdict 15xp, scorecard sample 0) and are never read from a
+profile. Until the evidence behind an award source is cross-checked against
+the artifacts it cites, the panel says **unverified** — in plain words — next
+to the award source it computed from; `tob ledger verify` re-walks the hash
+chain against the stored head hash and catches last-row edits, truncation,
+forged appends and whole-file replacement.
 | `tob log [--level <level>] <message>` | Emit a Scribe log line |
 
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded
@@ -209,7 +224,7 @@ the contract; the rows say which half is now real code):
 
 | Capability | Design | Built in party-cast-1 | Still designed |
 |---|---|---|---|
-| Character roster from user config | party layer + character layer: user seats config only, honest empty roster | **built**: `SeatsConfig` reads `~/.config/tob/seats.toml` (`TOB_SEATS`), no built-in roster, empty roster → level 0 / `n/a` | — |
+| Character roster from user config | party layer + character layer: user seats config only, honest empty roster | **built**: `SeatsConfig` reads `~/.config/tob/tob.toml` (`TOB_SEATS`), no built-in roster, empty roster → level 0 / `n/a`, leftover `seats.toml` refused with a migration hint | — |
 | Harness outcome persistence | harness layer §2.1: durable turn handles, `.unobserved` | **not built**: outcomes still live in process memory | cross-process turn records under the tob sessions store |
 | Party file + cast | party layer §6: roles, cast, hard-requirement refusal | **not built** | party file, `tob party cast`, role hard requirements |
 | Council fanout | party layer §9.3: advisor seats in turn, verdict files, disagreement line | **not built** | `tob agent party <party> "…"` |

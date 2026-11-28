@@ -28,6 +28,7 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
     case unreadableLedger(String)
     case rowParse(String)
     case lockFailed(String)
+    case headMismatch(String)
 
     public var description: String {
         switch self {
@@ -47,16 +48,22 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
             return "ledger row parse error: \(detail)"
         case .lockFailed(let path):
             return "ledger append refused: could not lock \(path)"
+        case .headMismatch(let detail):
+            return "ledger head mismatch: \(detail)"
         }
     }
 }
 
-/// One append-only ledger event — the award/evidence row (design §6).
+/// One append-only ledger event — the award/evidence row (design §6). The
+/// explicit `work_item` is the task the award is for; `evidence` is the record
+/// it cites. Legacy rows (written before the work item was explicit) carry it in
+/// the evidence slot and decode with that fallback.
 public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
     public let seq: Int
     public let ts: String
     public let actor: String
     public let kind: String
+    public let workItem: String
     public let claim: String
     public let evidence: String
     public let witness: String
@@ -67,6 +74,7 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
         ts: String,
         actor: String,
         kind: String,
+        workItem: String,
         claim: String,
         evidence: String,
         witness: String,
@@ -76,6 +84,7 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
         self.ts = ts
         self.actor = actor
         self.kind = kind
+        self.workItem = workItem
         self.claim = claim
         self.evidence = evidence
         self.witness = witness
@@ -83,8 +92,21 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
     }
 
     public enum CodingKeys: String, CodingKey {
-        case seq, ts, actor, kind, claim, evidence, witness
+        case seq, ts, actor, kind, workItem = "work_item", claim, evidence, witness
         case prevHash = "prev_hash"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        seq = try container.decode(Int.self, forKey: .seq)
+        ts = try container.decode(String.self, forKey: .ts)
+        actor = try container.decode(String.self, forKey: .actor)
+        kind = try container.decode(String.self, forKey: .kind)
+        workItem = try container.decodeIfPresent(String.self, forKey: .workItem) ?? container.decode(String.self, forKey: .evidence)
+        claim = try container.decode(String.self, forKey: .claim)
+        evidence = try container.decode(String.self, forKey: .evidence)
+        witness = try container.decode(String.self, forKey: .witness)
+        prevHash = try container.decode(String.self, forKey: .prevHash)
     }
 }
 
@@ -119,7 +141,7 @@ public enum EvidenceAwards {
         for event in sorted {
             guard let value = EvidenceLedger.awardValue(forKind: event.kind, config: config) else { continue }
             let beneficiary = event.actor
-            let workItem = event.evidence
+            let workItem = event.workItem
             let key = "\(beneficiary)|\(event.kind)|\(workItem)"
             if !seen.insert(key).inserted { continue }
             awards.append(EvidenceAward(beneficiary: beneficiary, kind: event.kind, workItem: workItem, value: value, evidence: event.evidence))
@@ -147,9 +169,26 @@ public final class EvidenceLedger: @unchecked Sendable {
         return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: true)
     }
 
-    /// The append-only ledger file: `<ledger directory>/events.jsonl`.
+    /// The ledger file: `<ledger directory>/events.jsonl`.
     public static func eventsURL(env: String? = nil, home: URL) -> URL {
         ledgerDirectory(env: env, home: home).appendingPathComponent("events.jsonl", isDirectory: false)
+    }
+
+    /// The stored head hash file: `<ledger directory>/head`. The head is the
+    /// last row's hash (the genesis hash while the ledger is empty) and is what
+    /// `tob ledger verify` checks the re-walked chain against.
+    public static func headURL(env: String? = nil, home: URL) -> URL {
+        ledgerDirectory(env: env, home: home).appendingPathComponent("head", isDirectory: false)
+    }
+
+    /// The stored head hash of the ledger at `env` / under `home`.
+    public static func headHash(env: String? = nil, home: URL) throws -> String {
+        let url = headURL(env: env, home: home)
+        if FileManager.default.fileExists(atPath: url.path) {
+            let text = try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty { return text }
+        }
+        return EvidenceLedger.genesisHash()
     }
 
     /// The tob witness: the writing process, the tob version string.
@@ -166,13 +205,12 @@ public final class EvidenceLedger: @unchecked Sendable {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// The hash of one ledger row: sha256 of its canonical JSON.
-    public static func hash(of event: EvidenceLedgerEvent) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        guard let data = try? encoder.encode(event), let text = String(data: data, encoding: .utf8) else { return sha256Hex("{}") }
-        return sha256Hex(text)
-    }
+    /// The hash of one ledger line as written: sha256 of the line's bytes, not
+    /// of a re-encoding of the decoded row (REQ-core-38: hash as written).
+    public static func hash(ofLine line: String) -> String { sha256Hex(Data(line.utf8)) }
+
+    /// The hash of one ledger row: sha256 of its line as written.
+    public static func hash(of event: EvidenceLedgerEvent) -> String { hash(ofLine: Self.line(of: event)) }
 
     /// The ledger-assigned monotonic ISO-8601 UTC timestamp of a new row.
     public static func iso8601Now() -> String {
@@ -182,16 +220,23 @@ public final class EvidenceLedger: @unchecked Sendable {
         return formatter.string(from: Date())
     }
 
+    /// The fixed award sizes of the binary (design §4 / REQ-core-38): completion
+    /// 40xp, review verdict 15xp, scorecard sample 0 (feeds stats, not xp).
+    public static let completionAward = 40
+    public static let reviewVerdictAward = 15
+    public static let scorecardSampleAward = 0
+
     /// The award value of a ledger kind (design §4): completion 40, review
-    /// verdict 15, scorecard sample 0. Nil for an unknown kind.
+    /// verdict 15, scorecard sample 0. Nil for an unknown kind. The award sizes
+    /// are fixed in the binary (REQ-core-38) and are never read from a profile.
     public static func awardValue(forKind kind: String, config: CharacterConfig = .default) -> Int? {
         switch kind {
         case "completion":
-            return config.completionAward
+            return EvidenceLedger.completionAward
         case "review_verdict":
-            return config.reviewVerdictAward
+            return EvidenceLedger.reviewVerdictAward
         case "scorecard_sample":
-            return 0
+            return EvidenceLedger.scorecardSampleAward
         default:
             return nil
         }
@@ -229,40 +274,107 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// The append-only ledger file of this instance.
     public func eventsURL() -> URL { root.appendingPathComponent("events.jsonl", isDirectory: false) }
 
+    /// The stored head hash file of this instance: the last row's hash, or the
+    /// genesis hash when the ledger has no rows yet.
+    public func headURL() -> URL { root.appendingPathComponent("head", isDirectory: false) }
+
+    /// The stored head hash of this instance: the last row's hash, or the
+    /// genesis hash when the ledger has no rows yet.
+    public func readHead() throws -> String {
+        let url = headURL()
+        if FileManager.default.fileExists(atPath: url.path) {
+            let text = try String(contentsOf: url, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty { return text }
+        }
+        return EvidenceLedger.genesisHash()
+    }
+
+    /// Store the head hash of this instance: the last row's hash.
+    public func writeHead(_ hash: String) throws {
+        try hash.write(to: headURL(), atomically: true, encoding: .utf8)
+    }
+
     /// Read the ledger: the hash chain, in seq order. A missing file is the
     /// honest empty ledger; a row that breaks the chain, a bad seq or an
-    /// unreadable file throws (never a silent truncate or skip).
-    public func loadEvents() throws -> [EvidenceLedgerEvent] {
+    /// unreadable file throws (never a silent truncate or skip). A torn final
+    /// line is not a chain break: it is repaired — the torn line is quarantined
+    /// to a side file and dropped from the active file, and the valid prefix is
+    /// returned, so a torn write never bricks a read.
+    public func loadEvents() throws -> [EvidenceLedgerEvent] { try self.readLedger().events }
+
+    /// One read of the ledger: the valid hash-chain events plus what was found.
+    /// A torn final line is reported (and, once repaired, quarantined) — never
+    /// silently rewritten into the chain.
+    public func readLedger() throws -> EvidenceLedgerRead {
         let url = eventsURL()
-        guard fileManager.fileExists(atPath: url.path) else { return [] }
+        guard fileManager.fileExists(atPath: url.path) else { return EvidenceLedgerRead(events: []) }
         let contents: String
         do {
             contents = try String(contentsOf: url, encoding: .utf8)
         } catch {
             throw EvidenceLedgerError.unreadableLedger(url.path)
         }
+        var rawLines = contents.components(separatedBy: "\n")
+        if let last = rawLines.last, last.isEmpty { rawLines.removeLast() }
         var events: [EvidenceLedgerEvent] = []
         var prevHash = EvidenceLedger.genesisHash()
         var expectedSeq = 1
-        for raw in contents.components(separatedBy: "\n") {
-            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            if line.isEmpty { continue }
-            guard let data = line.data(using: .utf8) else { throw EvidenceLedgerError.rowParse(url.path) }
-            let event: EvidenceLedgerEvent
-            do {
-                event = try JSONDecoder().decode(EvidenceLedgerEvent.self, from: data)
-            } catch {
-                throw EvidenceLedgerError.rowParse(url.path)
+        var tornLine: String? = nil
+        var quarantineURL: URL? = nil
+        var validLines: [String] = []
+        if !rawLines.isEmpty {
+            let lastIndex = rawLines.count - 1
+            for (index, raw) in rawLines.enumerated() {
+                let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                if line.isEmpty { continue }
+                guard let data = line.data(using: .utf8) else { throw EvidenceLedgerError.rowParse(url.path) }
+                let event: EvidenceLedgerEvent
+                do {
+                    event = try JSONDecoder().decode(EvidenceLedgerEvent.self, from: data)
+                } catch {
+                    if index == lastIndex {
+                        tornLine = line
+                        break
+                    }
+                    throw EvidenceLedgerError.rowParse(url.path)
+                }
+                if event.seq != expectedSeq {
+                    throw EvidenceLedgerError.chainBreak("seq \(event.seq) after \(expectedSeq - 1)")
+                }
+                if event.prevHash != prevHash {
+                    throw EvidenceLedgerError.chainBreak("prev_hash mismatch at seq \(event.seq)")
+                }
+                prevHash = EvidenceLedger.hash(of: event)
+                expectedSeq += 1
+                events.append(event)
+                validLines.append(line)
             }
-            if event.seq != expectedSeq {
-                throw EvidenceLedgerError.chainBreak("seq \(event.seq) after \(expectedSeq - 1)")
-            }
-            if event.prevHash != prevHash {
-                throw EvidenceLedgerError.chainBreak("prev_hash mismatch at seq \(event.seq)")
-            }
-            prevHash = EvidenceLedger.hash(of: event)
-            expectedSeq += 1
-            events.append(event)
+        }
+        if let torn = tornLine {
+            let dir = url.deletingLastPathComponent()
+            let quarantineDir = dir.appendingPathComponent("quarantine", isDirectory: true)
+            try fileManager.createDirectory(at: quarantineDir, withIntermediateDirectories: true)
+            let quarantined = quarantineDir.appendingPathComponent("\(UUID().uuidString).jsonl", isDirectory: false)
+            try Data(torn.utf8).write(to: quarantined, options: .atomic)
+            quarantineURL = quarantined
+            let repaired = validLines.map { $0 + "\n" }.joined()
+            try repaired.write(to: url, atomically: true, encoding: .utf8)
+        }
+        return EvidenceLedgerRead(events: events, tornLine: tornLine, quarantineURL: quarantineURL)
+    }
+
+    /// Verify the ledger: re-walk the hash chain and check it against the
+    /// stored head hash (the last row's hash, or the genesis hash for an empty
+    /// ledger). Catches last-row edits, truncation, forged appended rows and
+    /// whole-file replacement — the stored head is the anchor an agent cannot
+    /// rewrite history against.
+    public func verify() throws -> [EvidenceLedgerEvent] {
+        let head = try self.readHead()
+        let ledger = try self.readLedger()
+        let events = ledger.events
+        let computedHead = events.last.map { EvidenceLedger.hash(of: $0) } ?? EvidenceLedger.genesisHash()
+        guard computedHead == head else {
+            throw EvidenceLedgerError.headMismatch("stored head \(head) does not match the recomputed head \(computedHead) at seq \(events.last?.seq ?? 0)")
         }
         return events
     }
@@ -273,7 +385,7 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// the append loudly — the file is never truncated or rewritten behind the
     /// chain. The serial queue is the single-writer lock for the ledger file.
     @discardableResult
-    public func append(actor: String, kind: String, claim: String, evidence: String) throws -> EvidenceLedgerEvent {
+    public func append(actor: String, kind: String, claim: String, evidence: String, workItem: String? = nil) throws -> EvidenceLedgerEvent {
         let cleanActor = actor.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanClaim = claim.trimmingCharacters(in: .whitespacesAndNewlines)
         var finalClaim = cleanClaim
@@ -285,6 +397,7 @@ public final class EvidenceLedger: @unchecked Sendable {
             finalClaim = split.claim
             finalEvidence = split.evidence ?? ""
         }
+        let finalWorkItem = (workItem ?? finalEvidence).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanActor.isEmpty else { throw EvidenceLedgerError.missingActor }
         guard !finalClaim.isEmpty else { throw EvidenceLedgerError.missingClaim }
         guard !finalEvidence.isEmpty else { throw EvidenceLedgerError.missingEvidence }
@@ -309,6 +422,7 @@ public final class EvidenceLedger: @unchecked Sendable {
                 ts: EvidenceLedger.iso8601Now(),
                 actor: cleanActor,
                 kind: kind,
+                workItem: finalWorkItem,
                 claim: finalClaim,
                 evidence: finalEvidence,
                 witness: EvidenceLedger.witness(),
@@ -316,6 +430,7 @@ public final class EvidenceLedger: @unchecked Sendable {
             )
             let line = Self.line(of: event) + "\n"
             try self.appendLine(line, to: url)
+            try self.writeHead(EvidenceLedger.hash(of: event))
             return event
         }
     }
@@ -352,5 +467,19 @@ public final class EvidenceLedger: @unchecked Sendable {
         }
         try handle.seek(toOffset: size)
         handle.write(Data((line).utf8))
+    }
+}
+
+/// The outcome of one ledger read: the valid hash-chain events, plus the torn
+/// final line found (and, once repaired, quarantined) when one was present.
+public struct EvidenceLedgerRead: Equatable {
+    public let events: [EvidenceLedgerEvent]
+    public let tornLine: String?
+    public let quarantineURL: URL?
+
+    public init(events: [EvidenceLedgerEvent], tornLine: String? = nil, quarantineURL: URL? = nil) {
+        self.events = events
+        self.tornLine = tornLine
+        self.quarantineURL = quarantineURL
     }
 }
