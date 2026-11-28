@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "xp-sources-1",
+      "reviewer": "qwen38-reviewer",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "79d38b048b52120e909a281ef18d21faada0df8e",
+      "contract_digest": "2ac38dbd019451ed7ae179f09ffc1e8dc9209ac142396afed66282205be601f8",
+      "execution_digest": "9b1ea5178b78cf860d17b83b2137e64c42f9160ed571f3bcafbf20a6b5fab68b",
+      "workspace_digest": "0e508a4cb5c52f4d75594983e9af426390d8a12bf45b4e0b52a431eb5a433ee1",
+      "timestamp": 1795901104,
+      "relayed_by": {
+        "decided_by": "qwen38-reviewer",
+        "words": "VERDICT: ready — qwen38-reviewer t1c8 read the xp-sources-1 diff (sources 3+4 by w-xp34b, sources 1+2 by w-xp12b, approvals ledger fixed via CLI): reviewed the witnessed-turn lookup, self-review refusal, gh token hygiene (no secret material), double-pay paths via (beneficiary,kind,workItem) dedup; send-back/re-scope records consistent; 338/0 reported by the send-back record; reviewer noted it did not independently re-run the suite",
+        "where": "hc t1c8 read-only review of q22-agent-fixes branch xp-sources-1, 2026-11-28",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}
