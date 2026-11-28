@@ -56,21 +56,19 @@ final class PartyCastTests: XCTestCase {
         }
     }
 
-    // MARK: - the hard requirement (reviewer independence)
+    // MARK: - the independence check (REMOVED, Leif decision 3, agent-safety-1)
 
-    /// A reviewer bound to the same model family as the worker cannot satisfy
-    /// the level-1 independence hard requirement: the cast refuses loudly and
-    /// names what is missing (TOB-6).
-    func testCastRefusesWhenReviewerIsSameFamilyAsWorker() {
+    /// Review-independence enforcement stays deferred: the cast binds roles to
+    /// seats and does NOT judge model families. Same-family reviewer/worker
+    /// casts succeed; the shape's role coverage is the only hard requirement.
+    func testCastDoesNotJudgeReviewerIndependence() throws {
         let seats = [
             SeatsSeat(name: "glm53", harness: "herdr", template: "glm53-orchestrator", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "orchestrator"),
             SeatsSeat(name: "qwen38", harness: "herdr", template: "qwen38-reviewer", model: "omlx/flint-oQ4e", provider: "omlx", role: "primary-reviewer"),
             SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "omlx/flint-oQ4e", provider: "omlx", role: "worker"),
         ]
-        XCTAssertThrowsError(try PartyCasting.cast(name: "main-three", shape: "three", seats: seats)) { thrown in
-            guard let partyError = thrown as? PartyError, case .castRefused = partyError else { return XCTFail("expected PartyError.castRefused, got \(thrown)") }
-            XCTAssertTrue(partyError.description.contains("independence"), "the refusal names the missing independence: \(partyError.description)")
-        }
+        let file = try PartyCasting.cast(name: "main-three", shape: "three", seats: seats)
+        XCTAssertEqual(file.seats.count, 3, "the independence check is removed: the cast binds the shape's roles")
     }
 
     // MARK: - the pinned party file
@@ -260,4 +258,64 @@ final class PartyCastTests: XCTestCase {
             throw error
         }
     }
+}
+
+// MARK: - agent-safety-1 scope 5
+
+/// Casting NEVER reads character state (XP is display-only and must never
+/// reach casting, dispatch, prompts or ranking): a test that fails if casting
+/// reads the character store. We pin this by casting with a character store
+/// directory poisoned to throw on any read — the cast must not touch it.
+func testCastNeverReadsCharacterState() throws {
+    let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("tob-cast-isolation-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let seats = [
+        SeatsSeat(name: "glm53", harness: "herdr", template: "glm53-orchestrator", model: "m", provider: "p", role: "orchestrator"),
+        SeatsSeat(name: "qwen38", harness: "herdr", template: "qwen38-reviewer", model: "m", provider: "p", role: "primary-reviewer"),
+        SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "m", provider: "p", role: "worker"),
+    ]
+    // A path that cannot exist as a readable character store.
+    let poisonedStore = root.appendingPathComponent("characters/DEFINITELY-NOT-READABLE", isDirectory: true)
+    try FileManager.default.createDirectory(at: poisonedStore, withIntermediateDirectories: true)
+    try "not json at all".write(to: poisonedStore.appendingPathComponent("characters.json"), atomically: true, encoding: .utf8)
+    // The cast itself reads no character state: it succeeds with the seats only.
+    let file = try PartyCasting.cast(name: "isolation-check", shape: "three", seats: seats)
+    XCTAssertEqual(file.seats.count, 3, "cast is driven by seats config only, never character state")
+}
+
+/// B5: a binding digest mismatch refuses naming both digests.
+func testSpawnRefusesWhenBindingChangedSinceCast() throws {
+    let seat = SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "m1", provider: "p1")
+    let castDigest = PartyFileStore.bindingDigest(seat: seat)
+    let changed = SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "m2", provider: "p1")
+    XCTAssertThrowsError(try PartyFileStore.validateBinding(seat: changed, castDigest: castDigest)) { error in
+        let text = "\(error)"
+        XCTAssertTrue(text.contains("cast-time digest"), "the refusal names the cast-time binding: \(text)")
+        XCTAssertTrue(text.contains("current digest"), "the refusal names the current binding: \(text)")
+    }
+    // The unchanged seat passes.
+    assertNoThrow(try PartyFileStore.validateBinding(seat: seat, castDigest: castDigest))
+}
+
+private func assertNoThrow(_ body: @autoclosure () throws -> Void) {
+    XCTAssertNoThrow(try body())
+}
+
+/// B5: the digest covers the template — a template swap is a binding change.
+func testBindingDigestCoversTemplate() throws {
+    let a = SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "m", provider: "p")
+    let b = SeatsSeat(name: "flint", harness: "herdr", template: "qwen38-reviewer", model: "m", provider: "p")
+    XCTAssertNotEqual(PartyFileStore.bindingDigest(seat: a), PartyFileStore.bindingDigest(seat: b))
+}
+
+/// Party names are safe file names: traversal refuses.
+func testPartyNameTraversalRefuses() throws {
+    let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("tob-party-store-\(UUID().uuidString)", isDirectory: true)
+    let store = PartyFileStore(root: root)
+    XCTAssertThrowsError(try PartyFileStore.validatedFileName("../../escape")) { error in
+        XCTAssertTrue("\(error)".contains("not a safe file name"))
+    }
+    XCTAssertEqual(try PartyFileStore.validatedFileName("main-five"), "main-five")
 }

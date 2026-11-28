@@ -11,11 +11,14 @@ import CryptoKit
 
 public enum PartyError: Error, Equatable, CustomStringConvertible {
     case castRefused(String)
+    case bindingMismatch(seat: String, castDigest: String, currentDigest: String)
 
     public var description: String {
         switch self {
         case .castRefused(let detail):
             return "party cast refused: \(detail)"
+        case .bindingMismatch(let seat, let castDigest, let currentDigest):
+            return "party spawn refused: seat \(seat)'s binding changed since cast — cast-time digest \(castDigest), current digest \(currentDigest) (re-cast the party, or restore the seat's tob.toml binding)"
         }
     }
 }
@@ -143,24 +146,51 @@ public final class PartyFileStore: @unchecked Sendable {
         return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: true)
     }
 
-    /// The binding digest of a seat: the model + provider + harness tuple as
-    /// resolved from the user config, hashed (design §6 step 7).
+    /// The binding digest of a seat: the model + provider + harness + template
+    /// tuple as resolved from the user config, hashed (design §6 step 7;
+    /// agent-safety-1 B5 adds template — a template swap is a binding change).
     public static func bindingDigest(seat: SeatsSeat) -> String {
-        let payload = "\(seat.model ?? "")|\(seat.provider ?? "")|\(seat.harness)"
+        let payload = "\(seat.model ?? "")|\(seat.provider ?? "")|\(seat.harness)|\(seat.template ?? "")"
         let digest = SHA256.hash(data: Data(payload.utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Check a seat's CURRENT binding against its cast-time digest before any
+    /// spawn (agent-safety-1 B5: digests are written at cast and compared at
+    /// spawn). A mismatch refuses naming both bindings.
+    public static func validateBinding(seat: SeatsSeat, castDigest: String) throws {
+        let current = bindingDigest(seat: seat)
+        guard current == castDigest else {
+            throw PartyError.bindingMismatch(
+                seat: seat.name,
+                castDigest: castDigest,
+                currentDigest: current
+            )
+        }
+    }
+
+    /// A party name is used as a file name: reject path separators and
+    /// traversal before it reaches the store (agent-safety-1 smaller item).
+    public static func validatedFileName(_ name: String) throws -> String {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, !clean.contains("/"), !clean.contains(".."), clean != ".", clean != ".." else {
+            throw PartyError.castRefused("party name \(name) is not a safe file name")
+        }
+        return clean
+    }
+
     /// Write the pinned party file for `name`.
     public func save(_ file: PartyFile) throws {
-        let url = root.appendingPathComponent("\(file.name).toml", isDirectory: false)
+        let safeName = try PartyFileStore.validatedFileName(file.name)
+        let url = root.appendingPathComponent("\(safeName).toml", isDirectory: false)
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
         try file.toTOML().write(to: url, atomically: true, encoding: .utf8)
     }
 
     /// Read the pinned party file for `name`; nil when it was not cast yet.
     public func load(name: String) throws -> PartyFile? {
-        let url = root.appendingPathComponent("\(name).toml", isDirectory: false)
+        let safeName = try PartyFileStore.validatedFileName(name)
+        let url = root.appendingPathComponent("\(safeName).toml", isDirectory: false)
         guard fileManager.fileExists(atPath: url.path) else { return nil }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
             throw PartyError.castRefused("party file \(name) is unreadable at \(url.path)")
@@ -204,7 +234,7 @@ public enum PartyCasting {
     }
 
     /// Cast one party: assign each shape role to a configured seat that declares
-    /// it, and validate the hard requirements (the reviewer independence) before
+    /// it (review-independence enforcement stays deferred, Leif decision 3) before
     /// returning the pinned party file.
     public static func cast(name: String, shape: String, seats: [SeatsSeat]) throws -> PartyFile {
         // Config-driven only: a shape's roles are filled from seats that declare
@@ -224,21 +254,9 @@ public enum PartyCasting {
             assignments.append(PartySeatAssignment(role: role, character: seat.name, seat: seat.name, bindingDigest: PartyFileStore.bindingDigest(seat: seat)))
         }
 
-        let roles = Set(assignments.map { $0.role })
-
-        // The one hard requirement the cast can check today: a reviewer must be
-        // independent of the reviewed worker (design §7, level >= 1: different
-        // model family). A same-family pair refuses loudly (TOB-6).
-        if roles.contains("primary-reviewer") && roles.contains("worker") {
-            let reviewer = assignments.first { $0.role == "primary-reviewer" }
-            let worker = assignments.first { $0.role == "worker" }
-            guard let reviewerSeat = seats.first(where: { $0.name == reviewer?.seat }), let workerSeat = seats.first(where: { $0.name == worker?.seat }) else {
-                throw PartyError.castRefused("party cast could not resolve the reviewer and worker seats")
-            }
-            guard PartyFileStore.bindingDigest(seat: reviewerSeat) != PartyFileStore.bindingDigest(seat: workerSeat) else {
-                throw PartyError.castRefused("reviewer independence unmet: the primary-reviewer seat \(reviewerSeat.name) is the same model family as the worker seat \(workerSeat.name); a level-1 review needs a different family (TOB-6)")
-            }
-        }
+        // Review-independence enforcement is REMOVED (Leif decision 3,
+        // agent-safety-1): the cast checks that each role in the shape has a
+        // seat and refuses otherwise; independence stays deferred.
 
         return PartyFile(name: name, seats: assignments)
     }

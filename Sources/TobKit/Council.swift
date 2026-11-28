@@ -191,6 +191,7 @@ public enum CouncilFanout {
                 continue
             }
             do {
+                try PartyFileStore.validateBinding(seat: advisor.seat, castDigest: advisor.assignment.bindingDigest)
                 let (sessionID, launchHandle) = try harness.spawn(
                     name: advisor.seat.template ?? advisor.seat.name,
                     task: "agent party council: \(message)",

@@ -175,14 +175,18 @@ final class HarnessFakeHcTests: XCTestCase {
     // MARK: - the advisor round against the fake backend
 
     private func advisors() -> [CouncilFanout.CouncilAdvisor] {
-        [
+        // agent-safety-1 scope 5: real digests so the pre-spawn binding check
+        // (B5, wired into runCouncil) passes for the fake backend.
+        let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+        let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+        return [
             CouncilFanout.CouncilAdvisor(
-                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: "aa"),
-                seat: SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+                seat: astraSeat
             ),
             CouncilFanout.CouncilAdvisor(
-                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: "bb"),
-                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: PartyFileStore.bindingDigest(seat: fableSeat)),
+                seat: fableSeat
             ),
         ]
     }
