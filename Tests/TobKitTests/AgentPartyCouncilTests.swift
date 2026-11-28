@@ -176,6 +176,25 @@ final class AgentPartyCouncilTests: XCTestCase {
         XCTAssertTrue(sendWait > 50, "the send wait keeps the round's remaining budget (~58s), got \(sendWait)")
     }
 
+    /// Only a settled enough outcome is a verdict: a done or message outcome
+    /// carries the reply; a blocked / no-turn / unobserved / error outcome is
+    /// the honest "no verdict", never an invented one (the poll has no decision
+    /// and no lead turn to synthesize a verdict from).
+    func testVerdictSettledRefusesBlockedNoTurnUnobservedAndErrorOutcomes() {
+        XCTAssertTrue(CouncilFanout.verdictSettled(.done))
+        XCTAssertTrue(CouncilFanout.verdictSettled(.message("the member answered")))
+        XCTAssertFalse(CouncilFanout.verdictSettled(.blocked))
+        XCTAssertFalse(CouncilFanout.verdictSettled(.noTurn))
+        XCTAssertFalse(CouncilFanout.verdictSettled(.unobserved))
+        XCTAssertFalse(CouncilFanout.verdictSettled(.error("the turn failed")))
+
+        // A member that did not settle is timed out honestly, not a verdict.
+        XCTAssertTrue(CouncilFanout.didNotSettle(.unobserved))
+        XCTAssertTrue(CouncilFanout.didNotSettle(.error("the turn failed")))
+        XCTAssertFalse(CouncilFanout.didNotSettle(.done))
+        XCTAssertFalse(CouncilFanout.didNotSettle(.noTurn))
+    }
+
     /// The fake conductor-facing harness for the council round: advisor seats,
     /// fake short-lived tasks (the fake replies settle immediately), plus an
     /// opt-in set of sessions whose turn never settles (the honest timeout).
