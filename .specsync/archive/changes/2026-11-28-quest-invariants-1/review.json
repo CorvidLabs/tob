@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "quest-invariants-1",
+  "reviewer": "corvid-agent",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "0cf86226734d5d84cac36665fa2a7d8afcf618a3",
+  "contract_digest": "0d005b738a48b2f69df8b2ebc2d635c2f7cde59a6856d319d1c9f02d97feb66a",
+  "execution_digest": "5c4e3258968ceab9731ed3817097b513902d52ab6f514882359e45ffa5fb6db0",
+  "workspace_digest": "6bf6b6e09b2313de2e70bf93432537883d542213e94cccb80a0eda3d3ee37bf9",
+  "timestamp": 1795848966,
+  "relayed_by": {
+    "decided_by": "corvid-agent",
+    "words": "corvid-agent review tob#58 @ ddd3bf9: 'Blocker: materializing wiped the quest invariants … Nothing in this change removes those guarantees, so they need to stay. Fix: keep 1–3 in the delta's Invariants body and add the zero-built-in-worker rule as invariant 4 … Then re-materialize. After that, git diff main -- specs/quest/quest.spec.md should show only additions to Invariants.' — the fix is exactly that diff shape on this branch.",
+    "where": "github.com/CorvidLabs/tob/pull/58 review at 2026-11-28T06:42:05Z",
+    "recorded_by": "t14z"
+  }
+}

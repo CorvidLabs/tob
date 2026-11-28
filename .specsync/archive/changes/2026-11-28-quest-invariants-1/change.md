@@ -1,6 +1,6 @@
 ---
 id: quest-invariants-1
-state: verifying
+state: archived
 type: feature
 base_commit: e51078bf23de28cb3738a8fb90d47bd60cccc248
 ---
