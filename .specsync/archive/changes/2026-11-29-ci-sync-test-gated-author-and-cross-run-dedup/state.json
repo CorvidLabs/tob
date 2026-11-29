@@ -7,11 +7,11 @@
   "title": "Ci-sync test-gated author and cross-run dedup",
   "description": "ci-sync test-gated author and cross-run dedup",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "f06f282cb0d30228e49acb7c8030444e6293677a",
   "created_at": 1795960129,
-  "updated_at": 1795975009,
+  "updated_at": 1795975040,
   "affected_specs": [
     "core"
   ],
