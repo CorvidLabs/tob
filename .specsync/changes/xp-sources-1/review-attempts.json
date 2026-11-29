@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "xp-sources-1",
+      "reviewer": "qwen38-reviewer",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "a2977c58530d80c756e1bfb27da41d3c4ab90978",
+      "contract_digest": "56beff858cb2f3c0163cc2cd4168bf22b04e5158072ac3e50a37dec351936b18",
+      "execution_digest": "f9071284fdc331a9ad3e07758351b546f8df8e0142e71428350f329d5e912964",
+      "workspace_digest": "c94da3296a143e796f593a61694af37a6715572b315128a944b5da0425e993b0",
+      "timestamp": 1795901361,
+      "relayed_by": {
+        "decided_by": "qwen38-reviewer",
+        "words": "VERDICT: ready — qwen38-reviewer t1c8 read the xp-sources-1 diff (all four sources): reviewed the witnessed-turn lookup, self-review refusal, gh token hygiene (no secret material), double-pay paths via (beneficiary,kind,workItem) dedup; send-back/re-scope records consistent; 338/0; reviewer noted it did not independently re-run the suite",
+        "where": "hc t1c8 read-only review of branch xp-sources-1, 2026-11-28",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}
