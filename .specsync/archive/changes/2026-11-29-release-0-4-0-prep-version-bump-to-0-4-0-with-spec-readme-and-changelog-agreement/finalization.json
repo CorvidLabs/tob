@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+  "implementation_commit": "fd138151d4adb1f838007ec9b2145e8d00760b2d",
+  "implementation_tree": "fa8e91f9f2caa02a532bd9aa84e52d26f46e420b",
+  "contract_digest": "98c240fcd3d3f13d9c1f91e9a33428c921d0b34cece6b318ff8e7694cc957965",
+  "workspace_digest": "88eb690c47a8a5c87b1425f2a216984115a22664ace3c76ff18a8ebfb20da643",
+  "closing_digest": "f52953877b0f1593ad6cdbba0e5a700f9b2223b2088652c23aead4c9abf786db",
+  "review_digest": "c15cc342792cd02fa11ea2e7e5ad72e0cac149a420062b18af9f3c846fc44e91",
+  "finalization_digest": "63f8ca6a1398671fcb4aa2bf2b3b4a34461104c157fe2e4f3e233969ab625dfa",
+  "timestamp": 1795958369
+}
