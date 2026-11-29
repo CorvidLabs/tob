@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "ci-sync-test-gated-author-and-cross-run-dedup",
+  "implementation_commit": "c932cee8d6ae30ec7491c639b8f08201c5c7aae8",
+  "implementation_tree": "013b89088d980993a2b03e40649df009e2ca50b3",
+  "contract_digest": "d891a26f6601d2ea737a38fe02c8213dcc9e35a8a50079529a786d2b9ac16ee6",
+  "workspace_digest": "8aa6957cf5134ae76a626cc4def5897772910c88c003841bfea5c613140a4153",
+  "closing_digest": "bf99b0aa7967280363896ee94374d196f7b439d296542ebb466240776d90082c",
+  "review_digest": "b3cc0f4503f02ec7e76f501dd319cbe6617fd6e1ec871c54b1874af7be4d7236",
+  "finalization_digest": "fb3acd5c9cf1f5b4328814e7356986cd51ffe9be39804d3296201fa34f28da87",
+  "timestamp": 1795975038
+}

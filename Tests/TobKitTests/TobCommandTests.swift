@@ -368,16 +368,28 @@ final class TobCommandTests: XCTestCase {
         setenv("TOB_LEDGER", ledgerRoot.path, 1)
         defer { setenv("TOB_LEDGER", "", 1) }
 
-        let binDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tob-fake-gh-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
-        let ghPath = binDir.appendingPathComponent("gh")
-        try "#!/bin/sh\necho '[{\"databaseId\":4242,\"conclusion\":\"success\",\"headSha\":\"deadbeef\"},{\"databaseId\":4243,\"conclusion\":\"success\",\"headSha\":\"deadbeef\"}]'\n".write(to: ghPath, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: ghPath.path)
-        defer { try? FileManager.default.removeItem(at: binDir) }
         let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
-        setenv("PATH", binDir.path, 1)
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
         defer { setenv("PATH", originalPATH, 1) }
+
+        // The authoring seat must be a configured seat for the pay to be
+        // allowed (ci-sync roster-validate): pin the flint seat in a temp seats
+        // file so the author under test is known.
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
 
         var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
         if var asyncCommand = command as? AsyncParsableCommand {
@@ -393,6 +405,215 @@ final class TobCommandTests: XCTestCase {
         XCTAssertEqual(events[0].kind, "completion")
         XCTAssertEqual(events[0].workItem, "deadbeef")
         XCTAssertEqual(events[0].evidence, "ci:4242")
+    }
+
+    /// The honest n/a branch: when the changed-files read through the fake `gh`
+    /// cannot answer with JSON, the green run earns no award and records no row.
+    func testLedgerCISyncUnreadableChangedFilesRecordsHonestNAndWritesNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-unreadable-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+        setenv("FAKE_GH_PR_MODE", "nonjson", 1)
+        defer { setenv("FAKE_GH_PR_MODE", "", 1) }
+
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-unreadable-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            XCTAssertNil(captured.error, "the unreadable changed-files read must not fail the sync, got \(String(describing: captured.error))")
+            XCTAssertTrue(captured.stdout.contains("changed files unreadable, no award"), "the unreadable changed-files read must render the honest n/a; stdout: \(captured.stdout)")
+            XCTAssertTrue(captured.stdout.contains("0 green run pay(s)"), "the unreadable changed-files read must not pay; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "an unreadable changed-files shape must record no row")
+    }
+
+    /// Install a fake `gh` on PATH for the ci-sync tests: one green run whose
+    /// head sha is `deadbeef`, plus the changed-files read driven by
+    /// `FAKE_GH_FILES`. Returns the bin dir; the caller owns cleanup and PATH
+    /// restore.
+    private func installFakeCiSyncGh(filesJson: String) throws -> String {
+        let binDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-gh-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
+        let ghPath = binDir.appendingPathComponent("gh")
+        let fakeGhScript = """
+        #!/bin/sh
+        if [ "$1" = "run" ]; then
+          echo '[{"databaseId":4242,"conclusion":"success","headSha":"deadbeef"},{"databaseId":4243,"conclusion":"success","headSha":"deadbeef"}]'
+          exit 0
+        fi
+        if [ "$1" = "api" ]; then
+          echo '[{"number":59}]'
+          exit 0
+        fi
+        if [ "$1" = "pr" ]; then
+          if [ "$FAKE_GH_PR_MODE" = "nonjson" ]; then
+            echo 'this is definitely not json {{{'
+            exit 0
+          fi
+          echo "$FAKE_GH_FILES"
+          exit 0
+        fi
+        exit 1
+        """
+        try fakeGhScript.write(to: ghPath, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: ghPath.path)
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        setenv("PATH", binDir.path, 1)
+        setenv("FAKE_GH_FILES", filesJson, 1)
+        setenv("FAKE_GH_PR_MODE", ProcessInfo.processInfo.environment["FAKE_GH_PR_MODE"] ?? "", 1)
+        return binDir.path
+    }
+
+    /// Roster-validate: `--author nobody` (an unconfigured name) still runs the
+    /// sync, refuses the award on stderr and records no row.
+    func testLedgerCISyncUnknownAuthorRefusesTheAwardAndWritesNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-author-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+
+        // The roster carries flint only; the author under test is unconfigured.
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-author-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "nobody", "--limit", "20"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            XCTAssertNil(captured.error, "the refused author must not fail the sync, got \(String(describing: captured.error))")
+            XCTAssertTrue(captured.stderr.contains("not in the seats roster"), "the refusal must name the roster; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stdout.contains("0 green run pay(s)"), "the sync still ran and reported zero pays; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "the refused author must record no row")
+    }
+
+    /// The test gate: a green run whose delivered work added no test earns no
+    /// award — the honest n/a line, no row.
+    func testLedgerCISyncNoTestGreenRunRecordsHonestNAndWritesNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-notest-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Sources/tob/Tob.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-notest-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            XCTAssertNil(captured.error, "the no-test green run must not fail the sync, got \(String(describing: captured.error))")
+            XCTAssertTrue(captured.stdout.contains("honest n/a"), "the no-test run must render the honest n/a; stdout: \(captured.stdout)")
+            XCTAssertTrue(captured.stdout.contains("0 green run pay(s)"), "the no-test run must not pay; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "a green run with no test additions must record no row")
+    }
+
+    /// Cross-run dedup: a second sync against a ledger that already holds the
+    /// same (beneficiary, kind, work item) appends no second row.
+    func testLedgerCISyncSecondSyncAgainstTheLedgerAppendsNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-twice-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-twice-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        var first = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var firstAsyncCommand = first as? AsyncParsableCommand {
+            let firstCaptured = await captureBothStreams { try await firstAsyncCommand.run() }
+            XCTAssertNil(firstCaptured.error, "the first sync must not fail, got \(String(describing: firstCaptured.error))")
+            XCTAssertEqual(try ledger.loadEvents().count, 1, "the first sync pays the test-gated green run")
+        }
+        var second = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var secondAsyncCommand = second as? AsyncParsableCommand {
+            let secondCaptured = await captureBothStreams { try await secondAsyncCommand.run() }
+            XCTAssertNil(secondCaptured.error, "the second sync must not fail, got \(String(describing: secondCaptured.error))")
+        }
+        XCTAssertEqual(try ledger.loadEvents().count, 1, "the second sync must not re-append the same (beneficiary, kind, work item)")
     }
 
     // MARK: - failure lines on stderr, stdout clean (quest q-6-5)
