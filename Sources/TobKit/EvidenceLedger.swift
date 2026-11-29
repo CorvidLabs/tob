@@ -589,21 +589,26 @@ public final class EvidenceLedger: @unchecked Sendable {
             let lockFD = try EvidenceLedger.openLockFile(at: lockURL)
             defer { close(lockFD) }
             if flock(lockFD, LOCK_EX) != 0 { throw EvidenceLedgerError.lockFailed(lockURL.path) }
-            let events = try self.readLedger().events
+            // Mirror append: repair a torn final line under the lock before any
+            // decision, then read from the repaired file (review finding 2).
+            var read = try self.readLedger()
+            if read.tornLine != nil {
+                try self.repairTornLineLocked()
+                read = try self.readLedger()
+            }
+            let events = read.events
             if events.contains(where: { $0.actor == actor && $0.kind == "usage" && $0.workItem == workItem && $0.witnessed }) {
                 return .duplicate
             }
             let paidToday = events.filter { $0.actor == actor && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
+            let seq = (events.last?.seq ?? 0) + 1
+            let prevHash = read.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
             if paidToday >= EvidenceLedger.usageDailyCap {
-                let seq = (events.last?.seq ?? 0) + 1
-                let prevHash = try self.readLedger().lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
                 let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "capped", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: false)
                 try self.appendLine(Self.line(of: event) + "\n", to: url)
                 try self.writeHead(EvidenceLedger.hash(of: event))
                 return .capped
             }
-            let seq = (events.last?.seq ?? 0) + 1
-            let prevHash = try self.readLedger().lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
             let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "correct tob usage", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: true)
             try self.appendLine(Self.line(of: event) + "\n", to: url)
             try self.writeHead(EvidenceLedger.hash(of: event))

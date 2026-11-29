@@ -5,7 +5,13 @@ artifact: testing
 
 # Testing
 
-Suite: `swift test` — Executed 352 tests, with 0 failures (2026-11-29, this branch, after the review round).
+Suite: `swift test` — Executed 358 tests, with 0 failures (2026-11-29, this branch, fix round 2).
+
+## Review round 2 (qwen38 r-usagexp, VERDICT: block, 2026-11-29)
+
+1. F6 unfixed at the entry point → intercept extracted into the pure static `Tob.interceptUsageClaim` called from main(); 6 unit tests pin the real path (root claim, --as= form, after-verb never a claim, after -- never a claim, no-claim passthrough, valueless --as untouched).
+2. recordUsageOnce skipped torn-line repair → now mirrors append: flock-held read → repairTornLineLocked → re-read before any decision.
+3. Dead test code (capturedError/captureStdout) removed.
 
 ## Review round 1 (qwen38-reviewer r-usagexp, VERDICT: block, 2026-11-29)
 

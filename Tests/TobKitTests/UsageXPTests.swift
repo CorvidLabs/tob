@@ -252,42 +252,6 @@ final class UsageXPTests: XCTestCase {
         XCTAssertFalse(printed.contains("unwitnessed"), "a capped usage row is not an unwitnessed turn: \(printed)")
     }
 
-    private var capturedError: Error?
-
-    /// Run `body` with stdout redirected into a pipe and return what it
-    /// printed (same pattern as TobCommandTests' captureStdout).
-    private func captureStdout(_ body: () throws -> Void) throws -> String {
-        var fds = [Int32](arrayLiteral: -1, -1)
-        let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
-        precondition(pipeResult == 0, "could not create the capture pipe")
-        fflush(stdout)
-        let savedStdout = dup(STDOUT_FILENO)
-        precondition(savedStdout >= 0, "could not save stdout")
-        defer {
-            dup2(savedStdout, STDOUT_FILENO)
-            close(savedStdout)
-            close(fds[1])
-            close(fds[0])
-        }
-        let dupResult = dup2(fds[1], STDOUT_FILENO)
-        precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
-        do {
-            try body()
-            fflush(stdout)
-        } catch {
-            fflush(stdout)
-            capturedError = error
-        }
-        // Restore the real stdout and close the write ends before reading, or
-        // the read blocks forever (fd 1 and fds[1] are writers in this process).
-        dup2(savedStdout, STDOUT_FILENO)
-        close(fds[1])
-        let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
-        let printed = String(data: data, encoding: .utf8) ?? ""
-        if let error = capturedError { throw error }
-        return printed
-    }
-
     // MARK: - argv interception
 
     /// `--as` (and its value) leaves the argv ASP parses, and `--as=<seat>`
@@ -302,5 +266,50 @@ final class UsageXPTests: XCTestCase {
         let events = try events()
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events[0].workItem, "usage:party-cast:main-duo")
+    }
+}
+
+/// Review finding 6, the real entry point: `interceptUsageClaim` claims only
+/// at the root position — a literal --as after the verb (a prompt word, a
+/// value, after `--`) is never a claim, and the flag pair leaves the argv the
+/// subcommand parses.
+final class UsageInterceptTests: XCTestCase {
+    func testRootPositionAsFlagIsClaimedAndRemoved() {
+        let (claim, rest) = Tob.interceptUsageClaim(["--as", "flint", "quest", "log", "q-1", "line"])
+        XCTAssertEqual(claim, "flint")
+        XCTAssertEqual(rest, ["quest", "log", "q-1", "line"])
+    }
+
+    func testAsEqualsFormIsClaimedAndRemoved() {
+        let (claim, rest) = Tob.interceptUsageClaim(["--as=qwen38", "quest", "done", "q-1"])
+        XCTAssertEqual(claim, "qwen38")
+        XCTAssertEqual(rest, ["quest", "done", "q-1"])
+    }
+
+    func testAsAfterTheVerbIsNeverAClaim() {
+        let (claim, rest) = Tob.interceptUsageClaim(["vault", "add", "note", "--as", "qwen38"])
+        XCTAssertNil(claim)
+        XCTAssertEqual(rest, ["vault", "add", "note", "--as", "qwen38"])
+    }
+
+    func testAsAfterDoubleDashIsNeverAClaim() {
+        let (claim, rest) = Tob.interceptUsageClaim(["image", "generate", "--", "--as", "x"])
+        XCTAssertNil(claim)
+        XCTAssertEqual(rest, ["image", "generate", "--", "--as", "x"])
+    }
+
+    func testNoClaimPassesArgvThrough() {
+        let argv = ["quest", "list"]
+        let (claim, rest) = Tob.interceptUsageClaim(argv)
+        XCTAssertNil(claim)
+        XCTAssertEqual(rest, argv)
+    }
+
+    func testClaimWithoutValueAfterVerbRegionIsNotSwallowed() {
+        // --as as the LAST root token (no value) is not a claim; it stays for
+        // ASP to refuse honestly.
+        let (claim, rest) = Tob.interceptUsageClaim(["--as"])
+        XCTAssertNil(claim)
+        XCTAssertEqual(rest, ["--as"])
     }
 }

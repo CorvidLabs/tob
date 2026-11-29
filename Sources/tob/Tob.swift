@@ -95,16 +95,37 @@ struct Tob: AsyncParsableCommand {
         token.count > 64 || token.contains(" ")
     }
 
-    static func main() async {
-        var arguments = Array(CommandLine.arguments.dropFirst())
-        // Intercept --as <seat> (or --as=<seat>) before ASP sees it.
-        if let index = arguments.firstIndex(of: "--as"), index + 1 < arguments.count {
-            usageClaim = arguments[index + 1]
-            arguments.removeSubrange(index...(index + 1))
-        } else if let index = arguments.firstIndex(where: { $0.hasPrefix("--as=") }) {
-            usageClaim = String(arguments[index].dropFirst("--as=".count))
-            arguments.remove(at: index)
+    /// Extract the root-position usage claim (review finding 6): scan only
+    /// the leading option tokens — the scan stops at the first non-flag token
+    /// (the verb), so a literal --as inside a prompt, an option value or after
+    /// `--` is never swallowed as a claim. Returns the claim (nil when absent)
+    /// and the argv without the flag pair. Static and pure so tests hit the
+    /// real entry point.
+    static func interceptUsageClaim(_ arguments: [String]) -> (claim: String?, rest: [String]) {
+        var rest = arguments
+        var index = 0
+        while index < rest.count {
+            let token = rest[index]
+            if token == "--as", index + 1 < rest.count {
+                let claim = rest[index + 1]
+                rest.removeSubrange(index...(index + 1))
+                return (claim, rest)
+            }
+            if token.hasPrefix("--as=") {
+                let claim = String(token.dropFirst("--as=".count))
+                rest.remove(at: index)
+                return (claim, rest)
+            }
+            if !token.hasPrefix("-") { break } // the verb: root options end here
+            index += 1
         }
+        return (nil, rest)
+    }
+
+    static func main() async {
+        let argv = Array(CommandLine.arguments.dropFirst())
+        let (claim, arguments) = interceptUsageClaim(argv)
+        usageClaim = claim
         do {
             let command = try Tob.parseAsRoot(arguments)
             var runnable = command
