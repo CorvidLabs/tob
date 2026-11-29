@@ -9,14 +9,14 @@ import Glibc
 @testable import tob
 @testable import TobKit
 
-/// Release 0.3.1 prep: the `tob image` family no longer defaults to `generate`
+/// Release 0.4.0 prep: the `tob image` family no longer defaults to `generate`
 /// (Leif's call, 'yes all yes', 2026-11-23) and the CLI + TobKit versions moved to
-/// 0.3.1 together — the 0.3.0 finding.
+/// 0.4.0 together — the 0.3.0 finding.
 final class TobCommandTests: XCTestCase {
 
     // MARK: - `tob image` subcommand contract
 
-    /// Regression for the 0.3.1 prep: with the default subcommand dropped, an
+    /// Regression for the 0.4.0 prep: with the default subcommand dropped, an
     /// unknown word after `tob image` must fail the parse as a usage error and
     /// must never reach `GenerateImage`. Before the fix,
     /// `defaultSubcommand: GenerateImage.self` made `tob image statsu` silently
@@ -42,12 +42,12 @@ final class TobCommandTests: XCTestCase {
 
     // MARK: - version agreement
 
-    /// The CLI version literal and the TobKit version must both be 0.3.1 and
+    /// The CLI version literal and the TobKit version must both be 0.4.0 and
     /// must match (the 0.3.0 finding: they drifted to 0.3.0 / 0.2.0).
     func testCLIVersionLiteralAndTobKitVersionAreBothThreePointOneAndMatch() {
-        XCTAssertEqual(Tob.configuration.version, "0.3.1", "the `tob --version` literal must be 0.3.1")
-        XCTAssertEqual(TobKit().version, "0.3.1", "TobKit.version must be 0.3.1")
-        XCTAssertEqual(TobKit.version, "0.3.1", "the shared static constant must be 0.3.1")
+        XCTAssertEqual(Tob.configuration.version, "0.4.0", "the `tob --version` literal must be 0.4.0")
+        XCTAssertEqual(TobKit().version, "0.4.0", "TobKit.version must be 0.4.0")
+        XCTAssertEqual(TobKit.version, "0.4.0", "the shared static constant must be 0.4.0")
         XCTAssertEqual(Tob.configuration.version, TobKit().version, "the CLI and the TobKit instance version must agree")
         XCTAssertEqual(TobKit().version, TobKit.version, "the instance property must read the shared constant")
     }
