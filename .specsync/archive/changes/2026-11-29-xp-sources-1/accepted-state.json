@@ -7,11 +7,11 @@
   "title": "Xp-sources-1",
   "description": "xp-sources-1",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "ba8b0abf43a23afa08869186555f62a5cc23de6a",
   "created_at": 1795873301,
-  "updated_at": 1795901289,
+  "updated_at": 1795930008,
   "affected_specs": [
     "core",
     "quest"

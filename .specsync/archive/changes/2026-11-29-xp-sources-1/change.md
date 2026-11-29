@@ -1,6 +1,6 @@
 ---
 id: xp-sources-1
-state: verifying
+state: archived
 type: feature
 base_commit: ba8b0abf43a23afa08869186555f62a5cc23de6a
 ---

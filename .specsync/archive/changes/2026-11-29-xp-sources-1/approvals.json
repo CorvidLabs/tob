@@ -131,6 +131,13 @@
         "where": "pi chat t14z 2026-11-28, replying to the enumerated approval list naming xp-sources-1",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795930008,
+      "digest": "bda9e09805f885bcedd86db7cf3d9931fea4426e432f2533d111e70898474ab1",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
