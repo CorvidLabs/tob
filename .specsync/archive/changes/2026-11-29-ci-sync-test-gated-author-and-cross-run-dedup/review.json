@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "ci-sync-test-gated-author-and-cross-run-dedup",
+  "reviewer": "qwen38-reviewer",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "c932cee8d6ae30ec7491c639b8f08201c5c7aae8",
+  "contract_digest": "d891a26f6601d2ea737a38fe02c8213dcc9e35a8a50079529a786d2b9ac16ee6",
+  "execution_digest": "9f44270810ea0604783d6e59869607173a35ed93613dd93c29a5639db7919f69",
+  "workspace_digest": "8aa6957cf5134ae76a626cc4def5897772910c88c003841bfea5c613140a4153",
+  "timestamp": 1795975026,
+  "relayed_by": {
+    "decided_by": "qwen38-reviewer",
+    "words": "Verdict: pass (VERDICT: pass after fixes) — qwen38-reviewer r-cisync reviewed both rounds: round 1 blocking finding (delta deleted sources 1-3 from canonical REQ-core-39) fixed by restoring the full requirement in the delta (Leif re-approved); round-2 code findings all fixed and verified by the orchestrator (gh pr view --repo, isTestPath exact-'tests' tightening + negative coverage, unreadable-files honest-n/a test, in-run dedup fixture restored, changelog.d entry); reviewer verified roster check edge cases, dedup seed load-bearing, gh hygiene clean, tests drive the real entry point; suite 375/0 re-run by the orchestrator",
+    "where": "hc r-cisync read-only review of branch ci-sync-fixes, 2026-11-29 (two rounds)",
+    "recorded_by": "t14z"
+  }
+}
