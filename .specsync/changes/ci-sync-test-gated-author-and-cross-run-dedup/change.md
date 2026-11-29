@@ -1,6 +1,6 @@
 ---
 id: ci-sync-test-gated-author-and-cross-run-dedup
-state: draft
+state: approved
 type: feature
 base_commit: f06f282cb0d30228e49acb7c8030444e6293677a
 ---

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "ci-sync-test-gated-author-and-cross-run-dedup",
   "slug": "ci-sync-test-gated-author-and-cross-run-dedup",
   "title": "Ci-sync test-gated author and cross-run dedup",
   "description": "ci-sync test-gated author and cross-run dedup",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "f06f282cb0d30228e49acb7c8030444e6293677a",
   "created_at": 1795960129,
-  "updated_at": 1795960148,
+  "updated_at": 1795963129,
   "affected_specs": [
     "core"
   ],
