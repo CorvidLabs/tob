@@ -16,14 +16,17 @@ struct Tob: AsyncParsableCommand {
 
     /// The writing subcommand pairs that pay (REQ-core-41): first token →
     /// paying second tokens. Anything outside this fixed map is a read and
-    /// never pays. Fixed in the binary; tested.
+    /// never pays — review findings 1+2: quest handoff/loop only print (the
+    /// loop idles), and only real commands pay (voice speak/generate/download,
+    /// never a phantom "say"; ledger has no "append"). Fixed in the binary;
+    /// tested.
     static let payingVerbs: [String: Set<String>] = [
-        "quest": ["new", "sub", "done", "log", "handoff", "loop"],
+        "quest": ["new", "side", "sub", "done", "log", "sub-done"],
         "party": ["cast"],
-        "ledger": ["append", "ci-sync"],
+        "ledger": ["ci-sync"],
         "image": ["generate", "3d"],
-        "voice": ["say"],
-        "vault": ["new"],
+        "voice": ["speak", "generate", "download"],
+        "vault": ["init", "add", "new", "index", "sync", "push"],
         "agent": ["send", "stop", "do"],
     ]
 
@@ -38,21 +41,33 @@ struct Tob: AsyncParsableCommand {
         let claim = usageClaim ?? environment["TOB_AS"].map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         guard !claim.isEmpty else { return } // a human or an unnamed agent: no row
         // The writing pair: first token + second token in the paying map.
-        let tokens = arguments.filter { $0 != "--as" }
+        let tokens = arguments
         guard tokens.count >= 2,
               let paying = payingVerbs[tokens[0]], paying.contains(tokens[1]) else { return }
         let verb = "\(tokens[0])-\(tokens[1])"
         // The target: the first token after the verb that is not a flag or a
-        // flag value; "-" when none (e.g. `tob ledger ci-sync`).
+        // flag value; "-" when none (e.g. `tob ledger ci-sync`). Review finding
+        // 3: `agent do quest <id>` — the token after `do` is the subcommand
+        // keyword `quest`, so the id AFTER it is the target, not the keyword.
         var target = "-"
         if tokens.count >= 3 {
-            let rest = tokens[2...]
+            var rest = Array(tokens[2...])
+            if tokens[1] == "do", rest.first == "quest", rest.count >= 2 {
+                rest = Array(rest.dropFirst()) // the quest id follows the keyword
+            }
             if let index = rest.firstIndex(where: { !$0.hasPrefix("-") }) {
                 let previous = index == rest.startIndex ? nil : rest[rest.index(before: index)]
                 if previous == nil || previous?.hasPrefix("-") == true {
                     target = rest[index]
                 }
             }
+        }
+        // Review finding 7: a free-text target (quest new's goal, image
+        // generate's prompt) must not land raw in the hash-chained ledger — a
+        // stable 12-hex sha256 prefix keys it instead (same text → same key,
+        // so dedup still works; distinct texts still distinct).
+        if target != "-" && looksLikeFreeText(target) {
+            target = EvidenceLedger.shortHash(of: target)
         }
         let workItem = "usage:\(verb):\(target)"
         do {
@@ -63,18 +78,21 @@ struct Tob: AsyncParsableCommand {
                 return
             }
             let ledger = EvidenceLedger(env: environment["TOB_LEDGER"], home: kit.homeDirectory)
-            if try ledger.hasUsageAward(actor: claim, workItem: workItem) { return } // dedup: paid once
-            let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
-            if try ledger.paidUsageCount(actor: claim, day: day) >= EvidenceLedger.usageDailyCap {
-                _ = try ledger.recordCappedUsage(actor: claim, workItem: workItem)
-                return
-            }
-            _ = try ledger.recordUsage(actor: claim, workItem: workItem)
+            // One locked decision (review finding 4): dedup, cap and append
+            // under the ledger's flock, so a race cannot double-pay.
+            _ = try ledger.recordUsageOnce(actor: claim, workItem: workItem, day: EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now()))
         } catch {
             // A ledger refusal must never fail the user's command after it
             // already succeeded; the honest line rides stderr.
             FileHandle.standardError.write(Data("usage xp: not recorded (\(error))\n".utf8))
         }
+    }
+
+    /// Whether a target token is free text rather than a stable id: ids are
+    /// short (q-1, main-duo, a sha) — anything long or spaced is prose (quest
+    /// new's goal, image generate's prompt).
+    static func looksLikeFreeText(_ token: String) -> Bool {
+        token.count > 64 || token.contains(" ")
     }
 
     static func main() async {

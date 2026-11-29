@@ -567,6 +567,50 @@ public final class EvidenceLedger: @unchecked Sendable {
         try self.append(actor: actor, kind: "usage", claim: "correct tob usage", evidence: workItem, workItem: workItem)
     }
 
+    /// SOURCE 5 (usage-xp-1, review finding 4): one atomic usage pay — dedup,
+    /// the cap count and the append all run under the ledger's serial lock (the
+    /// flock around load→compute→append), so two concurrent tob processes with
+    /// the same claim/verb/target cannot double-pay and a day cannot pass 20
+    /// paid rows through a race. Returns what happened: `.paid` (2 XP row),
+    /// `.duplicate` (this exact write already paid), or `.capped` (0-XP row
+    /// appended).
+    public enum UsagePayOutcome: Sendable, Equatable {
+        case paid, duplicate, capped
+    }
+
+    public func recordUsageOnce(actor: String, workItem: String, day: String) throws -> UsagePayOutcome {
+        // Cheap pre-checks outside the lock keep the common no-pay paths
+        // lock-free; the decision itself is remade inside the locked section.
+        return try lockQueue.sync {
+            let url = self.eventsURL()
+            let dir = url.deletingLastPathComponent()
+            if !self.fileManager.fileExists(atPath: dir.path) { try self.fileManager.createDirectory(at: dir, withIntermediateDirectories: true) }
+            let lockURL = dir.appendingPathComponent(EvidenceLedger.lockFileName, isDirectory: false)
+            let lockFD = try EvidenceLedger.openLockFile(at: lockURL)
+            defer { close(lockFD) }
+            if flock(lockFD, LOCK_EX) != 0 { throw EvidenceLedgerError.lockFailed(lockURL.path) }
+            let events = try self.readLedger().events
+            if events.contains(where: { $0.actor == actor && $0.kind == "usage" && $0.workItem == workItem && $0.witnessed }) {
+                return .duplicate
+            }
+            let paidToday = events.filter { $0.actor == actor && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
+            if paidToday >= EvidenceLedger.usageDailyCap {
+                let seq = (events.last?.seq ?? 0) + 1
+                let prevHash = try self.readLedger().lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
+                let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "capped", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: false)
+                try self.appendLine(Self.line(of: event) + "\n", to: url)
+                try self.writeHead(EvidenceLedger.hash(of: event))
+                return .capped
+            }
+            let seq = (events.last?.seq ?? 0) + 1
+            let prevHash = try self.readLedger().lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
+            let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "correct tob usage", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: true)
+            try self.appendLine(Self.line(of: event) + "\n", to: url)
+            try self.writeHead(EvidenceLedger.hash(of: event))
+            return .paid
+        }
+    }
+
     /// SOURCE 5 (usage-xp-1): the capped row — usage past the 20-row UTC-day
     /// cap records the honest 0-XP row, plainly marked capped, under the
     /// ledger's flock.
@@ -591,6 +635,14 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// The UTC day (yyyy-mm-dd) of one ledger timestamp.
     public static func utcDay(of timestamp: String) -> String {
         return String(timestamp.prefix(10))
+    }
+
+    /// A stable short key for free-text usage targets (REQ-core-41, review
+    /// finding 7): the 12-hex sha256 prefix — same text keys the same, long or
+    /// sensitive prose never lands raw in the hash-chained ledger.
+    public static func shortHash(of text: String) -> String {
+        let digest = SHA256.hash(data: Data(text.utf8))
+        return digest.prefix(6).map { String(format: "%02x", $0) }.joined()
     }
 
     /// SOURCE 5 (usage-xp-1): whether the actor already holds a paid usage row

@@ -178,10 +178,11 @@ tob --as flint quest log q-20 "..."   # one witnessed usage row for flint
 TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
 ```
 
-- **Writes only pay** — `quest new/sub/log/done/handoff/loop`, `party cast`,
-  `ledger append/ci-sync`, `image generate/3d`, `voice say`, `vault new`,
-  `agent send/stop/do`. Reads (`status`, `list`, `help`, `verify`, `omlx`,
-  `dashboard`, …) never pay.
+- **Writes only pay** — `quest new/side/sub/done/log/sub-done`, `party cast`,
+  `ledger ci-sync`, `image generate/3d`, `voice speak/generate/download`,
+  `vault init/add/new/index/sync/push`, `agent send/stop/do`. Reads never pay:
+  `status`, `list`, `help`, `verify`, `quest handoff/loop` (they only print),
+  `omlx`, `dashboard`, and everything else outside the fixed paying map.
 - **Humans and unnamed agents record nothing** — omit `--as`/`TOB_AS` and the
   invocation is invisible to the ledger.
 - **Unknown names refuse the XP** — the name must match a configured

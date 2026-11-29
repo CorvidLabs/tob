@@ -84,8 +84,10 @@ final class UsageXPTests: XCTestCase {
         XCTAssertEqual(try events().count, 0)
     }
 
-    /// Reads never pay: `agent status` and `quest list` are outside the paying
-    /// verb map even under a valid claim.
+    /// Reads never pay: `agent status`, `quest list`, `ledger verify` and help
+    /// are outside the paying verb map even under a valid claim. Review finding
+    /// 1: quest handoff/loop only PRINT (the loop idles) — they are reads and
+    /// must never pay; an agent idling on `quest loop` earns nothing.
     func testReadCommandsNeverPay() throws {
         Tob.usageClaim = "flint"
         defer { Tob.usageClaim = nil }
@@ -93,7 +95,65 @@ final class UsageXPTests: XCTestCase {
         Tob.payUsageXP(arguments: ["quest", "list"], environment: env())
         Tob.payUsageXP(arguments: ["ledger", "verify"], environment: env())
         Tob.payUsageXP(arguments: ["help"], environment: env())
+        Tob.payUsageXP(arguments: ["quest", "handoff", "q-1", "note"], environment: env())
+        Tob.payUsageXP(arguments: ["quest", "loop", "q-1"], environment: env())
         XCTAssertEqual(try events().count, 0)
+    }
+
+    /// Review finding 2: phantom map entries would pay for commands that do
+    /// not exist — `voice say` and `ledger append` are not tob commands, so
+    /// they must never pay.
+    func testPhantomCommandsNeverPay() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.payUsageXP(arguments: ["voice", "say", "hello"], environment: env())
+        Tob.payUsageXP(arguments: ["ledger", "append"], environment: env())
+        XCTAssertEqual(try events().count, 0)
+    }
+
+    /// Review finding 3: `agent do quest <id>` keys the QUEST ID, not the
+    /// `quest` keyword — a second distinct quest pays again.
+    func testAgentDoQuestKeysTheQuestIdNotTheKeyword() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-1"], environment: env())
+        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-1"], environment: env())
+        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-2"], environment: env())
+        let events = try events()
+        XCTAssertEqual(events.count, 2)
+        XCTAssertEqual(events[0].workItem, "usage:agent-do:q-1")
+        XCTAssertEqual(events[1].workItem, "usage:agent-do:q-2")
+    }
+
+    /// Review finding 7: a free-text target (quest new's goal) keys by a short
+    /// sha256 prefix, never raw prose in the ledger; the same text dedups.
+    func testFreeTextTargetIsHashedNotRaw() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        let goal = "a long quest goal with several words that is not an id"
+        Tob.payUsageXP(arguments: ["quest", "new", goal], environment: env())
+        Tob.payUsageXP(arguments: ["quest", "new", goal], environment: env())
+        let events = try events()
+        XCTAssertEqual(events.count, 1, "the same text keys the same: \(events.map(\.workItem))")
+        let expected = "usage:quest-new:\(EvidenceLedger.shortHash(of: goal))"
+        XCTAssertEqual(events[0].workItem, expected)
+        XCTAssertFalse(events[0].workItem.contains(" "), "no raw prose in the ledger: \(events[0].workItem)")
+        XCTAssertLessThanOrEqual(events[0].workItem.count, 64)
+    }
+
+    /// Review finding 6: `--as` is only claimed at the ROOT position — a
+    /// literal --as after the verb (a prompt word, a value, after --) is never
+    /// a claim. The intercept is main()'s; here we pin the pay-site contract:
+    /// the pay site itself never looks at --as tokens in the argument list.
+    func testPaySiteIgnoresAsTokensInsideSubcommandRegion() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        // The claim comes from usageClaim (set by main from the root position);
+        // a --as token deeper in the argv is just text the subcommand owns.
+        Tob.payUsageXP(arguments: ["vault", "add", "note", "--as", "qwen38"], environment: env())
+        let events = try events()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].actor, "flint", "the claim is the root --as, not a subcommand token")
     }
 
     /// The TOB_AS environment variable claims the invocation like `--as`.
