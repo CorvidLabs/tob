@@ -4,6 +4,143 @@ import TobKit
 
 @main
 struct Tob: AsyncParsableCommand {
+    /// SOURCE 5 (usage-xp-1, REQ-core-41): the character claiming this
+    /// invocation — `tob --as <seat> …` or `TOB_AS=<seat>`. Only a name that
+    /// matches a configured character pays; humans omitting both earn nothing.
+    ///
+    /// The claim is intercepted from the raw argv before ASP parses (and the
+    /// flag removed from the argv ASP sees), because the pay site runs after
+    /// the subcommand dispatches and ASP does not hand the parsed root back
+    /// from `parseAsRoot`.
+    nonisolated(unsafe) static var usageClaim: String?
+
+    /// The writing subcommand pairs that pay (REQ-core-41): first token →
+    /// paying second tokens. Anything outside this fixed map is a read and
+    /// never pays — review findings 1+2: quest handoff/loop only print (the
+    /// loop idles), and only real commands pay (voice speak/generate/download,
+    /// never a phantom "say"; ledger has no "append"). Fixed in the binary;
+    /// tested.
+    static let payingVerbs: [String: Set<String>] = [
+        "quest": ["new", "side", "sub", "done", "log", "sub-done"],
+        "party": ["cast"],
+        "ledger": ["ci-sync"],
+        "image": ["generate", "3d"],
+        "voice": ["speak", "generate", "download"],
+        "vault": ["init", "add", "new", "index", "sync", "push"],
+        "agent": ["send", "stop", "do"],
+    ]
+
+    /// The usage-XP pay site: called after the dispatched subcommand exits 0.
+    /// Resolves the claim against the configured character roster, computes
+    /// `usage:<verb>:<target>`, dedups against the ledger, applies the 20-row
+    /// UTC-day cap, and appends the witnessed 2-XP row or the honest capped
+    /// row. Every refusal is silent-for-the-command but honest: an unclaimed
+    /// (human) invocation records nothing at all; an unknown claim prints one
+    /// stderr line and the command's own output stays untouched.
+    static func payUsageXP(arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment) {
+        let claim = usageClaim ?? environment["TOB_AS"].map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        guard !claim.isEmpty else { return } // a human or an unnamed agent: no row
+        // The writing pair: first token + second token in the paying map.
+        let tokens = arguments
+        guard tokens.count >= 2,
+              let paying = payingVerbs[tokens[0]], paying.contains(tokens[1]) else { return }
+        let verb = "\(tokens[0])-\(tokens[1])"
+        // The target: the first token after the verb that is not a flag or a
+        // flag value; "-" when none (e.g. `tob ledger ci-sync`). Review finding
+        // 3: `agent do quest <id>` — the token after `do` is the subcommand
+        // keyword `quest`, so the id AFTER it is the target, not the keyword.
+        var target = "-"
+        if tokens.count >= 3 {
+            var rest = Array(tokens[2...])
+            if tokens[1] == "do", rest.first == "quest", rest.count >= 2 {
+                rest = Array(rest.dropFirst()) // the quest id follows the keyword
+            }
+            if let index = rest.firstIndex(where: { !$0.hasPrefix("-") }) {
+                let previous = index == rest.startIndex ? nil : rest[rest.index(before: index)]
+                if previous == nil || previous?.hasPrefix("-") == true {
+                    target = rest[index]
+                }
+            }
+        }
+        // Review finding 7: a free-text target (quest new's goal, image
+        // generate's prompt) must not land raw in the hash-chained ledger — a
+        // stable 12-hex sha256 prefix keys it instead (same text → same key,
+        // so dedup still works; distinct texts still distinct).
+        if target != "-" && looksLikeFreeText(target) {
+            target = EvidenceLedger.shortHash(of: target)
+        }
+        let workItem = "usage:\(verb):\(target)"
+        do {
+            let kit = TobKit()
+            let roster = try AgentStatus.characterRoster(env: environment)
+            guard roster.contains(where: { $0.id == claim }) else {
+                FileHandle.standardError.write(Data("usage xp: no character '\(claim)' — xp refused\n".utf8))
+                return
+            }
+            let ledger = EvidenceLedger(env: environment["TOB_LEDGER"], home: kit.homeDirectory)
+            // One locked decision (review finding 4): dedup, cap and append
+            // under the ledger's flock, so a race cannot double-pay.
+            _ = try ledger.recordUsageOnce(actor: claim, workItem: workItem, day: EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now()))
+        } catch {
+            // A ledger refusal must never fail the user's command after it
+            // already succeeded; the honest line rides stderr.
+            FileHandle.standardError.write(Data("usage xp: not recorded (\(error))\n".utf8))
+        }
+    }
+
+    /// Whether a target token is free text rather than a stable id: ids are
+    /// short (q-1, main-duo, a sha) — anything long or spaced is prose (quest
+    /// new's goal, image generate's prompt).
+    static func looksLikeFreeText(_ token: String) -> Bool {
+        token.count > 64 || token.contains(" ")
+    }
+
+    /// Extract the root-position usage claim (review finding 6): scan only
+    /// the leading option tokens — the scan stops at the first non-flag token
+    /// (the verb), so a literal --as inside a prompt, an option value or after
+    /// `--` is never swallowed as a claim. Returns the claim (nil when absent)
+    /// and the argv without the flag pair. Static and pure so tests hit the
+    /// real entry point.
+    static func interceptUsageClaim(_ arguments: [String]) -> (claim: String?, rest: [String]) {
+        var rest = arguments
+        var index = 0
+        while index < rest.count {
+            let token = rest[index]
+            if token == "--as", index + 1 < rest.count {
+                let claim = rest[index + 1]
+                rest.removeSubrange(index...(index + 1))
+                return (claim, rest)
+            }
+            if token.hasPrefix("--as=") {
+                let claim = String(token.dropFirst("--as=".count))
+                rest.remove(at: index)
+                return (claim, rest)
+            }
+            if !token.hasPrefix("-") { break } // the verb: root options end here
+            index += 1
+        }
+        return (nil, rest)
+    }
+
+    static func main() async {
+        let argv = Array(CommandLine.arguments.dropFirst())
+        let (claim, arguments) = interceptUsageClaim(argv)
+        usageClaim = claim
+        do {
+            let command = try Tob.parseAsRoot(arguments)
+            var runnable = command
+            if var asyncCommand = runnable as? AsyncParsableCommand {
+                try await asyncCommand.run()
+            } else {
+                try runnable.run()
+            }
+            payUsageXP(arguments: arguments)
+        } catch {
+            // ASP's own error path: message rendering, clean exits, exit codes.
+            Tob.exit(withError: error)
+        }
+    }
+
     static let configuration = CommandConfiguration(
         commandName: "tob",
         abstract: "Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM).",
@@ -2047,10 +2184,14 @@ struct AgentStatus: AsyncParsableCommand {
                 // unverified); the artifact cross-check wording stays — verify
                 // passing is the hash chain, not proof the evidence is true.
                 // SOURCE 2 (witnessed-turn rule): witnessed vs unwitnessed rows in
-                // plain words.
+                // plain words. SOURCE 5 (usage-xp-1): capped usage rows are their
+                // own plain word — an unwitnessed usage row is the day-cap row,
+                // not a witnessed-turn miss.
                 let witnessedCount = ledgerEvents.filter { $0.witnessed }.count
-                let unwitnessedCount = ledgerEvents.count - witnessedCount
-                let ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
+                let cappedUsageCount = ledgerEvents.filter { !$0.witnessed && $0.kind == "usage" }.count
+                let unwitnessedCount = ledgerEvents.count - witnessedCount - cappedUsageCount
+                var ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
+                if cappedUsageCount > 0 { ledgerLine += " · capped \(cappedUsageCount)" }
                 let verifyWord = (source.ledgerVerified == true) ? "hash chain verified" : "unverified"
                 let line = ledgerLine + " · \(verifyWord) · unverified until evidence is cross-checked against artifacts"
                 text += (rosterAscii ? CharacterPanelRenderer.asciiify(line) : line) + "\n"
@@ -3225,8 +3366,15 @@ struct LedgerList: AsyncParsableCommand {
         for event in filtered {
             // SOURCE 2 (xp-sources-1, the witnessed-turn rule): plain words mark
             // whether the actor's turn was witnessed — a settled done records the
-            // witnessed row, a bare sub-done the unwitnessed one.
-            let witnessedWord = event.witnessed ? "witnessed" : "unwitnessed"
+            // witnessed row, a bare sub-done the unwitnessed one. SOURCE 5
+            // (usage-xp-1): an unwitnessed usage row is the CAPPED row — the day's
+            // 20 paid usage rows are spent — and says capped, not unwitnessed.
+            let witnessedWord: String
+            if event.kind == "usage" && !event.witnessed {
+                witnessedWord = "capped"
+            } else {
+                witnessedWord = event.witnessed ? "witnessed" : "unwitnessed"
+            }
             print("seq \(event.seq) kind \(event.kind) actor \(event.actor) claim \(event.claim) evidence \(event.evidence) witness \(event.witness) \(witnessedWord)")
         }
     }
