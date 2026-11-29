@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "agent-characters-earn-xp-for-correct-tob-usage-writes-only-pay-as-tob-as-attribution-dedup-20-row-daily-cap-2-xp-per",
+      "reviewer": "qwen38-reviewer",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "44458494b939ab2b3a649c787feb56ff5bd185ed",
+      "contract_digest": "68451f6b40250e8d9371bbb6fc12a1697a90d06649aec94ae386efa620a4ba65",
+      "execution_digest": "25af00d8abc3597812a59b612217bb9c8f766c4a70dda09c6501810e221d3be4",
+      "workspace_digest": "6153a2ea390c045616bee9c7b6473d33d1af81c5d0b1259899b1e6e7fb764e36",
+      "timestamp": 1795928389,
+      "relayed_by": {
+        "decided_by": "qwen38-reviewer",
+        "words": "VERDICT: ready (Verdict: pass) — qwen38-reviewer r-usagexp re-verified after the narrowed-scope re-approval: same code both review rounds applied (2 blocking + 8 findings: phantom commands removed, handoff/loop reads never pay, quest-id keying, flock-atomic recordUsageOnce with torn-line repair, root-position --as intercept with 6 entry-point tests, free-text targets hashed); suite 358/0 re-run by the reviewer with live binary probes",
+        "where": "hc r-usagexp read-only review of branch usage-xp-1, 2026-11-29 (rounds 1-3, final verdict ready)",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}

@@ -746,3 +746,33 @@ Acceptance Criteria:
 - gh unavailable or unauthenticated renders n/a, never an invented award.
 - The panel and `tob ledger list` distinguish witnessed vs unwitnessed rows.
 
+### REQ-core-41
+
+Tob SHALL pay agent characters for correct tob usage (XP source 5, Leif's
+2026-11-28 interview): a tob command that WRITES and exits 0 SHALL record one
+witnessed usage ledger row for the character named by the `--as <seat>` root
+flag or the `TOB_AS` environment variable, valued 2 XP; read-only commands
+(status, list, help, verify and their kin) SHALL never pay; an invocation
+without `--as`/`TOB_AS` (a human, or an unnamed agent) SHALL earn nothing and
+record nothing; a name that does not match a configured character SHALL run
+the command normally and refuse the XP honestly. Tob SHALL award one usage row
+per (beneficiary, kind=usage, work item) where the work item keys the verb and
+its target (`usage:<verb>:<target>`), so repeating the same write pays once,
+and SHALL record usage beyond 20 paid rows per character per UTC day as honest
+0-XP capped rows plainly marked in the panel and `tob ledger list`. XP SHALL
+stay display-only.
+
+Acceptance Criteria:
+- `tob --as flint quest log q-20 "line"` records one witnessed usage row for
+  flint, work item `usage:quest-log:q-20`, award 2.
+- A read (`tob --as flint agent status`, `tob --as flint quest list`) records
+  nothing.
+- No `--as`/`TOB_AS` records nothing (human invocations stay invisible).
+- `TOB_AS=qwen38 tob quest done q-3-1` pays qwen38 once; a second identical
+  paid write is deduped (same work item), a distinct target pays again.
+- Row 21 in a UTC day records 0 XP, marked capped; the panel and
+  `tob ledger list` distinguish capped rows.
+- `--as nobody` (unconfigured name) runs the command and refuses the XP with
+  an honest stderr line.
+- The award stays fixed in the binary; XP never affects command behavior.
+
