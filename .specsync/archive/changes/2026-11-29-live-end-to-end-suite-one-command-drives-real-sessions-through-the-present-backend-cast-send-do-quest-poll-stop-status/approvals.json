@@ -41,6 +41,13 @@
         "where": "pi chat t14z 2026-11-28, Leif's own chat words",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795931026,
+      "digest": "de946227cc189a0043dad28fad00c1e26bedca8bc990ae5faa25e1df7f269713",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
