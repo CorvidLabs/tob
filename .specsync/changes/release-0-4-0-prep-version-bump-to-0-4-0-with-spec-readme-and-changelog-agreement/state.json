@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+  "slug": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+  "title": "Release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
+  "description": "release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "f071e689fd8fad97a98c154c03f5e03a57d8492f",
+  "created_at": 1795934015,
+  "updated_at": 1795934024,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources",
+    "Tests",
+    "specs",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "TobKit.version and the tob --version literal are 0.4.0 and agree (pinned test renamed to a version-free name); specs (core, package), README and CHANGELOG name 0.4.0; the CHANGELOG carries a 0.4.0 release header over an empty Unreleased; the 0.3.1 test-history docstrings keep their original dates; suite green."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

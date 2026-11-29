@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
 ### Added
 - **Agents earn XP for correct tob usage** (usage-xp-1): `tob --as <seat>` (or
   `TOB_AS`) pays the claimed character 2xp per witnessed writing command
