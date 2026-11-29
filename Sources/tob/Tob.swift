@@ -3405,18 +3405,45 @@ struct LedgerCISync: AsyncParsableCommand {
             print("ci-sync: honest n/a — \(error)")
             return
         }
-        var pays: [EvidenceAward] = []
-        var seen = Set<String>()
-        for run in greenRuns where EvidenceLedger.isGreen(run) {
-            guard let author, !author.isEmpty else { continue }
-            guard let award = EvidenceLedger.ciAward(beneficiary: author, greenRun: run, kind: "completion") else { continue }
-            // One award per (beneficiary, kind, work item): a green run that
-            // repeats (or a repeat of the same delivered work) pays once.
-            let key = "\(award.beneficiary)|\(award.kind)|\(award.workItem)"
-            if !seen.insert(key).inserted { continue }
-            pays.append(award)
+        let seats = (try? SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])) ?? []
+        var authorIsSeat = false
+        if let author, !author.isEmpty {
+            authorIsSeat = seats.contains { $0.name == author }
+            if !authorIsSeat {
+                FileHandle.standardError.write(Data("ci-sync: author '\(author)' is not in the seats roster — no ci green-run award\n".utf8))
+            }
         }
         let ledger = EvidenceLedger(env: env["TOB_LEDGER"], home: kit.homeDirectory)
+        // Cross-run dedup: seed the per-run dedup set from the ledger itself.
+        var seen = Set<String>()
+        if let events = try? ledger.loadEvents() {
+            for event in events {
+                seen.insert("\(event.actor)|\(event.kind)|\(event.workItem)")
+            }
+        }
+        var pays: [EvidenceAward] = []
+        for run in greenRuns where EvidenceLedger.isGreen(run) {
+            guard let author, !author.isEmpty, authorIsSeat else { continue }
+            guard let award = EvidenceLedger.ciAward(beneficiary: author, greenRun: run, kind: "completion") else { continue }
+            let key = "\(award.beneficiary)|\(award.kind)|\(award.workItem)"
+            if !seen.insert(key).inserted { continue }
+            // The test gate (REQ-core-39 source 4, tightened): pay the green run
+            // only when its delivered work added tests. An unreadable changed-files
+            // shape is an honest n/a; a green run whose diff shows no test additions
+            // is an honest n/a too — never an invented award.
+            let changedFiles: [String]?
+            do { changedFiles = try EvidenceLedger.changedFiles(repo: repo, run: run, environment: env) }
+            catch { changedFiles = nil }
+            guard let files = changedFiles, !files.isEmpty else {
+                print("ci-sync: honest n/a — run \(award.evidence) changed files unreadable, no award")
+                continue
+            }
+            guard files.contains(where: { EvidenceLedger.isTestPath($0) }) else {
+                print("ci-sync: honest n/a — run \(award.evidence) added no tests, no award")
+                continue
+            }
+            pays.append(award)
+        }
         for award in pays {
             do {
                 _ = try ledger.append(actor: award.beneficiary, kind: award.kind, claim: "ci green run \(award.evidence)", evidence: award.evidence, workItem: award.workItem)

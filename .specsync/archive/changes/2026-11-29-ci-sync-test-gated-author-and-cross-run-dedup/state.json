@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "ci-sync-test-gated-author-and-cross-run-dedup",
+  "slug": "ci-sync-test-gated-author-and-cross-run-dedup",
+  "title": "Ci-sync test-gated author and cross-run dedup",
+  "description": "ci-sync test-gated author and cross-run dedup",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "f06f282cb0d30228e49acb7c8030444e6293677a",
+  "created_at": 1795960129,
+  "updated_at": 1795975040,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/<redacted:host-name>/<redacted:host-name>.swift",
+    "Tests/TobKitTests/TobCommandTests.swift",
+    "Sources/TobKit/EvidenceLedger.swift",
+    "changelog.d/2026-11-29-ci-sync-test-gated-author-and-cross-run-dedup.md",
+    "specs/core/history/ci-sync-test-gated-author-and-cross-run-dedup.md",
+    "specs/core/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Each XP source pays exactly once per (beneficiary, kind, work item); bare sub-done records 0 XP unwitnessed; self-review earns nothing; gh unavailable renders honest n/a; panel and ledger list distinguish witnessed/unwitnessed; ci-sync pays the authoring seat only for green runs whose delivered work added tests (no test additions = honest n/a line, no row); unknown --author runs the sync, refuses on stderr, records nothing; running ci-sync twice appends no duplicate row; suite green."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
