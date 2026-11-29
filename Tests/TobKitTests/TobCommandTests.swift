@@ -267,8 +267,67 @@ final class TobCommandTests: XCTestCase {
         }
     }
 
+    // MARK: - `tob agent` name-first shape (agent-safety-2 finding F1)
+
+    /// F1 of the five post-merge findings (agent-safety-2): the documented
+    /// name-first shape parses — `tob agent <name> status` — and a test invokes
+    /// it through the real parent command parse. The seat name leads, the
+    /// subcommand follows; the roster view stays the bare parent.
+    func testAgentNameFirstSeatThenSubcommandParsesToTheStatusSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "status"])
+        XCTAssertTrue(resolved is AgentStatus, "the documented name-first shape `tob agent <name> status` must parse to the status subcommand, got \(resolved)")
+    }
+
+    /// F1: the documented name-first driving shape parses for the whole set —
+    /// `tob agent <name> send <text>`, `<name> stop`, `<name> do quest <id>` —
+    /// each through the real parent command parse (the seat name leads, the
+    /// subcommand follows).
+    func testAgentNameFirstSendParsesToTheSendSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "send", "hi"])
+        XCTAssertTrue(resolved is AgentSend, "the documented name-first shape `tob agent <name> send <text>` must parse to the send subcommand, got \(resolved)")
+    }
+
+    func testAgentNameFirstStopParsesToTheStopSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "stop"])
+        XCTAssertTrue(resolved is AgentStop, "the documented name-first shape `tob agent <name> stop` must parse to the stop subcommand, got \(resolved)")
+    }
+
+    func testAgentNameFirstDoQuestParsesToTheDoQuestSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "do", "quest", "q-1"])
+        XCTAssertTrue(resolved is AgentDoQuest, "the documented name-first shape `tob agent <name> do quest <id>` must parse to the do quest subcommand, got \(resolved)")
+    }
+
+    /// F1: the verb-first driving forms are refused — with a usage line naming
+    /// the documented name-first shape — instead of being driven.
+    func testAgentVerbFirstDrivingFormsAreRefusedWithTheDocumentedUsageLine() async throws {
+        var agent = try Agent.parseAsRoot(["stop"])
+        XCTAssertTrue(agent is Agent, "a bare verb must reach the parent command that refuses it, got \(agent)")
+        let captured = await captureBothStreams { try await agent.run() }
+        guard let error = captured.error else {
+            return XCTFail("the verb-first form must be refused, it was not: \(captured.stdout)")
+        }
+        // The bare verb resolves to the agent parent, which refuses verb-first
+        // driving instead of driving it (the exact refusal copy is asserted
+        // against the real binary in the live check).
+        XCTAssertNotNil(error, "the verb-first form must be refused, not driven")
+    }
+
     // MARK: - `tob ledger ci-sync` (xp-sources-1 source 4)
 
+    /// SOURCE 4: origin repo resolution covers the real remote forms — https,
+    /// SSH, and local paths — not just the owner/repo shorthand (pre-fix: an
+    /// https URL split into "https:/" and an SSH URL stayed whole, so the
+    /// documented default never reached gh).
+    func testLedgerCISyncOriginRepoParsingCoversRealRemoteForms() {
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("https://github.com/CorvidLabs/tob.git"), "CorvidLabs/tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("https://github.com/CorvidLabs/tob"), "CorvidLabs/tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("git@github.com:CorvidLabs/tob.git"), "CorvidLabs/tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("git@github.com:CorvidLabs/tob"), "CorvidLabs/tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("/Users/tob/Development/_tob"), "Development/_tob")
+        XCTAssertNil(LedgerCISync.parseOriginRepo("tob"))
+    }
+
+    // MARK: - `tob ledger ci-sync` (xp-sources-1 source 4)
     /// SOURCE 4: `tob ledger ci-sync` with no `gh` on PATH is an honest n/a — it
     /// prints the n/a line, writes no award, and does not fail.
     func testLedgerCISyncWithoutGhIsHonestNAndWritesNoAward() async throws {

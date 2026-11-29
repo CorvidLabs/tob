@@ -11,6 +11,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   ...), one award per (seat, verb, target), 20 paid rows per UTC day — row 21
   records a plainly-marked capped 0-XP row. Reads never pay; humans and
   unknown names record nothing. XP stays display-only.
+- **XP pays through the evidence ledger at witness time** (xp-sources-1): a settled
+  `tob agent <name> do quest <id>` turn records a witnessed completion row; a bare
+  quest/sub-done with no witnessed turn records a plainly-marked 0-XP unwitnessed row;
+  advisor-poll verdicts pay the reviewer seat for cross-seat reviews only (self-review
+  earns nothing); `tob ledger ci-sync` pays green CI runs once per run, shelling out to
+  the already-authenticated `gh` CLI (no token config, honest n/a when unavailable).
+  XP stays display-only.
+
+### Changed
+- **`tob agent` is name-first** (`tob agent <name> status | send | stop | do quest`):
+  the documented shape parses; verb-first driving forms are refused with a usage line;
+  bare `tob agent` / `tob agent status` renders the roster. The advisor poll moved to
+  its documented parent: `tob council party <party> <message> [--deadline S]`.
+- **Agent safety fixes from the external review**: the poll resolves seats through one
+  tob-owned session lookup (never adopts a hand-launched terminal), a verdict is the
+  reply to the convening turn (never an invented one), the roster resolves before any
+  scorecard load (fresh machines render and exit 0), and the character panel runs the
+  same ledger hash-chain verify `tob ledger verify` runs — a tampered ledger renders
+  its rows next to an honest "unverified" marker.
 
 ### Changed
 - **Agent sessions get tob-owned terminal names** (`tob-<seat>`): sessions launched by an

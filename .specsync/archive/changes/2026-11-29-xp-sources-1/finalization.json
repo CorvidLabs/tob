@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "xp-sources-1",
+  "implementation_commit": "f1f9ca921d97c7118dea7c4e4572e938cc495dac",
+  "implementation_tree": "8147d731677ecb78c2165876a652de358105b1dc",
+  "contract_digest": "56beff858cb2f3c0163cc2cd4168bf22b04e5158072ac3e50a37dec351936b18",
+  "workspace_digest": "c94da3296a143e796f593a61694af37a6715572b315128a944b5da0425e993b0",
+  "closing_digest": "bda9e09805f885bcedd86db7cf3d9931fea4426e432f2533d111e70898474ab1",
+  "review_digest": "8f05819aefcf656dfd002c34705fc45d4d6924c7f4159cfeec3c10a39258244c",
+  "finalization_digest": "7ebe8395f796cff3ffc0810668820c5c339c71efa73ae1239249f29f0cbe1524",
+  "timestamp": 1795930008
+}

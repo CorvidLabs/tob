@@ -163,11 +163,14 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 append-only ledger at `~/.local/share/tob/ledger/events.jsonl` (`tob ledger
 list`, `tob ledger verify`). Award sizes are fixed in the binary (completion
 40xp, review verdict 15xp, scorecard sample 0, usage 2xp) and are never read
-from a profile. Until the evidence behind an award source is cross-checked
-against the artifacts it cites, the panel says **unverified** — in plain
-words — next to the award source it computed from; `tob ledger verify`
-re-walks the hash chain against the stored head hash and catches last-row
-edits, truncation, forged appends and whole-file replacement.
+from a profile. The panel itself runs the same hash-chain verify `tob ledger
+verify` runs and shows whether the chain held (`hash chain verified` /
+`unverified`); a verify pass proves the rows were not tampered with since tob
+wrote them — it is a tripwire beside the ledger, not an anchor an agent
+cannot rewrite. The stored head hash sits in the same directory as the ledger
+with the same access; `tob ledger verify` re-walks the hash chain against it
+and catches last-row edits, truncation, forged appends and whole-file
+replacement.
 
 ### Usage XP (source 5): agents earn by correct tob usage
 

@@ -631,23 +631,29 @@ Acceptance Criteria:
 
 ### REQ-core-36
 
-Agent driving SHALL be scoped and honest: `tob agent <name> stop` SHALL stop only
-that seat's live session; an unknown agent name SHALL refuse with a plain message
-naming the seats file; the backend SHALL be picked from the seat's `harness` field;
-a seat SHALL spawn only when it has no live session; the text SHALL be sent exactly
-once; a seat with no template SHALL refuse; `.unobserved` SHALL exit non-zero;
-unknown quests SHALL print why; timeouts SHALL be options with defaults.
+Agent driving SHALL be scoped, honest and name-first. (1) The command shape is
+name-first: `tob agent <name> status|send|stop|do quest`; the verb-first forms
+SHALL be refused with a usage line naming the documented shape, and the README
+and help SHALL show one shape only. (2) The advisor poll SHALL resolve a seat's
+live session through one lookup that matches only the tob-owned spawn name
+(`tob-<seat>`); a hand-launched terminal whose template collides SHALL never be
+adopted, and a seat without its tob-owned session SHALL be spawned, never
+hijacked. (3) A poll verdict SHALL be the reply to the convening turn, never
+the first line of the whole transcript; a session whose reply turn cannot be
+identified SHALL honestly report no verdict. (4) On a fresh machine the roster
+SHALL resolve first: `tob agent status` SHALL print the roster and exit 0 with
+no default scorecard and no ledger, a missing default scorecard being an empty
+state. (5) The panel SHALL verify the ledger the same way `tob ledger verify`
+does and show an honest verified/unverified marker; the docs SHALL describe the
+head file as a tripwire beside the ledger, not an anchor an agent cannot
+rewrite.
 
 Acceptance Criteria:
-- `tob agent <name> stop` stops only that seat's live session; a second live session
-  survives (pinned by test against a fake `hc` executable).
-- An unknown agent name refuses with a plain message naming the seats file — no
-  fallback recipient.
-- The backend is picked from the seat's `harness` field; an unimplemented one refuses.
-- A seat spawns only when it has no live session; the text is sent exactly once; a
-  seat with no template refuses instead of handing task text to `hc run`.
-- `.unobserved` exits non-zero; `do quest` on an unknown quest prints why; timeouts
-  are options with defaults.
+- A test invokes each name-first form; verb-first is refused with a usage line.
+- A hand-launched template-named terminal is not adopted (test); spawn-if-needed never hijacks.
+- A transcript whose first line is not the verdict still yields the right verdict (test).
+- On an isolated empty HOME, `tob agent status` exits 0 printing the roster (test).
+- The panel's marker matches `tob ledger verify`'s result (test).
 
 ### REQ-core-37
 
@@ -695,6 +701,28 @@ Acceptance Criteria:
 - Binding digests (including `template`) are compared before every spawn; refusal
   names the cast-time and current bindings.
 - XP stays display-only; a test fails if casting ever reads character state.
+
+### REQ-core-40
+
+Tob SHALL ship a live end-to-end suite runnable by one command
+(`scripts/live-suite.sh`) that drives real agent sessions through whatever
+harness the run configuration names, and SHALL be safe on the real machine by
+deriving unique run-tagged session names (`tob-live-<runid>-*`) and redirecting
+`TOB_QUESTS`, `TOB_PARTIES`, `TOB_CONFIG_HOME` and the ledger into a temporary
+root so the user's real quests, parties and ledger are never touched. The
+suite SHALL cover, at minimum: cast a party, send to a seat with an observed
+settled turn, do a quest with a settle, an advisor poll returning honest
+verdicts or honest timeouts, a stop that removes only its own run-tagged
+sessions, a roster render, and a ledger verify over the temporary ledger. It
+SHALL exit non-zero naming the failing step, and the same suite SHALL prove
+each backend as backends are added (herdr today, rune when it exists).
+
+Acceptance Criteria:
+- One command runs all steps; each step prints a pass/fail line.
+- The suite's temp-root overrides keep the real quests/parties/ledger untouched (test: run with a sentinel in the real paths' place and assert untouched).
+- A stop removes only run-tagged sessions, named, with counts before/after.
+- Poll steps report honest verdicts or honest timeouts, never invented ones.
+- Non-zero exit names the failing step; README documents running and reading it.
 
 ### REQ-core-39
 

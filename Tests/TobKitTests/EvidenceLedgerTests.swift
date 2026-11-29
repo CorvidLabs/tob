@@ -587,7 +587,18 @@ final class EvidenceLedgerTests: XCTestCase {
     }
 
     private func runAgentStatusCapture(_ arguments: [String]) async throws -> String {
-        let command = try AgentStatus.parseAsRoot(arguments)
+        // The driving surface is name-first (`tob agent <name> status`): the
+        // seat rides the parent positional, so captures normalize onto
+        // `[<seat>, status, …options]`.
+        var agentArguments = arguments
+        if let panelIndex = agentArguments.firstIndex(where: { $0.hasPrefix("--panel") }),
+           agentArguments.index(after: panelIndex) < agentArguments.count {
+            let panel = agentArguments[agentArguments.index(after: panelIndex)]
+            agentArguments = [panel, "status"] + agentArguments.filter { $0 != "--panel" && $0 != panel }
+        } else if let first = agentArguments.first, !first.hasPrefix("-") {
+            agentArguments = [first, "status"] + Array(agentArguments[1...])
+        }
+        let command = try Agent.parseAsRoot(agentArguments)
         if var asyncCommand = command as? AsyncParsableCommand {
             return try await captureStdout { try await asyncCommand.run() }
         }
