@@ -664,6 +664,14 @@ public enum CharacterCompute {
         for award in awards where award.kind == "review_verdict" {
             xp += award.value
         }
+        // SOURCE 5 (usage-xp-1, REQ-core-41): a witnessed correct-usage row pays
+        // 2; a capped (day-cap) row already arrives in the award list with its
+        // honest 0-XP value (the capped row is plainly marked unwitnessed), so the
+        // usage awards sum like any other award kind. Usage earns XP, not task
+        // completions — tasksCompleted stays completion-only.
+        for award in awards where award.kind == "usage" {
+            xp += award.value
+        }
 
         let level = CharacterMath.level(forXp: xp, base: config.base)
         let xpNext = CharacterMath.xpNext(forLevel: level, base: config.base)
