@@ -23,3 +23,14 @@ agent-safety-1
 ## No-spec Rationale
 
 Not applicable
+
+## Approval annotation (2026-11-28)
+
+Leif's own words closing the definition-approval question, pi chat t14z
+2026-11-28: **"Umm I approve all of those, make it easier for me to approve"** —
+replying to the enumerated list that named this change. Earlier approval
+citations in this record (handoff-brief words relayed as "Leif's dictated
+brief, verbatim") are annotated, not erased: the brief was drafted by the
+external reviewer, so it authorized scope, not the definition. The approval
+protocol set 2026-11-28: only Leif's own enumerated "I approve" is a definition
+approval; batch approval of an enumerated list counts.

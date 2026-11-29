@@ -173,6 +173,17 @@ public enum CouncilFanout {
         return "verdict-\(formatter.string(from: date)).md"
     }
 
+    /// The reply to the convening turn behind a settled transcript: the text the
+    /// round's send drew as the answer, read off the backend's transcript view.
+    /// The verdict is the first line of THIS reply — never the first line of an
+    /// earlier conversation in the same session (the round may convene a seat
+    /// that already spoke). A transcript that cannot honestly identify the
+    /// settled reply (not complete) reports no reply, so no verdict is invented.
+    public static func reply(for transcript: HarnessTranscript) -> String {
+        guard transcript.complete else { return "" }
+        return transcript.text
+    }
+
     /// Whether a settled outcome left the member's turn unsettled (timed out /
     /// failed): the honest answer, never an invented verdict.
     public static func didNotSettle(_ outcome: Outcome) -> Bool {
@@ -310,44 +321,50 @@ public enum CouncilFanout {
                     continue
                 }
                 let transcript = try harness.read(sessionID)
-                let reply = transcript.text
+                let reply = CouncilFanout.reply(for: transcript)
                 let verdictKey = CouncilFanout.verdictKey(for: reply)
                 let seatDir = verdictsRoot.appendingPathComponent(advisor.seatName, isDirectory: true)
                 try FileManager.default.createDirectory(at: seatDir, withIntermediateDirectories: true)
                 let url = seatDir.appendingPathComponent(CouncilFanout.verdictFileName(), isDirectory: false)
                 let payload = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !payload.isEmpty { try (payload + "\n").write(to: url, atomically: true, encoding: .utf8) }
-                // SOURCE 3: the poll verdict IS the witnessed turn — the verdict
-                // record carries the reviewer seat and the reviewed work it
-                // witnessed, and the tob-only writer appends the review_verdict
-                // row for the reviewer. A self-review (reviewer == reviewed seat)
-                // records nothing and earns nothing.
-                var ledgerError: String? = nil
-                var reviewedSeat: String? = nil
-                var reviewedWorkItem: String? = nil
-                if let reviewedWork, !CouncilFanout.isSelfReview(reviewerSeat: advisor.seatName, reviewedSeat: reviewedWork.seat) {
-                    reviewedSeat = reviewedWork.seat
-                    reviewedWorkItem = CouncilFanout.reviewWorkItem(reviewedSeat: reviewedWork.seat, artifact: reviewedWork.artifact)
-                    do {
-                        let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: TobKit().homeDirectory)
-                        if let workItem = reviewedWorkItem {
-                            _ = try ledger.append(actor: advisor.seatName, kind: "review_verdict", claim: reply, evidence: workItem, workItem: workItem)
+                // The verdict is the reply to the convening turn; when the
+                // transcript cannot honestly carry that reply, no verdict is
+                // reported for the member (never an invented one).
+                if !payload.isEmpty {
+                    try (payload + "\n").write(to: url, atomically: true, encoding: .utf8)
+                    // SOURCE 3 (xp-sources-1): the poll verdict IS the witnessed
+                    // turn — the record carries the reviewer seat and the
+                    // reviewed work, and the tob-only writer appends the
+                    // review_verdict row for the reviewer. A self-review
+                    // (reviewer == reviewed seat) records nothing and earns
+                    // nothing.
+                    var ledgerError: String? = nil
+                    var reviewedSeat: String? = nil
+                    var reviewedWorkItem: String? = nil
+                    if let reviewedWork, !CouncilFanout.isSelfReview(reviewerSeat: advisor.seatName, reviewedSeat: reviewedWork.seat) {
+                        reviewedSeat = reviewedWork.seat
+                        reviewedWorkItem = CouncilFanout.reviewWorkItem(reviewedSeat: reviewedWork.seat, artifact: reviewedWork.artifact)
+                        do {
+                            let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: TobKit().homeDirectory)
+                            if let workItem = reviewedWorkItem {
+                                _ = try ledger.append(actor: advisor.seatName, kind: "review_verdict", claim: reply, evidence: workItem, workItem: workItem)
+                            }
+                        } catch {
+                            ledgerError = String(describing: error)
                         }
-                    } catch {
-                        ledgerError = String(describing: error)
                     }
-                }
-                verdicts.append(CouncilVerdict(
-                    seat: advisor.seatName,
-                    outcome: outcome,
-                    reply: reply,
-                    verdictKey: verdictKey,
-                    verdictFile: url.path,
-                    reviewedSeat: reviewedSeat,
-                    reviewedWorkItem: reviewedWorkItem
-                ))
-                if let ledgerError {
-                    ledgerErrors.append("\(advisor.seatName): \(ledgerError)")
+                    verdicts.append(CouncilVerdict(
+                        seat: advisor.seatName,
+                        outcome: outcome,
+                        reply: reply,
+                        verdictKey: verdictKey,
+                        verdictFile: url.path,
+                        reviewedSeat: reviewedSeat,
+                        reviewedWorkItem: reviewedWorkItem
+                    ))
+                    if let ledgerError {
+                        ledgerErrors.append("\(advisor.seatName): \(ledgerError)")
+                    }
                 }
             } catch {
                 // One advisor's error must not discard the answers already
