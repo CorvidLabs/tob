@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795930357,
+      "commit": "f2923e9c5dbce0c2e5e077b5b967e6f5dcec0d65",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-36; add a row for it to the `## Requirement evidence` table in .specsync/changes/the-five-findings-from-the-fresh-external-review-of-main-at-eefeb1c-name-first-command-shape-matching-the-docs-one/testing.md"
+    },
+    {
+      "timestamp": 1795930417,
+      "commit": "f2923e9c5dbce0c2e5e077b5b967e6f5dcec0d65",
+      "contract_digest": "c06432794f5ea02410a6886099b62003b340a0a9be545bd0a3405c4b53e55392",
+      "execution_digest": "005dc20d2c7983855a512be3700039aaff8ae6f3ece67134cd00ead146fb6262",
+      "workspace_digest": "6bd77ec689af164f2a90e4f4ad56a004d2e153ff954bb770ef02ddd910357a0a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-36"
+      ]
+    }
+  ]
+}
