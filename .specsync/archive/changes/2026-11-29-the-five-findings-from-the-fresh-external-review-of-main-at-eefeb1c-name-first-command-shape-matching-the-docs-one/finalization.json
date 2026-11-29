@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-five-findings-from-the-fresh-external-review-of-main-at-eefeb1c-name-first-command-shape-matching-the-docs-one",
+  "implementation_commit": "0f9cfc04d1d05289d2c59e20962cc986af91e8e0",
+  "implementation_tree": "eca3f18af824e3033a21860596273bbec48506f9",
+  "contract_digest": "c06432794f5ea02410a6886099b62003b340a0a9be545bd0a3405c4b53e55392",
+  "workspace_digest": "c0df146e2f9d0a5f256ad4a2e216b2b363a0f8db93987085095526cd134d6825",
+  "closing_digest": "3c77a511ac1b4998c3561be8ea226d649761c7263aab5a641f73781366cee75b",
+  "review_digest": "85a81aee1215c022acc6bc9a4bbf1d48d9a76c7df4dd7098aeae2312d341968e",
+  "finalization_digest": "b8162168e45392a28ac69f3cadc5620aa01d06900229ba2b0e447e6ee634f001",
+  "timestamp": 1795930548
+}

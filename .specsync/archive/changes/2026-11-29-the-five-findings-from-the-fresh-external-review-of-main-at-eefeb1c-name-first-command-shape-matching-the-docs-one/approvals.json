@@ -48,6 +48,13 @@
         "where": "pi chat t14z 2026-11-28, replying to the enumerated approval list (agent-safety-2, xp-sources-1, agent-safety-1, party-cast-1, leak-guard-repo-relative-paths-flagged-as-host-name-leaks); batch amendment recorded in the vault",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795930548,
+      "digest": "3c77a511ac1b4998c3561be8ea226d649761c7263aab5a641f73781366cee75b",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
