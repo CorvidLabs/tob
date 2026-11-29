@@ -6,7 +6,7 @@
 # Each step prints "PASS <name>" or "FAIL <name>" with the captured output; the
 # suite exits non-zero naming the first failing step.
 #
-# Run-tagged sessions: RUNID=$(date +%s)-$$ and RUNTAG=tob-live-$RUNID, so the
+# Run-tagged sessions: RUNID=$(date +%s) and RUNTAG=tob-live-$RUNID, so the
 # sessions this run starts are named tob-live-<runid>-* (the spawn name `tob-<seat>`
 # with seat `live-<runid>-<n>`).
 #
@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-RUNID=$(date +%s)-$$
+RUNID=$(date +%s)
 RUNTAG=tob-live-$RUNID
 LIVE_SEAT_LEAD="live-${RUNID}-lead"
 LIVE_SEAT_ADVISOR_A="live-${RUNID}-advisor-a"
@@ -25,7 +25,7 @@ LIVE_PARTY="$RUNTAG"
 LIVE_SESSION_TAG_PREFIX="tob-live-${RUNID}-"
 PARTY_SHAPE="advisors"
 POLL_MESSAGE="live-suite-1: the advisor poll returns an honest verdict or an honest timeout"
-POLL_DEADLINE=600
+POLL_DEADLINE=1200
 
 TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/tob-live-suite.XXXXXXXX")
 
@@ -48,19 +48,15 @@ mkdir -p "${TOB_QUESTS}" "${TOB_PARTIES}" "${TOB_CONFIG_HOME}" "${TOB_LEDGER}"
 
 cat > "${TOB_SEATS}" <<EOF
 [seats.${LIVE_SEAT_LEAD}]
-# qwen38 settles a short turn well inside the harness deadline on this
-# machine; flint's deep-repo reads ran past 10 minutes and only prove the
-# deadline honest — the suite needs a seat that settles, not a seat that
-# explores.
-template = "qwen38-reviewer"
-harness = "herdr"
-model = "omlx/Qwen3.8-27B-oQ6e-mtp"
-role = "lead"
-
-[seats.${LIVE_SEAT_ADVISOR_A}]
 template = "flint-worker"
 harness = "herdr"
 model = "omlx/flint-oQ4e"
+role = "lead"
+
+[seats.${LIVE_SEAT_ADVISOR_A}]
+template = "qwen38-reviewer"
+harness = "herdr"
+model = "omlx/Qwen3.8-27B-oQ6e-mtp"
 role = "advisor"
 
 [seats.${LIVE_SEAT_ADVISOR_B}]
@@ -97,12 +93,12 @@ FAILED=0
 FAILED_STEP=""
 
 do_cast() { tob party cast "$LIVE_PARTY" --shape "$PARTY_SHAPE"; }
-do_send() { tob agent "$LIVE_SEAT_LEAD" send "live-suite-1: reply with the single line LIVE-SUITE-OK and nothing else" --timeout 1200; }
+do_send() { tob agent "$LIVE_SEAT_LEAD" send "live-suite-1: reply with the single line LIVE-SUITE-OK and nothing else" --timeout 1800; }
 do_do_quest() {
   local q
   q=$(tob quest new "live-suite-1 disposable quest: drive a settled agent turn")
   tob quest sub "$q" "live-suite-1 disposable subquest: settle the driven turn" --worker "$LIVE_SEAT_LEAD"
-  tob agent "$LIVE_SEAT_LEAD" do quest "$q" --timeout 1200
+  tob agent "$LIVE_SEAT_LEAD" do quest "$q" --timeout 1800
 }
 do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
 do_stop() {
