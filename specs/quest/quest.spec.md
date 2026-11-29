@@ -77,6 +77,9 @@ subquests that let a single agent reset its context and resume. Records live und
    (`~/.config/tob/tob.toml`, `TOB_SEATS` override), and `tob agent <name> do quest <id>`
    resolves the assigned worker onto that seat, refusing an unknown seat with a plain
    message naming the seats file.
+5. Quest and subquest completion never awards XP on its own: a completion pays only when
+   tob witnessed that seat's settled turn on that quest (the witnessed-turn rule); a bare
+   done records a 0-XP unwitnessed row through the ledger's tob-only writer.
 
 ## Behavioral Examples
 
