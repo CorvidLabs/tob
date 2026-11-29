@@ -7,11 +7,11 @@
   "title": "Agent characters earn XP for correct tob usage: writes-only pay, --as/TOB_AS attribution, dedup + 20-row daily cap, 2 XP per witnessed row",
   "description": "agent characters earn XP for correct tob usage: writes-only pay, --as/TOB_AS attribution, dedup + 20-row daily cap, 2 XP per witnessed row",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "eefeb1c1e83c68d34d7d09c120c145dfef432a07",
   "created_at": 1795915131,
-  "updated_at": 1795928383,
+  "updated_at": 1795928394,
   "affected_specs": [
     "core"
   ],
