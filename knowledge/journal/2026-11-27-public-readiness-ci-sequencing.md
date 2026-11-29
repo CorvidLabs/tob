@@ -25,13 +25,13 @@ they hit the billing budget immediately.
   the release path is stranger-verifiable from the first public release.
 
 Source: tob#51 CI run 46018167142 annotations; Astra+Fable advisor reports
-(/tmp/reviews/public-ci-{astra,fable}.md).
+(<redacted:system-path>,fable}.md).
 
 ## Flip TODO location
 
 The hosted-runner flip is tracked in the tob quest store (tob quest, q-20) as a
 subquest tied to the visibility switch, and by the embedded instructions in each
-workflow file. The quest store lives outside the repo (~/.tob/quests), so the
+workflow file. The quest store lives outside the repo (<redacted:home-path>), so the
 in-repo pointer is this paragraph plus the workflow comments.
 
 ## Round-3 review note (Leif relayed corvid-agent's verdict, 2026-11-27)
