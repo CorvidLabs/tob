@@ -296,6 +296,17 @@ public final class EvidenceLedger: @unchecked Sendable {
         }
     }
 
+    /// One pull request as returned by the `gh api` read that maps a CI run's
+    /// head sha to the pull request that delivered it.
+    public struct CiPullRequest: Codable {
+        public let number: Int
+    }
+
+    /// One changed-file entry as returned by `gh pr view <n> --json files`.
+    public struct CiPullFile: Codable {
+        public let path: String
+    }
+
     /// The green runs of one repository, read through the already-authenticated
     /// `gh` CLI (`gh run list --repo <repo> --limit <limit> --json
     /// databaseId,conclusion,headSha`): no token configuration, no secret printed
@@ -328,6 +339,16 @@ public final class EvidenceLedger: @unchecked Sendable {
         return conclusion == "success"
     }
 
+    /// Whether one changed file path is a test file — the test-addition half
+    /// of the ci-sync test gate: a path whose component names a test directory
+    /// (`Tests/…`, `TobKitTests`) or whose file name ends in `Tests.swift`.
+    public static func isTestPath(_ path: String) -> Bool {
+        let components = path.split(separator: "/").map { $0.lowercased() }
+        if components.contains(where: { $0 == "tests" }) { return true }
+        if let last = components.last, last.hasSuffix("tests.swift") { return true }
+        return false
+    }
+
     /// The CI green-run pay (source 4): a green run whose head delivered work
     /// pays the authoring seat once for that delivered work item — one award per
     /// `(beneficiary, kind, work item)`, so a repeated green run for the same
@@ -337,6 +358,31 @@ public final class EvidenceLedger: @unchecked Sendable {
         guard isGreen(run) else { return nil }
         guard let databaseId = run.databaseId, databaseId > 0, let headSha = run.headSha, !headSha.isEmpty else { return nil }
         return EvidenceAward(beneficiary: seat, kind: kind, workItem: headSha, value: awardValue(forKind: kind) ?? 0, evidence: "ci:\(Int(databaseId))")
+    }
+
+    /// The changed file paths of one CI run's delivered work, read through the
+    /// already-authenticated `gh` CLI (no new token, no secret printed): the run's
+    /// head sha maps to the pull request that delivered it, and that pull's files
+    /// are listed. Returns nil when the read cannot be performed — the honest n/a
+    /// the caller renders, never an invented award.
+    public static func changedFiles(repo: String, run: EvidenceGreenRun, environment: [String: String] = ProcessInfo.processInfo.environment, currentDirectory: URL? = nil) throws -> [String]? {
+        let executable = Shell.resolveExecutable("gh") ?? "gh"
+        guard let headSha = run.headSha, !headSha.isEmpty else { return nil }
+        let pullsData = try ghAPIData(executable: executable, arguments: ["api", "repos/\(repo)/pulls?head=\(headSha)"], environment: environment, currentDirectory: currentDirectory)
+        guard let pullsData, let pulls = try? JSONDecoder().decode([EvidenceLedger.CiPullRequest].self, from: pullsData), let first = pulls.first, first.number > 0 else { return nil }
+        let filesData = try ghAPIData(executable: executable, arguments: ["pr", "view", "\(first.number)", "--repo", repo, "--json", "files"], environment: environment, currentDirectory: currentDirectory)
+        guard let filesData, let files = try? JSONDecoder().decode([EvidenceLedger.CiPullFile].self, from: filesData) else { return nil }
+        let paths = files.map { $0.path }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return paths
+    }
+
+    /// Run one `gh` invocation and return its standard output as data; nil when
+    /// gh could not be run or exited non-zero (the honest n/a the callers render).
+    private static func ghAPIData(executable: String, arguments: [String], environment: [String: String], currentDirectory: URL?) throws -> Data? {
+        let result = try Shell.run(executable, arguments: arguments, currentDirectory: currentDirectory, environment: environment)
+        guard result.exitCode == 0 else { return nil }
+        guard let data = result.standardOutput.data(using: .utf8) else { return nil }
+        return data
     }
 
     /// Split an old-style receipt that carries its artifact reference after an
