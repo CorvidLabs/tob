@@ -312,6 +312,43 @@ final class TobCommandTests: XCTestCase {
         XCTAssertNotNil(error, "the verb-first form must be refused, not driven")
     }
 
+    // MARK: - F3: bare-verb roster flag forms through the real parent parser
+
+    /// F3 of the post-merge findings (agent-safety-2): the documented roster
+    /// flag forms must parse through the real parent parser — the optional seat
+    /// positional takes the leading verb token and the parent's own options are
+    /// the flag source the bare-verb form needs — so `tob agent status --json`
+    /// resolves to the status subcommand with the json flag instead of dying
+    /// with "Unknown option" (the bare-verb roster view never had a flag owner
+    /// while the optional seat positional swallowed the verb token).
+    func testAgentStatusBareVerbRosterFlagFormsResolveThroughTheRealParentParser() throws {
+        let jsonForm = try Agent.parseAsRoot(["status", "--json"])
+        XCTAssertTrue(jsonForm is Agent, "the bare-verb roster JSON form `tob agent status --json` must resolve onto the agent command that owns the roster flags, got \(jsonForm)")
+        if let agent = jsonForm as? Agent { XCTAssertEqual(agent.seatName, "status", "the bare-verb roster JSON form takes the verb token as the seat slot"); XCTAssertTrue(agent.json, "the bare-verb roster JSON form must set the json flag") }
+
+        let asciiForm = try Agent.parseAsRoot(["status", "--ascii"])
+        XCTAssertTrue(asciiForm is Agent, "the bare-verb roster ascii form `tob agent status --ascii` must resolve onto the agent command that owns the roster flags, got \(asciiForm)")
+        if let agent = asciiForm as? Agent { XCTAssertTrue(agent.ascii, "the bare-verb roster ascii form must set the ascii flag") }
+
+        let panelForm = try Agent.parseAsRoot(["status", "--panel", "flint"])
+        XCTAssertTrue(panelForm is Agent, "the bare-verb roster panel form `tob agent status --panel <seat>` must resolve onto the agent command that owns the roster flags, got \(panelForm)")
+        if let agent = panelForm as? Agent { XCTAssertEqual(agent.panel, "flint", "the bare-verb roster panel form must set the panel flag") }
+
+        let scorecardForm = try Agent.parseAsRoot(["status", "--scorecard", "/tmp/flint-scores.jsonl"])
+        if let agent = scorecardForm as? Agent { XCTAssertEqual(agent.scorecard, ["/tmp/flint-scores.jsonl"], "the bare-verb roster scorecard form must set the scorecard flag") }
+
+        let profileForm = try Agent.parseAsRoot(["status", "--profile", "/tmp/flint.md"])
+        if let agent = profileForm as? Agent { XCTAssertEqual(agent.profile, "/tmp/flint.md", "the bare-verb roster profile form must set the profile flag") }
+    }
+
+    /// F3: the name-first roster flag form keeps resolving to the status
+    /// subcommand — `tob agent <seat> status --json` — with the flag set.
+    func testAgentNameFirstSeatThenStatusFlagFormResolvesToTheStatusSubcommand() throws {
+        let resolved = try Agent.parseAsRoot(["flint", "status", "--json"])
+        XCTAssertTrue(resolved is AgentStatus, "the name-first roster flag form `tob agent <seat> status --json` must resolve to the status subcommand, got \(resolved)")
+        if let status = resolved as? AgentStatus { XCTAssertTrue(status.parent.json, "the name-first roster flag form must set the json flag") }
+    }
+
     // MARK: - `tob ledger ci-sync` (xp-sources-1 source 4)
 
     /// SOURCE 4: origin repo resolution covers the real remote forms — https,

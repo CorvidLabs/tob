@@ -1885,50 +1885,19 @@ struct DashboardUninstall: ParsableCommand {
  * plain-ASCII fallback. Read-only: no ledger, no character state writes.
  */
 struct Agent: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "agent", abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).", subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentCouncil.self])
+
     /// The agent seat/character name — the documented name-first shape
     /// (`tob agent <name> status | send | stop | do quest`); nil renders the
     /// roster (`tob agent status`).
     @Argument(help: "The agent seat/character name; omit for the roster view (name-first: tob agent <name> status | send | stop | do quest).")
     var seatName: String?
 
-    static let configuration = CommandConfiguration(
-        commandName: "agent",
-        abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
-        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentCouncil.self]
-    )
-
-    /// No subcommand dispatched: the optional seat positional above consumed
-    /// the leading token, so a bare (`tob agent`) or verb-led (`tob agent status`)
-    /// invocation lands here and renders the roster unless the consumed token
-    /// named a configured seat.
-    mutating func run() async throws {
-        // Verb-first driving forms are refused: the documented shape is
-        // name-first (`tob agent <name> status | send | stop | do quest`).
-        if let seatName, ["send", "stop", "do"].contains(seatName) {
-            FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
-            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
-            throw ExitCode(1)
-        }
-        let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
-        let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
-        let text = try await AgentStatus.render(
-            env: ProcessInfo.processInfo.environment,
-            seatName: resolvedSeat?.id,
-            panel: nil,
-            scorecard: [],
-            json: false,
-            ascii: false,
-            profile: nil
-        )
-        print(text)
-    }
-}
-
-struct AgentStatus: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
-
-    @ParentCommand var parent: Agent
-
+    // F3 (v0.4.0 review HIGH): the roster flags also ride the parent, so the
+    // bare-verb roster forms (`tob agent status --json`, `tob agent status
+    // --panel <seat>`, `tob agent status --ascii`) parse through the real parser
+    // — the optional seat positional takes the leading verb token, and the
+    // parent's own options are the flag source the bare-verb form needs.
     @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
 
@@ -1945,14 +1914,42 @@ struct AgentStatus: AsyncParsableCommand {
     var profile: String?
 
     mutating func run() async throws {
-        let text = try await Self.render(
+        // Verb-first driving forms are refused: the documented shape is
+        // name-first (`tob agent <name> status | send | stop | do quest`).
+        if let seatName, ["send", "stop", "do"].contains(seatName) {
+            FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
+            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
+            throw ExitCode(1)
+        }
+        let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
+        let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
+        let text = try await AgentStatus.render(
             env: ProcessInfo.processInfo.environment,
-            seatName: parent.seatName,
+            seatName: resolvedSeat?.id,
             panel: panel,
             scorecard: scorecard,
             json: json,
             ascii: ascii,
             profile: profile
+        )
+        print(text)
+    }
+}
+
+struct AgentStatus: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
+
+    @ParentCommand var parent: Agent
+
+    mutating func run() async throws {
+        let text = try await Self.render(
+            env: ProcessInfo.processInfo.environment,
+            seatName: parent.seatName,
+            panel: parent.panel,
+            scorecard: parent.scorecard,
+            json: parent.json,
+            ascii: parent.ascii,
+            profile: parent.profile
         )
         print(text)
     }
