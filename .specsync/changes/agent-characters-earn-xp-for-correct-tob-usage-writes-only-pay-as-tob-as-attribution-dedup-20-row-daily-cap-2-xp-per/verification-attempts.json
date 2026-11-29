@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795915984,
+      "commit": "108f064efdad1ed3d7bf750e1c3f8cd8c65c5129",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 7 open tasks in `.specsync/changes/agent-characters-earn-xp-for-correct-tob-usage-writes-only-pay-as-tob-as-attribution-dedup-20-row-daily-cap-2-xp-per/tasks.md` (line 8: \"Root '--as <seat>' flag + 'TOB_AS' env, parsed on the tob root and carried to th...\"; line 9: \"Write/verb classification fixed in the binary; pay site runs only after a writin...\"; line 10: \"Character resolution against the configured roster; unknown names refuse the XP ...\"; line 11: \"Ledger: witnessed usage row, work item 'usage:<verb>:<target>', 2 XP; dedup by w...\"; line 12: \"Panel + 'tob ledger list' mark capped rows\"; and 2 more) and mark each one `[x]`, then re-run `specsync change check agent-characters-earn-xp-for-correct-tob-usage-writes-only-pay-as-tob-as-attribution-dedup-20-row-daily-cap-2-xp-per`"
+    },
+    {
+      "timestamp": 1795923204,
+      "commit": "494d9eca4af25e4216b060a2f8d3664e71703313",
+      "contract_digest": "462277aade2cbd5d10d51de36918bac512473c82bb3b25cb190fa25b0df9279e",
+      "execution_digest": "97f96dc31df652b975ce5122b5375f53dfd7abb79447b83905a02e9e1558c55a",
+      "workspace_digest": "1b2fdfa71dd3a6aa989f0c2e03e5d92f583762c236566212af8d2b69881a5817",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-41"
+      ]
+    }
+  ]
+}

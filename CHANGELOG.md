@@ -4,6 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Agents earn XP for correct tob usage** (usage-xp-1): `tob --as <seat>` (or
+  `TOB_AS`) pays the claimed character 2xp per witnessed writing command
+  (`quest log/done/...`, `party cast`, `ledger ci-sync`, `image generate`,
+  ...), one award per (seat, verb, target), 20 paid rows per UTC day — row 21
+  records a plainly-marked capped 0-XP row. Reads never pay; humans and
+  unknown names record nothing. XP stays display-only.
+
 ### Changed
 - **Agent sessions get tob-owned terminal names** (`tob-<seat>`): sessions launched by an
   older tob are named after the seat's template, so the first `tob agent <name> stop` after

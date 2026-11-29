@@ -5,15 +5,22 @@ artifact: testing
 
 # Testing
 
-Planned verification (worker fills the evidence table at verify time):
+Suite: `swift test` — Executed 348 tests, with 0 failures (2026-11-29, this branch).
 
-| Check | Expected |
-|---|---|
-| `swift test` | full suite, 0 failures |
-| usage pay test | `--as flint quest log` appends one witnessed 2-XP row, work item `usage:quest-log:<id>` |
-| no-flag test | same command without `--as`/`TOB_AS` records nothing |
-| unknown-name test | `--as nobody` runs, refuses XP on stderr |
-| read-only test | `--as flint agent status` records nothing |
-| dedup test | second identical write records nothing new |
-| cap test | row 21 in a UTC day records 0 XP marked capped |
-| panel test | capped rows render distinctly in roster + `tob ledger list` |
+New tests (Tests/TobKitTests/UsageXPTests.swift, 10): pay under `--as` (witnessed
+usage row, work item `usage:<verb>:<target>`, award 2), no-flag records nothing,
+unknown claim records nothing, reads never pay (agent status / quest list /
+ledger verify / help), `TOB_AS` env claims, same write pays once + distinct
+target pays again, row 21 is the capped 0-XP row (20 paid / 1 capped, capped
+never counts toward the cap), `ledger list` marks capped rows "capped"
+(never "unwitnessed"), `party cast` pays with a distinct target.
+
+Real-binary checks (2026-11-29, /tmp ledger):
+- `--as nobody quest log …` → stderr `usage xp: no character 'nobody' — xp refused`, 0 rows.
+- `--as flint quest log q-20 …` → 1 row; repeat → still 1 (dedup); q-21 → 2 rows.
+- `agent status` / `quest list` under `--as flint` → 0 new rows.
+- 21 distinct paying writes → 20 paid + row 21 `claim capped, witnessed false`.
+- Panel renders `… · witnessed 20 · unwitnessed 0 · capped 1 · …`.
+
+The award sizes test now pins `usageAward == 2` and `usageDailyCap == 20`
+(REQ-core-41 fixed-in-binary rule).

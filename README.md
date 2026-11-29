@@ -162,12 +162,34 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 `tob agent status` computes XP from evidence: scorecard rows and the
 append-only ledger at `~/.local/share/tob/ledger/events.jsonl` (`tob ledger
 list`, `tob ledger verify`). Award sizes are fixed in the binary (completion
-40xp, review verdict 15xp, scorecard sample 0) and are never read from a
-profile. Until the evidence behind an award source is cross-checked against
-the artifacts it cites, the panel says **unverified** — in plain words — next
-to the award source it computed from; `tob ledger verify` re-walks the hash
-chain against the stored head hash and catches last-row edits, truncation,
-forged appends and whole-file replacement.
+40xp, review verdict 15xp, scorecard sample 0, usage 2xp) and are never read
+from a profile. Until the evidence behind an award source is cross-checked
+against the artifacts it cites, the panel says **unverified** — in plain
+words — next to the award source it computed from; `tob ledger verify`
+re-walks the hash chain against the stored head hash and catches last-row
+edits, truncation, forged appends and whole-file replacement.
+
+### Usage XP (source 5): agents earn by correct tob usage
+
+An agent character earns 2xp per witnessed correct tob usage:
+
+```
+tob --as flint quest log q-20 "..."   # one witnessed usage row for flint
+TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
+```
+
+- **Writes only pay** — `quest new/sub/log/done/handoff/loop`, `party cast`,
+  `ledger append/ci-sync`, `image generate/3d`, `voice say`, `vault new`,
+  `agent send/stop/do`. Reads (`status`, `list`, `help`, `verify`, `omlx`,
+  `dashboard`, …) never pay.
+- **Humans and unnamed agents record nothing** — omit `--as`/`TOB_AS` and the
+  invocation is invisible to the ledger.
+- **Unknown names refuse the XP** — the name must match a configured
+  character (`~/.config/tob/tob.toml` roster); a mistyped seat earns nothing.
+- **One award per (seat, verb, target)** — repeating the same write pays
+  once; a distinct target pays again.
+- **20 paid rows per UTC day** — row 21 records the honest 0-XP row, marked
+  **capped** in `tob ledger list` and the panel; XP stays display-only.
 | `tob log [--level <level>] <message>` | Emit a Scribe log line |
 
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded

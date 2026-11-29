@@ -259,7 +259,9 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertEqual(EvidenceLedger.completionAward, 40)
         XCTAssertEqual(EvidenceLedger.reviewVerdictAward, 15)
         XCTAssertEqual(EvidenceLedger.scorecardSampleAward, 0)
-        XCTAssertEqual(EvidenceLedger.knownKinds().count, 3)
+        XCTAssertEqual(EvidenceLedger.usageAward, 2, "the usage award is fixed in the binary (REQ-core-41)")
+        XCTAssertEqual(EvidenceLedger.usageDailyCap, 20)
+        XCTAssertEqual(EvidenceLedger.knownKinds().count, 4)
         XCTAssertFalse(EvidenceLedger.isKnownKind("bogus"))
     }
 

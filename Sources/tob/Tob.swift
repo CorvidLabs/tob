@@ -4,6 +4,104 @@ import TobKit
 
 @main
 struct Tob: AsyncParsableCommand {
+    /// SOURCE 5 (usage-xp-1, REQ-core-41): the character claiming this
+    /// invocation — `tob --as <seat> …` or `TOB_AS=<seat>`. Only a name that
+    /// matches a configured character pays; humans omitting both earn nothing.
+    ///
+    /// The claim is intercepted from the raw argv before ASP parses (and the
+    /// flag removed from the argv ASP sees), because the pay site runs after
+    /// the subcommand dispatches and ASP does not hand the parsed root back
+    /// from `parseAsRoot`.
+    nonisolated(unsafe) static var usageClaim: String?
+
+    /// The writing subcommand pairs that pay (REQ-core-41): first token →
+    /// paying second tokens. Anything outside this fixed map is a read and
+    /// never pays. Fixed in the binary; tested.
+    static let payingVerbs: [String: Set<String>] = [
+        "quest": ["new", "sub", "done", "log", "handoff", "loop"],
+        "party": ["cast"],
+        "ledger": ["append", "ci-sync"],
+        "image": ["generate", "3d"],
+        "voice": ["say"],
+        "vault": ["new"],
+        "agent": ["send", "stop", "do"],
+    ]
+
+    /// The usage-XP pay site: called after the dispatched subcommand exits 0.
+    /// Resolves the claim against the configured character roster, computes
+    /// `usage:<verb>:<target>`, dedups against the ledger, applies the 20-row
+    /// UTC-day cap, and appends the witnessed 2-XP row or the honest capped
+    /// row. Every refusal is silent-for-the-command but honest: an unclaimed
+    /// (human) invocation records nothing at all; an unknown claim prints one
+    /// stderr line and the command's own output stays untouched.
+    static func payUsageXP(arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment) {
+        let claim = usageClaim ?? environment["TOB_AS"].map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        guard !claim.isEmpty else { return } // a human or an unnamed agent: no row
+        // The writing pair: first token + second token in the paying map.
+        let tokens = arguments.filter { $0 != "--as" }
+        guard tokens.count >= 2,
+              let paying = payingVerbs[tokens[0]], paying.contains(tokens[1]) else { return }
+        let verb = "\(tokens[0])-\(tokens[1])"
+        // The target: the first token after the verb that is not a flag or a
+        // flag value; "-" when none (e.g. `tob ledger ci-sync`).
+        var target = "-"
+        if tokens.count >= 3 {
+            let rest = tokens[2...]
+            if let index = rest.firstIndex(where: { !$0.hasPrefix("-") }) {
+                let previous = index == rest.startIndex ? nil : rest[rest.index(before: index)]
+                if previous == nil || previous?.hasPrefix("-") == true {
+                    target = rest[index]
+                }
+            }
+        }
+        let workItem = "usage:\(verb):\(target)"
+        do {
+            let kit = TobKit()
+            let roster = try AgentStatus.characterRoster(env: environment)
+            guard roster.contains(where: { $0.id == claim }) else {
+                FileHandle.standardError.write(Data("usage xp: no character '\(claim)' — xp refused\n".utf8))
+                return
+            }
+            let ledger = EvidenceLedger(env: environment["TOB_LEDGER"], home: kit.homeDirectory)
+            if try ledger.hasUsageAward(actor: claim, workItem: workItem) { return } // dedup: paid once
+            let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
+            if try ledger.paidUsageCount(actor: claim, day: day) >= EvidenceLedger.usageDailyCap {
+                _ = try ledger.recordCappedUsage(actor: claim, workItem: workItem)
+                return
+            }
+            _ = try ledger.recordUsage(actor: claim, workItem: workItem)
+        } catch {
+            // A ledger refusal must never fail the user's command after it
+            // already succeeded; the honest line rides stderr.
+            FileHandle.standardError.write(Data("usage xp: not recorded (\(error))\n".utf8))
+        }
+    }
+
+    static func main() async {
+        var arguments = Array(CommandLine.arguments.dropFirst())
+        // Intercept --as <seat> (or --as=<seat>) before ASP sees it.
+        if let index = arguments.firstIndex(of: "--as"), index + 1 < arguments.count {
+            usageClaim = arguments[index + 1]
+            arguments.removeSubrange(index...(index + 1))
+        } else if let index = arguments.firstIndex(where: { $0.hasPrefix("--as=") }) {
+            usageClaim = String(arguments[index].dropFirst("--as=".count))
+            arguments.remove(at: index)
+        }
+        do {
+            let command = try Tob.parseAsRoot(arguments)
+            var runnable = command
+            if var asyncCommand = runnable as? AsyncParsableCommand {
+                try await asyncCommand.run()
+            } else {
+                try runnable.run()
+            }
+            payUsageXP(arguments: arguments)
+        } catch {
+            // ASP's own error path: message rendering, clean exits, exit codes.
+            Tob.exit(withError: error)
+        }
+    }
+
     static let configuration = CommandConfiguration(
         commandName: "tob",
         abstract: "Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM).",
@@ -1976,8 +2074,13 @@ struct AgentStatus: AsyncParsableCommand {
                 // SOURCE 2 (witnessed-turn rule): the panel distinguishes witnessed
                 // vs unwitnessed ledger rows in plain words.
                 let witnessedCount = ledgerEvents.filter { $0.witnessed }.count
-                let unwitnessedCount = ledgerEvents.count - witnessedCount
-                let ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
+                // SOURCE 5 (usage-xp-1): capped usage rows are their own plain
+                // word — an unwitnessed usage row is the day-cap row, not a
+                // witnessed-turn miss.
+                let cappedUsageCount = ledgerEvents.filter { !$0.witnessed && $0.kind == "usage" }.count
+                let unwitnessedCount = ledgerEvents.count - witnessedCount - cappedUsageCount
+                var ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
+                if cappedUsageCount > 0 { ledgerLine += " · capped \(cappedUsageCount)" }
                 let line = ledgerLine + " · unverified until evidence is cross-checked against artifacts"
                 print(rosterAscii ? CharacterPanelRenderer.asciiify(line) : line)
             } else {
@@ -3139,8 +3242,15 @@ struct LedgerList: AsyncParsableCommand {
         for event in filtered {
             // SOURCE 2 (xp-sources-1, the witnessed-turn rule): plain words mark
             // whether the actor's turn was witnessed — a settled done records the
-            // witnessed row, a bare sub-done the unwitnessed one.
-            let witnessedWord = event.witnessed ? "witnessed" : "unwitnessed"
+            // witnessed row, a bare sub-done the unwitnessed one. SOURCE 5
+            // (usage-xp-1): an unwitnessed usage row is the CAPPED row — the day's
+            // 20 paid usage rows are spent — and says capped, not unwitnessed.
+            let witnessedWord: String
+            if event.kind == "usage" && !event.witnessed {
+                witnessedWord = "capped"
+            } else {
+                witnessedWord = event.witnessed ? "witnessed" : "unwitnessed"
+            }
             print("seq \(event.seq) kind \(event.kind) actor \(event.actor) claim \(event.claim) evidence \(event.evidence) witness \(event.witness) \(witnessedWord)")
         }
     }
