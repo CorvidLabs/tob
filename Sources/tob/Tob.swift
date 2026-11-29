@@ -2646,6 +2646,14 @@ struct AgentParty: AsyncParsableCommand {
     }
 }
 
+struct AgentCouncil: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "council",
+        abstract: "Convene an advisor poll: fan the message out to advisor seats in turn, collect verdicts.",
+        subcommands: [AgentParty.self]
+    )
+}
+
 /// SOURCE 1 + SOURCE 2 (xp-sources-1): the tob-side award recorder for one quest
 /// settle turn — the ledger the tob-only writer appends under, the witness the
 /// row attests and the pay the witnessed-turn rule allows.
@@ -3445,6 +3453,5 @@ struct LedgerCISync: AsyncParsableCommand {
         let segments = value.split(separator: "/").map(String.init)
         guard segments.count >= 2 else { return nil }
         return "\(segments[segments.count - 2])/\(segments[segments.count - 1])"
->>>>>>> github/main
     }
 }
