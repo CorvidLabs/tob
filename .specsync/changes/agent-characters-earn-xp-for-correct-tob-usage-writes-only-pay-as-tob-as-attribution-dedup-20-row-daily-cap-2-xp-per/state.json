@@ -11,13 +11,16 @@
   "canonical_applied": true,
   "base_commit": "eefeb1c1e83c68d34d7d09c120c145dfef432a07",
   "created_at": 1795915131,
-  "updated_at": 1795925607,
+  "updated_at": 1795928381,
   "affected_specs": [
     "core"
   ],
   "affected_paths": [
-    "Sources",
-    "Tests",
+    "Sources/TobKit/EvidenceLedger.swift",
+    "Sources/TobKit/Character.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/UsageXPTests.swift",
+    "Tests/TobKitTests/EvidenceLedgerTests.swift",
     "README.md",
     "CHANGELOG.md"
   ],

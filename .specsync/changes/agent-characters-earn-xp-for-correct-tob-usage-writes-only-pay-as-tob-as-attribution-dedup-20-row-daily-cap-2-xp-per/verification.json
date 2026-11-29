@@ -1,13 +1,13 @@
 {
-  "timestamp": 1795925607,
-  "commit": "e8715775c968998bd3454c5dda97783cc714475a",
-  "contract_digest": "462277aade2cbd5d10d51de36918bac512473c82bb3b25cb190fa25b0df9279e",
-  "execution_digest": "68c9e27f3381e71a50cda075dbd63ea3aa406880ab4f7eb606e38e4da82317a1",
+  "timestamp": 1795928381,
+  "commit": "829ea75d3f5cb0052a07ba7db70defbd10a5908b",
+  "contract_digest": "68451f6b40250e8d9371bbb6fc12a1697a90d06649aec94ae386efa620a4ba65",
+  "execution_digest": "25af00d8abc3597812a59b612217bb9c8f766c4a70dda09c6501810e221d3be4",
   "workspace_digest": "6153a2ea390c045616bee9c7b6473d33d1af81c5d0b1259899b1e6e7fb764e36",
   "passed": true,
   "commands": [
     {
-      "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec quest --spec vault",
+      "command": "specsync check --spec core",
       "success": true,
       "exit_code": 0
     }
