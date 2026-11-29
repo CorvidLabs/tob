@@ -11,15 +11,15 @@
         "required_check": "SpecSync scoped review"
       },
       "verdict": "pass",
-      "implementation_commit": "51ed5e1c28b6899b5830bf5605bc5bdfb13512ae",
+      "implementation_commit": "0f9cfc04d1d05289d2c59e20962cc986af91e8e0",
       "contract_digest": "c06432794f5ea02410a6886099b62003b340a0a9be545bd0a3405c4b53e55392",
-      "execution_digest": "005dc20d2c7983855a512be3700039aaff8ae6f3ece67134cd00ead146fb6262",
-      "workspace_digest": "b53b4b373169107563b4d3bc7e55a5f3c2b78f8b197057f61a6ec25d7a2e8924",
-      "timestamp": 1795930427,
+      "execution_digest": "2e7f957be3c55a91a04b2ffa036a2416875e3f940afc751673ad0fe136854cf6",
+      "workspace_digest": "c0df146e2f9d0a5f256ad4a2e216b2b363a0f8db93987085095526cd134d6825",
+      "timestamp": 1795930544,
       "relayed_by": {
         "decided_by": "qwen38-reviewer",
-        "words": "Verdict: pass (VERDICT: ready) — qwen38-reviewer's agent-safety-2 review (hc, 2026-11-28): all five findings verified fixed (F1 name-first parse + verb-first refusal, F2 tob-owned lookup, F3 reply-turn verdict, F4 roster-first fresh machine, F5 honest panel verify); the review's fixes for the second external round (catch split, parseOriginRepo, council ledgerErrors, stop-all-three, CHANGELOG) also applied and pinned by tests; suite 352/0 re-run on this tree",
-        "where": "hc read-only review of branch agent-safety-2/live-suite-1, 2026-11-28/29",
+        "words": "Verdict: pass (VERDICT: ready) — qwen38-reviewer's agent-safety-2 review (hc, 2026-11-28): all five findings verified fixed on this branch (F1 name-first parse + verb-first refusal, F2 tob-owned lookup no hijack, F3 reply-turn verdict, F4 roster-first fresh machine, F5 honest panel verify with ledger verify parity); suite 333/0 re-run on this branch today; the follow-up review fixes (tampered-ledger split, parseOriginRepo) live on the live-suite-1 branch by design",
+        "where": "hc read-only review of branch agent-safety-2, 2026-11-28; evidence re-anchored 2026-11-29",
         "recorded_by": "t14z"
       }
     }

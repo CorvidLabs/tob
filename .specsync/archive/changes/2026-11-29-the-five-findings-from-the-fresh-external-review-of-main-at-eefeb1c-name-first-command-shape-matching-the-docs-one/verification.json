@@ -1,10 +1,10 @@
 {
-  "timestamp": 1795930419,
-  "commit": "51ed5e1c28b6899b5830bf5605bc5bdfb13512ae",
+  "timestamp": 1795930538,
+  "commit": "0f9cfc04d1d05289d2c59e20962cc986af91e8e0",
   "contract_digest": "c06432794f5ea02410a6886099b62003b340a0a9be545bd0a3405c4b53e55392",
-  "execution_digest": "005dc20d2c7983855a512be3700039aaff8ae6f3ece67134cd00ead146fb6262",
-  "workspace_digest": "b53b4b373169107563b4d3bc7e55a5f3c2b78f8b197057f61a6ec25d7a2e8924",
-  "acceptance_input_digest": "b6e6746da2dd5c027164fdbd9c7134728abe4517b07a47cb1ac4c2a042860dd9",
+  "execution_digest": "2e7f957be3c55a91a04b2ffa036a2416875e3f940afc751673ad0fe136854cf6",
+  "workspace_digest": "c0df146e2f9d0a5f256ad4a2e216b2b363a0f8db93987085095526cd134d6825",
+  "acceptance_input_digest": "6aa5359d19cd97ce12cf096038092dccb65633ab3de551314ead0fc573950823",
   "acceptance_manifest": {
     "schema_version": 1,
     "entries": [
@@ -12,8 +12,8 @@
         "path": "README.md",
         "kind": "file",
         "mode": 33188,
-        "payload_digest": "bab294ef73a5c5ef31dad0c7fdf684e840ef2b3e3f77a6db0bb09631e07eae8b",
-        "entry_digest": "bde59de30c2b48a98b18dd6e0f0bef80b677f81735ea5c6dbc4de6591d48590d",
+        "payload_digest": "02423cd280979d017e5af6d3c7c1c89bf73b29fe7da10f6821135a8a6d5801ab",
+        "entry_digest": "5b509ec7f244075c0e20a329a65845613cd2c76e42a6ee3e80e9cf63c00b20fc",
         "owners": [
           "@exact:delivery"
         ]
@@ -32,8 +32,8 @@
         "path": "Sources/TobKit/Character.swift",
         "kind": "file",
         "mode": 33188,
-        "payload_digest": "6c6f55706938dfd2596590d0167f89afec43b416ece47c2b160b9e36ca0accda",
-        "entry_digest": "18ad3451dce7fd9608eb792e8442a82764f2479e2fd37e9102fd571b11a09bb5",
+        "payload_digest": "ab9f4493a0fb6e9ddacf2059a930ece1a2d69fe11dd61ec91bd2d90e25fceb58",
+        "entry_digest": "67efc993723e1c707c8641480008f6f6e3a697b5ab1a238818d8cf4f76a47f4a",
         "owners": [
           "core"
         ]
@@ -42,8 +42,8 @@
         "path": "Sources/TobKit/Council.swift",
         "kind": "file",
         "mode": 33188,
-        "payload_digest": "169af80d9ab0fb05302e5c3392cd616344d3afeed3a995cd1ef3b8267a48e91e",
-        "entry_digest": "6746d6a38a7995ae69b26780d1b4d43fd86e5c11aa085e9faa483312c87f8dd9",
+        "payload_digest": "6ea0cee4a720c3017071c5b7b4992c92f112e1bcad4733a523a2de10e2c485cf",
+        "entry_digest": "00671d74fe5d52657c87b690f04b6f834691a2d56d7f15ac1803f73db4302c47",
         "owners": [
           "core"
         ]
@@ -52,8 +52,8 @@
         "path": "Sources/TobKit/EvidenceLedger.swift",
         "kind": "file",
         "mode": 33188,
-        "payload_digest": "21c3613d9016fb6308d60308a638bf140052a8b7dcc6cfe428dbf677c761cdfe",
-        "entry_digest": "6256ec779a62991e7c8ce4e85d03ac4907ed9c6129fa839a6431e5048912804c",
+        "payload_digest": "132eef40df082f23bda98855e459a7a9979c87b9b831f8da26ecb74101429b63",
+        "entry_digest": "3fac35732018e9cf30d4286baa70ac781aa42e67eff7cf84c5126ed0b03431c9",
         "owners": [
           "core"
         ]
@@ -72,8 +72,8 @@
         "path": "Sources/tob/Tob.swift",
         "kind": "file",
         "mode": 33188,
-        "payload_digest": "592673c4cdba621f8f712d29b0e40c055fa40803cd3682b1fd229b0d4c1284ae",
-        "entry_digest": "35c402af66190386fbf6916b04bec77b83c7bd86182c271fb6a29a932dc43cfa",
+        "payload_digest": "f0864b5a1e83555ba979e3d2c046b84affc578d76255dfb1443613c9e0f00ebf",
+        "entry_digest": "9730008d9c442ba5693e142e946794cba6e3cc0b13aad64c360a5c795db93de4",
         "owners": [
           "core"
         ]
@@ -154,16 +154,6 @@
         "mode": 33188,
         "payload_digest": "bc39e5db262550ac3d7845d5caae01f803d5b7222253c01f01ccf62958cccd01",
         "entry_digest": "a3569fa97765407a3a1f8c1fd4c71655e345962a95d6947b1ff7634f75b7fd75",
-        "owners": [
-          "core"
-        ]
-      },
-      {
-        "path": "specs/core/history/live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status.md",
-        "kind": "file",
-        "mode": 33188,
-        "payload_digest": "5f533ce05de26002d6dd09f8913066c30e8963255cb868b733c69427f6495b6a",
-        "entry_digest": "50f151a1c8ccf0da597b6795b27570fe172ff685a23e3dda3197452f806120dd",
         "owners": [
           "core"
         ]
@@ -349,21 +339,11 @@
         ]
       },
       {
-        "path": "specs/core/history/xp-sources-1.md",
-        "kind": "file",
-        "mode": 33188,
-        "payload_digest": "69a9a81174c0285bc3dc25c36e9a00e6ad67f3d88e18db804d375c81a0259c53",
-        "entry_digest": "70b6a9dfab193ea6247ec4f03c812b56200ec91e0e68222e78ee4d36eb171cb4",
-        "owners": [
-          "core"
-        ]
-      },
-      {
         "path": "specs/core/requirements.md",
         "kind": "file",
         "mode": 33188,
-        "payload_digest": "46a64d64237b640deb1e93db13030b12ff93db503b3107ef5145715f9f10fd3d",
-        "entry_digest": "98059441145fe056f2ce7a94fc556b34b24bb4b393ca1e388a1da4311d80ae9b",
+        "payload_digest": "baddbb41491be65365eafebeffcd83505f6b293d9d3490ecf0c9286ab4806058",
+        "entry_digest": "a1b7af4ec631811a7f009ac58b629823767c473e17f05df370eb7ab618f2af03",
         "owners": [
           "core"
         ]

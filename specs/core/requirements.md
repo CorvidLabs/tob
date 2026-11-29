@@ -723,6 +723,7 @@ Acceptance Criteria:
 - A stop removes only run-tagged sessions, named, with counts before/after.
 - Poll steps report honest verdicts or honest timeouts, never invented ones.
 - Non-zero exit names the failing step; README documents running and reading it.
+
 ### REQ-core-39
 
 Tob SHALL write ledger rows itself at the moment it witnesses an event; the

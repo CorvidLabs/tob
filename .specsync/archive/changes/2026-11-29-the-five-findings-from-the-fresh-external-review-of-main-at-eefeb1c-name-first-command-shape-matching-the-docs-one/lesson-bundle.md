@@ -13,7 +13,7 @@ Synthesise from what actually happened below; do not restate the change descript
 
 ## Evidence
 
-- Verification commit: `51ed5e1c28b6899b5830bf5605bc5bdfb13512ae`
+- Verification commit: `0f9cfc04d1d05289d2c59e20962cc986af91e8e0`
 - Base commit: `eefeb1c1e83c68d34d7d09c120c145dfef432a07`
 - Verified by: `specsync check --spec core`
 
@@ -34,8 +34,7 @@ Synthesise from what actually happened below; do not restate the change descript
 # Testing
 
 Evidence for REQ-core-36 (the five review findings), from the suite on this
-branch (352 tests, 0 failures; run 2026-11-29 during the live-suite-1 work
-which carries this branch's code).
+branch (`swift test`: 333 tests, 0 failures; run 2026-11-29 on branch agent-safety-2).
 
 ## Requirement evidence
 
@@ -45,14 +44,7 @@ which carries this branch's code).
 | REQ-core-36 (F2 one tob-owned lookup, no hijack) | `testHandLaunchedTemplateTerminalIsNotTheSeatsSession`, `testSeatWithoutLiveSessionHasNone`, `testSharedTemplateSeatsAreDistinctSessions` (AgentCommandHarnessTests) | pass |
 | REQ-core-36 (F3 verdict = reply to the convening turn) | `testVerdictSettledRefusesBlockedNoTurnUnobservedAndErrorOutcomes`, `testVerdictKeyNormalizesTheFirstLineOfAReply`, `testCouncilFanoutConvenesTwoAdvisorSeatsWritesVerdictFilesAndCollectsReplies` (AgentPartyCouncilTests) | pass |
 | REQ-core-36 (F4 roster-first on a fresh machine) | `testAgentStatusOnAFreshMachineRendersTheRosterAndExitsZero` (CharacterTests) | pass |
-| REQ-core-36 (F5 panel verifies the ledger honestly) | `testAgentStatusPanelMarkerReflectsLedgerVerifyResult`, `testAgentStatusTamperedLedgerKeepsRowsVisibleWithUnverifiedMarker` (CharacterTests) | pass |
-
-## How it was run
-
-`swift test` on branch live-suite-1 (which contains this change's code):
-Executed 352 tests, with 0 failures. Also exercised live by the acceptance
-suite run 8 (all nine steps PASS) — the name-first driving forms, scoped stop
-and the honest verdict path ran against real hc sessions.
+| REQ-core-36 (F5 panel verifies the ledger honestly) | `testAgentStatusPanelMarkerReflectsLedgerVerifyResult` (CharacterTests) | pass |
 
 ## Where these lessons go
 
