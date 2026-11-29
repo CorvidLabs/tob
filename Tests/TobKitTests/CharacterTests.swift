@@ -312,6 +312,48 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("└─ log"))
     }
 
+    /// F4 (agent-safety-2): a fresh machine — empty HOME, no default scorecard,
+    /// no ledger — renders the roster and exits 0; the missing default
+    /// scorecard is an empty state, never an error.
+    func testAgentStatusOnAFreshMachineRendersTheRosterAndExitsZero() async throws {
+        let emptyHome = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tob-fresh-home-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: emptyHome, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: emptyHome) }
+        let output = try await withEnv([
+            "HOME": emptyHome.path,
+            "TOB_SEATS": try flintSeatsConfig(),
+            "TOB_LEDGER": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("missing-ledger").path,
+            "TOB_CHARACTERS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("characters").path,
+            "TOB_QUESTS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("quests").path,
+        ]) {
+            try await runAgentStatusCapture([])
+        }
+        XCTAssertTrue(output.contains("FLINT"), "roster renders on a fresh machine: \(output)")
+    }
+
+    /// F5 (agent-safety-2): the panel runs the same hash-chain verify
+    /// `tob ledger verify` runs; the marker says hash chain verified when it
+    /// passes and unverified when it does not.
+    func testAgentStatusPanelMarkerReflectsLedgerVerifyResult() async throws {
+        let url = Self.realScorecard
+        let ledgerDir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tob-panel-ledger-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerDir) }
+        // A seeded ledger: one honest row appended through the tob-only writer.
+        let ledger = EvidenceLedger(env: nil, home: ledgerDir)
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "test", evidence: "test", workItem: "test-1")
+        let output = try await withEnv([
+            "TOB_SEATS": try flintSeatsConfig(),
+            "TOB_LEDGER": ledgerDir.appendingPathComponent(".local/share/tob/ledger").path,
+        ]) {
+            try await runAgentStatusCapture([])
+        }
+        XCTAssertTrue(output.contains("hash chain verified"), "verified marker on a seeded ledger (roster view): \(output)")
+        XCTAssertFalse(output.contains("· unverified ·"), "verify-passing ledger must not read unverified: \(output)")
+    }
+
     func testAgentStatusJSONDecodesToCharacterPanelJSON() async throws {
         let url = Self.realScorecard
         let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
@@ -1144,7 +1186,18 @@ final class CharacterTests: XCTestCase {
     }
 
     private func runAgentStatusCapture(_ arguments: [String]) async throws -> String {
-        var command = try AgentStatus.parseAsRoot(arguments)
+        // The driving surface is name-first (`tob agent <name> status`): the
+        // seat rides the parent positional and the status subcommand follows
+        // it, so these captures normalize onto `[<seat>, status, …options]`.
+        var agentArguments = arguments
+        if let panelIndex = agentArguments.firstIndex(where: { $0.hasPrefix("--panel") }),
+           agentArguments.index(after: panelIndex) < agentArguments.count {
+            let panel = agentArguments[agentArguments.index(after: panelIndex)]
+            agentArguments = [panel, "status"] + agentArguments.filter { $0 != "--panel" && $0 != panel }
+        } else if let first = agentArguments.first, !first.hasPrefix("-") {
+            agentArguments = [first, "status"] + Array(agentArguments[1...])
+        }
+        let command = try Agent.parseAsRoot(agentArguments)
         if var asyncCommand = command as? AsyncParsableCommand {
             return try await captureStdout { try await asyncCommand.run() }
         }
