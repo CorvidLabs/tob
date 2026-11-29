@@ -327,6 +327,7 @@ final class TobCommandTests: XCTestCase {
         XCTAssertNil(LedgerCISync.parseOriginRepo("tob"))
     }
 
+    // MARK: - `tob ledger ci-sync` (xp-sources-1 source 4)
     /// SOURCE 4: `tob ledger ci-sync` with no `gh` on PATH is an honest n/a — it
     /// prints the n/a line, writes no award, and does not fail.
     func testLedgerCISyncWithoutGhIsHonestNAndWritesNoAward() async throws {
