@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "the-five-findings-from-the-fresh-external-review-of-main-at-eefeb1c-name-first-command-shape-matching-the-docs-one",
+      "reviewer": "qwen38-reviewer",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "51ed5e1c28b6899b5830bf5605bc5bdfb13512ae",
+      "contract_digest": "c06432794f5ea02410a6886099b62003b340a0a9be545bd0a3405c4b53e55392",
+      "execution_digest": "005dc20d2c7983855a512be3700039aaff8ae6f3ece67134cd00ead146fb6262",
+      "workspace_digest": "b53b4b373169107563b4d3bc7e55a5f3c2b78f8b197057f61a6ec25d7a2e8924",
+      "timestamp": 1795930427,
+      "relayed_by": {
+        "decided_by": "qwen38-reviewer",
+        "words": "Verdict: pass (VERDICT: ready) — qwen38-reviewer's agent-safety-2 review (hc, 2026-11-28): all five findings verified fixed (F1 name-first parse + verb-first refusal, F2 tob-owned lookup, F3 reply-turn verdict, F4 roster-first fresh machine, F5 honest panel verify); the review's fixes for the second external round (catch split, parseOriginRepo, council ledgerErrors, stop-all-three, CHANGELOG) also applied and pinned by tests; suite 352/0 re-run on this tree",
+        "where": "hc read-only review of branch agent-safety-2/live-suite-1, 2026-11-28/29",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}
