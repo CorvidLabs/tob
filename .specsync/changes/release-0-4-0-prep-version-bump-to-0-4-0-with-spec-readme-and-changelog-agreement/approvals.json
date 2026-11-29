@@ -49,7 +49,115 @@
         "where": "pi chat t14z 2026-11-29",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795958336,
+      "digest": "98c240fcd3d3f13d9c1f91e9a33428c921d0b34cece6b318ff8e7694cc957965",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+        "title": "Release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
+        "description": "release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "package"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/LiveSuiteSmokeTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "Tests/TobKitTests/UsageXPTests.swift",
+          "specs/core/history/agent-characters-earn-xp-for-correct-tob-usage-writes-only-pay-as-tob-as-attribution-dedup-20-row-daily-cap-2-xp-per.md",
+          "specs/core/history/live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status.md",
+          "specs/core/history/release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement.md",
+          "specs/core/history/the-five-findings-from-the-fresh-external-review-of-main-at-eefeb1c-name-first-command-shape-matching-the-docs-one.md",
+          "specs/core/history/xp-sources-1.md",
+          "specs/core/requirements.md",
+          "specs/core/testing.md",
+          "specs/package/history/release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md",
+          "specs/quest/history/xp-sources-1.md",
+          "specs/quest/quest.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "TobKit.version and the tob --version literal are 0.4.0 and agree (pinned test renamed to a version-free name); specs (core, package), README and CHANGELOG name 0.4.0; the CHANGELOG carries a 0.4.0 release header over an empty Unreleased; the 0.3.1 test-history docstrings keep their original dates; suite green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "9c04730a42d502870c4ffe4e24489bd078c1a6d6414b01676974eb9b017b8d11",
+        "package": "2c6c2c233d6cfd0c481af18ff108fa030ef8e74b206040d9db2356fe61965ff7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "7263dc7bc9f29ffaf5f01f83701d6ab424662fba84754402640e2cc06cb13c0a",
+        "package: REQUIREMENT REQ-package-5": "b19f28c7c67daa8bb746c93d98b978187a1406e5b6815eb3889ddd348c5a36f1"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+        "where": "pi chat t14z 2026-11-29 (re-approval after the send-back narrowed affected_paths; content unchanged)",
+        "recorded_by": "t14z"
+      }
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+      "actor": "t14z",
+      "reason": "narrow affected_paths: the Sources umbrella covers files owned by other modules that this change does not touch; content unchanged",
+      "timestamp": 1795957566,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-1",
+          "content": "`tob` SHALL be a Swift 6 executable named `tob`, version `0.4.0`, whose\nsubcommands are exactly: `env`, `projects`, `status`, `doctor`, `vault`,\n`state`, `log`, `context`, `quest`, `guide`, `image`, `voice`, `hc`, `omlx`,\n`dashboard`, `agent`. The version SHALL be held in a single shared constant —\n`TobKit.version`, public static in the TobKit target — which the CLI's\n`CommandConfiguration` version, the `TobKit` instance `version` property,\nand every other version print (e.g. `tob env`) SHALL read; no second\nliteral version string SHALL live in the CLI target. Satisfies TOB-1\n(readable help) and TOB-7 (Swift first).\n\nAcceptance Criteria:\n- `tob --version` prints `0.4.0`.\n- `Tob.configuration.version`, `TobKit().version`, and `TobKit.version`\n  are equal in a test, and the current value is pinned to `0.4.0`.\n- The pinning test is named `testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease`\n  (version-free so future bumps cannot leave a stale name behind).\n- `tob --help` prints the abstract and one line per subcommand, each with\n  its own `--help`.",
+          "previous_content": "`tob` SHALL be a Swift 6 executable named `tob`, version `0.4.0`, whose\nsubcommands are exactly: `env`, `projects`, `status`, `doctor`, `vault`,\n`state`, `log`, `context`, `quest`, `guide`, `image`, `voice`, `hc`, `omlx`,\n`dashboard`, `agent`. The version SHALL be held in a single shared constant —\n`TobKit.version`, public static in the TobKit target — which the CLI's\n`CommandConfiguration` version, the `TobKit` instance `version` property,\nand every other version print (e.g. `tob env`) SHALL read; no second\nliteral version string SHALL live in the CLI target. Satisfies TOB-1\n(readable help) and TOB-7 (Swift first).\n\nAcceptance Criteria:\n- `tob --version` prints `0.4.0`.\n- `Tob.configuration.version`, `TobKit().version`, and `TobKit.version`\n  are equal in a test, and the current value is pinned to `0.4.0`.\n- `tob --help` prints the abstract and one line per subcommand, each with\n  its own `--help`.\n- The top-level discussion states that `tob hc` forwards to Herdr Core and\n  that `chough`, `specsync`, and `hi` are not forwarded."
+        },
+        {
+          "module": "package",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-package-5",
+          "content": "The `tob` executable SHALL report version `0.4.0` (set in the command configuration,\n`Sources/tob/Tob.swift`), and the TobKit library's internal version SHALL be `0.4.0`.\nThe package manifest is version-agnostic: it carries no version field of its own, and\nrelease versioning follows the CLI version.\n\nAcceptance Criteria:\n- `tob --version` prints `0.4.0`.\n- `tob env` prints `TobKit v0.4.0`.",
+          "previous_content": "The `tob` executable SHALL report version `0.4.0` (set in the command configuration,\n`Sources/tob/Tob.swift`), and the TobKit library's internal version SHALL be `0.4.0`.\nThe package manifest is version-agnostic: it carries no version field of its own, and\nrelease versioning follows the CLI version.\n\nAcceptance Criteria:\n- `tob --version` prints `0.4.0`.\n- `tob env` prints `TobKit v0.4.0`."
+        }
+      ],
+      "applied_modules": [
+        "core",
+        "package"
+      ]
+    }
+  ]
 }
