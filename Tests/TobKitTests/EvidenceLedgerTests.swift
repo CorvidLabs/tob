@@ -331,6 +331,40 @@ final class EvidenceLedgerTests: XCTestCase {
         }
     }
 
+    // MARK: - source 4: the gh CI green-run reader and pay
+
+    /// SOURCE 4: the `gh run list --json` payload is parsed leniently — only the
+    /// green runs are green, an unparseable or partial payload yields no green
+    /// run rather than a crash or an invented one.
+    func testGreenRunsParseLenientlyAndOnlyGreenRunsAreGreen() {
+        let green = EvidenceLedger.greenRuns(in: "[{\"databaseId\":1234,\"conclusion\":\"success\",\"headSha\":\"abc123\"}]")
+        XCTAssertEqual(green.count, 1)
+        XCTAssertTrue(EvidenceLedger.isGreen(green[0]))
+        let mixed = EvidenceLedger.greenRuns(in: "[{\"databaseId\":1234,\"conclusion\":\"success\",\"headSha\":\"abc123\"},{\"databaseId\":1235,\"conclusion\":\"failure\",\"headSha\":\"def456\"}]")
+        XCTAssertEqual(mixed.count, 2)
+        XCTAssertTrue(EvidenceLedger.isGreen(mixed[0]))
+        XCTAssertFalse(EvidenceLedger.isGreen(mixed[1]))
+        XCTAssertEqual(EvidenceLedger.greenRuns(in: "not json at all"), [], "an unparseable payload yields no green run")
+        let partial = EvidenceLedger.greenRuns(in: "[{\"databaseId\":1236}]")
+        XCTAssertEqual(partial.count, 1)
+        XCTAssertFalse(EvidenceLedger.isGreen(partial[0]), "a run without a conclusion is not green")
+    }
+
+    /// SOURCE 4: the CI green-run pay — a green run whose head delivered work pays
+    /// the authoring seat once; a non-green run or a run without a delivered head
+    /// pays nothing.
+    func testCICreenRunPayIsNilForNonGreenRunsAndMissingHeads() {
+        let green = EvidenceLedger.ciAward(beneficiary: "flint", greenRun: EvidenceLedger.EvidenceGreenRun(databaseId: 4242, conclusion: "success", headSha: "deadbeef"), kind: "completion")
+        XCTAssertNotNil(green)
+        XCTAssertEqual(green?.beneficiary, "flint")
+        XCTAssertEqual(green?.kind, "completion")
+        XCTAssertEqual(green?.workItem, "deadbeef")
+        XCTAssertEqual(green?.value, EvidenceLedger.completionAward)
+        XCTAssertEqual(green?.evidence, "ci:4242")
+        XCTAssertNil(EvidenceLedger.ciAward(beneficiary: "flint", greenRun: EvidenceLedger.EvidenceGreenRun(databaseId: 4243, conclusion: "failure", headSha: "deadbeef"), kind: "completion"))
+        XCTAssertNil(EvidenceLedger.ciAward(beneficiary: "flint", greenRun: EvidenceLedger.EvidenceGreenRun(databaseId: 4244, conclusion: "success", headSha: ""), kind: "completion"))
+    }
+
     // MARK: - cross-process concurrency
 
     /// Two ledger instances appending concurrently on the same dir keep the
@@ -384,6 +418,131 @@ final class EvidenceLedgerTests: XCTestCase {
             defer { lock.unlock() }
             return messages
         }
+    }
+
+    // MARK: - xp-sources-1: SOURCES 1+2 — settled turns + witnessed-turn rule
+
+    /// SOURCE 1 (xp-sources-1): the tob-only writer records a SETTLED completion —
+    /// kind completion, fixed award (40), witnessed; the witness is tob/<version>.
+    func testRecordCompletionAppendsTheWitnessedSettledCompletionRow() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        let event = try ledger.recordCompletion(actor: "flint", workItem: "q-12", claim: "quest q-12 settled by flint", evidence: "quest q-12")
+
+        let events = try ledger.loadEvents()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].kind, "completion")
+        XCTAssertEqual(events[0].actor, "flint")
+        XCTAssertEqual(events[0].workItem, "q-12")
+        XCTAssertEqual(events[0].witnessed, true, "a settled do-quest records the witnessed completion")
+        XCTAssertEqual(events[0].witness, EvidenceLedger.witness())
+        XCTAssertEqual(EvidenceLedger.awardValue(forEvent: events[0]), 40, "the witnessed completion earns the fixed 40xp award")
+        XCTAssertEqual(try ledger.verify().count, 1)
+    }
+
+    /// SOURCE 2 (xp-sources-1, the Leif-confirmed witnessed-turn rule): a bare
+    /// sub-done with no witnessed turn records the 0-XP unwitnessed row — kind
+    /// completion, unwitnessed award value (0), plainly marked unwitnessed.
+    func testRecordUnwitnessedAppendsTheZeroXpUnwitnessedRow() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        let event = try ledger.recordUnwitnessed(actor: "flint", workItem: "q-12")
+
+        let events = try ledger.loadEvents()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].kind, "completion")
+        XCTAssertEqual(events[0].witnessed, false, "a bare sub-done records the unwitnessed row")
+        XCTAssertEqual(EvidenceLedger.awardValue(forEvent: events[0]), 0, "the unwitnessed row earns 0xp")
+        XCTAssertEqual(EvidenceLedger.awardValue(forKind: "completion"), 40, "the fixed completion award stays 40 for witnessed rows")
+        XCTAssertEqual(try ledger.verify().count, 1)
+    }
+
+    /// SOURCE 2: the witnessed-turn rule — a settled do-quest's witnessed completion
+    /// lets the sub-done pay once through it (one award of the fixed 40xp); a bare
+    /// sub-done without a witness records the unwitnessed row and earns nothing (see
+    /// the unwitnessed and panel tests above).
+    func testSettledDoQuestSubDonePaysOnceThroughTheWitnessedRow() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.recordCompletion(actor: "flint", workItem: "q-12", claim: "quest q-12 settled by flint", evidence: "quest q-12")
+        XCTAssertTrue(try QuestAwardRecorder.isWitnessed(ledger: ledger, seat: "flint", questId: "q-12"))
+        let awards = EvidenceAwards.awards(forEvents: try ledger.loadEvents())
+        XCTAssertEqual(awards.count, 1, "the settled do-quest pays once (one award per beneficiary+kind+work item)")
+        XCTAssertEqual(awards[0].value, 40)
+    }
+
+    /// Double-done never double-pays: repeated settles for one seat and quest keep a
+    /// single award, and a sub-done after a witnessed settle does not re-record or re-pay.
+    func testDoubleDoneNeverDoublePays() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.recordCompletion(actor: "flint", workItem: "q-12", claim: "quest q-12 settled by flint", evidence: "quest q-12")
+        _ = try ledger.recordCompletion(actor: "flint", workItem: "q-12", claim: "quest q-12 settled by flint", evidence: "quest q-12")
+        let awards = EvidenceAwards.awards(forEvents: try ledger.loadEvents())
+        XCTAssertEqual(awards.count, 1, "a double-done never double-pays (dedup on beneficiary+kind+work item)")
+
+        // The sub-done after the witnessed settle pays through the witnessed row and
+        // records nothing new.
+        XCTAssertTrue(try QuestAwardRecorder.isWitnessed(ledger: ledger, seat: "flint", questId: "q-12"))
+        try QuestAwardRecorder.recordUnwitnessed(ledger: ledger, seat: "flint", questId: "q-12")
+        XCTAssertEqual(EvidenceAwards.awards(forEvents: try ledger.loadEvents()).count, 1, "the sub-done after a witnessed settle does not re-pay")
+    }
+
+    /// The character panel (SOURCE 1+2): a witnessed completion pays the fixed 40xp
+    /// once; a bare unwitnessed done pays 0 and never counts a task done.
+    func testPanelPaysTheWitnessedCompletionOnceAndNotTheUnwitnessedOne() {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "\u{2692}", modelId: "omlx/flint-oQ4e", seat: "flint")
+        let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 0)
+        let witnessed = EvidenceLedgerEvent(
+            seq: 1,
+            ts: "2026-11-28T13:52:25Z",
+            actor: "flint",
+            kind: "completion",
+            workItem: "q-12",
+            claim: "quest q-12 settled by flint",
+            evidence: "quest q-12",
+            witness: EvidenceLedger.witness(),
+            prevHash: EvidenceLedger.genesisHash(),
+            witnessed: true
+        )
+        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [witnessed])
+        XCTAssertEqual(state.xp, 40, "the witnessed settle pays the fixed completion award once")
+        XCTAssertEqual(state.tasksCompleted, 1)
+
+        let unwitnessed = EvidenceLedgerEvent(
+            seq: 2,
+            ts: "2026-11-28T13:53:25Z",
+            actor: "flint",
+            kind: "completion",
+            workItem: "q-12",
+            claim: "unwitnessed",
+            evidence: "q-12",
+            witness: EvidenceLedger.witness(),
+            prevHash: EvidenceLedger.hash(of: witnessed),
+            witnessed: false
+        )
+        let bareState = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [unwitnessed])
+        XCTAssertEqual(bareState.xp, 0, "a bare sub-done with no witnessed turn pays nothing")
+        XCTAssertEqual(bareState.tasksCompleted, 0)
+    }
+
+    /// The ledger list distinguishes witnessed vs unwitnessed rows in plain words.
+    func testLedgerListDistinguishesWitnessedVsUnwitnessed() async throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.recordCompletion(actor: "flint", workItem: "q-12", claim: "quest q-12 settled by flint", evidence: "quest q-12")
+        let witnessedList = try await self.withEnv(["TOB_LEDGER": root]) {
+            try await self.runLedgerListCapture([])
+        }
+        XCTAssertTrue(witnessedList.contains("seq 1 kind completion"))
+        XCTAssertTrue(witnessedList.contains("witnessed"))
+
+        _ = try ledger.recordUnwitnessed(actor: "flint", workItem: "q-12")
+        let unwitnessedList = try await self.withEnv(["TOB_LEDGER": root]) {
+            try await self.runLedgerListCapture([])
+        }
+        XCTAssertTrue(unwitnessedList.contains("seq 2 kind completion"))
+        XCTAssertTrue(unwitnessedList.contains("unwitnessed"))
     }
 
     // MARK: - helpers

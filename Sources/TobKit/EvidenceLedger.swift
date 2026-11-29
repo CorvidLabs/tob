@@ -29,6 +29,9 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
     case rowParse(String)
     case lockFailed(String)
     case headMismatch(String)
+    /// The CI evidence source could not be read through the `gh` CLI: missing,
+    /// unauthenticated or failing — the honest n/a, never an invented green run.
+    case ciUnavailable(String)
 
     public var description: String {
         switch self {
@@ -50,6 +53,8 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
             return "ledger append refused: could not lock \(path)"
         case .headMismatch(let detail):
             return "ledger head mismatch: \(detail)"
+        case .ciUnavailable(let reason):
+            return "ledger ci: gh unavailable (\(reason)) — honest n/a, no award invented"
         }
     }
 }
@@ -68,6 +73,11 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
     public let evidence: String
     public let witness: String
     public let prevHash: String
+    /// Whether the actor's turn was witnessed (the xp-sources-1 witnessed-turn
+    /// rule): a witnessed settle pays the fixed completion award; a bare done
+    /// without one records the unwitnessed 0-XP row. Legacy rows (written before
+    /// the field existed) decode as witnessed.
+    public let witnessed: Bool
 
     public init(
         seq: Int,
@@ -78,7 +88,8 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
         claim: String,
         evidence: String,
         witness: String,
-        prevHash: String
+        prevHash: String,
+        witnessed: Bool = true
     ) {
         self.seq = seq
         self.ts = ts
@@ -89,11 +100,13 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
         self.evidence = evidence
         self.witness = witness
         self.prevHash = prevHash
+        self.witnessed = witnessed
     }
 
     public enum CodingKeys: String, CodingKey {
         case seq, ts, actor, kind, workItem = "work_item", claim, evidence, witness
         case prevHash = "prev_hash"
+        case witnessed
     }
 
     public init(from decoder: Decoder) throws {
@@ -107,6 +120,7 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
         evidence = try container.decode(String.self, forKey: .evidence)
         witness = try container.decode(String.self, forKey: .witness)
         prevHash = try container.decode(String.self, forKey: .prevHash)
+        witnessed = try container.decodeIfPresent(Bool.self, forKey: .witnessed) ?? true
     }
 }
 
@@ -139,7 +153,7 @@ public enum EvidenceAwards {
         var seen = Set<String>()
         let sorted = events.sorted { $0.seq < $1.seq }
         for event in sorted {
-            guard let value = EvidenceLedger.awardValue(forKind: event.kind, config: config) else { continue }
+            guard let value = EvidenceLedger.awardValue(forEvent: event, config: config) else { continue }
             let beneficiary = event.actor
             let workItem = event.workItem
             let key = "\(beneficiary)|\(event.kind)|\(workItem)"
@@ -242,11 +256,77 @@ public final class EvidenceLedger: @unchecked Sendable {
         }
     }
 
+    /// The award value of one ledger event: the kind's fixed award, except that a
+    /// completion whose turn was NOT witnessed (the bare quest/sub-done the
+    /// witnessed-turn rule leaves unwitnessed) earns the unwitnessed 0-XP row.
+    public static func awardValue(forEvent event: EvidenceLedgerEvent, config: CharacterConfig = .default) -> Int? {
+        guard let value = EvidenceLedger.awardValue(forKind: event.kind, config: config) else { return nil }
+        if event.kind == "completion" && !event.witnessed { return 0 }
+        return value
+    }
+
     /// The v1 award kinds of the ledger.
     public static func knownKinds() -> [String] { ["completion", "review_verdict", "scorecard_sample"] }
 
     /// Whether `kind` is a v1 award kind.
     public static func isKnownKind(_ kind: String) -> Bool { awardValue(forKind: kind) != nil }
+
+    /// One CI green run as read from the `gh` CLI: the run's database id, its
+    /// conclusion and the head sha it ran on.
+    public struct EvidenceGreenRun: Sendable, Equatable, Codable {
+        public let databaseId: Double?
+        public let conclusion: String?
+        public let headSha: String?
+
+        public init(databaseId: Double? = nil, conclusion: String? = nil, headSha: String? = nil) {
+            self.databaseId = databaseId
+            self.conclusion = conclusion
+            self.headSha = headSha
+        }
+    }
+
+    /// The green runs of one repository, read through the already-authenticated
+    /// `gh` CLI (`gh run list --repo <repo> --limit <limit> --json
+    /// databaseId,conclusion,headSha`): no token configuration, no secret printed
+    /// or stored. A missing / unauthenticated / failing `gh` yields the honest
+    /// n/a (`.ciUnavailable`) — never an invented green run.
+    public static func greenRuns(repo: String, limit: Int, environment: [String: String] = ProcessInfo.processInfo.environment, currentDirectory: URL? = nil) throws -> [EvidenceGreenRun] {
+        let executable = Shell.resolveExecutable("gh") ?? "gh"
+        let result: Shell.Result
+        do {
+            result = try Shell.run(executable, arguments: ["run", "list", "--repo", repo, "--limit", "\(limit)", "--json", "databaseId,conclusion,headSha"], currentDirectory: currentDirectory, environment: environment)
+        } catch {
+            throw EvidenceLedgerError.ciUnavailable("gh could not be run: \(error)")
+        }
+        guard result.exitCode == 0 else { throw EvidenceLedgerError.ciUnavailable("gh exited \(result.exitCode)") }
+        return EvidenceLedger.greenRuns(in: result.standardOutput)
+    }
+
+    /// The green runs in one `gh run list --json` payload, parsed leniently: a
+    /// payload that is not the expected run array yields no green run — the read
+    /// is best-effort and fails honest, never crashing or inventing a run.
+    public static func greenRuns(in json: String) -> [EvidenceGreenRun] {
+        guard let data = json.data(using: .utf8) else { return [] }
+        guard let runs = try? JSONDecoder().decode([EvidenceGreenRun].self, from: data) else { return [] }
+        return runs
+    }
+
+    /// Whether one CI run is green (its conclusion settled the run successfully).
+    public static func isGreen(_ run: EvidenceGreenRun) -> Bool {
+        guard let conclusion = run.conclusion?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !conclusion.isEmpty else { return false }
+        return conclusion == "success"
+    }
+
+    /// The CI green-run pay (source 4): a green run whose head delivered work
+    /// pays the authoring seat once for that delivered work item — one award per
+    /// `(beneficiary, kind, work item)`, so a repeated green run for the same
+    /// delivered work pays once. Nil when the run is not green or the run does
+    /// not name a delivered head.
+    public static func ciAward(beneficiary seat: String, greenRun run: EvidenceGreenRun, kind: String = "completion") -> EvidenceAward? {
+        guard isGreen(run) else { return nil }
+        guard let databaseId = run.databaseId, databaseId > 0, let headSha = run.headSha, !headSha.isEmpty else { return nil }
+        return EvidenceAward(beneficiary: seat, kind: kind, workItem: headSha, value: awardValue(forKind: kind) ?? 0, evidence: "ci:\(Int(databaseId))")
+    }
 
     /// Split an old-style receipt that carries its artifact reference after an
     /// em dash (`<claim> — <artifact>`): the claim is the text before the dash,
@@ -389,7 +469,7 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// the append loudly — the file is never truncated or rewritten behind the
     /// chain. The serial queue is the single-writer lock for the ledger file.
     @discardableResult
-    public func append(actor: String, kind: String, claim: String, evidence: String, workItem: String? = nil) throws -> EvidenceLedgerEvent {
+    public func append(actor: String, kind: String, claim: String, evidence: String, workItem: String? = nil, witnessed: Bool = true) throws -> EvidenceLedgerEvent {
         let cleanActor = actor.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanClaim = claim.trimmingCharacters(in: .whitespacesAndNewlines)
         var finalClaim = cleanClaim
@@ -439,13 +519,32 @@ public final class EvidenceLedger: @unchecked Sendable {
                 claim: finalClaim,
                 evidence: finalEvidence,
                 witness: EvidenceLedger.witness(),
-                prevHash: prevHash
+                prevHash: prevHash,
+                witnessed: witnessed
             )
             let line = Self.line(of: event) + "\n"
             try self.appendLine(line, to: url)
             try self.writeHead(EvidenceLedger.hash(of: event))
             return event
         }
+    }
+
+    /// SOURCE 1 (xp-sources-1): the tob-only writer records a SETTLED completion
+    /// — the writing process (the witness, `tob/<version>`) appends under the
+    /// ledger's flock, kind completion, the fixed completion award (40); the
+    /// settle that called it is the witnessed turn this row attests.
+    @discardableResult
+    public func recordCompletion(actor: String, workItem: String, claim: String, evidence: String) throws -> EvidenceLedgerEvent {
+        try self.append(actor: actor, kind: "completion", claim: claim, evidence: evidence, workItem: workItem)
+    }
+
+    /// SOURCE 2 (xp-sources-1, the Leif-confirmed witnessed-turn rule): the bare
+    /// quest/sub-done that no witnessed settled turn backs records the 0-XP
+    /// unwitnessed row — kind completion, the unwitnessed award value (0), plainly
+    /// marked unwitnessed, under the ledger's flock, witness tob/<version>.
+    @discardableResult
+    public func recordUnwitnessed(actor: String, workItem: String) throws -> EvidenceLedgerEvent {
+        try self.append(actor: actor, kind: "completion", claim: "unwitnessed", evidence: workItem, workItem: workItem, witnessed: false)
     }
 
     /// Open the ledger's cross-process lock file and return its file

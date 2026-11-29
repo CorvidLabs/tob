@@ -771,7 +771,11 @@ public enum CharacterCompute {
             }
         }
         for event in ledgerEvents.sorted(by: { $0.seq < $1.seq }) where event.actor == character.id {
-            guard let value = EvidenceLedger.awardValue(forKind: event.kind, config: config) else { continue }
+            guard let value = EvidenceLedger.awardValue(forEvent: event, config: config) else { continue }
+            // SOURCE 2 (witnessed-turn rule): an unwitnessed bare done earns the
+            // 0-XP unwitnessed row, not a task completion — it pays nothing and
+            // never counts a task done.
+            if event.kind == "completion" && !event.witnessed { continue }
             pay(character.id, event.kind, event.workItem, value, event.evidence)
         }
         return awards
