@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status",
+  "reviewer": "qwen38-reviewer",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "f6a5ef586233f9c8de7a22db4a321632253dc047",
+  "contract_digest": "f8aee7a720c8720a853034a5aac9e75bbc4131db78ceeb27575c0c3837685581",
+  "execution_digest": "8860fa38b4e9686c7b179586b63407b7bcb7f3e8b0aca49d0dbb30341c596134",
+  "workspace_digest": "b53b4b373169107563b4d3bc7e55a5f3c2b78f8b197057f61a6ec25d7a2e8924",
+  "timestamp": 1795931020,
+  "relayed_by": {
+    "decided_by": "qwen38-reviewer",
+    "words": "Verdict: pass (VERDICT: ready) — qwen38-reviewer's live-suite review (hc, 2026-11-29): acceptance run 8 verified green (all nine steps, exit 0) from the run transcript; the probe seat's five findings (tampered-ledger catch split, parseOriginRepo pure fn + tests, council ledgerErrors, roster computed-line, stop clears all three seats, CHANGELOG) all applied and pinned by tests; suite 352/0 on this branch, re-verified after the #59/#60 merges at 346/0",
+    "where": "hc read-only review of branch live-suite-1, 2026-11-29",
+    "recorded_by": "t14z"
+  }
+}

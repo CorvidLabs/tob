@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status",
+  "implementation_commit": "f6a5ef586233f9c8de7a22db4a321632253dc047",
+  "implementation_tree": "136123fb20ed159e8fd0fb0416ca048e4697bfe6",
+  "contract_digest": "f8aee7a720c8720a853034a5aac9e75bbc4131db78ceeb27575c0c3837685581",
+  "workspace_digest": "b53b4b373169107563b4d3bc7e55a5f3c2b78f8b197057f61a6ec25d7a2e8924",
+  "closing_digest": "de946227cc189a0043dad28fad00c1e26bedca8bc990ae5faa25e1df7f269713",
+  "review_digest": "4007652fee62ae4edb6b05b8566c52d72916893909ff9ec20c684ca56a63657f",
+  "finalization_digest": "e550d79e0c2a2e5e66471795b78a22aa2e0f3b212302c0ed3f5b57765dd69dd0",
+  "timestamp": 1795931026
+}
