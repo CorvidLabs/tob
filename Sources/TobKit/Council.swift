@@ -43,6 +43,9 @@ public enum CouncilFanout {
 
     /// One spoke member's verdict in a council round: the seat, the settled
     /// outcome, the turn output (the reply) and the normalized verdict key.
+    /// SOURCE 3: the verdict also carries the reviewed work it witnessed (the
+    /// reviewed seat and the turn-to-work mapping); both are nil for a
+    /// self-review or a round that convened no reviewed work.
     public struct CouncilVerdict: Sendable {
         public let seat: String
         public let outcome: Outcome
@@ -56,23 +59,64 @@ public enum CouncilFanout {
             self.reply = reply
             self.verdictKey = verdictKey
             self.verdictFile = verdictFile
+            self.reviewedSeat = nil
+            self.reviewedWorkItem = nil
+        }
+
+        /// The reviewed seat the verdict witnessed; nil for a self-review or a
+        /// round with no reviewed work.
+        public let reviewedSeat: String?
+        /// The ledger work item of the witnessed review — `review:<reviewed-seat>:<artifact>` —
+        /// nil for a self-review or a round that named no work.
+        public let reviewedWorkItem: String?
+
+        public init(seat: String, outcome: Outcome, reply: String, verdictKey: String, verdictFile: String? = nil, reviewedSeat: String? = nil, reviewedWorkItem: String? = nil) {
+            self.seat = seat
+            self.outcome = outcome
+            self.reply = reply
+            self.verdictKey = verdictKey
+            self.verdictFile = verdictFile
+            self.reviewedSeat = reviewedSeat
+            self.reviewedWorkItem = reviewedWorkItem
         }
     }
 
+    /// The reviewed work one council round convenes about (source 3): the seat
+    /// that delivered the work under review and the artifact it delivered.
+    public struct CouncilReviewedWork: Sendable {
+        public let seat: String
+        public let artifact: String
+
+        public init(seat: String, artifact: String) {
+            self.seat = seat
+            self.artifact = artifact
+        }
+
+        /// The ledger work item for one verdict witnessing this reviewed work:
+        /// `review:<reviewed-seat>:<artifact>`.
+        public var workItem: String { "review:\(seat):\(artifact)" }
+    }
+
     /// The outcome of one council round: the spokes that produced verdicts, the
-    /// seats that timed out honestly, and the seats whose turn errored.
+    /// seats that timed out honestly, and the seats whose turn errored. The
+    /// ledger writes a round made (source 3) ride along as `ledgerErrors` when
+    /// the tob-only writer refused one.
     public struct CouncilRoundOutcome: Sendable {
         public let verdicts: [CouncilVerdict]
         public let timedOut: [String]
         public let errors: [String]
         /// The reason per errored seat, in the same order as `errors`.
         public let errorReasons: [String]
+        /// The honest ledger-write failures of the round (source 3), in the
+        /// order the spokes produced verdicts.
+        public let ledgerErrors: [String]
 
-        public init(verdicts: [CouncilVerdict], timedOut: [String], errors: [String] = [], errorReasons: [String] = []) {
+        public init(verdicts: [CouncilVerdict], timedOut: [String], errors: [String] = [], errorReasons: [String] = [], ledgerErrors: [String] = []) {
             self.verdicts = verdicts
             self.timedOut = timedOut
             self.errors = errors
             self.errorReasons = errorReasons
+            self.ledgerErrors = ledgerErrors
         }
     }
 
@@ -148,6 +192,18 @@ public enum CouncilFanout {
         }
     }
 
+    /// The ledger work item for one witnessed review verdict (source 3): the
+    /// reviewed turn's work, as `review:<reviewed-seat>:<artifact>`.
+    public static func reviewWorkItem(reviewedSeat: String, artifact: String) -> String {
+        return "review:\(reviewedSeat):\(artifact)"
+    }
+
+    /// Whether the advisor reviewed its own seat's work (source 3): a
+    /// self-review earns nothing and records no verdict row.
+    public static func isSelfReview(reviewerSeat: String, reviewedSeat: String) -> Bool {
+        return reviewerSeat == reviewedSeat
+    }
+
     /// Whether a settled outcome left the member's turn settled enough to be
     /// a verdict: a done or message outcome carries the reply; a blocked or
     /// no-turn outcome is not a verdict (the advisor poll has no decision and
@@ -177,12 +233,14 @@ public enum CouncilFanout {
         message: String,
         roundDeadline: Date,
         verdictsRoot: URL,
-        roundDeadlineSeconds: Double = CouncilFanout.defaultCouncilRoundDeadlineSeconds
+        roundDeadlineSeconds: Double = CouncilFanout.defaultCouncilRoundDeadlineSeconds,
+        reviewedWork: CouncilReviewedWork? = nil
     ) async throws -> CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript, HarnessType.SessionID == String {
         var verdicts: [CouncilVerdict] = []
         var timedOut: [String] = []
         var errors: [String] = []
         var errorReasons: [String] = []
+        var ledgerErrors: [String] = []
         for advisor in advisors {
             let seat = advisor.seatName
             // The shared round deadline is recomputed before every wait and
@@ -259,7 +317,38 @@ public enum CouncilFanout {
                 let url = seatDir.appendingPathComponent(CouncilFanout.verdictFileName(), isDirectory: false)
                 let payload = reply.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !payload.isEmpty { try (payload + "\n").write(to: url, atomically: true, encoding: .utf8) }
-                verdicts.append(CouncilVerdict(seat: advisor.seatName, outcome: outcome, reply: reply, verdictKey: verdictKey, verdictFile: url.path))
+                // SOURCE 3: the poll verdict IS the witnessed turn — the verdict
+                // record carries the reviewer seat and the reviewed work it
+                // witnessed, and the tob-only writer appends the review_verdict
+                // row for the reviewer. A self-review (reviewer == reviewed seat)
+                // records nothing and earns nothing.
+                var ledgerError: String? = nil
+                var reviewedSeat: String? = nil
+                var reviewedWorkItem: String? = nil
+                if let reviewedWork, !CouncilFanout.isSelfReview(reviewerSeat: advisor.seatName, reviewedSeat: reviewedWork.seat) {
+                    reviewedSeat = reviewedWork.seat
+                    reviewedWorkItem = CouncilFanout.reviewWorkItem(reviewedSeat: reviewedWork.seat, artifact: reviewedWork.artifact)
+                    do {
+                        let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: TobKit().homeDirectory)
+                        if let workItem = reviewedWorkItem {
+                            _ = try ledger.append(actor: advisor.seatName, kind: "review_verdict", claim: reply, evidence: workItem, workItem: workItem)
+                        }
+                    } catch {
+                        ledgerError = String(describing: error)
+                    }
+                }
+                verdicts.append(CouncilVerdict(
+                    seat: advisor.seatName,
+                    outcome: outcome,
+                    reply: reply,
+                    verdictKey: verdictKey,
+                    verdictFile: url.path,
+                    reviewedSeat: reviewedSeat,
+                    reviewedWorkItem: reviewedWorkItem
+                ))
+                if let ledgerError {
+                    ledgerErrors.append("\(advisor.seatName): \(ledgerError)")
+                }
             } catch {
                 // One advisor's error must not discard the answers already
                 // collected: record it as an error WITH ITS REASON and keep the
@@ -269,6 +358,6 @@ public enum CouncilFanout {
                 continue
             }
         }
-        return CouncilRoundOutcome(verdicts: verdicts, timedOut: timedOut, errors: errors, errorReasons: errorReasons)
+        return CouncilRoundOutcome(verdicts: verdicts, timedOut: timedOut, errors: errors, errorReasons: errorReasons, ledgerErrors: ledgerErrors)
     }
 }
