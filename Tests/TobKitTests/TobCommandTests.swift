@@ -407,6 +407,49 @@ final class TobCommandTests: XCTestCase {
         XCTAssertEqual(events[0].evidence, "ci:4242")
     }
 
+    /// The honest n/a branch: when the changed-files read through the fake `gh`
+    /// cannot answer with JSON, the green run earns no award and records no row.
+    func testLedgerCISyncUnreadableChangedFilesRecordsHonestNAndWritesNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-unreadable-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+        setenv("FAKE_GH_PR_MODE", "nonjson", 1)
+        defer { setenv("FAKE_GH_PR_MODE", "", 1) }
+
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-unreadable-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            XCTAssertNil(captured.error, "the unreadable changed-files read must not fail the sync, got \(String(describing: captured.error))")
+            XCTAssertTrue(captured.stdout.contains("changed files unreadable, no award"), "the unreadable changed-files read must render the honest n/a; stdout: \(captured.stdout)")
+            XCTAssertTrue(captured.stdout.contains("0 green run pay(s)"), "the unreadable changed-files read must not pay; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "an unreadable changed-files shape must record no row")
+    }
+
     /// Install a fake `gh` on PATH for the ci-sync tests: one green run whose
     /// head sha is `deadbeef`, plus the changed-files read driven by
     /// `FAKE_GH_FILES`. Returns the bin dir; the caller owns cleanup and PATH
@@ -419,7 +462,7 @@ final class TobCommandTests: XCTestCase {
         let fakeGhScript = """
         #!/bin/sh
         if [ "$1" = "run" ]; then
-          echo '[{"databaseId":4242,"conclusion":"success","headSha":"deadbeef"}]'
+          echo '[{"databaseId":4242,"conclusion":"success","headSha":"deadbeef"},{"databaseId":4243,"conclusion":"success","headSha":"deadbeef"}]'
           exit 0
         fi
         if [ "$1" = "api" ]; then
@@ -427,6 +470,10 @@ final class TobCommandTests: XCTestCase {
           exit 0
         fi
         if [ "$1" = "pr" ]; then
+          if [ "$FAKE_GH_PR_MODE" = "nonjson" ]; then
+            echo 'this is definitely not json {{{'
+            exit 0
+          fi
           echo "$FAKE_GH_FILES"
           exit 0
         fi
@@ -437,6 +484,7 @@ final class TobCommandTests: XCTestCase {
         let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
         setenv("PATH", binDir.path, 1)
         setenv("FAKE_GH_FILES", filesJson, 1)
+        setenv("FAKE_GH_PR_MODE", ProcessInfo.processInfo.environment["FAKE_GH_PR_MODE"] ?? "", 1)
         return binDir.path
     }
 

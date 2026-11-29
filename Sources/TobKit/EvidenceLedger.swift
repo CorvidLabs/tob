@@ -344,7 +344,7 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// (`Tests/…`, `TobKitTests`) or whose file name ends in `Tests.swift`.
     public static func isTestPath(_ path: String) -> Bool {
         let components = path.split(separator: "/").map { $0.lowercased() }
-        if components.contains(where: { $0.hasSuffix("tests") }) { return true }
+        if components.contains(where: { $0 == "tests" }) { return true }
         if let last = components.last, last.hasSuffix("tests.swift") { return true }
         return false
     }
@@ -370,7 +370,7 @@ public final class EvidenceLedger: @unchecked Sendable {
         guard let headSha = run.headSha, !headSha.isEmpty else { return nil }
         let pullsData = try ghAPIData(executable: executable, arguments: ["api", "repos/\(repo)/pulls?head=\(headSha)"], environment: environment, currentDirectory: currentDirectory)
         guard let pullsData, let pulls = try? JSONDecoder().decode([EvidenceLedger.CiPullRequest].self, from: pullsData), let first = pulls.first, first.number > 0 else { return nil }
-        let filesData = try ghAPIData(executable: executable, arguments: ["pr", "view", "\(first.number)", "--json", "files"], environment: environment, currentDirectory: currentDirectory)
+        let filesData = try ghAPIData(executable: executable, arguments: ["pr", "view", "\(first.number)", "--repo", repo, "--json", "files"], environment: environment, currentDirectory: currentDirectory)
         guard let filesData, let files = try? JSONDecoder().decode([EvidenceLedger.CiPullFile].self, from: filesData) else { return nil }
         let paths = files.map { $0.path }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         return paths
