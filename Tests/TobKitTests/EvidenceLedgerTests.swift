@@ -165,6 +165,56 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertEqual(try ledger.readHead(), EvidenceLedger.hash(of: events[0]), "the stored head is the last row's hash after an append")
     }
 
+    /// F2 (v0.4.0 review HIGH): a write whose stored head does not match the
+    /// recomputed chain refuses loudly and leaves the ledger files alone — the
+    /// stored head is the anchor the next row chains from, so a tampered chain
+    /// can never be quietly adopted by the next pay. All three tamper ways (a
+    /// last-row edit, a truncation, a forged append) end with the verify still
+    /// failing after the refused write.
+    func testWriteRefusesLoudlyWhenStoredHeadMismatchAndVerifyStillFails() throws {
+        let root = try self.ledgerRoot()
+        let home = URL(fileURLWithPath: "/tmp", isDirectory: true)
+        let ledger = EvidenceLedger(env: root, home: home)
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        _ = try ledger.append(actor: "qwen38", kind: "review_verdict", claim: "round 1 verdict delivered", evidence: "review:2026-11-27-party-cast-1")
+        let events = try ledger.loadEvents()
+        let line1 = EvidenceLedger.line(of: events[0])
+        let line2 = EvidenceLedger.line(of: events[1])
+        let eventsURL = EvidenceLedger.eventsURL(env: root, home: home)
+
+        // Tamper way 1: a last-row edit leaves the stored head stale.
+        var row2: [String: Any] = try JSONSerialization.jsonObject(with: Data(line2.utf8)) as! [String: Any]
+        row2["claim"] = "tampered"
+        let tamperedLine = String(data: try JSONSerialization.data(withJSONObject: row2, options: [.sortedKeys]), encoding: .utf8) ?? line2
+        try "\(line1)\n\(tamperedLine)\n".write(to: eventsURL, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify())
+        XCTAssertThrowsError(try ledger.recordCompletion(actor: "flint", workItem: "q-12", claim: "quest q-12 settled by flint", evidence: "quest q-12")) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the write onto a stale head must be refused with a headMismatch, got \(error)")
+            }
+        }
+
+        // Tamper way 2: a truncation leaves the stored head stale too.
+        try "\(line1)\n".write(to: eventsURL, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify())
+        XCTAssertThrowsError(try ledger.recordCompletion(actor: "flint", workItem: "q-13", claim: "quest q-13 settled by flint", evidence: "quest q-13")) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the write onto a truncated chain must be refused with a headMismatch, got \(error)")
+            }
+        }
+
+        // Tamper way 3: a forged appended row that chains correctly is still not
+        // the stored head — the write must refuse and the verify must keep failing.
+        let forged = "{\"actor\":\"qwen38\",\"claim\":\"forged\",\"evidence\":\"review:2026-11-27-party-cast-1\",\"kind\":\"review_verdict\",\"prev_hash\":\"\(EvidenceLedger.hash(of: events[1]))\",\"seq\":3,\"ts\":\"2026-11-27T22:20:04Z\",\"witness\":\"\(EvidenceLedger.witness())\",\"witnessed\":true,\"work_item\":\"review:2026-11-27-party-cast-1\"}\n"
+        try "\(line1)\n\(line2)\n\(forged)".write(to: eventsURL, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify())
+        XCTAssertThrowsError(try ledger.recordUsage(actor: "flint", workItem: "usage:quest-log:q-12")) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the write onto a forged chain must be refused with a headMismatch, got \(error)")
+            }
+        }
+    }
+
     // MARK: - refusals
 
     func testAppendRefusesMissingClaimEvidenceAndActor() throws {

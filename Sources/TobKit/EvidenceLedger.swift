@@ -474,6 +474,19 @@ public final class EvidenceLedger: @unchecked Sendable {
         return events
     }
 
+    /// F2 (v0.4.0 review HIGH): the stored head is the anchor the next row
+    /// chains from. A write whose stored head does not match the recomputed
+    /// chain refuses loudly and leaves both files alone — the file is never
+    /// truncated or rewritten behind a chain it did not verify, so a tampered
+    /// chain can never be quietly adopted by the next pay.
+    private func assertHeadMatches(_ read: EvidenceLedgerRead) throws {
+        let computedHead = read.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
+        let storedHead = try self.readHead()
+        guard computedHead == storedHead else {
+            throw EvidenceLedgerError.headMismatch("stored head \(storedHead) does not match the recomputed head \(computedHead) at seq \(read.events.last?.seq ?? 0)")
+        }
+    }
+
     /// Append one event to the ledger (tob-only writer): require claim + evidence
     /// + actor (no citation no award), require a known kind, re-validate the
     /// chain, then append under the ledger's serial lock. A broken chain refuses
@@ -517,6 +530,9 @@ public final class EvidenceLedger: @unchecked Sendable {
                 try self.repairTornLineLocked()
                 read = try self.readLedger()
             }
+            // F2: refuse loudly when the stored head no longer matches the
+            // recomputed chain — the write never happens.
+            try self.assertHeadMatches(read)
             let events = read.events
             let seq = (events.last?.seq ?? 0) + 1
             // Chain from the last line AS WRITTEN (REQ-core-38).
@@ -596,6 +612,10 @@ public final class EvidenceLedger: @unchecked Sendable {
                 try self.repairTornLineLocked()
                 read = try self.readLedger()
             }
+            // F2: refuse loudly when the stored head no longer matches the
+            // recomputed chain — the pay never happens and the files are left
+            // alone.
+            try self.assertHeadMatches(read)
             let events = read.events
             if events.contains(where: { $0.actor == actor && $0.kind == "usage" && $0.workItem == workItem && $0.witnessed }) {
                 return .duplicate
