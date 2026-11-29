@@ -7,11 +7,11 @@
   "title": "Release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
   "description": "release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "f071e689fd8fad97a98c154c03f5e03a57d8492f",
   "created_at": 1795934015,
-  "updated_at": 1795958345,
+  "updated_at": 1795958369,
   "affected_specs": [
     "core",
     "package"

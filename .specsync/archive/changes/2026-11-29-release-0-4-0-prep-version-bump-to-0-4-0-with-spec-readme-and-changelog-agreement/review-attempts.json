@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+      "reviewer": "qwen38-reviewer",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "fd138151d4adb1f838007ec9b2145e8d00760b2d",
+      "contract_digest": "98c240fcd3d3f13d9c1f91e9a33428c921d0b34cece6b318ff8e7694cc957965",
+      "execution_digest": "35f7862b9dda541d2b803da84420268e40cbf17101c7187a25a674452f88b99d",
+      "workspace_digest": "88eb690c47a8a5c87b1425f2a216984115a22664ace3c76ff18a8ebfb20da643",
+      "timestamp": 1795958358,
+      "relayed_by": {
+        "decided_by": "qwen38-reviewer",
+        "words": "Verdict: pass (VERDICT: ready) — release-0-4-0-prep: the PR #63 release reviewer's four findings verified addressed (CHANGELOG 0.4.0 header over empty Unreleased; SpecSync release change with core+package deltas mirroring the spec text; README 0.4.0; test history docstrings restored with original dates, pin test renamed version-free); grep sweep: no stray 0.3.1 literal outside legitimate fixture data; suite 371/0",
+        "where": "PR #63 review (corvid-agent release reviewer) findings + fresh verification of the narrowed-scope release change, 2026-11-29",
+        "recorded_by": "t14z"
+      }
+    }
+  ]
+}

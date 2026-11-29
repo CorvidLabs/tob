@@ -121,6 +121,13 @@
         "where": "pi chat t14z 2026-11-29 (re-approval after the send-back narrowed affected_paths; content unchanged)",
         "recorded_by": "t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1795958369,
+      "digest": "f52953877b0f1593ad6cdbba0e5a700f9b2223b2088652c23aead4c9abf786db",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],
