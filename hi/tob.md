@@ -22,6 +22,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-7**  tob is written Swift first: Swift, then Rust, then shell glue, and Python or TypeScript only where the ecosystem requires it, such as diffusers or Pi extensions.
 - **TOB-8**  Each job is one tob command, such as `tob vault` or `tob image 3d`, not a separate script.
 - **TOB-9**  tob's tests exercise the real behaviour, such as the command handlers and the real search backend, not only pure helpers.
+- **TOB-10**  Agent characters earn XP for correct tob usage: a tob command that writes pays the character named by --as <seat> (or TOB_AS), never a read, never an unnamed human; one award per (seat, verb, target) with a 20-row daily cap beyond which usage records honestly unpaid.
 
 
 ## Amendment 2026-11-27 — tob serves other people's Macs too (Leif, pi chat t14z)
