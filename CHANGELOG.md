@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Agents earn XP for correct tob usage** (usage-xp-1): `tob --as <seat>` (or
+  `TOB_AS`) pays the claimed character 2xp per witnessed writing command
+  (`quest log/done/...`, `party cast`, `ledger ci-sync`, `image generate`,
+  ...), one award per (seat, verb, target), 20 paid rows per UTC day — row 21
+  records a plainly-marked capped 0-XP row. Reads never pay; humans and
+  unknown names record nothing. XP stays display-only.
 - **XP pays through the evidence ledger at witness time** (xp-sources-1): a settled
   `tob agent <name> do quest <id>` turn records a witnessed completion row; a bare
   quest/sub-done with no witnessed turn records a plainly-marked 0-XP unwitnessed row;
