@@ -25,7 +25,7 @@ LIVE_PARTY="$RUNTAG"
 LIVE_SESSION_TAG_PREFIX="tob-live-${RUNID}-"
 PARTY_SHAPE="advisors"
 POLL_MESSAGE="live-suite-1: the advisor poll returns an honest verdict or an honest timeout"
-POLL_DEADLINE=1200
+POLL_DEADLINE=600
 
 TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/tob-live-suite.XXXXXXXX")
 
@@ -47,20 +47,26 @@ export TOB_SEATS="${TMPROOT}/config/tob.toml"
 mkdir -p "${TOB_QUESTS}" "${TOB_PARTIES}" "${TOB_CONFIG_HOME}" "${TOB_LEDGER}"
 
 cat > "${TOB_SEATS}" <<EOF
+# All three seats use the tob-live-smoke template (one-line answers, no repo
+# exploration): the worker/reviewer templates turn any probe into a full work
+# order — flint implemented an unsolicited evidence-ledger fix instead of
+# replying, and qwen38 re-reviewed the repo past a 1200 s deadline. The suite
+# drives the HARNESS loop, not model diligence; deep templates stay for real
+# work. Model is the fast local Qwen (70 tok/s class).
 [seats.${LIVE_SEAT_LEAD}]
-template = "flint-worker"
+template = "tob-live-smoke"
 harness = "herdr"
-model = "omlx/flint-oQ4e"
+model = "omlx/Qwen3.8-27B-oQ6e-mtp"
 role = "lead"
 
 [seats.${LIVE_SEAT_ADVISOR_A}]
-template = "qwen38-reviewer"
+template = "tob-live-smoke"
 harness = "herdr"
 model = "omlx/Qwen3.8-27B-oQ6e-mtp"
 role = "advisor"
 
 [seats.${LIVE_SEAT_ADVISOR_B}]
-template = "glm53-reviewer"
+template = "tob-live-smoke"
 harness = "herdr"
 model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
 role = "advisor"
@@ -93,12 +99,12 @@ FAILED=0
 FAILED_STEP=""
 
 do_cast() { tob party cast "$LIVE_PARTY" --shape "$PARTY_SHAPE"; }
-do_send() { tob agent "$LIVE_SEAT_LEAD" send "live-suite-1: reply with the single line LIVE-SUITE-OK and nothing else" --timeout 1800; }
+do_send() { tob agent "$LIVE_SEAT_LEAD" send "live-suite-1: reply with the single line LIVE-SUITE-OK and nothing else" --timeout 900; }
 do_do_quest() {
   local q
   q=$(tob quest new "live-suite-1 disposable quest: drive a settled agent turn")
   tob quest sub "$q" "live-suite-1 disposable subquest: settle the driven turn" --worker "$LIVE_SEAT_LEAD"
-  tob agent "$LIVE_SEAT_LEAD" do quest "$q" --timeout 1800
+  tob agent "$LIVE_SEAT_LEAD" do quest "$q" --timeout 900
 }
 do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
 do_stop() {
