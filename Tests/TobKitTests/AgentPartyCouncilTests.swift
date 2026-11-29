@@ -263,4 +263,95 @@ final class AgentPartyCouncilTests: XCTestCase {
 
         func kill(_ session: SessionID) throws {}
     }
+
+    // MARK: - source 3: the poll verdict pays the reviewer only for cross-seat review
+
+    /// SOURCE 3: a self-review — the advisor reviewing its own seat's work — is
+    /// recorded with no ledger row: the poll verdict witnesses nothing that the
+    /// reviewer itself delivered, so no reviewed work is carried and nothing is
+    /// paid.
+    func testSelfReviewRecordsNoLedgerRow() async throws {
+        let fake = FakeCouncilHarness()
+        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+
+        let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+                seat: astraSeat
+            ),
+        ]
+
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-council-ledger-self-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let round = try await CouncilFanout.runCouncil(
+            harness: fake,
+            advisors: advisors,
+            message: "the council reviews the fix round",
+            roundDeadline: Date().addingTimeInterval(60),
+            verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-self-\(UUID().uuidString)", isDirectory: true),
+            reviewedWork: CouncilFanout.CouncilReviewedWork(seat: "astra", artifact: "quest:q-12")
+        )
+
+        XCTAssertEqual(round.verdicts.count, 1)
+        XCTAssertNil(round.verdicts.first?.reviewedSeat, "a self-review carries no reviewed work")
+        XCTAssertNil(round.verdicts.first?.reviewedWorkItem)
+        XCTAssertTrue(round.ledgerErrors.isEmpty, "a self-review writes nothing: \(round.ledgerErrors)")
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "a self-review records nothing")
+    }
+
+    /// SOURCE 3: a cross-seat review — the advisor reviewing a DIFFERENT seat's
+    /// work — records one review_verdict row for the reviewer, keyed
+    /// `review:<reviewed-seat>:<artifact>`, and the poll verdict is the witnessed
+    /// turn that pays it.
+    func testCrossSeatReviewVerdictRecordsTheReviewerLedgerRow() async throws {
+        let fake = FakeCouncilHarness()
+        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+
+        let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+                seat: astraSeat
+            ),
+        ]
+
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-council-ledger-cross-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let round = try await CouncilFanout.runCouncil(
+            harness: fake,
+            advisors: advisors,
+            message: "the council reviews the fix round",
+            roundDeadline: Date().addingTimeInterval(60),
+            verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-cross-\(UUID().uuidString)", isDirectory: true),
+            reviewedWork: CouncilFanout.CouncilReviewedWork(seat: "fable", artifact: "quest:q-12")
+        )
+
+        XCTAssertEqual(round.verdicts.count, 1)
+        XCTAssertEqual(round.verdicts.first?.reviewedSeat, "fable")
+        XCTAssertEqual(round.verdicts.first?.reviewedWorkItem, "review:fable:quest:q-12")
+        XCTAssertTrue(round.ledgerErrors.isEmpty, "the cross-seat review must record through the ledger: \(round.ledgerErrors)")
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        let events = try ledger.loadEvents()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].actor, "astra")
+        XCTAssertEqual(events[0].kind, "review_verdict")
+        XCTAssertEqual(events[0].workItem, "review:fable:quest:q-12")
+        XCTAssertEqual(events[0].evidence, "review:fable:quest:q-12")
+        let awards = EvidenceAwards.awards(forEvents: events)
+        XCTAssertEqual(awards.count, 1)
+        XCTAssertEqual(awards[0].beneficiary, "astra")
+        XCTAssertEqual(awards[0].kind, "review_verdict")
+        XCTAssertEqual(awards[0].workItem, "review:fable:quest:q-12")
+        XCTAssertEqual(awards[0].value, EvidenceLedger.reviewVerdictAward)
+    }
 }
