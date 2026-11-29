@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+  "slug": "rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+  "title": "Rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
+  "description": "rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "f06f282cb0d30228e49acb7c8030444e6293677a",
+  "created_at": 1795960406,
+  "updated_at": 1795960427,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit",
+    "Tests/TobKitTests"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "A RuneHarness type satisfies the Harness trait used by HerdrHarness: spawn (run-tagged names honored), send, read (bounded transcript), wait (advance-turn re-observe like the unfreeze fix), ls, kill and stop behave with parity to the Ruby rune source per the DESIGN-rune-swift-port checklist; tob agent <name> status reports a seat with no herdr through the rune backend honestly; the live-suite proves the backend when configured; the suite stays green."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}
