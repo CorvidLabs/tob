@@ -1,4 +1,47 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795963260,
+      "digest": "5e627c813f10c4a0a3265fa0b58f4c0b78a73ce52e322efc1f2b1342af77ee94",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+        "title": "Rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
+        "description": "rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit",
+          "Tests/TobKitTests"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A RuneHarness type satisfies the Harness trait used by HerdrHarness: spawn (run-tagged names honored), send, read (bounded transcript), wait (advance-turn re-observe like the unfreeze fix), ls, kill and stop behave with parity to the Ruby rune source per the DESIGN-rune-swift-port checklist; tob agent <name> status reports a seat with no herdr through the rune backend honestly; the live-suite proves the backend when configured; the suite stays green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "d28376cc70a558767757893c808b2cb8c0f295d8d74b5879c079c9c45d9825c8"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve ci-sync-test-gated-author-and-cross-run-dedup and rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+        "where": "pi chat t14z 2026-11-29",
+        "recorded_by": "t14z"
+      }
+    }
+  ],
   "reopenings": []
 }
