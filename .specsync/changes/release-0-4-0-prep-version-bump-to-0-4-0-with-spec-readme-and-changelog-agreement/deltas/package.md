@@ -9,10 +9,10 @@ module: package
 
 ### REQUIREMENT REQ-package-5
 
-Version literal updated from `0.3.1` to `0.4.0`: the `tob` executable reports
-`0.4.0` (from the shared `TobKit.version` constant) and `tob env` prints
-`TobKit v0.4.0`. No second literal is introduced; the equality pin is the
-renamed version-free test.
+The `tob` executable SHALL report version `0.4.0` (set in the command configuration,
+`Sources/tob/Tob.swift`), and the TobKit library's internal version SHALL be `0.4.0`.
+The package manifest is version-agnostic: it carries no version field of its own, and
+release versioning follows the CLI version.
 
 Acceptance Criteria:
 - `tob --version` prints `0.4.0`.

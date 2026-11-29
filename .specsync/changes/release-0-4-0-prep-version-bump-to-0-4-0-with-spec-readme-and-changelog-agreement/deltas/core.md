@@ -9,17 +9,21 @@ module: core
 
 ### REQUIREMENT REQ-core-1
 
-Version literal updated from `0.3.1` to `0.4.0` (release 0.4.0 carries XP
-sources 1–4 (#59), agent-safety-2 (#60), the live end-to-end suite (#61) and
-usage XP source 5 (#62) — four feature changes, so a minor bump). The single
-shared constant `TobKit.version` stays the only home of the literal; the
-pinning test is renamed to a version-free name
-(`testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease`) so it cannot
-drift again, and the 0.3.1-era docstrings keep their original dates.
+`tob` SHALL be a Swift 6 executable named `tob`, version `0.4.0`, whose
+subcommands are exactly: `env`, `projects`, `status`, `doctor`, `vault`,
+`state`, `log`, `context`, `quest`, `guide`, `image`, `voice`, `hc`, `omlx`,
+`dashboard`, `agent`. The version SHALL be held in a single shared constant —
+`TobKit.version`, public static in the TobKit target — which the CLI's
+`CommandConfiguration` version, the `TobKit` instance `version` property,
+and every other version print (e.g. `tob env`) SHALL read; no second
+literal version string SHALL live in the CLI target. Satisfies TOB-1
+(readable help) and TOB-7 (Swift first).
 
 Acceptance Criteria:
 - `tob --version` prints `0.4.0`.
 - `Tob.configuration.version`, `TobKit().version`, and `TobKit.version`
   are equal in a test, and the current value is pinned to `0.4.0`.
-- The renamed test keeps the equality pin; the 0.3.1 history docstrings are
-  unchanged.
+- The pinning test is named `testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease`
+  (version-free so future bumps cannot leave a stale name behind).
+- `tob --help` prints the abstract and one line per subcommand, each with
+  its own `--help`.

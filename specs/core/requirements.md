@@ -29,10 +29,10 @@ Acceptance Criteria:
 - `tob --version` prints `0.4.0`.
 - `Tob.configuration.version`, `TobKit().version`, and `TobKit.version`
   are equal in a test, and the current value is pinned to `0.4.0`.
+- The pinning test is named `testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease`
+  (version-free so future bumps cannot leave a stale name behind).
 - `tob --help` prints the abstract and one line per subcommand, each with
   its own `--help`.
-- The top-level discussion states that `tob hc` forwards to Herdr Core and
-  that `chough`, `specsync`, and `hi` are not forwarded.
 
 ### REQ-core-2 — `tob env`
 

@@ -1,18 +1,20 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
   "slug": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
   "title": "Release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
   "description": "release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
   "kind": "feature",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "f071e689fd8fad97a98c154c03f5e03a57d8492f",
   "created_at": 1795934015,
-  "updated_at": 1795934024,
+  "updated_at": 1795957541,
   "affected_specs": [
-    "core"
+    "core",
+    "package"
   ],
   "affected_paths": [
     "Sources",

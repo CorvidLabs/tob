@@ -1,4 +1,55 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795957532,
+      "digest": "6b82b2c21b8f94ab271ea2c9dede43f9ec7d6fe0e2af17eda63b6a9bb2b5c870",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+        "title": "Release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
+        "description": "release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreement",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "package"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources",
+          "Tests",
+          "specs"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "TobKit.version and the tob --version literal are 0.4.0 and agree (pinned test renamed to a version-free name); specs (core, package), README and CHANGELOG name 0.4.0; the CHANGELOG carries a 0.4.0 release header over an empty Unreleased; the 0.3.1 test-history docstrings keep their original dates; suite green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "9c04730a42d502870c4ffe4e24489bd078c1a6d6414b01676974eb9b017b8d11",
+        "package": "2c6c2c233d6cfd0c481af18ff108fa030ef8e74b206040d9db2356fe61965ff7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "7263dc7bc9f29ffaf5f01f83701d6ab424662fba84754402640e2cc06cb13c0a",
+        "package: REQUIREMENT REQ-package-5": "b19f28c7c67daa8bb746c93d98b978187a1406e5b6815eb3889ddd348c5a36f1"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement",
+        "where": "pi chat t14z 2026-11-29",
+        "recorded_by": "t14z"
+      }
+    }
+  ],
   "reopenings": []
 }

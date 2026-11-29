@@ -1,6 +1,6 @@
 ---
 id: release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement
-state: draft
+state: verifying
 type: feature
 base_commit: f071e689fd8fad97a98c154c03f5e03a57d8492f
 ---
@@ -14,6 +14,7 @@ release 0.4.0 prep: version bump to 0.4.0 with spec README and CHANGELOG agreeme
 ## Affected Canonical Specs
 
 - `core`
+- `package`
 
 ## Acceptance Criteria
 

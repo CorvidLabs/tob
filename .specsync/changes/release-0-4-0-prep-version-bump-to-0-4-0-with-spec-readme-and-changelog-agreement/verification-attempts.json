@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1795957534,
+      "commit": "9f9b2c63437b8b1b405ce9d6a427efd4a1d5a891",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 4 open tasks in `.specsync/changes/release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement/tasks.md` (line 3: \"Bump TobKit.version to 0.4.0; rename the pin test version-free; keep 0.3.1 histo...\"; line 4: \"Specs agree: core requirements/testing, package requirements/testing at 0.4.0.\"; line 5: \"README version line + CHANGELOG 0.4.0 header over empty Unreleased + compare lin...\"; line 6: \"Full suite green; evidence recorded.\") and mark each one `[x]`, then re-run `specsync change check release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement --commit`"
+    },
+    {
+      "timestamp": 1795957540,
+      "commit": "9f9b2c63437b8b1b405ce9d6a427efd4a1d5a891",
+      "contract_digest": "6b82b2c21b8f94ab271ea2c9dede43f9ec7d6fe0e2af17eda63b6a9bb2b5c870",
+      "execution_digest": "16f36ae5646c7b90f90b4c4e5070d764c0951c75d71dbee2357a170286933ab2",
+      "workspace_digest": "244a50809d9c7a5c2e78049eb71d60e5cd7bd062c6ffc286f533aea96d32abf5",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec package --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-1",
+        "REQ-package-5"
+      ]
+    }
+  ]
+}
