@@ -239,6 +239,32 @@ models from three families (GLM-5.3-Flash, Qwen3.8-27B, Flint), each with a
 and measured context windows are in [docs/MODELS.md](docs/MODELS.md), and the
 oMLX service itself (keys, SSD cache, logs) is in [docs/OMLX.md](docs/OMLX.md).
 
+## The live end-to-end suite
+
+`scripts/live-suite.sh` is the one-command live end-to-end suite (live-suite-1,
+REQ-core-40): cast a party, send to a seat with an observed settled turn, do a
+quest with a settle, an advisor poll returning honest verdicts or honest timeouts,
+a stop that removes only its own run-tagged sessions, a roster render, and a
+ledger verify over the temporary ledger.
+
+```sh
+scripts/live-suite.sh
+```
+
+The suite derives a run tag, creates a temp root and points
+`TOB_QUESTS`/`TOB_PARTIES`/`TOB_CONFIG_HOME`/`TOB_LEDGER`/`TOB_SEATS` inside it,
+writes its own run-local seats file (one lead seat + two advisor seats, bound
+via the run config), casts a disposable party, creates a disposable quest, runs
+the steps and cleans up. A sentinel file is placed in the real paths' place when
+those directories exist and must survive the run untouched.
+
+Each step prints `PASS <name>` or `FAIL <name>` with the captured output; the
+suite exits non-zero naming the first failing step. It is backend-agnostic — it
+reads the harness from the run config — and drives the real `tob` binary only.
+
+Do not run it live against real backends: the orchestrator owns the live
+acceptance run.
+
 ## Pi integration
 
 Pi extensions that shell out to `tob` install with `fledge run install`:
