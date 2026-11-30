@@ -181,6 +181,29 @@ final class UsageXPTests: XCTestCase {
         XCTAssertTrue(events.allSatisfy { $0.witnessed })
     }
 
+    // MARK: - F9: one capped row per (seat, work item, UTC day)
+
+    /// F9 (Leif-confirmed): one capped row per (seat, work item, UTC day) — a
+    /// repeat of the same write past the cap is a duplicate, not a second capped
+    /// row; distinct targets each get their own capped row.
+    func testSameTargetTwiceOverTheCapIsOneCappedRow() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        // Spend the day's budget: 20 paid rows, then the 21st distinct write caps.
+        for index in 1...20 {
+            Tob.payUsageXP(arguments: ["quest", "log", "cap-f9-q-\(index)", "line"], environment: env())
+        }
+        Tob.payUsageXP(arguments: ["quest", "log", "cap-f9-q-21", "line"], environment: env())
+        let afterCap = try events()
+        XCTAssertEqual(afterCap.count, 21)
+        XCTAssertEqual(afterCap.filter { !$0.witnessed }.count, 1)
+        // The capped write, paid again over the same UTC day, is a duplicate — one
+        // capped row per (seat, work item, UTC day), not a second capped row.
+        Tob.payUsageXP(arguments: ["quest", "log", "cap-f9-q-21", "line"], environment: env())
+        let afterRepeat = try events()
+        XCTAssertEqual(afterRepeat.count, 21, "the repeat of the capped write is a duplicate, not a second capped row")
+    }
+
     // MARK: - the daily cap
 
     /// Row 21 in a UTC day records the honest 0-XP capped row: unwitnessed,
