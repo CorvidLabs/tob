@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **The live end-to-end suite is documented** (live-suite-1 doc restore): the
+  README's "The live end-to-end suite" section — lost in the 0.4.0 merge wave —
+  is restored, and the suite (`scripts/live-suite.sh`, REQ-core-40) now has its
+  changelog entry.
+
 ### Fixed
 - **Usage XP sums the ledger awards** (F1): the character panel's XP sum now
   folds the ledger's usage awards alongside the scorecard rows — the XP sum
