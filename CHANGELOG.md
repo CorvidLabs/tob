@@ -4,6 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Usage XP sums the ledger awards** (F1): the character panel's XP sum now
+  folds the ledger's usage awards alongside the scorecard rows — the XP sum
+  is the evidence sum, not a scorecard-only total.
+- **Ledger writes refuse a tampered chain** (F2): the stored head hash is
+  asserted against the recomputed chain before any append, so a tampered
+  ledger is refused loudly instead of being adopted by the next pay.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

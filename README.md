@@ -194,6 +194,9 @@ TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
   once; a distinct target pays again.
 - **20 paid rows per UTC day** — row 21 records the honest 0-XP row, marked
   **capped** in `tob ledger list` and the panel; XP stays display-only.
+- **CI pays only green runs that were synced** — `tob ledger ci-sync` writes no
+  usage row unless a green run was actually synced; the honest n/a writes
+  nothing.
 | `tob log [--level <level>] <message>` | Emit a Scribe log line |
 
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded
