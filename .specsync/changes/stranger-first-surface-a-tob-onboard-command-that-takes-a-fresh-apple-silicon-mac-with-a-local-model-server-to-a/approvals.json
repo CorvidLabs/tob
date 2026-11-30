@@ -1,4 +1,44 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796045616,
+      "digest": "1bafaca2c53833cf3272d19426da1407431eac442d4c091dd626de0544cd01f5",
+      "note": "Leif's chat words 2026-11-30: 'I approve both of those'",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-first-surface-a-tob-onboard-command-that-takes-a-fresh-apple-silicon-mac-with-a-local-model-server-to-a",
+        "title": "Stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)",
+        "description": "stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit",
+          "Sources/tob",
+          "Tests",
+          "docs"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob onboard on a fresh mac with omlx or another openai-compatible server completes inside five minutes and ends with a verified seated party: doctor exit 0, a seats config written, a real quest run through a real backend, a witnessed xp row in the ledger, and the chain verify passing; every help usage and error-hint string renders from the same command definitions the parser uses, with a test asserting help text matches the registered surface so the f3/f12/f13 drift class cannot recur; readme command table derives from the same source or carries a generated-at build stamp"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "efb9c28549b9a17ac3caf74508e6a5297ad4051fba203a67da77b445791a2353"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
   "reopenings": []
 }

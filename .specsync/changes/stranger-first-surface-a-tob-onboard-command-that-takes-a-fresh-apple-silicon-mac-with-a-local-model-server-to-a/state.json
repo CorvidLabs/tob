@@ -7,10 +7,10 @@
   "title": "Stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)",
   "description": "stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "6df2330f9198f802c766157bf9cd7a58f3985715",
   "created_at": 1796010037,
-  "updated_at": 1796010050,
+  "updated_at": 1796045616,
   "affected_specs": [
     "core"
   ],

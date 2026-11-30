@@ -1,6 +1,6 @@
 ---
 id: the-usage-pay-site-stops-re-parsing-argv-with-heuristics-beside-the-real-argumentparser-parse-the-command-structure
-state: draft
+state: approved
 type: bug_fix
 base_commit: 6df2330f9198f802c766157bf9cd7a58f3985715
 ---
