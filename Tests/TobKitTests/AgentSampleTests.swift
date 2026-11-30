@@ -77,6 +77,26 @@ final class AgentSampleTests: XCTestCase {
         XCTAssertNil(sample?.tokPerSecond)
     }
 
+    /// The old artifact: a working line whose generation tok/s figure sat beside a
+    /// context-meter reading (2917 tokens in use) that an untyped read could pick up as
+    /// the rate. The typed parse reads the generation tok/s after `~` and the context
+    /// meter separately, so the honest figure (~30) survives and the context token count
+    /// rides along untouched instead of being scraped as the generation rate.
+    func testAgentSampleParsesTheOldArtifactLineHonestly() {
+        let oldArtifactLine = "working 12m 0s · ~30 tok/s   [11.1% · 2917/262k]"
+        let sample = AgentSampleParser.agentSample(
+            fromStatusLine: oldArtifactLine,
+            terminal: "t13",
+            name: "flint",
+            template: "flint-worker",
+            model: "flint-oQ4e"
+        )
+        XCTAssertEqual(sample?.status, "working")
+        XCTAssertEqual(sample?.tokPerSecond, 30, "the generation tok/s is the `~N` figure, not the context token count")
+        XCTAssertEqual(sample?.contextPercent, 11.1)
+        XCTAssertEqual(sample?.tokens, 2917)
+    }
+
     /// A line the sampler does not scrape honestly yields nil, never a guess.
     func testAgentSampleReturnsNilForUnscrapeableLine() {
         XCTAssertNil(AgentSampleParser.agentSample(fromStatusLine: "nothing to see here", terminal: "t12", name: "glm"))
