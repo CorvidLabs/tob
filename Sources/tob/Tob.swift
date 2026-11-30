@@ -93,32 +93,35 @@ struct Tob: AsyncParsableCommand {
         return "usage:\(verb):\(finalTarget)"
     }
 
+    /// F6: the driving verbs of the documented name-first agent shape
+    /// (`tob agent <seat> status | send <text> | stop | do quest <id>`): the seat
+    /// name leads, the driving verb follows.
+    static func isDrivingAction(_ token: String) -> Bool { ["send", "stop", "do"].contains(token) }
+
     /// F5 + F6 (v0.4.0 review): the paying verb pair and its real target for
-    /// one writing argv. The agent-driving shapes are name-first
-    /// (`tob agent <seat> send|stop|do quest <id>`) or verb-first
-    /// (`tob agent do quest <id>`); everything else rides the fixed paying map
-    /// with the first real positional as the target ("-" when there is none,
-    /// e.g. `tob ledger ci-sync`).
+    /// one writing argv. The agent-driving shape is name-first
+    /// (`tob agent <seat> send|stop|do quest <id>`); everything else rides the
+    /// fixed paying map with the first real positional as the target ("-" when
+    /// there is none, e.g. `tob ledger ci-sync`).
     static func usageVerbAndTarget(for arguments: [String]) -> (verb: String, target: String)? {
         guard arguments.count >= 2 else { return nil }
         let tokens = arguments
         if tokens[0] == "agent" {
-            let actions = ["send", "stop", "do"]
-            // Verb-first driving: `tob agent do quest <id>` — the quest id after
-            // the `quest` keyword is the target, not the keyword.
-            if actions.contains(tokens[1]), tokens[1] == "do", tokens.count >= 4, tokens[2] == "quest" {
-                return ("agent-do", tokens[3])
+            // F6: the documented driving shape is name-first — the named seat
+            // leads, the driving verb follows — and the pay map resolves it that
+            // way, so the named seat's stop/send/do earns its usage row. The
+            // verb-first driving forms are refused mis-shapes (F12) and never
+            // reach a pay.
+            guard tokens.count >= 3, Tob.isDrivingAction(tokens[2]) else { return nil }
+            let action = tokens[2]
+            if action == "do" {
+                // `tob agent <seat> do quest <id>`: the quest id after the `quest`
+                // keyword is the target, not the keyword.
+                if tokens.count >= 5, tokens[3] == "quest" { return ("agent-do", tokens[4]) }
+                return ("agent-do", "-")
             }
-            // Name-first driving: `tob agent <seat> send|stop|do quest <id>`.
-            if tokens.count >= 3, actions.contains(tokens[2]) {
-                let action = tokens[2]
-                if action == "do" {
-                    if tokens.count >= 5, tokens[3] == "quest" { return ("agent-do", tokens[4]) }
-                    return ("agent-do", "-")
-                }
-                return ("agent-\(action)", tokens[1])
-            }
-            return nil
+            // `tob agent <seat> stop|send`: the named seat is the work target.
+            return ("agent-\(action)", tokens[1])
         }
         guard let paying = Tob.payingVerbs[tokens[0]], paying.contains(tokens[1]) else { return nil }
         let verb = "\(tokens[0])-\(tokens[1])"
