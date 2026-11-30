@@ -299,6 +299,23 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertEqual(events[0].evidence, "chough:2026-11-27-party-cast-1")
     }
 
+    // MARK: - F10: a witnessed settle wins over an earlier bare row
+
+    /// F10 (Leif-confirmed): a witnessed settle wins over an earlier bare
+    /// (unwitnessed) row for the same (beneficiary, kind, work item) — the
+    /// panel's award and the XP it feeds agree.
+    func testWitnessedSettleWinsOverEarlierBareRowForTheSameWorkItem() throws {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "\u{2695}", modelId: "omlx/flint-oQ4e", seat: "flint")
+        let bare = EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "unwitnessed", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash(), witnessed: false)
+        let settle = EvidenceLedgerEvent(seq: 2, ts: "2026-11-27T22:20:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.hash(of: bare), witnessed: true)
+        let awards = EvidenceAwards.awards(forEvents: [bare, settle])
+        XCTAssertEqual(awards.count, 1)
+        XCTAssertEqual(awards[0].value, 40, "the witnessed settle pays, not the earlier bare row")
+        let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 0)
+        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [bare, settle])
+        XCTAssertEqual(state.xp, 40, "the panel's XP agrees with the winning award")
+    }
+
     // MARK: - awards are fixed in the binary
 
     func testAwardSizesAreFixedInTheBinary() throws {
