@@ -40,7 +40,7 @@ Automated coverage of the module's REQ ids (`REQ-core-1` … `REQ-core-15`):
 Short concrete flows, tied to the REQ ids:
 
 - [ ] `swift run tob --version` → `0.4.0`; `swift run tob --help` → abstract plus one line per subcommand, each with its own `--help`; the top level states that `tob hc` forwards to Herdr Core and that `chough`, `specsync`, and `hi` are not forwarded (REQ-core-1).
-- [ ] `swift run tob env` → `🍎 TobKit v0.2.0`, canonical paths, orchestra block (REQ-core-2, REQ-core-10).
+- [ ] `swift run tob env` → `🍎 TobKit v0.4.0`, canonical paths, orchestra block (REQ-core-2, REQ-core-10).
 - [ ] `swift run tob projects` → `📁 Workspace projects (root: …)` plus `• <name>  (<kind>)  [tags]` lines (REQ-core-3).
 - [ ] `swift run tob status` → `📋 Workspace status` … `🏁 workspace status complete`; no-open-session hint muted (REQ-core-4, REQ-core-6).
 - [ ] `swift run tob doctor` → `═══ Tob doctor — <root name> ═══` … `═══ doctor complete ═══` (REQ-core-5).
