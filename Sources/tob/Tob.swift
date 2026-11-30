@@ -2011,54 +2011,14 @@ struct AgentStatus: AsyncParsableCommand {
         // with no default scorecard renders the roster with an empty state and
         // exits 0 (an explicitly-passed --scorecard that is unreadable still fails).
         let roster = try Self.characterRoster(env: ProcessInfo.processInfo.environment)
-        var groups: [CharacterScorecardGroup] = []
-        for path in scorecardPaths {
-            let rows: [ScorecardRow]
-            do {
-                rows = try CharacterEvidence.loadScorecardRows(from: path)
-            } catch let error as CharacterError {
-                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
-                    continue
-                }
-                FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
-                throw ExitCode(1)
-            } catch {
-                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
-                    continue
-                }
-                FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
-                throw ExitCode(1)
-            }
-            groups.append(CharacterScorecardGroup(characterId: Self.characterId(forScorecardPath: path.path), scorecardPath: path.path, rows: rows))
-        }
+        let groups = try Self.scorecardGroups(scorecardPaths: scorecardPaths, scorecard: scorecard)
 
         // The evidence ledger (design §6; the ledger first slice of party-cast-1's
         // XP kinds from real records): read the append-only hash chain the award
         // and evidence events live in, so the panel computes XP per actor from the
         // award values and not only from the scorecard proxy rows.
-        var ledgerEvents: [EvidenceLedgerEvent] = []
-        var ledgerVerified = false
+        let (ledgerEvents, ledgerVerified) = Self.ledgerState(env: ProcessInfo.processInfo.environment, kit: kit)
         let ledgerURL = EvidenceLedger.eventsURL(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
-        // F5 (agent-safety-2): the panel verifies the ledger the same way
-        // `tob ledger verify` does; a missing or torn ledger is an honest
-        // unverified state, never an exit-1 (the roster still renders).
-        // Load and verify fail SEPARATELY: a tampered chain must not erase the
-        // events from the panel — the rows stay visible next to the honest
-        // "unverified" marker (a missing or unreadable ledger still renders as
-        // zero rows). F5's intent is "unverified", not "absent".
-        do {
-            let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
-            ledgerEvents = try ledger.loadEvents()
-            do {
-                _ = try ledger.verify()
-                ledgerVerified = true
-            } catch {
-                ledgerVerified = false
-            }
-        } catch {
-            ledgerEvents = []
-            ledgerVerified = false
-        }
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -2076,13 +2036,7 @@ struct AgentStatus: AsyncParsableCommand {
             let useAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
             let group = groups.first { $0.characterId == target.id }
             let rows = group?.rows ?? []
-            var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
-            if !ledgerEvents.isEmpty {
-                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
-            } else if ledgerVerified {
-                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
-            }
-            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
+            let state = Self.characterStates(characters: [target], groups: groups, ledgerEvents: ledgerEvents, ledgerVerified: ledgerVerified, ledgerURL: ledgerURL, config: config)[0]
             let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             let log = Self.log(for: rows)
             let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
@@ -2128,15 +2082,7 @@ struct AgentStatus: AsyncParsableCommand {
         let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
         for character in roster.sorted(by: { $0.id < $1.id }) {
-            let group = groups.first { $0.characterId == character.id }
-            let rows = group?.rows ?? []
-            var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
-            if !ledgerEvents.isEmpty {
-                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
-            } else if ledgerVerified {
-                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
-            }
-            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
+            let state = Self.characterStates(characters: [character], groups: groups, ledgerEvents: ledgerEvents, ledgerVerified: ledgerVerified, ledgerURL: ledgerURL, config: config)[0]
             let party = Self.party(for: character, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             entries.append((character, state, party))
         }
@@ -2291,6 +2237,85 @@ struct AgentStatus: AsyncParsableCommand {
         guard let last = rows.last else { return "no recorded activity" }
         return last.task ?? "no recorded activity"
     }
+
+    /// The scorecard paths in play: the passed `--scorecard` paths, or the
+    /// default scorecard under the tob workspace when none were passed.
+    static func scorecardPaths(scorecard: [String], tobWorkspace: URL) -> [URL] {
+        var scorecardPaths: [URL] = []
+        if scorecard.isEmpty {
+            scorecardPaths.append(tobWorkspace.appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false))
+        }
+        for raw in scorecard {
+            scorecardPaths.append(URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: false))
+        }
+        return scorecardPaths
+    }
+
+    /// The scorecard groups for the scorecard paths in play. An absent default
+    /// is an empty group set (an honest empty state, never a failure); an
+    /// explicitly passed unreadable scorecard still fails the command.
+    static func scorecardGroups(scorecardPaths: [URL], scorecard: [String]) throws -> [CharacterScorecardGroup] {
+        var groups: [CharacterScorecardGroup] = []
+        for path in scorecardPaths {
+            let rows: [ScorecardRow]
+            do {
+                rows = try CharacterEvidence.loadScorecardRows(from: path)
+            } catch let error as CharacterError {
+                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
+                    continue
+                }
+                FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
+                throw ExitCode(1)
+            } catch {
+                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
+                    continue
+                }
+                FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
+                throw ExitCode(1)
+            }
+            groups.append(CharacterScorecardGroup(characterId: Self.characterId(forScorecardPath: path.path), scorecardPath: path.path, rows: rows))
+        }
+        return groups
+    }
+
+    /// The evidence ledger state for the panel: the loaded events and whether
+    /// the hash chain verified (F5: load and verify fail separately — a tampered
+    /// chain keeps the rows visible next to the honest unverified marker, and a
+    /// missing or unreadable ledger is an honest empty state).
+    static func ledgerState(env: [String: String], kit: TobKit) -> ([EvidenceLedgerEvent], Bool) {
+        let ledger = EvidenceLedger(env: env["TOB_LEDGER"], home: kit.homeDirectory)
+        let events: [EvidenceLedgerEvent]
+        let verified: Bool
+        do { events = try ledger.loadEvents() } catch { return ([], false) }
+        do { _ = try ledger.verify(); verified = true } catch { verified = false }
+        return (events, verified)
+    }
+
+    /// The computed character states for the given characters — the XP lines of
+    /// the panel and the party status screens — from their scorecard groups and
+    /// the verified ledger events, through the one character compute.
+    static func characterStates(
+        characters: [Character],
+        groups: [CharacterScorecardGroup],
+        ledgerEvents: [EvidenceLedgerEvent],
+        ledgerVerified: Bool,
+        ledgerURL: URL,
+        config: CharacterConfig
+    ) -> [CharacterState] {
+        var states: [CharacterState] = []
+        for character in characters {
+            let group = groups.first { $0.characterId == character.id }
+            let rows = group?.rows ?? []
+            var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            if !ledgerEvents.isEmpty {
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
+            } else if ledgerVerified {
+                source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
+            }
+            states.append(CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents))
+        }
+        return states
+    }
 }
 
 /// One scorecard file mapped to the character it belongs to.
@@ -2310,7 +2335,7 @@ struct Party: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "party",
         abstract: "Parties: cast a party and write the pinned party file.",
-        subcommands: [PartyCast.self]
+        subcommands: [PartyCast.self, PartyStatusCommand.self]
     )
 
     mutating func run() async throws {
@@ -2335,6 +2360,116 @@ struct PartyCast: AsyncParsableCommand {
         let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
         try store.save(file)
         print("wrote \(store.rootURL.appendingPathComponent("\(file.name).toml", isDirectory: false).path) (pinned; \(file.seats.count) seats)")
+    }
+}
+
+struct PartyStatusCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the party status panel for one pinned party.")
+
+    @Argument(help: "Party name.")
+    var party: String
+
+    @Option(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
+    var json: Bool = false
+
+    @Option(name: .long, help: "Refresh the panel every <seconds> in place instead of printing it once.")
+    var watch: Int?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let env = ProcessInfo.processInfo.environment
+        let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
+        let loaded: PartyFile?
+        do { loaded = try store.load(name: party) } catch {
+            FileHandle.standardError.write(Data("party status: party file \(party) is unreadable at \(store.rootURL.path)\n".utf8))
+            throw ExitCode(1)
+        }
+        guard let file = loaded else {
+            FileHandle.standardError.write(Data("party status: no party file named \(party) at \(store.rootURL.path) (cast one with: tob party cast \(party))\n".utf8))
+            throw ExitCode(1)
+        }
+        let seats = try SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
+        let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
+
+        if json {
+            let samples = try await sampler.liveSamples()
+            print(try await Self.panelText(file: file, samples: samples, roster: seats, env: env, kit: kit, json: true))
+            return
+        }
+        while true {
+            let samples = try await sampler.liveSamples()
+            print(try await Self.panelText(file: file, samples: samples, roster: seats, env: env, kit: kit, json: false))
+            if let watch, watch > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(watch) * 1_000_000_000)
+            } else { break }
+        }
+    }
+
+    /// The panel text for one refresh: the party status render, or the sorted-key
+    /// JSON when `--json` was asked.
+    static func panelText(
+        file: PartyFile,
+        samples: [AgentSample],
+        roster: [SeatsSeat],
+        env: [String: String],
+        kit: TobKit,
+        json: Bool
+    ) async throws -> String {
+        let groups = try AgentStatus.scorecardGroups(scorecardPaths: AgentStatus.scorecardPaths(scorecard: [], tobWorkspace: kit.tobWorkspace), scorecard: [])
+        let (ledgerEvents, ledgerVerified) = AgentStatus.ledgerState(env: env, kit: kit)
+        let ledgerURL = EvidenceLedger.eventsURL(env: env["TOB_LEDGER"], home: kit.homeDirectory)
+        let status = Self.partyStatus(
+            file: file,
+            samples: samples,
+            roster: roster,
+            groups: groups,
+            ledgerEvents: ledgerEvents,
+            ledgerVerified: ledgerVerified,
+            ledgerURL: ledgerURL,
+            config: .default,
+            questRoot: Quest.questsRoot(env: env["TOB_QUESTS"], home: kit.homeDirectory)
+        )
+        if json { return try renderPartyStatusJSON(status) }
+        return renderPartyStatus(status)
+    }
+
+    /// The party status for one pinned party: the seats from the pinned file
+    /// joined onto live samples, the combined generation DPS, the members' XP
+    /// lines from the character panel computation, and the quest the party is
+    /// running. Pure over its inputs — the fake-object seam the tests drive.
+    static func partyStatus(
+        file: PartyFile,
+        samples: [AgentSample],
+        roster: [SeatsSeat],
+        groups: [CharacterScorecardGroup],
+        ledgerEvents: [EvidenceLedgerEvent],
+        ledgerVerified: Bool,
+        ledgerURL: URL,
+        config: CharacterConfig,
+        questRoot: URL
+    ) -> PartyStatus {
+        let statusSeats = partyStatusSeats(for: file, samples: samples, roster: roster)
+        var partySamples: [AgentSample] = []
+        for seat in statusSeats {
+            if let sample = samples.first(where: { $0.terminal == seat.seat }) { partySamples.append(sample) }
+        }
+        let dps = partyDps(seats: partySamples, models: [:])
+
+        var questId: String? = nil
+        var characters: [PartyCharacterLine] = []
+        var seen = Set<String>()
+        for seat in statusSeats {
+            guard !seen.contains(seat.character) else { continue }
+            seen.insert(seat.character)
+            let character = Character(id: seat.character, displayName: SeatsConfig.displayName(for: seat.character), glyph: nil, modelId: seat.model ?? "", seat: seat.seat)
+            let state = AgentStatus.characterStates(characters: [character], groups: groups, ledgerEvents: ledgerEvents, ledgerVerified: ledgerVerified, ledgerURL: ledgerURL, config: config)[0]
+            characters.append(PartyCharacterLine(name: character.id, level: state.level, xp: state.xp, xpNext: state.xpNext))
+            if questId == nil {
+                let partyLine = AgentStatus.party(for: character, roster: roster.map { SeatsConfig.character(for: $0) }, questRoot: questRoot)
+                questId = partyLine.questId
+            }
+        }
+        return PartyStatus(partyId: file.name, seats: statusSeats, combinedGenerationTps: dps.combinedGenerationTps, questId: questId, characters: characters)
     }
 }
 
