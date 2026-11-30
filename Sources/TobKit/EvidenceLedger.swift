@@ -162,7 +162,16 @@ public enum EvidenceAwards {
             let beneficiary = event.actor
             let workItem = event.workItem
             let key = "\(beneficiary)|\(event.kind)|\(workItem)"
-            if !seen.insert(key).inserted { continue }
+            if let existing = awards.firstIndex(where: { "\($0.beneficiary)|\($0.kind)|\($0.workItem)" == key }) {
+                // F10 (Leif-confirmed): a witnessed settle wins over an earlier
+                // bare (unwitnessed) row for the same (beneficiary, kind, work
+                // item) — the later witnessed evidence replaces the bare 0-XP
+                // row instead of being deduped away behind it.
+                if event.witnessed && value > awards[existing].value {
+                    awards[existing] = EvidenceAward(beneficiary: beneficiary, kind: event.kind, workItem: workItem, value: value, evidence: event.evidence)
+                }
+                continue
+            }
             awards.append(EvidenceAward(beneficiary: beneficiary, kind: event.kind, workItem: workItem, value: value, evidence: event.evidence))
         }
         return awards
