@@ -8,6 +8,12 @@ struct Tob: AsyncParsableCommand {
     /// invocation — `tob --as <seat> …` or `TOB_AS=<seat>`. Only a name that
     /// matches a configured character pays; humans omitting both earn nothing.
     ///
+    /// F8 (v0.4.0 review): the `ledger ci-sync` invocation the pay site is
+    /// answering — set by the command when a green run was actually synced, so
+    /// the ledger-ci-sync usage pay is gated at the pay site (an honest n/a, or
+    /// a run that was not green / delivered no head, writes nothing).
+    nonisolated(unsafe) static var ciSyncGreenRunSynced = false
+
     /// The claim is intercepted from the raw argv before ASP parses (and the
     /// flag removed from the argv ASP sees), because the pay site runs after
     /// the subcommand dispatches and ASP does not hand the parsed root back
@@ -56,6 +62,10 @@ struct Tob: AsyncParsableCommand {
         // the positional the parsed command actually carried — never a flag
         // value — with free text keyed by its short hash.
         guard let workItem = usageWorkItem(for: arguments) else { return }
+        // F8 (v0.4.0 review): the ledger-ci-sync usage pay is gated at the pay
+        // site — it runs only when a green run was actually synced; an honest n/a
+        // writes nothing and the pinned n/a exit-0 semantics are unchanged.
+        if Tob.isLedgerCISyncPay(arguments) && !Tob.ciSyncGreenRunSynced { return }
         do {
             let kit = TobKit()
             let roster = try AgentStatus.characterRoster(env: environment)
@@ -91,6 +101,12 @@ struct Tob: AsyncParsableCommand {
         guard let (verb, target) = usageVerbAndTarget(for: arguments) else { return nil }
         let finalTarget = target == "-" ? "-" : (looksLikeFreeText(target) ? EvidenceLedger.shortHash(of: target) : target)
         return "usage:\(verb):\(finalTarget)"
+    }
+
+    /// F8: whether this writing argv is the ledger-ci-sync pay — the CI
+    /// evidence pay whose green runs are gated on a run actually being synced.
+    static func isLedgerCISyncPay(_ arguments: [String]) -> Bool {
+        return arguments.count >= 2 && arguments[0] == "ledger" && arguments[1] == "ci-sync"
     }
 
     /// F6: the driving verbs of the documented name-first agent shape
@@ -3490,6 +3506,7 @@ struct LedgerCISync: AsyncParsableCommand {
             // SOURCE 4: gh missing / unauthenticated / failing = honest n/a; the
             // source never invents an award.
             print("ci-sync: honest n/a — \(error)")
+            Tob.ciSyncGreenRunSynced = false
             return
         }
         var pays: [EvidenceAward] = []
@@ -3503,6 +3520,7 @@ struct LedgerCISync: AsyncParsableCommand {
             if !seen.insert(key).inserted { continue }
             pays.append(award)
         }
+        Tob.ciSyncGreenRunSynced = !pays.isEmpty
         let ledger = EvidenceLedger(env: env["TOB_LEDGER"], home: kit.homeDirectory)
         for award in pays {
             do {

@@ -178,6 +178,19 @@ final class UsageXPTests: XCTestCase {
         XCTAssertEqual(events[0].workItem, "usage:quest-done:q-3-1")
     }
 
+    // MARK: - F8: the honest n/a run pays nothing
+
+    /// F8 (v0.4.0 review): the ledger-ci-sync usage pay is gated at the pay
+    /// site — an invocation whose ci-sync never synced a green run pays
+    /// nothing, and the honest n/a keeps its pinned exit-0 semantics.
+    func testLedgerCiSyncWithoutASyncedGreenRunPaysNothing() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.ciSyncGreenRunSynced = false
+        Tob.payUsageXP(arguments: ["ledger", "ci-sync"], environment: env())
+        XCTAssertEqual(try events().count, 0, "an honest n/a (nothing synced) must pay nothing")
+    }
+
     // MARK: - dedup + distinct targets
 
     /// Repeating the same write pays once (same work item); a distinct target
