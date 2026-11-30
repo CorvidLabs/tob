@@ -597,6 +597,50 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertTrue(unwitnessedList.contains("unwitnessed"))
     }
 
+    // MARK: - F11: a torn final line is reported, never silently walked past
+
+    /// F11 (v0.4.0 review LOW): a torn final line — a partial row the writer
+    /// never finished — is REPORTED by the verify (the chain cannot honestly
+    /// hold), and the read keeps the valid prefix readable.
+    func testVerifyReportsATornFinalLineInsteadOfSilentlyPassing() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        let events = try ledger.loadEvents()
+        let url = EvidenceLedger.eventsURL(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        let line1 = EvidenceLedger.line(of: events[0])
+        // A torn final line: a partial row the writer never finished.
+        try "\(line1)\n{\"actor\":\"flint\",\"kind\":\"usage\"".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify()) { error in
+            guard let ledgerError = error as? EvidenceLedgerError, case .tornLine(let line) = ledgerError else { return XCTFail("the torn final line must fail the verify with a tornLine, got \(error)") }
+            XCTAssertFalse(line.isEmpty)
+        }
+    }
+
+    // MARK: - F7: a mid-file chain break keeps the valid prefix visible
+
+    /// F7 (v0.4.0 review MEDIUM): a mid-file chain break keeps the valid prefix
+    /// readable (the agent status panel reads through the preserving read, so a
+    /// break renders the rows it did read, next to the honest unverified marker,
+    /// instead of erasing the ledger from the panel).
+    func testReadLedgerPreservingValidPrefixKeepsTheValidPrefixOnBreak() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        let events = try ledger.loadEvents()
+        let line1 = EvidenceLedger.line(of: events[0])
+        let forged = """
+        {"actor":"qwen38","claim":"tampered","evidence":"review:2026-11-27-party-cast-1","kind":"review_verdict","prev_hash":"deadbeef","seq":2,"ts":"2026-11-27T22:20:04Z","witness":"\(EvidenceLedger.witness())"}
+        """
+        try "\(line1)\n\(forged)\n".write(to: EvidenceLedger.eventsURL(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true)), atomically: true, encoding: .utf8)
+        let read = try ledger.readLedgerPreservingValidPrefix()
+        XCTAssertEqual(read.events.count, 1, "the valid prefix stays readable past a mid-file break")
+        XCTAssertNotNil(read.error)
+        XCTAssertThrowsError(try ledger.verify()) { error in
+            guard let chainBreak = error as? EvidenceLedgerError, case .chainBreak = chainBreak else { return XCTFail("the mid-file break must fail the verify with a chainBreak, got \(error)") }
+        }
+    }
+
     // MARK: - helpers
 
     private func ledgerRoot() throws -> String {

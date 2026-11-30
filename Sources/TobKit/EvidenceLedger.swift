@@ -29,6 +29,9 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
     case rowParse(String)
     case lockFailed(String)
     case headMismatch(String)
+    /// The ledger's final line is torn (a partial row the writer never finished):
+    /// the read reports it, the write quarantines it under the append's lock.
+    case tornLine(String)
     /// The CI evidence source could not be read through the `gh` CLI: missing,
     /// unauthenticated or failing — the honest n/a, never an invented green run.
     case ciUnavailable(String)
@@ -53,6 +56,8 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
             return "ledger append refused: could not lock \(path)"
         case .headMismatch(let detail):
             return "ledger head mismatch: \(detail)"
+        case .tornLine(let line):
+            return "ledger torn final line: \(line)"
         case .ciUnavailable(let reason):
             return "ledger ci: gh unavailable (\(reason)) — honest n/a, no award invented"
         }
@@ -411,13 +416,46 @@ public final class EvidenceLedger: @unchecked Sendable {
         }
         var rawLines = contents.components(separatedBy: "\n")
         if let last = rawLines.last, last.isEmpty { rawLines.removeLast() }
+        let walk = try self.walkLedger(rawLines: rawLines, url: url)
+        // F7: a mid-file chain break keeps the valid prefix visible — the read
+        // reports the break, and the caller (the panel) keeps the rows it did
+        // read instead of erasing them from the panel.
+        if let chainError = walk.chainError { throw chainError }
+        // Pure read: report the torn line; never write (repair is a writer's
+        // job, under the append's flock — see repairTornLineLocked).
+        return EvidenceLedgerRead(events: walk.events, tornLine: walk.tornLine, quarantineURL: nil, lastLine: walk.lastLine)
+    }
+
+    /// F7 (v0.4.0 review MEDIUM): one read that KEEPS the valid prefix of the
+    /// chain when it breaks mid-file and reports the break — the agent status
+    /// panel reads through here so a mid-file break renders the rows it did
+    /// read, next to the honest unverified marker, instead of dropping them.
+    public func readLedgerPreservingValidPrefix() throws -> (events: [EvidenceLedgerEvent], error: Error?) {
+        let url = eventsURL()
+        guard fileManager.fileExists(atPath: url.path) else { return ([], nil) }
+        let contents: String
+        do {
+            contents = try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            throw EvidenceLedgerError.unreadableLedger(url.path)
+        }
+        var rawLines = contents.components(separatedBy: "\n")
+        if let last = rawLines.last, last.isEmpty { rawLines.removeLast() }
+        let walk = try self.walkLedger(rawLines: rawLines, url: url)
+        return (walk.events, walk.chainError)
+    }
+
+    /// The hash-chain walk over the ledger's raw lines: the valid events before
+    /// the break (or before the torn final line), the torn line and the last
+    /// valid line, plus the chain error that stopped the walk (nil when the
+    /// chain held).
+    private func walkLedger(rawLines: [String], url: URL) throws -> LedgerWalk {
         var events: [EvidenceLedgerEvent] = []
         var prevHash = EvidenceLedger.genesisHash()
         var expectedSeq = 1
         var tornLine: String? = nil
-        var quarantineURL: URL? = nil
-        var validLines: [String] = []
         var lastLine: String? = nil
+        var chainError: Error? = nil
         if !rawLines.isEmpty {
             let lastIndex = rawLines.count - 1
             for (index, raw) in rawLines.enumerated() {
@@ -435,10 +473,12 @@ public final class EvidenceLedger: @unchecked Sendable {
                     throw EvidenceLedgerError.rowParse(url.path)
                 }
                 if event.seq != expectedSeq {
-                    throw EvidenceLedgerError.chainBreak("seq \(event.seq) after \(expectedSeq - 1)")
+                    chainError = EvidenceLedgerError.chainBreak("seq \(event.seq) after \(expectedSeq - 1)")
+                    break
                 }
                 if event.prevHash != prevHash {
-                    throw EvidenceLedgerError.chainBreak("prev_hash mismatch at seq \(event.seq)")
+                    chainError = EvidenceLedgerError.chainBreak("prev_hash mismatch at seq \(event.seq)")
+                    break
                 }
                 // Chain from the line AS WRITTEN (REQ-core-38: hash each line
                 // as written, not a re-encoding of it) — legacy rows written
@@ -447,14 +487,27 @@ public final class EvidenceLedger: @unchecked Sendable {
                 prevHash = EvidenceLedger.hash(ofLine: line)
                 expectedSeq += 1
                 events.append(event)
-                validLines.append(line)
                 lastLine = line
             }
         }
-        // Pure read: report the torn line; never write (repair is a writer's
-        // job, under the append's flock — see repairTornLineLocked).
-        return EvidenceLedgerRead(events: events, tornLine: tornLine, quarantineURL: nil, lastLine: lastLine)
+        return LedgerWalk(events: events, tornLine: tornLine, lastLine: lastLine, chainError: chainError)
     }
+
+    /// The outcome of one ledger walk: the valid events before the break (or
+    /// before the torn final line), the torn line and the last valid line.
+    private struct LedgerWalk {
+        var events: [EvidenceLedgerEvent]
+        var tornLine: String?
+        var lastLine: String?
+        var chainError: Error?
+        init(events: [EvidenceLedgerEvent], tornLine: String? = nil, lastLine: String? = nil, chainError: Error? = nil) {
+            self.events = events
+            self.tornLine = tornLine
+            self.lastLine = lastLine
+            self.chainError = chainError
+        }
+    }
+
 
     /// Verify the ledger: re-walk the hash chain and check it against the
     /// stored head hash (the last row's hash, or the genesis hash for an empty
@@ -464,6 +517,12 @@ public final class EvidenceLedger: @unchecked Sendable {
     public func verify() throws -> [EvidenceLedgerEvent] {
         let head = try self.readHead()
         let ledger = try self.readLedger()
+        // F11: a torn final line is REPORTED by the verify, never silently
+        // walked past — the last row never landed whole, so the chain cannot
+        // honestly hold.
+        if let tornLine = ledger.tornLine {
+            throw EvidenceLedgerError.tornLine(tornLine)
+        }
         let events = ledger.events
         // The head is the hash of the last line AS WRITTEN (REQ-core-38), the
         // same bytes a new row chains from.
