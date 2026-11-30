@@ -267,6 +267,43 @@ final class UsageXPTests: XCTestCase {
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events[0].workItem, "usage:party-cast:main-duo")
     }
+
+    // MARK: - F5: the real target of a writing argv
+
+    /// F5 (v0.4.0 review HIGH): the pay site's work item is the parsed
+    /// command's real positional — flag-first and flag-last argv shapes resolve
+    /// to the SAME write (and pay once), and a different prompt is a different
+    /// write that pays again.
+    func testFlagOrderingsResolveToTheSameWorkItemAndDifferentPromptsPayAgain() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.payUsageXP(arguments: ["image", "generate", "--model", "sd15", "a cat"], environment: env())
+        Tob.payUsageXP(arguments: ["image", "generate", "a cat", "--model", "sd15"], environment: env())
+        Tob.payUsageXP(arguments: ["image", "generate", "--backend", "comfyui", "a cat"], environment: env())
+        Tob.payUsageXP(arguments: ["image", "generate", "a cat"], environment: env())
+        let recorded = try events()
+        XCTAssertEqual(recorded.count, 1, "flag-first / flag-last / flag-free argv for the same prompt dedup to one pay: \(recorded.map(\.workItem))")
+        XCTAssertEqual(recorded[0].workItem, "usage:image-generate:\(EvidenceLedger.shortHash(of: "a cat"))")
+        Tob.payUsageXP(arguments: ["image", "generate", "a dog"], environment: env())
+        let afterPay = try events()
+        XCTAssertEqual(afterPay.count, 2, "a different prompt is a different write and pays again")
+    }
+
+    // MARK: - F6: the name-first driving shape pays the named seat
+
+    /// F6 (v0.4.0 review HIGH): the name-first driving shape `tob agent <seat>
+    /// stop` pays the named seat — the pay map resolves the seat the way the
+    /// name-first CLI shape carries it, so the seat's stop earns its usage row.
+    func testNameFirstAgentStopPaysTheNamedSeat() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.payUsageXP(arguments: ["agent", "qwen38", "stop"], environment: env())
+        let events = try events()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].actor, "flint")
+        XCTAssertEqual(events[0].workItem, "usage:agent-stop:qwen38")
+        XCTAssertTrue(events[0].witnessed)
+    }
 }
 
 /// Review finding 6, the real entry point: `interceptUsageClaim` claims only
@@ -311,5 +348,27 @@ final class UsageInterceptTests: XCTestCase {
         let (claim, rest) = Tob.interceptUsageClaim(["--as"])
         XCTAssertNil(claim)
         XCTAssertEqual(rest, ["--as"])
+    }
+
+}
+
+/// F12 (v0.4.0 review LOW): the driving mis-shapes the name-first agent shape
+/// cannot hold — `tob agent stop <seat>`, `tob agent send <text>`,
+/// `tob agent do quest <id>`-shaped argv — refuse with the documented shape's
+/// usage line, before the real parser sees them, so the error is the documented
+/// shape rather than ArgumentParser's generic "Unexpected argument".
+final class AgentDrivingMisShapeTests: XCTestCase {
+    func testVerbFirstDrivingMisShapesRefuseWithTheDrivingVerb() {
+        XCTAssertEqual(Tob.agentDrivingMisShape(["agent", "stop", "qwen38"]), "stop")
+        XCTAssertEqual(Tob.agentDrivingMisShape(["agent", "send", "hi"]), "send")
+        XCTAssertEqual(Tob.agentDrivingMisShape(["agent", "do", "quest", "q-1"]), "do")
+    }
+
+    func testNameFirstDrivingAndReadsAreNotMisShaped() {
+        XCTAssertNil(Tob.agentDrivingMisShape(["agent", "flint", "stop"]))
+        XCTAssertNil(Tob.agentDrivingMisShape(["agent", "flint", "do", "quest", "q-1"]))
+        XCTAssertNil(Tob.agentDrivingMisShape(["agent", "status"]))
+        XCTAssertNil(Tob.agentDrivingMisShape(["quest", "list"]))
+        XCTAssertNil(Tob.agentDrivingMisShape(["agent"]))
     }
 }
