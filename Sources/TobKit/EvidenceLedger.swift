@@ -676,7 +676,11 @@ public final class EvidenceLedger: @unchecked Sendable {
             // alone.
             try self.assertHeadMatches(read)
             let events = read.events
-            if events.contains(where: { $0.actor == actor && $0.kind == "usage" && $0.workItem == workItem && $0.witnessed }) {
+            // F9 (Leif-confirmed): one capped row per (seat, work item, UTC day) —
+            // the dedup key carries the UTC day too, so a repeat of the same write
+            // that already paid (or already capped) is a duplicate, while distinct
+            // targets each get their own capped row.
+            if events.contains(where: { $0.actor == actor && $0.kind == "usage" && $0.workItem == workItem && EvidenceLedger.utcDay(of: $0.ts) == day }) {
                 return .duplicate
             }
             let paidToday = events.filter { $0.actor == actor && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
