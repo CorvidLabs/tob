@@ -2369,8 +2369,8 @@ struct PartyStatusCommand: AsyncParsableCommand {
     @Argument(help: "Party name.")
     var party: String
 
-    @Option(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
-    var json: Bool = false
+    @Flag(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
+    var json = false
 
     @Option(name: .long, help: "Refresh the panel every <seconds> in place instead of printing it once.")
     var watch: Int?
