@@ -112,13 +112,15 @@ final class UsageXPTests: XCTestCase {
     }
 
     /// Review finding 3: `agent do quest <id>` keys the QUEST ID, not the
-    /// `quest` keyword — a second distinct quest pays again.
+    /// `quest` keyword — a second distinct quest pays again. F6: the driving
+    /// shape is name-first, so the named seat leads and the quest id keys the
+    /// pay.
     func testAgentDoQuestKeysTheQuestIdNotTheKeyword() throws {
         Tob.usageClaim = "flint"
         defer { Tob.usageClaim = nil }
-        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-1"], environment: env())
-        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-1"], environment: env())
-        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-2"], environment: env())
+        Tob.payUsageXP(arguments: ["agent", "flint", "do", "quest", "q-1"], environment: env())
+        Tob.payUsageXP(arguments: ["agent", "flint", "do", "quest", "q-1"], environment: env())
+        Tob.payUsageXP(arguments: ["agent", "flint", "do", "quest", "q-2"], environment: env())
         let events = try events()
         XCTAssertEqual(events.count, 2)
         XCTAssertEqual(events[0].workItem, "usage:agent-do:q-1")
@@ -154,6 +156,16 @@ final class UsageXPTests: XCTestCase {
         let events = try events()
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events[0].actor, "flint", "the claim is the root --as, not a subcommand token")
+    }
+
+    /// F6 (v0.4.0 review): the name-first driving shape `tob agent <seat> <verb>`
+    /// pays the named seat — the named seat's stop earns its usage row — and the
+    /// verb-first driving mis-shape the CLI refuses pays nothing at the pay site.
+    func testVerbFirstAgentDrivingMisShapePaysNothing() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-1"], environment: env())
+        XCTAssertEqual(try events().count, 0, "the verb-first driving shape is refused; it must not pay")
     }
 
     /// The TOB_AS environment variable claims the invocation like `--as`.
