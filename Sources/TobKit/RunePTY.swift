@@ -254,65 +254,6 @@ public final class RuneOutputLimiter: @unchecked Sendable {
     }
 }
 
-// MARK: - TextSanitizer (stage-1 slice the runner consumes)
-
-/**
- * Swift port of `rune/parsers/text_sanitizer.rb` — the strip step the PTY
- * runner applies to captured output and prompt detection. Stage-1 slice: the
- * full `parsers` module port (screen renderer, table/key-value parsers,
- * character width) is owned by later stages; only the strip surface the runner
- * consumes is carried here.
- */
-public enum RuneTextSanitizer {
-    public static let escapeSequenceStart = "\u{1B}"
-
-    private static let sharedRegex: NSRegularExpression = {
-        let pattern = "\(RuneTextSanitizer.escapeSequenceStart)\\[[0-9;:?<>=!]*[@-~]"
-        return try! NSRegularExpression(pattern: pattern)
-    }()
-
-    public static func stripANSI(from text: String?) -> String {
-        guard let text else { return "" }
-        let stripped = sharedRegex.stringByReplacingMatches(
-            in: text,
-            options: [],
-            range: NSRange(location: 0, length: (text as NSString).length),
-            withTemplate: ""
-        )
-        return stripped.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-    }
-}
-
-// MARK: - PromptDetector
-
-/**
- * Swift port of `rune/parsers/prompt_detector.rb` — positive prompt patterns
- * only, last non-blank line, shell-PS1 shapes. Stage-1 slice: the patterns the
- * PTY runner's prompt detection consumes.
- */
-public enum RunePromptDetector {
-    public static func detect(_ line: String?) -> Bool {
-        guard let line, !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
-        let clean = RuneTextSanitizer.stripANSI(from: line)
-        for pattern in promptPatterns {
-            if let regex = try? NSRegularExpression(pattern: pattern),
-               regex.firstMatch(in: clean, range: NSRange(location: 0, length: (clean as NSString).length)) != nil {
-                return true
-            }
-        }
-        return false
-    }
-
-    public static let promptPatterns: [String] = [
-        "[yY]/[nN]\\]\\s*\\z",
-        "\\(y/n\\)\\??\\s*\\z",
-        "\\A\\s*(?:Password|Passphrase|Select|Choice|Confirm):\\s*\\z",
-        "\\A\\s*\\?\\s+(?:Select|Choose|Pick|Confirm|Enter)\\b",
-        "\\A\\s*[➜❯›]",
-        "\\A\\s*(?:(?:\\([^)]*\\)\\s+)*[\\w.-]+@[\\w.-]+(?:[:~./\\w()|+-]+|\\s+[~\\w./+-]+)?|(?:ba|z|fi|t?c)?sh(?:-[\\d.]+)?)[ \\t]*>[\\$%#]\\s*\\z",
-    ]
-}
-
 // MARK: - SignalHandler
 
 /**
