@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles",
+  "slug": "astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles",
+  "title": "Astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+  "description": "astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "e356378b6adc4d482f3e82ce181f252acdc34568",
+  "created_at": 1796138068,
+  "updated_at": 1796138147,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "herdr-templates",
+    "Sources/tob",
+    "Sources/TobKit",
+    "agents",
+    "Tests",
+    "docs"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "astra and fable each have a persona advisor template (identity, review philosophy, voice) used at every council round so the advisor knows who it is; each has an agents/<name>/profile.md like the model-team profiles, linked into the character panel so astra/fable's log lines show their delivered verdicts instead of 'no recorded activity'; a council memory file (one per advisor) records prior round verdicts and is loaded into the convening prompt so round two sees round one's answers; xp and skills accrue to the advisor characters from their real verdict rows; grok gets the same structure via its cli agent definition; persona text is written by the models themselves and reviewed by the human per the profile convention"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
