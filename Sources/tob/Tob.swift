@@ -2596,13 +2596,18 @@ struct AgentParty: AsyncParsableCommand {
         }
 
         let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: env)
+        // REQ-core-45: the advisors' council memory store (overridable for tests).
+        let memory = CouncilFanout.CouncilMemory(
+            root: URL(fileURLWithPath: env["TOB_ADVISOR_MEMORY"] ?? kit.homeDirectory.appendingPathComponent(".local/share/tob/advisors", isDirectory: true).path)
+        )
         let round = try await CouncilFanout.runCouncil(
             harness: harness,
             advisors: advisors,
             message: message,
             roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: deadline)),
             verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory),
-            roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: deadline)
+            roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: deadline),
+            memory: memory
         )
 
         let questsRoot = Quest.questsRoot(env: env["TOB_QUESTS"], home: kit.homeDirectory)
