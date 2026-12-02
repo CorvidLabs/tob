@@ -66,6 +66,14 @@ final class PartyStatusTests: XCTestCase {
 
         XCTAssertEqual(status.seats.count, 1)
         XCTAssertNil(status.seats[0].state, "the seat row carries the honest nil until a sample lands")
+        XCTAssertTrue(renderPartyStatus(status).contains("worker flint idle"), "a missing terminal renders idle, never guessed")
+        // Review finding 1 (party-status review wave): a LIVE seat whose sample
+        // is GPU-only (state nil, gpuPercent set) assembles as "unknown" —
+        // the session exists, the activity is unscrapable — never a false idle.
+        let gpuOnlyLine = "flint 40B (oMLX, oQ4e, 256k) 129k (U 15k + R 115k) | 3.4k | 96.5% GPU"
+        let gpuSample = AgentSampleParser.agentSample(fromStatusLine: gpuOnlyLine, terminal: "flint", name: "flint")
+        let live = partyStatusSeats(for: PartyFile(name: "solo", seats: [PartySeatAssignment(role: "worker", character: "flint", seat: "flint", bindingDigest: "d")]), samples: [gpuSample].compactMap { $0 })
+        XCTAssertEqual(live[0].state, "unknown", "a live GPU-only seat is unknown, not idle: got \(live[0].state)")
         XCTAssertEqual(renderPartyStatus(status).split(separator: "\n").first, "party status: solo")
         XCTAssertTrue(renderPartyStatus(status).contains("worker flint idle"), "a missing terminal renders idle, never guessed: \(renderPartyStatus(status))")
     }

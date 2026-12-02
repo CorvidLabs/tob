@@ -97,11 +97,16 @@ public func partyStatusSeats(for file: PartyFile, samples: [AgentSample], roster
     file.seats.map { assignment in
         let sample = samples.first { $0.terminal == assignment.seat }
         let configured = roster.first { $0.name == assignment.seat }
+        // A LIVE sample whose status line carries no activity state (GPU-only
+        // scrape) is "unknown" — the session exists, the activity is unscrapable.
+        // A MISSING sample stays nil: the renderer's nil->idle is honest there
+        // (no terminal, nothing running). Review finding 1, party-status wave.
+        let liveStateless = sample != nil && sample?.status == nil
         return PartyStatusSeat(
             role: assignment.role,
             character: assignment.character,
             seat: assignment.seat,
-            state: sample?.status,
+            state: liveStateless ? "unknown" : sample?.status,
             model: configured?.model,
             tokPerSecond: sample?.tokPerSecond
         )

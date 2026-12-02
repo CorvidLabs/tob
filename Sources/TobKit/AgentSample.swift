@@ -76,7 +76,12 @@ public enum AgentSampleParser {
                     }
                 }
                 if end > cursor, let value = Double(String(text[cursor..<end])) {
-                    return value
+                    // Anchor on the unit: a bare "~2" in "retry in ~2m" is not
+                    // a generation rate (review finding 2, party-status wave).
+                    let unit = text[end...].prefix(while: { $0 == " " || $0 == "t" || $0 == "o" || $0 == "k" || $0 == "/" || $0 == "s" })
+                    if unit.hasPrefix(" tok/s") || unit.hasPrefix("tok/s") {
+                        return value
+                    }
                 }
             }
             index = text.index(after: index)
@@ -109,7 +114,10 @@ public enum AgentSampleParser {
             let ascii = character.asciiValue ?? 0
             return (ascii >= 48 && ascii <= 57) || ascii == 46
         }
-        return Int(Double(String(tokenDigits)) ?? 0)
+        // The k multiplier is part of the figure: 19k is 19000 tokens, not 19
+        // (review finding 3, party-status wave).
+        let multiplier: Double = last.lowercased().hasSuffix("k") ? 1000 : 1
+        return Int((Double(String(tokenDigits)) ?? 0) * multiplier)
     }
 
     /// The GPU percent out of a live status line (`96.5% GPU` -> 96.5). The GPU meter is

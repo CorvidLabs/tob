@@ -21,6 +21,21 @@ final class AgentSampleTests: XCTestCase {
         XCTAssertEqual(AgentSampleParser.tokPerSecond(fromStatusLine: AgentSampleTests.idleLine), 0)
     }
 
+    /// Review finding 3 (party-status review wave): the k multiplier is part
+    /// of the figure — 19k is 19000 tokens, not 19.
+    func testContextTokensAppliesTheKMultiplier() {
+        XCTAssertEqual(AgentSampleParser.contextTokens(fromStatusLine: AgentSampleTests.workingLine), 19000)
+        XCTAssertEqual(AgentSampleParser.contextTokens(fromStatusLine: "working 3m · [5.0% · 700/262k]"), 700)
+    }
+
+    /// Review finding 2 (party-status review wave): a "~N" that is NOT a
+    /// generation rate — "retry in ~2m" — must yield nil, not 2 tok/s.
+    func testTokPerSecondAnchorsOnTheUnit() {
+        XCTAssertNil(AgentSampleParser.tokPerSecond(fromStatusLine: "working 3m · retry in ~2m"),
+            "a bare ~N with no tok/s unit is not a generation rate")
+        XCTAssertEqual(AgentSampleParser.tokPerSecond(fromStatusLine: "working 16m 0s · ~15 tok/s"), 15)
+    }
+
     /// An agent/model-first recorded line (`flint 40B … | 3.4k | 96.5% GPU`) carries no
     /// `~N tok/s` figure, so the honest scrape yields nil rather than guessing.
     func testTokPerSecondFromRecordedFlintLineIsNil() {
@@ -44,7 +59,7 @@ final class AgentSampleTests: XCTestCase {
         XCTAssertEqual(sample?.status, "working")
         XCTAssertEqual(sample?.tokPerSecond, 15)
         XCTAssertEqual(sample?.contextPercent, 7.1)
-        XCTAssertEqual(sample?.tokens, 19)
+        XCTAssertEqual(sample?.tokens, 19000, "19k is 19000 tokens (the k multiplier is part of the figure)")
         XCTAssertNil(sample?.gpuPercent)
     }
 
