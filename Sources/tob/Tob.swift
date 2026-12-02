@@ -173,7 +173,8 @@ struct Tob: AsyncParsableCommand {
             Agent.self,
             AgentCouncil.self,
             Party.self,
-            Ledger.self
+            Ledger.self,
+            Onboard.self
         ]
     )
 }
