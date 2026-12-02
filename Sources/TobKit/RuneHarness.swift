@@ -191,6 +191,43 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         queue.sync { sessions[session] = nil }
     }
 
+    // MARK: - witnessed completion (quest-done-follows-evidence, stage 4b)
+
+    /**
+     * The quest-done-follows-evidence seam on the backend that settles turns:
+     * after the session turn the conductor asked about has SETTLED — the harness
+     * itself observed the child's settle through the ported send-and-settle rules —
+     * the harness may mark that work item done WITH the settle evidence attached.
+     *
+     * The settle row the done carries: the session the settle happened on, when the
+     * backend observed the settle, and the settle outcome (the ledger row's `evidence`
+     * cites the underlying artifact the award binds to — here the settling session
+     * turn).
+     *
+     * A bare claim — a caller saying done without a harness-witnessed settle — is
+     * refused honestly: only a turn whose outcome the backend actually settled `done`
+     * yields a completion, and every other answer (`.unobserved`, `.blocked`, the
+     * timeout error, the child-exit error) is the refusal, never an invented done.
+     */
+    public func witnessedCompletion(
+        session: SessionID,
+        turn: TurnHandle,
+        workItem: String,
+        timeout: TimeInterval? = nil
+    ) throws -> WitnessedCompletion {
+        let outcome = try wait(turn, timeout: timeout)
+        guard outcome == .done else {
+            throw RuneHarnessError.unwitnessedCompletion(workItem: workItem, session: session, turn: turn.turn)
+        }
+        return WitnessedCompletion(
+            session: session,
+            turn: turn.turn,
+            settledAt: Date(),
+            outcome: outcome,
+            workItem: workItem
+        )
+    }
+
     // MARK: - backend helpers
 
     private func liveSessionObject(for session: SessionID) throws -> RuneSession {
@@ -274,6 +311,7 @@ public enum RuneHarnessError: Error, Equatable, CustomStringConvertible {
     case unknownSession(String)
     case launchFailed(sessionID: String, error: String)
     case sendFailed(session: String, error: String)
+    case unwitnessedCompletion(workItem: String, session: String, turn: Int?)
 
     public var description: String {
         switch self {
@@ -283,6 +321,37 @@ public enum RuneHarnessError: Error, Equatable, CustomStringConvertible {
             return "harness: rune: launch for session \(sessionID) failed: \(error)"
         case .sendFailed(let session, let error):
             return "harness: rune: send on session \(session) did not settle: \(error)"
+        case .unwitnessedCompletion(let workItem, let session, let turn):
+            return "harness: rune: no witnessed settled turn behind the done claim for work item \(workItem) on session \(session) (turn \(turn.map(String.init) ?? "?"))"
         }
+    }
+}
+
+// MARK: - witnessed completion
+
+/**
+ * The settle evidence a harness-witnessed turn attaches to the work item it
+ * marks done (the quest-done-follows-evidence wiring, stage 4b): the session the
+ * settle happened on, when the backend observed the settle, and the settle
+ * outcome — the settle row the done carries.
+ */
+public struct WitnessedCompletion: Sendable, Equatable {
+    /// The session the settling turn ran on.
+    public let session: String
+    /// The turn that settled, when the backend numbered turns (`nil` for a task-less launch).
+    public let turn: Int?
+    /// When the backend observed the turn settle.
+    public let settledAt: Date
+    /// The settle outcome the backend observed: `.done` for a settled completion.
+    public let outcome: Outcome
+    /// The work item the done is for.
+    public let workItem: String
+
+    public init(session: String, turn: Int?, settledAt: Date, outcome: Outcome, workItem: String) {
+        self.session = session
+        self.turn = turn
+        self.settledAt = settledAt
+        self.outcome = outcome
+        self.workItem = workItem
     }
 }
