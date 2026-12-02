@@ -19,6 +19,25 @@
         "REQ-core-43",
         "REQ-core-44"
       ]
+    },
+    {
+      "timestamp": 1796236070,
+      "commit": "0927d3a65bdb5e919b11cfa3a7b2352ea980f782",
+      "contract_digest": "1bafaca2c53833cf3272d19426da1407431eac442d4c091dd626de0544cd01f5",
+      "execution_digest": "b706e09f6858d1da6eceaf087feb13e9c996f45c996faaf674fca79b183a02a0",
+      "workspace_digest": "4a2383bc93babb6553978167d538a557b3fbcf32276838e8e2285888b1fd1a8c",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-43",
+        "REQ-core-44"
+      ]
     }
   ]
 }
