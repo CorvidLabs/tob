@@ -330,6 +330,12 @@ extension UsageXPTests {
         XCTAssertEqual(after?.target, before?.target)
     }
 
+    /// Read-only verbs pay nothing whatever the flag positions around their
+    /// targets — the AC's omlx row of the flag-position matrix.
+    func testOmlxFlagPositionsRecordNothing() throws {
+        let workItem = Tob.workItem(for: try Omlx.parseAsRoot(["status", "--json"]))
+        XCTAssertNil(workItem, "read-only omlx status must never produce a paying work item")
+    }
     /// The agent driving verbs key off the parsed structure: the documented
     /// name-first shape (`tob agent <seat> send <text>`) yields the same work
     /// item the sending entry point produces — the verb acted with and the
