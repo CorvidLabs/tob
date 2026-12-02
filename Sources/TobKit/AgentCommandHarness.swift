@@ -22,6 +22,18 @@ public enum AgentCommandHarness {
         return HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: environment)
     }
 
+    /// Backend selection (rune port stage 4): the `rune` backend for a seat whose
+    /// harness binding names one (`rune`, `rune-shell`) — the Swift port's local
+    /// PTY child facade (`RuneHarness`). The herdr backend answers `herdr` seats
+    /// through `makeHarness` above; a rune seat is answered here, and a seat bound
+    /// to any other harness still refuses.
+    public static func makeRuneHarness(for seat: SeatsSeat) throws -> RuneHarness {
+        guard ["rune", "rune-shell"].contains(seat.harness) else {
+            throw AgentDrivingError.unimplementedHarness(seat: seat.name, harness: seat.harness)
+        }
+        return RuneHarness()
+    }
+
     /// The seat's live session, if any: `hc ls --json` terminals carry the
     /// spawn-time name; a seat's sessions are the live ones whose name matches
     /// the seat's spawn name (template when set, else the seat name).

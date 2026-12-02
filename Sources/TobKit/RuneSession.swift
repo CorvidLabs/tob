@@ -790,5 +790,19 @@ public final class RuneSession: @unchecked Sendable {
         RuneScreenRenderer.render(transcriptText, rows: rows, columns: columns)
     }
 
+    // MARK: - Harness seam: conductor teardown
+
+    /// Stop the session's child (the harness seam the conductor-facing backend
+    /// drives): bounded teardown — stop the child, reap it, and close the PTY
+    /// master — so a backend cleanup never leaks a wedged PTY child. Idempotent
+    /// for an already-finished session.
+    public func stop() {
+        stopping = true
+        if childFinished { return }
+        if master >= 0 { _ = close(master); master = -1 }
+        _ = waitForChild()
+        childFinished = true
+    }
+
     // MARK: - Helpers
 }
