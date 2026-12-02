@@ -11,17 +11,22 @@
   "canonical_applied": true,
   "base_commit": "e356378b6adc4d482f3e82ce181f252acdc34568",
   "created_at": 1796138068,
-  "updated_at": 1796229380,
+  "updated_at": 1796229413,
   "affected_specs": [
     "core"
   ],
   "affected_paths": [
-    "herdr-templates",
-    "Sources/tob",
-    "Sources/TobKit",
-    "agents",
-    "Tests",
-    "docs"
+    "agents/INDEX.md",
+    "agents/astra/profile.md",
+    "agents/fable/profile.md",
+    "agents/grok/profile.md",
+    "herdr-templates/astra-advisor.md",
+    "herdr-templates/fable-advisor.md",
+    "herdr-templates/grok-advisor.md",
+    "Sources/TobKit/Council.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/CouncilMemoryTests.swift",
+    "Tests/TobKitTests/TobCommandTests.swift"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
