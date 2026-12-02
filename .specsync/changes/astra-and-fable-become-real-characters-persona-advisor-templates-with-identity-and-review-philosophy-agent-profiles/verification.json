@@ -1,0 +1,18 @@
+{
+  "timestamp": 1796229377,
+  "commit": "25ada6c249ff639086eb11d6edc11f7ed2f446c9",
+  "contract_digest": "b75cb2e0dde6c84ed096fa52f9caad6ff132c2269ad26b43a5d8b46dbf967b0b",
+  "execution_digest": "26b029ac5256fa66c9bc0b8895eb9ed04f70c1cd9d774d1c3f7adeb2e493ef2f",
+  "workspace_digest": "9495002681fec0d8b3ec2013ab552d000da1f91014d3119f1f7fc46542e7a192",
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec quest --spec vault",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-core-45"
+  ]
+}

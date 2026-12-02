@@ -1175,3 +1175,27 @@ extension TobCommandTests {
     }
 
 }
+
+extension TobCommandTests {
+    /// T4 (real characters): an advisor with no scorecard rows shows its latest
+    /// ledger event's claim — e.g. the review_verdict row the council wrote for
+    /// a delivered verdict — instead of "no recorded activity". Characters with
+    /// scorecard rows keep the scorecard log; characters with neither keep the
+    /// honest empty line.
+    func testAgentStatusLogFallsBackToTheAdvisorsLatestLedgerVerdict() {
+        let verdict = EvidenceLedgerEvent(
+            seq: 1, ts: "2026-12-01T16:35:00Z", actor: "astra", kind: "review_verdict",
+            workItem: "review:rune-stage3", claim: "Verdict: the incremental bounded-cost contract is the one thing stage-3 will get wrong",
+            evidence: "review:rune-stage3", witness: "witnessed", prevHash: "0", witnessed: true)
+        // Scorecard rows win when present.
+        let scorecardRow = ScorecardRow(ts: "2026-11-28", role: "worker", task: "ported the parsers")
+        XCTAssertEqual(AgentStatus.log(for: [scorecardRow], ledgerEvents: [verdict], actor: "astra"), "ported the parsers")
+        // No rows: the advisor's latest verdict claim is the log line
+        // (long claims truncate to 80 with an ellipsis).
+        XCTAssertEqual(AgentStatus.log(for: [], ledgerEvents: [verdict], actor: "astra"), "Verdict: the incremental bounded-cost contract is the one thing stage-3 will …")
+        // No rows, no events: honest empty.
+        XCTAssertEqual(AgentStatus.log(for: [], ledgerEvents: [], actor: "astra"), "no recorded activity")
+        // Events exist but not for this actor: honest empty.
+        XCTAssertEqual(AgentStatus.log(for: [], ledgerEvents: [verdict], actor: "fable"), "no recorded activity")
+    }
+}

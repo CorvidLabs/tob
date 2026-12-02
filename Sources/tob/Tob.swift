@@ -2084,7 +2084,7 @@ struct AgentStatus: AsyncParsableCommand {
             }
             let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
             let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
-            let log = Self.log(for: rows)
+            let log = Self.log(for: rows, ledgerEvents: ledgerEvents, actor: target.seat)
             let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
             var stale = false
             if let stored = CharacterEvidence.loadStoredBlock(root: storeRoot, characterId: target.id) {
@@ -2286,10 +2286,20 @@ struct AgentStatus: AsyncParsableCommand {
         return CharacterPartyLine(questId: nil, memberIds: [])
     }
 
-    /// The log line for one character from its rows.
-    static func log(for rows: [ScorecardRow]) -> String {
-        guard let last = rows.last else { return "no recorded activity" }
-        return last.task ?? "no recorded activity"
+    /// The log line for one character from its rows. T4 (real characters):
+    /// an advisor with no scorecard rows shows its latest ledger event's claim
+    /// (e.g. a review_verdict row the council wrote for a delivered verdict)
+    /// instead of "no recorded activity" — the panel reads real records.
+    static func log(for rows: [ScorecardRow], ledgerEvents: [EvidenceLedgerEvent] = [], actor: String? = nil) -> String {
+        if let last = rows.last { return last.task ?? "no recorded activity" }
+        if let actor, let latest = ledgerEvents.last(where: { $0.actor == actor }) {
+            let claim = latest.claim.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !claim.isEmpty {
+                let firstLine = claim.components(separatedBy: .newlines).first ?? claim
+                return firstLine.count > 80 ? String(firstLine.prefix(77)) + "…" : firstLine
+            }
+        }
+        return "no recorded activity"
     }
 }
 

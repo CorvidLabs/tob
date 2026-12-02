@@ -1,6 +1,6 @@
 ---
 id: astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles
-state: approved
+state: verifying
 type: feature
 base_commit: e356378b6adc4d482f3e82ce181f252acdc34568
 ---
