@@ -1621,7 +1621,7 @@ struct Harness: AsyncParsableCommand {
 }
 
 struct HarnessRun: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr).")
+    static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr, rune).")
 
     @Argument(help: "Seat name, e.g. flint-worker.")
     var seat: String
@@ -1649,35 +1649,61 @@ struct HarnessRun: AsyncParsableCommand {
             throw ExitCode(1)
         }
 
-        guard resolved.harness == "herdr" else {
-            FileHandle.standardError.write(Data("harness run: seat \(resolved.name) binds harness \(resolved.harness), which is not implemented in this slice (herdr only)\n".utf8))
-            throw ExitCode(1)
-        }
-
-        let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
         let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        let (sessionID, turn) = try harness.spawn(
-            name: resolved.template ?? resolved.name,
-            task: task,
-            cwd: cwdURL,
-            options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
-        )
-        let outcome = try harness.wait(turn, timeout: timeout)
-        switch outcome {
-        case .done:
-            print("\(sessionID) done")
-        case .blocked:
-            print("\(sessionID) blocked")
-            throw ExitCode(9)
-        case .error(let reason):
-            print("harness run: \(sessionID) error: \(reason)")
+        switch resolved.harness {
+        case "herdr":
+            let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+            let (sessionID, turn) = try harness.spawn(
+                name: resolved.template ?? resolved.name,
+                task: task,
+                cwd: cwdURL,
+                options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+            )
+            let outcome = try harness.wait(turn, timeout: timeout)
+            switch outcome {
+            case .done:
+                print("\(sessionID) done")
+            case .blocked:
+                print("\(sessionID) blocked")
+                throw ExitCode(9)
+            case .error(let reason):
+                print("harness run: \(sessionID) error: \(reason)")
+                throw ExitCode(1)
+            case .message(let text):
+                print("\(sessionID) message: \(text)")
+            case .noTurn:
+                print("\(sessionID) no turn")
+            case .unobserved:
+                print("\(sessionID) unobserved")
+            }
+        case "rune", "rune-shell":
+            let harness = RuneHarness()
+            let (sessionID, turn) = try harness.spawn(
+                name: resolved.template ?? resolved.name,
+                task: task,
+                cwd: cwdURL,
+                options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+            )
+            let outcome = try harness.wait(turn, timeout: timeout)
+            switch outcome {
+            case .done:
+                print("\(sessionID) done")
+            case .blocked:
+                print("\(sessionID) blocked")
+                throw ExitCode(9)
+            case .error(let reason):
+                print("harness run: \(sessionID) error: \(reason)")
+                throw ExitCode(1)
+            case .message(let text):
+                print("\(sessionID) message: \(text)")
+            case .noTurn:
+                print("\(sessionID) no turn")
+            case .unobserved:
+                print("\(sessionID) unobserved")
+            }
+        default:
+            FileHandle.standardError.write(Data("harness run: seat \(resolved.name) binds harness \(resolved.harness), which is not implemented yet (herdr, rune)\n".utf8))
             throw ExitCode(1)
-        case .message(let text):
-            print("\(sessionID) message: \(text)")
-        case .noTurn:
-            print("\(sessionID) no turn")
-        case .unobserved:
-            print("\(sessionID) unobserved")
         }
     }
 }

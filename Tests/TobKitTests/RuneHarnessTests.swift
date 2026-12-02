@@ -1,0 +1,97 @@
+import Foundation
+import XCTest
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+@testable import TobKit
+
+/**
+ Stage-4 port tests for the rune Swift harness backend (`rune-harness-backend`
+ change, stage 4): the `RuneHarness` facade over real PTY children — spawn a
+ named session, send the launch task, settle, read the transcript, stop and
+ clean up.
+
+ No mock servers, no RPC harnesses, no delegate stubs for behavior under test:
+ the backend is exercised through the real forkpty path the way the conductor
+ calls it (spawn → wait the launch → send → settle → read → stop).
+ */
+final class RuneHarnessTests: XCTestCase {
+
+    // MARK: - real PTY child through the rune backend facade
+
+    /// Spawn a named session on the local PTY backend, send it the launch task,
+    /// settle the launch send, read the transcript back, and stop the session.
+    /// The task is a real child that reads a line off the PTY and answers, so
+    /// the launch send genuinely settles through the ported send-and-settle
+    /// rules (echo grace, quiet settle) against a real forkpty child.
+    func testRealPtyHarnessLaunchSendSettlesAndTranscriptIsReadable() throws {
+        let harness = RuneHarness()
+        let task = "read -r line; printf 'ANSWER:%s' \"$line\""
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-e2e",
+            task: task,
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        XCTAssertEqual(sessionID, "rune-harness-e2e")
+
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .done, "the launch task's send settled done through the real PTY child")
+
+        let transcript = try harness.read(sessionID)
+        XCTAssertTrue(transcript.text.contains("ANSWER:"), "the answered transcript came back through the harness: \(transcript.text)")
+
+        try harness.kill(sessionID)
+    }
+
+    /// A task-less launch (a plain command run) has no turn to wait on: the
+    /// honest answer is the typed `.noTurn`, never a settled done.
+    func testRealPtyHarnessTasklessLaunchReportsNoTurn() throws {
+        let harness = RuneHarness()
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-notask",
+            task: "",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        XCTAssertEqual(sessionID, "rune-harness-notask")
+        let launchOutcome = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(launchOutcome, .noTurn)
+    }
+
+    /// A turn no tob process ever settled reports the honest `.unobserved` —
+    /// never an invented state.
+    func testRuneHarnessUnobservedTurnIsHonest() throws {
+        let harness = RuneHarness()
+        let outcome = try harness.wait(HarnessTurn(session: "rune-harness-never-sent", turn: 4), timeout: 5)
+        XCTAssertEqual(outcome, .unobserved)
+    }
+
+    /// The backend refuses a send on a session whose child has been torn down
+    /// through the harness seam (stop reaps the exited child; teardown drops the
+    /// session from the live set): the backend's typed error, never an invented
+    /// turn outcome.
+    func testRuneHarnessSendOnExitedSessionRefuses() throws {
+        let harness = RuneHarness()
+        let task = "echo bye"
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-gone",
+            task: task,
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .done)
+        try harness.kill(sessionID)
+        XCTAssertThrowsError(try harness.send(sessionID, text: "after-the-child-exited")) { error in
+            guard let harnessError = error as? RuneHarnessError else {
+                return XCTFail("expected the rune backend's typed error, got \(error)")
+            }
+            guard case .unknownSession = harnessError else {
+                return XCTFail("expected the rune backend's unknown-session error, got \(error)")
+            }
+        }
+    }
+}
