@@ -14,62 +14,23 @@ struct Tob: AsyncParsableCommand {
     /// from `parseAsRoot`.
     nonisolated(unsafe) static var usageClaim: String?
 
-    /// The writing subcommand pairs that pay (REQ-core-41): first token →
-    /// paying second tokens. Anything outside this fixed map is a read and
-    /// never pays — review findings 1+2: quest handoff/loop only print (the
-    /// loop idles), and only real commands pay (voice speak/generate/download,
-    /// never a phantom "say"; ledger has no "append"). Fixed in the binary;
-    /// tested.
-    static let payingVerbs: [String: Set<String>] = [
-        "quest": ["new", "side", "sub", "done", "log", "sub-done"],
-        "party": ["cast"],
-        "ledger": ["ci-sync"],
-        "image": ["generate", "3d"],
-        "voice": ["speak", "generate", "download"],
-        "vault": ["init", "add", "new", "index", "sync", "push"],
-        "agent": ["send", "stop", "do"],
-    ]
-
     /// The usage-XP pay site: called after the dispatched subcommand exits 0.
     /// Resolves the claim against the configured character roster, computes
-    /// `usage:<verb>:<target>`, dedups against the ledger, applies the 20-row
-    /// UTC-day cap, and appends the witnessed 2-XP row or the honest capped
-    /// row. Every refusal is silent-for-the-command but honest: an unclaimed
-    /// (human) invocation records nothing at all; an unknown claim prints one
-    /// stderr line and the command's own output stays untouched.
-    static func payUsageXP(arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment) {
+    /// `usage:<verb>:<target>` from the parsed verb and target the paying entry
+    /// point handed in, dedups against the ledger, applies the 20-row UTC-day
+    /// cap, and appends the witnessed 2-XP row or the honest capped row. Every
+    /// refusal is silent-for-the-command but honest: an unclaimed (human)
+    /// invocation records nothing at all; an unknown claim prints one stderr
+    /// line and the command's own output stays untouched.
+    ///
+    /// The verb and target come from the parsed ArgumentParser command
+    /// structure at the paying entry point — never from a re-scan of argv — so a
+    /// boolean flag in any position cannot change the keyed work item
+    /// (REQ-core-41: `usage:<verb>:<target>`, one award per (seat, verb, target)).
+    static func payUsageXP(verb: String, target: String, environment: [String: String] = ProcessInfo.processInfo.environment) {
         let claim = usageClaim ?? environment["TOB_AS"].map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         guard !claim.isEmpty else { return } // a human or an unnamed agent: no row
-        // The writing pair: first token + second token in the paying map.
-        let tokens = arguments
-        guard tokens.count >= 2,
-              let paying = payingVerbs[tokens[0]], paying.contains(tokens[1]) else { return }
-        let verb = "\(tokens[0])-\(tokens[1])"
-        // The target: the first token after the verb that is not a flag or a
-        // flag value; "-" when none (e.g. `tob ledger ci-sync`). Review finding
-        // 3: `agent do quest <id>` — the token after `do` is the subcommand
-        // keyword `quest`, so the id AFTER it is the target, not the keyword.
-        var target = "-"
-        if tokens.count >= 3 {
-            var rest = Array(tokens[2...])
-            if tokens[1] == "do", rest.first == "quest", rest.count >= 2 {
-                rest = Array(rest.dropFirst()) // the quest id follows the keyword
-            }
-            if let index = rest.firstIndex(where: { !$0.hasPrefix("-") }) {
-                let previous = index == rest.startIndex ? nil : rest[rest.index(before: index)]
-                if previous == nil || previous?.hasPrefix("-") == true {
-                    target = rest[index]
-                }
-            }
-        }
-        // Review finding 7: a free-text target (quest new's goal, image
-        // generate's prompt) must not land raw in the hash-chained ledger — a
-        // stable 12-hex sha256 prefix keys it instead (same text → same key,
-        // so dedup still works; distinct texts still distinct).
-        if target != "-" && looksLikeFreeText(target) {
-            target = EvidenceLedger.shortHash(of: target)
-        }
-        let workItem = "usage:\(verb):\(target)"
+        let workItem = usageWorkItemKey(verb: verb, target: target)
         do {
             let kit = TobKit()
             let roster = try AgentStatus.characterRoster(env: environment)
@@ -86,6 +47,57 @@ struct Tob: AsyncParsableCommand {
             // already succeeded; the honest line rides stderr.
             FileHandle.standardError.write(Data("usage xp: not recorded (\(error))\n".utf8))
         }
+    }
+
+    /// One paying invocation's parsed usage work item (REQ-core-41, source 5):
+    /// the verb the parsed command acted with and the work item it keyed, off
+    /// the parse rather than off a re-scan of argv.
+    struct UsageWorkItem: Equatable {
+        let verb: String
+        let target: String
+    }
+
+    /// The ledger work item key for one parsed paying invocation:
+    /// `usage:<verb>:<target>` — a free-text target (quest new's goal, image
+    /// generate's prompt) is keyed by its stable 12-hex sha256 prefix instead of
+    /// landing raw in the hash-chained ledger (review finding 7).
+    static func usageWorkItemKey(verb: String, target: String) -> String {
+        var key = target
+        if key != "-" && looksLikeFreeText(key) {
+            key = EvidenceLedger.shortHash(of: key)
+        }
+        return "usage:\(verb):\(key)"
+    }
+
+    /// The usage work item the parsed command structure produced for the
+    /// dispatched command, or nil when it is not a paying write (reads never
+    /// pay). The verb and target come off the parse — the paying entry point's
+    /// ArgumentParser structure — so a boolean flag in any position cannot
+    /// change the keyed work item.
+    static func workItem(for command: ParsableCommand) -> UsageWorkItem? {
+        if let questLog = command as? QuestLog { return Tob.UsageWorkItem(verb: "quest-log", target: questLog.id) }
+        if let questNew = command as? QuestNew { return Tob.UsageWorkItem(verb: "quest-new", target: questNew.goal) }
+        if let questSide = command as? QuestSide { return Tob.UsageWorkItem(verb: "quest-side", target: questSide.goal) }
+        if let questSub = command as? QuestSub { return Tob.UsageWorkItem(verb: "quest-sub", target: questSub.questId) }
+        if let questDone = command as? QuestDone { return Tob.UsageWorkItem(verb: "quest-done", target: questDone.id) }
+        if let questSubDone = command as? QuestSubDone { return Tob.UsageWorkItem(verb: "quest-sub-done", target: questSubDone.questId) }
+        if let partyCast = command as? PartyCast { return Tob.UsageWorkItem(verb: "party-cast", target: partyCast.party) }
+        if command is LedgerCISync { return Tob.UsageWorkItem(verb: "ledger-ci-sync", target: "-") }
+        if let imageGenerate = command as? GenerateImage { return Tob.UsageWorkItem(verb: "image-generate", target: imageGenerate.prompt.joined(separator: " ")) }
+        if let image3d = command as? Image3D { return Tob.UsageWorkItem(verb: "image-3d", target: image3d.image) }
+        if let voiceSpeak = command as? Speak { return Tob.UsageWorkItem(verb: "voice-speak", target: voiceSpeak.text.joined(separator: " ")) }
+        if let voiceGenerate = command as? GenerateVoice { return Tob.UsageWorkItem(verb: "voice-generate", target: voiceGenerate.text.joined(separator: " ")) }
+        if command is DownloadVoices { return Tob.UsageWorkItem(verb: "voice-download", target: "-") }
+        if command is VaultInit { return Tob.UsageWorkItem(verb: "vault-init", target: "-") }
+        if let vaultAdd = command as? VaultAdd { return Tob.UsageWorkItem(verb: "vault-add", target: vaultAdd.args.first ?? "-") }
+        if let vaultNew = command as? VaultNew { return Tob.UsageWorkItem(verb: "vault-new", target: vaultNew.folder) }
+        if command is VaultIndex { return Tob.UsageWorkItem(verb: "vault-index", target: "-") }
+        if let vaultSync = command as? VaultSyncCommand { return Tob.UsageWorkItem(verb: "vault-sync", target: vaultSync.args.first ?? "-") }
+        if command is VaultPushCommand { return Tob.UsageWorkItem(verb: "vault-push", target: "-") }
+        if let agentSend = command as? AgentSend { return Tob.UsageWorkItem(verb: "agent-send", target: agentSend.text) }
+        if command is AgentStop { return Tob.UsageWorkItem(verb: "agent-stop", target: "-") }
+        if let agentDoQuest = command as? AgentDoQuest { return Tob.UsageWorkItem(verb: "agent-do", target: agentDoQuest.quest) }
+        return nil
     }
 
     /// Whether a target token is free text rather than a stable id: ids are
@@ -134,7 +146,9 @@ struct Tob: AsyncParsableCommand {
             } else {
                 try runnable.run()
             }
-            payUsageXP(arguments: arguments)
+            if let workItem = Tob.workItem(for: runnable) {
+                Tob.payUsageXP(verb: workItem.verb, target: workItem.target, environment: ProcessInfo.processInfo.environment)
+            }
         } catch {
             // ASP's own error path: message rendering, clean exits, exit codes.
             Tob.exit(withError: error)
