@@ -118,4 +118,130 @@ final class OnboardTests: XCTestCase {
       XCTAssertEqual(exit.rawValue, 1)
     }
   }
+
+  // MARK: - T3 — the stranger-test pass 1: a fresh-install onboard run in a
+  // fully sandboxed environment (TOB_CONFIG_HOME + TOB_LEDGER + TOB_QUESTS + HOME).
+
+  private func strangerSandboxPaths() -> (configHome: URL, ledger: URL, quests: URL) {
+    let stamp = UUID().uuidString
+    let configHome = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(stamp)-config", isDirectory: true)
+    let ledger = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(stamp)-ledger", isDirectory: true)
+    let quests = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(stamp)-quests", isDirectory: true)
+    return (configHome, ledger, quests)
+  }
+
+  /// Run `body` with each sandboxed env var set (or unset when nil), restoring
+  /// every previous value afterwards — the CharacterTests `withEnv` discipline,
+  /// so the stranger pass cannot leak into the live user environment.
+  private func withEnv(_ vars: [String: String?], _ body: () async throws -> Void) async throws {
+    var effective = vars
+    var saved: [String: String?] = [:]
+    for (name, value) in effective {
+      saved[name] = getenv(name).map { String(cString: $0) }
+      if let value { setenv(name, value, 1) } else { unsetenv(name) }
+    }
+    defer {
+      for (name, value) in saved {
+        if let value { setenv(name, value, 1) } else { unsetenv(name) }
+      }
+    }
+    try await body()
+  }
+
+  func testOnboardStrangerPassOneFreshInstallRefusalStopsBeforeAnyWrite() async throws {
+    let configHome = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-config", isDirectory: true)
+    let ledger = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-ledger", isDirectory: true)
+    let quests = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-quests", isDirectory: true)
+    defer {
+      try? FileManager.default.removeItem(at: configHome)
+      try? FileManager.default.removeItem(at: ledger)
+      try? FileManager.default.removeItem(at: quests)
+    }
+    let home = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-home", isDirectory: true)
+    try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    try await withEnv([
+      "HOME": home.path,
+      "TOB_CONFIG_HOME": configHome.path,
+      "TOB_LEDGER": ledger.path,
+      "TOB_QUESTS": quests.path,
+    ]) {
+      var onboardCommand = try Onboard.parse(["--omlx-url", "http://127.0.0.1:9"])
+      do {
+        try await onboardCommand.run()
+        return XCTFail("`tob onboard` against a dead port must exit non-zero")
+      } catch {
+        guard let exit = error as? ExitCode else {
+          return XCTFail("the refusal must exit via ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1)
+      }
+    }
+    XCTAssertFalse(
+      FileManager.default.fileExists(
+        atPath: configHome.appendingPathComponent("tob.toml", isDirectory: false).path))
+  }
+
+  func testOnboardStrangerPassTwoWritesTheSandboxedRosterWhenTheUserSaysYes() async throws {
+    let configHome = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-config", isDirectory: true)
+    let ledger = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-ledger", isDirectory: true)
+    let quests = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-quests", isDirectory: true)
+    defer {
+      try? FileManager.default.removeItem(at: configHome)
+      try? FileManager.default.removeItem(at: ledger)
+      try? FileManager.default.removeItem(at: quests)
+    }
+    let home = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-home", isDirectory: true)
+    try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    try await withEnv([
+      "HOME": home.path,
+      "TOB_CONFIG_HOME": configHome.path,
+      "TOB_LEDGER": ledger.path,
+      "TOB_QUESTS": quests.path,
+      "TOB_SEATS": "/nonexistent/tob-stray-seats.toml",
+    ]) {
+      let outcome = try await Onboard.seatsOutcome(
+        yes: true, configHome: configHome, environment: ProcessInfo.processInfo.environment)
+      XCTAssertTrue(
+        outcome.passed, "the sandboxed --yes seats write must pass: \(outcome.detail ?? "")")
+    }
+    let seats = try SeatsConfig.seats(inHome: configHome, env: nil)
+    XCTAssertFalse(seats.isEmpty, "the sandboxed config home must hold the fresh-Mac roster")
+  }
+
+  func testOnboardStrangerPassQuestStepInTheSandboxRefusesWhenThereIsNoQuest() async throws {
+    let ledger = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-ledger", isDirectory: true)
+    let quests = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-quests", isDirectory: true)
+    defer {
+      try? FileManager.default.removeItem(at: ledger)
+      try? FileManager.default.removeItem(at: quests)
+    }
+    let home = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-home", isDirectory: true)
+    try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    try await withEnv(["HOME": home.path, "TOB_QUESTS": quests.path, "TOB_LEDGER": ledger.path]) {
+      let outcome = try await Onboard.questOutcome(
+        kit: TobKit(),
+        environment: ProcessInfo.processInfo.environment,
+        questID: nil,
+        timeout: nil)
+      XCTAssertFalse(outcome.passed)
+      XCTAssertEqual(outcome.step, .quest)
+      XCTAssertTrue(
+        (outcome.detail ?? "").contains("no quest"),
+        "the refusal must name the missing quest: \(outcome.detail ?? "")")
+    }
+  }
 }
