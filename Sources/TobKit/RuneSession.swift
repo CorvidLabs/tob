@@ -451,6 +451,12 @@ public final class RuneSession: @unchecked Sendable {
 
     public let name: String
     public let command: [String]
+    /// The directory the session's PTY child runs in. `nil` inherits the
+    /// launching process's cwd; the harness sets it from the caller's spawn cwd,
+    /// and the child chdirs before exec — so a rune seat launches in the
+    /// checkout it was given (one checkout per issue) rather than the
+    /// conductor's cwd.
+    public let cwd: URL?
 
     // MARK: - Session state
 
@@ -477,9 +483,10 @@ public final class RuneSession: @unchecked Sendable {
 
     // MARK: - Init
 
-    public init(name: String, command: [String]) {
+    public init(name: String, command: [String], cwd: URL? = nil) {
         self.name = name
         self.command = command
+        self.cwd = cwd
     }
 
     // MARK: - Lifecycle
@@ -498,6 +505,13 @@ public final class RuneSession: @unchecked Sendable {
         let pid = forkpty(&master, &slave, nil, nil)
         if pid == 0 {
             _ = setsid()
+            if let cwd = cwd {
+                var chdirSucceeded = false
+                cwd.path.withCString { pointer in
+                    chdirSucceeded = chdir(pointer) == 0
+                }
+                if !chdirSucceeded { _ = _exit(127) }
+            }
             _ = ioctl(slave, 0x540E, 0)
             _ = dup2(slave, 0)
             _ = dup2(slave, 1)
@@ -707,6 +721,15 @@ public final class RuneSession: @unchecked Sendable {
                             lastOutputAt = monotonicNow()
                             promptDetected = RunePromptScanner.promptAtEnd(cleanTranscript)
                         }
+                    } else if n <= 0 {
+                        // The child closed the pty end without exec'ing (a refused
+                        // chdir, a failed exec): the session is finished, so the
+                        // in-flight send settles on the child exit - honestly
+                        // failing the launch - rather than waiting on a child that
+                        // is already gone.
+                        let code = waitForChild()
+                        childFinished = true
+                        if let code { exitCode = code }
                     }
                 }
             }

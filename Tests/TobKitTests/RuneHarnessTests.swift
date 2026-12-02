@@ -142,4 +142,59 @@ final class RuneHarnessTests: XCTestCase {
             XCTAssertEqual(turn, 3)
         }
     }
+
+    // MARK: - caller cwd (the one-checkout-per-issue spawn)
+
+    /// The caller cwd is honored end to end: a task spawned through the real
+    /// PTY backend runs in the caller's cwd (the checkout the conductor named),
+    /// not in the conducting process's cwd — the one-checkout-per-issue invariant
+    /// the harness exists to serve.
+    func testRealPtyHarnessSpawnRunsTaskInCallerCwd() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("rune-harness-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try "rune-cwd-marker-ok".write(to: dir.appendingPathComponent("marker.txt"), atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let harness = RuneHarness()
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-cwd",
+            task: "cat marker.txt",
+            cwd: dir,
+            options: HarnessSpawnOptions(background: true)
+        )
+        XCTAssertEqual(sessionID, "rune-harness-cwd")
+
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .done, "the cwd-scoped task settled done through the real PTY child")
+
+        let transcript = try harness.read(sessionID)
+        XCTAssertTrue(transcript.text.contains("rune-cwd-marker-ok"), "the child ran the task in the caller's cwd (cat marker.txt): \(transcript.text)")
+
+        try harness.kill(sessionID)
+    }
+
+    /// A cwd the child cannot enter fails the launch honestly instead of letting
+    /// the task run in the conductor's cwd: the child refuses to chdir, the
+    /// in-flight launch send settles on the child exit, and the backend answers
+    /// the typed error.
+    func testRealPtyHarnessSpawnRefusesUnusableCwd() throws {
+        let harness = RuneHarness()
+        let badDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("rune-harness-bad-cwd-\(UUID().uuidString)", isDirectory: true)
+        // The directory is deliberately absent, so the child cannot enter it.
+        defer { try? FileManager.default.removeItem(at: badDir) }
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-badcwd",
+            task: "echo should-not-run",
+            cwd: badDir,
+            options: HarnessSpawnOptions(background: true)
+        )
+
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .error("turn exited with code 127"), "the unusable cwd failed the launch honestly, through the typed child-exit error")
+
+        try? harness.kill(sessionID)
+    }
 }
