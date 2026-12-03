@@ -563,18 +563,27 @@ public final class RunePTYRunner: @unchecked Sendable {
     }
 
     private static func execInChild(path: String, tokens: [String]) -> Never {
+        // The argv buffers must live until execv; withCString pointers are only
+        // valid inside the closure, so copy each token into a stable allocation
+        // (the leaked memory is fine — the exec'd image replaces this process).
         var argv: [UnsafeMutablePointer<CChar>?] = []
         for token in tokens {
-            token.withCString { raw in
-                let buf = UnsafeMutablePointer<CChar>.allocate(capacity: 64)
-                var i: Int = 0
-                while i < 64 && raw[i] != 0 { buf[i] = raw[i]; i += 1 }
-                buf[i] = 0
-                argv.append(buf)
+            let buf = UnsafeMutablePointer<CChar>.allocate(capacity: token.utf8.count + 1)
+            let bytes = Array(token.utf8)
+            bytes.withUnsafeBufferPointer { raw in
+                for i in 0..<raw.count { buf[i] = CChar(bitPattern: raw[i]) }
             }
+            buf[bytes.count] = 0
+            argv.append(buf)
         }
         argv.append(nil)
-        _ = execv(path.withCString { $0 }, &argv)
+        let pathBuf = UnsafeMutablePointer<CChar>.allocate(capacity: path.utf8.count + 1)
+        let pathBytes = Array(path.utf8)
+        pathBytes.withUnsafeBufferPointer { raw in
+            for i in 0..<raw.count { pathBuf[i] = CChar(bitPattern: raw[i]) }
+        }
+        pathBuf[pathBytes.count] = 0
+        execv(pathBuf, argv)
         fatalError("execv failed in child")
     }
 
