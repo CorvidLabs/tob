@@ -11,9 +11,89 @@ import Foundation
 public enum AgentCommandHarness {
     public static let defaultWaitSeconds: Double = 600
 
+    /// The dispatch-specific marker the off-cooperative-pool queue carries: the
+    /// deterministic proof that a backend operation ran on the pool's own thread
+    /// — the thread the async conductors hop backend operations onto — rather
+    /// than on a Swift-concurrency cooperative thread. A raw pthread_t handle
+    /// cannot be compared for thread identity across thread lifecycle events (or
+    /// after thread reuse), so the queue's dispatch specific is the marker a
+    /// backend operation — or a test reading the marker — checks.
+    private final class OffCooperativePoolMarker: NSObject, @unchecked Sendable {}
+
+    private static let offCooperativePoolMarker = OffCooperativePoolMarker()
+    private static let offCooperativePoolSpecificKey = DispatchSpecificKey<OffCooperativePoolMarker>()
+    private static let offCooperativePoolQueue = {
+        let queue = DispatchQueue(label: "tob.agent-command-harness.off-cooperative-pool", qos: .userInitiated)
+        queue.setSpecific(key: offCooperativePoolSpecificKey, value: offCooperativePoolMarker)
+        return queue
+    }()
+
     public static func waitSeconds(_ override: Double?) -> TimeInterval {
         guard let override, override > 0 else { return defaultWaitSeconds }
         return override
+    }
+
+    /// Whether the CURRENT thread is the off-cooperative-pool queue's thread —
+    /// the thread the async conductors' backend operations run on after the hop
+    /// (the pre-fix conductor ran the blocking backend call on a
+    /// Swift-concurrency cooperative thread instead, which is what wedged the
+    /// runner mid-suite). Read through the queue's dispatch specific: a raw
+    /// pthread_t handle is not comparable for identity across thread lifecycle
+    /// events, so the marker is the deterministic proof.
+    public static func isOffCooperativePoolThread() -> Bool {
+        DispatchQueue.getSpecific(key: offCooperativePoolSpecificKey) != nil
+    }
+
+    /// Run one conductor-facing backend operation OFF the Swift-concurrency
+    /// cooperative pool and await its result: the operation executes on a
+    /// dedicated serial queue's thread, so a blocking backend call — the rune's
+    /// PTY send-and-settle poll loop, its teardown wait — never parks a
+    /// cooperative thread. The backend trait stays synchronous and its public
+    /// surface is unchanged; the async conductors hop through here instead of
+    /// blocking the cooperative pool in the backend.
+    public static func offCooperativePool<T>(
+        _ operation: @escaping @Sendable () throws -> T
+    ) async throws -> T {
+        let hop = OffCooperativePoolHop<T>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                hop.attach(continuation)
+                Self.offCooperativePoolQueue.async { [operation] in
+                    if hop.isCancelled() {
+                        hop.settle(throwing: CancellationError())
+                        return
+                    }
+                    do { try hop.settle(returning: try operation()) }
+                    catch { hop.settle(throwing: error) }
+                }
+            }
+        } onCancel: {
+            hop.cancel()
+        }
+    }
+
+    /// Carries a continuation to the hop's queue thread and resolves it exactly
+    /// once — including with cancellation when the awaiting task is cancelled.
+    private final class OffCooperativePoolHop<T>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<T, Error>? = nil
+        private var cancelled = false
+        private var settled = false
+        func attach(_ continuation: CheckedContinuation<T, Error>) { lock.lock(); self.continuation = continuation; lock.unlock() }
+        func isCancelled() -> Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
+        func cancel() { lock.lock(); defer { lock.unlock() }; cancelled = true }
+        func settle(returning value: sending T) throws {
+            lock.lock(); defer { lock.unlock() }
+            guard !settled else { return }
+            settled = true
+            continuation?.resume(returning: value)
+        }
+        func settle(throwing error: Error) {
+            lock.lock(); defer { lock.unlock() }
+            guard !settled else { return }
+            settled = true
+            continuation?.resume(throwing: error)
+        }
     }
 
     /// The harness backend for a seat's configured backend: the Herdr backend
@@ -301,6 +381,26 @@ public enum AgentCommandHarness {
     /// flow for every agent-driving verb that sends a turn (send, do quest), so
     /// the backend choice stays in one place.
     public static func driveSend<H: Harness>(
+        harness: H,
+        seat: SeatsSeat,
+        launchTask: String,
+        sendText: String,
+        timeout: TimeInterval,
+        cwd: URL?,
+        runtime: [String]? = nil
+    ) async throws -> (sessionID: String, outcome: Outcome) where H.SessionID == String, H.TurnHandle == HarnessTurn, H.SpawnOptions == HarnessSpawnOptions {
+        // The drive is a spawn → launch-wait → send → send-wait sequence and
+        // every backend call in it blocks (the rune's PTY poll loop / teardown
+        // wait). It is called from async conductors, so it must not park a
+        // cooperative thread: the whole sequence runs off the cooperative pool
+        // and the async caller awaits it.
+        let driven = try await AgentCommandHarness.offCooperativePool {
+            try AgentCommandHarness.driveSendBlocking(harness: harness, seat: seat, launchTask: launchTask, sendText: sendText, timeout: timeout, cwd: cwd, runtime: runtime)
+        }
+        return driven
+    }
+
+    private static func driveSendBlocking<H: Harness>(
         harness: H,
         seat: SeatsSeat,
         launchTask: String,

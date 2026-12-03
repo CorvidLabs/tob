@@ -2431,10 +2431,10 @@ struct AgentSend: AsyncParsableCommand {
             if backend == "rune" {
                 let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
                 let runtime = try AgentCommandHarness.runtimeArgv(for: seat, environment: ProcessInfo.processInfo.environment)
-                driven = try AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd, runtime: runtime)
+                driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd, runtime: runtime)
             } else {
                 let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
-                driven = try AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd)
+                driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd)
             }
         } catch let error as AgentDrivingError {
             FileHandle.standardError.write(Data("agent send: \(error)\n".utf8))
@@ -2555,10 +2555,10 @@ struct AgentDoQuest: AsyncParsableCommand {
             if backend == "rune" {
                 let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
                 let runtime = try AgentCommandHarness.runtimeArgv(for: seat, environment: ProcessInfo.processInfo.environment)
-                driven = try AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd, runtime: runtime)
+                driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd, runtime: runtime)
             } else {
                 let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
-                driven = try AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd)
+                driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd)
             }
         } catch let error as AgentDrivingError {
             FileHandle.standardError.write(Data("agent do quest: \(error)\n".utf8))

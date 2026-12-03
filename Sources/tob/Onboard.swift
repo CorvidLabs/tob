@@ -360,10 +360,10 @@ struct Onboard: AsyncParsableCommand {
       if backend == "rune" {
         let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
         let runtime = try AgentCommandHarness.runtimeArgv(for: seat, environment: environment)
-        driven = try AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: "launched by tob onboard for seat \(seat.name)", sendText: goal, timeout: wait, cwd: cwd, runtime: runtime)
+        driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: "launched by tob onboard for seat \(seat.name)", sendText: goal, timeout: wait, cwd: cwd, runtime: runtime)
       } else {
         let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: environment)
-        driven = try AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: "launched by tob onboard for seat \(seat.name)", sendText: goal, timeout: wait, cwd: cwd)
+        driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: "launched by tob onboard for seat \(seat.name)", sendText: goal, timeout: wait, cwd: cwd)
       }
     } catch {
       return OnboardOutcome(

@@ -224,6 +224,21 @@ final class AgentPartyCouncilTests: XCTestCase {
         private(set) var turns: [String: [Int: Outcome]] = [:]
         var replies: [String: String] = [:]
         var unobserved: Set<String> = []
+        /// When set, a `send` parks here — a blocking backend wait — until it is
+        /// signaled. The backend seam the round's off-the-cooperative-pool fix is
+        /// proven against: a parked backend call must not consume a
+        /// Swift-concurrency cooperative thread.
+        var sendGate: DispatchSemaphore? = nil
+        private let sendLock = NSLock()
+        private var sendOnOffCooperativePoolThread = false
+        /// Whether the blocking backend `send` is running on the
+        /// off-cooperative-pool queue's thread — the marker the async conductor's
+        /// hop set through the queue's dispatch specific when it dispatched the
+        /// send there. The proof is the queue marker, not thread identity: a raw
+        /// pthread_t handle cannot be compared for identity across thread
+        /// lifecycle events, so the queue's dispatch specific is the marker.
+        func noteSendOnOffCooperativePoolThread() { sendLock.lock(); defer { sendLock.unlock() }; sendOnOffCooperativePoolThread = AgentCommandHarness.isOffCooperativePoolThread() }
+        func didSendRunOnOffCooperativePoolThread() -> Bool { sendLock.lock(); defer { sendLock.unlock() }; return sendOnOffCooperativePoolThread }
         /// The per-session launch-turn delay (seconds) before it settles — the
         /// "slow launch" the round-budget test drives.
         var launchDelays: [String: Double] = [:]
@@ -238,6 +253,8 @@ final class AgentPartyCouncilTests: XCTestCase {
         }
 
         func send(_ session: SessionID, text: String) throws -> TurnHandle {
+            noteSendOnOffCooperativePoolThread()
+            if let sendGate { sendGate.wait() }
             let turn = HarnessTurn(session: session, turn: 1)
             let outcome = unobserved.contains(session) ? Outcome.unobserved : Outcome.message(replies[session] ?? "PASS — fake council reply")
             turns[session] = [1: outcome]
@@ -424,6 +441,52 @@ final class AgentPartyCouncilTests: XCTestCase {
         XCTAssertEqual(round.verdicts.count, 1, "the all-rune round produced the advisor's verdict through the real PTY")
         XCTAssertEqual(round.timedOut, [], "the real-PTY round settled, so no member timed out honestly")
         try? harness.kill("tob-\(runeSeat.name)")
+    }
+
+    /// The round must run its harness backend calls off the Swift-concurrency
+    /// cooperative pool: the rune's backend send-and-settle is a blocking poll
+    /// loop, so the async conductor must not run it on a cooperative thread — the
+    /// pre-fix conductor awaited the blocking send on the cooperative thread
+    /// itself, which is what wedged the CI runner's xctest process mid-suite. The
+    /// proof is the off-cooperative-pool queue's dispatch-specific marker (a raw
+    /// pthread_t handle is not comparable for thread identity across thread
+    /// lifecycle events), and the test fails without the hop because the blocking
+    /// send would then run on the round task's own thread, off the marker.
+    func testCouncilRoundRunsItsHarnessBlockingOffTheCooperativePool() async throws {
+        let fake = FakeCouncilHarness()
+        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+        fake.sendGate = DispatchSemaphore(value: 0)
+
+        let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor")
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+                seat: astraSeat
+            ),
+        ]
+
+        let roundTask: Task<CouncilFanout.CouncilRoundOutcome, Error> = Task {
+            return try await CouncilFanout.runCouncil(
+                harness: fake,
+                advisors: advisors,
+                message: "the council reviews the fix round",
+                roundDeadline: Date().addingTimeInterval(60),
+                verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-pool-\(UUID().uuidString)", isDirectory: true)
+            )
+        }
+
+        // Park the round on the blocking fake send, then confirm the park landed
+        // on the off-cooperative-pool queue's thread: a blocking backend call must
+        // not run on — and park — a Swift-concurrency cooperative thread. The fake
+        // records the queue's dispatch-specific marker the conductor set when it
+        // hopped the send; without the hop the send would run on the round task's
+        // own thread, off the marker, and this assertion fails.
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let parkedOnOffCooperativePool = fake.didSendRunOnOffCooperativePoolThread()
+        XCTAssertTrue(parkedOnOffCooperativePool, "the round's blocking backend send must run off the cooperative pool: it must run on the off-cooperative-pool queue's thread, not on a Swift-concurrency cooperative thread")
+        fake.sendGate?.signal()
+        let round = try await roundTask.value
+        XCTAssertEqual(round.verdicts.count, 1, "the round still convened its advisor verdict after the park was released")
     }
 
     /// A MIXED advisor party — one seat on the rune backend, one on the Herdr

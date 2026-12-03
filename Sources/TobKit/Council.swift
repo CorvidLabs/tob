@@ -339,7 +339,7 @@ public enum CouncilFanout {
                 // once via the send below.
                 let sessionID: HarnessType.SessionID
                 let launchHandle: HarnessType.TurnHandle?
-                if let live = try liveSessions(for: advisor.seat, harness: harness).first {
+                if let live = try await AgentCommandHarness.offCooperativePool({ try liveSessions(for: advisor.seat, harness: harness).first }) {
                     sessionID = live
                     launchHandle = nil
                 } else {
@@ -347,19 +347,18 @@ public enum CouncilFanout {
                         errors.append(seat)
                         continue
                     }
-                    let (id, handle) = try harness.spawn(
-                        name: AgentCommandHarness.spawnName(for: advisor.seat),
-                        task: "launched by tob agent party for seat \(seat)",
-                        cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
-                        options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template)
-                    )
+                    let spawnOutcome = try await AgentCommandHarness.offCooperativePool {
+                        try harness.spawn(name: AgentCommandHarness.spawnName(for: advisor.seat), task: "launched by tob agent party for seat \(seat)", cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath), options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template))
+                    }
+                    let id = spawnOutcome.0
+                    let handle = spawnOutcome.1
                     sessionID = id
                     launchHandle = handle
                 }
                 let launchOutcome: Outcome
                 if let launchHandle {
                     launchOutcome = remainingBeforeLaunch > 0
-                        ? try harness.wait(launchHandle, timeout: remainingBeforeLaunch)
+                        ? try await AgentCommandHarness.offCooperativePool { try harness.wait(launchHandle, timeout: remainingBeforeLaunch) }
                         : .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's launch turn settled")
                 } else {
                     launchOutcome = .done
@@ -377,13 +376,13 @@ public enum CouncilFanout {
                 } else {
                     convenedMessage = message
                 }
-                let sendHandle = try harness.send(sessionID, text: convenedMessage)
+                let sendHandle = try await AgentCommandHarness.offCooperativePool { try harness.send(sessionID, text: convenedMessage) }
                 // The send wait gets only the REMAINING round budget — the launch wait
                 // already consumed part of it; never the whole round budget again.
                 let remainingBeforeSend = max(0, roundDeadline.timeIntervalSinceNow)
                 let outcome: Outcome
                 if remainingBeforeSend > 0 {
-                    outcome = try harness.wait(sendHandle, timeout: remainingBeforeSend)
+                    outcome = try await AgentCommandHarness.offCooperativePool { try harness.wait(sendHandle, timeout: remainingBeforeSend) }
                 } else {
                     outcome = .error("the shared council round deadline of \(roundDeadlineSeconds) seconds elapsed before this member's turn settled")
                 }
@@ -397,7 +396,7 @@ public enum CouncilFanout {
                     timedOut.append(seat)
                     continue
                 }
-                let transcript = try harness.read(sessionID)
+                let transcript = try await AgentCommandHarness.offCooperativePool { try harness.read(sessionID) }
                 let reply = CouncilFanout.reply(for: transcript)
                 let verdictKey = CouncilFanout.verdictKey(for: reply)
                 let seatDir = verdictsRoot.appendingPathComponent(advisor.seatName, isDirectory: true)

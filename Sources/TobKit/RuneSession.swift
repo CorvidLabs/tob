@@ -447,6 +447,14 @@ public final class RuneSession: @unchecked Sendable {
     public static let attachBacklogBytes: Int = 64 * 1024
     public static let exitSupervisorCrashed: Int = 70
 
+    /// The SIGTERM→SIGKILL grace of the bounded stop, and the bounded reap
+    /// window of it: a stop never blocks in waitpid — it signals the child's
+    /// process group and reaps under a bound — because the blocking wait4 the
+    /// master-close-only teardown used parked forever when the child survived
+    /// the master close.
+    private static let stopGraceSeconds: Double = 0.2
+    private static let stopReapTimeoutSeconds: Double = 2.0
+
     // MARK: - Session identity
 
     public let name: String
@@ -803,15 +811,44 @@ public final class RuneSession: @unchecked Sendable {
     // MARK: - Harness seam: conductor teardown
 
     /// Stop the session's child (the harness seam the conductor-facing backend
-    /// drives): bounded teardown — stop the child, reap it, and close the PTY
-    /// master — so a backend cleanup never leaks a wedged PTY child. Idempotent
-    /// for an already-finished session.
+    /// drives): bounded teardown — signal the child's process group (SIGTERM, a
+    /// short grace, SIGKILL), reap it with a bound, and close the PTY master — so
+    /// a backend cleanup never leaks a wedged PTY child and never parks a
+    /// conductor thread on a child that will not die. Idempotent for an
+    /// already-finished session.
     public func stop() {
         stopping = true
         if childFinished { return }
         if master >= 0 { _ = close(master); master = -1 }
-        _ = waitForChild()
+        _ = stopChildAndReap()
         childFinished = true
+    }
+
+    /// Bounded teardown reap: signal the child's process group first (the child
+    /// was setsid'd at exec, so the group is its own pid), wait the short grace,
+    /// SIGKILL the group, then reap with a bound — waitpid polled with a
+    /// non-blocking flag under a deadline, in small sleeps. The blocking wait4
+    /// the master-close-only teardown used does not return when the child
+    /// survives the master close, which is what hung the runner's xctest
+    /// process mid-suite; the stop now bounds its reap instead of parking.
+    private func stopChildAndReap() -> Int32? {
+        if childPid > 0 { _ = kill(-childPid, SIGTERM) }
+        Thread.sleep(forTimeInterval: Self.stopGraceSeconds)
+        if childPid > 0 { _ = kill(-childPid, SIGKILL) }
+        var status: Int32 = 0
+        let deadline = monotonicNow() + Self.stopReapTimeoutSeconds
+        var reaped = false
+        while !reaped {
+            let rc = waitpid(childPid, &status, 1) // WNOHANG
+            if rc == childPid { reaped = true; break }
+            if rc < 0 { break }
+            if monotonicNow() >= deadline { break }
+            Thread.sleep(forTimeInterval: 0.005)
+        }
+        guard reaped else { return nil }
+        let signaled = (status & 0x7F) != 0
+        if signaled { return Int32(128 + Int((status >> 8) & 0x7F)) }
+        return Int32((status >> 8) & 0xFF)
     }
 
     // MARK: - Helpers
