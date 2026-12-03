@@ -95,6 +95,81 @@ final class RuneHarnessTests: XCTestCase {
         }
     }
 
+    // MARK: REQ-core-42 — conductor-side timeout threading
+
+    /// The conductor-side wait bound: the default is the rune backend's own
+    /// default (120 s) when the conductor asks for none, and a requested timeout
+    /// is passed through at the requested value — honoured, never capped (the
+    /// backend default is the default, not a ceiling).
+    func testRuneHarnessWaitTimeoutDefaultsToTheBackendDefaultAndHonoursRequests() {
+        XCTAssertEqual(RuneHarness.timeoutMs(for: nil), 120_000)
+        XCTAssertEqual(RuneHarness.timeoutMs(for: 30), 30_000)
+        XCTAssertEqual(RuneHarness.timeoutMs(for: 900), 900_000)
+        XCTAssertEqual(RuneHarness.timeoutMs(for: 300), 300_000, "the conductor-side --timeout 300 reaches the backend bound at 300 s, not the 120 s default")
+    }
+
+    /// The conductor-side `--timeout` reaches the rune wait: a launch task that
+    /// never settles quiet is bounded by the requested timeout, not by the
+    /// backend default.
+    func testRealPtyHarnessWaitHonorsTheRequestedTimeout() throws {
+        let harness = RuneHarness()
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-timeout",
+            task: "while true; do echo tick; sleep 0.1; done",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        let outcome = try harness.wait(launchHandle, timeout: 2)
+        guard case .error = outcome else {
+            return XCTFail("the never-settling task must answer the conductor's timeout, got \(outcome)")
+        }
+        try? harness.kill(sessionID)
+    }
+
+    /// A turn that settles at ~2 s under a requested `--timeout 300` bound passes:
+    /// the conductor-side bound is the ceiling asked for, passed through at the
+    /// requested value — the backend honours it, so a turn that settles inside it
+    /// answers done instead of being answered by the backend default.
+    func testRealPtyHarnessWaitPassesWhenTheTurnSettlesUnderTheRequestedTimeout() throws {
+        let harness = RuneHarness()
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-timeout-pass",
+            task: "echo rune-harness-settled; sleep 2",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        let outcome = try harness.wait(launchHandle, timeout: 300)
+        XCTAssertEqual(outcome, .done, "the turn that settles under the requested --timeout 300 bound passes")
+        try? harness.kill(sessionID)
+    }
+
+    // MARK: REQ-core-42 — idempotent kill
+
+    /// A second kill on the same session is a no-op success: the first kill
+    /// reaped the child through the bounded stop, and a SIGKILL on a reaped pid
+    /// must not fail the call.
+    func testRuneHarnessKillOnTheSameSessionIsANoOpSuccess() throws {
+        let harness = RuneHarness()
+        let task = "echo bye"
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-kill-idem",
+            task: task,
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .done)
+        try harness.kill(sessionID)
+        // The second kill on the same (now reaped) session is a no-op success.
+        try harness.kill(sessionID)
+        // ... and the backend still answers the reaped session with its typed
+        // unknown-session error rather than inventing state.
+        XCTAssertThrowsError(try harness.send(sessionID, text: "after-the-kill")) { error in
+            guard let harnessError = error as? RuneHarnessError else { return XCTFail("expected the rune backend's typed error, got \(error)") }
+            guard case .unknownSession = harnessError else { return XCTFail("expected the rune backend's unknown-session error, got \(harnessError)") }
+        }
+    }
+
     // MARK: - witnessed completion (quest-done-follows-evidence, stage 4b)
 
     /// The quest-done-follows-evidence wiring (stage 4b): a session turn that
@@ -195,6 +270,204 @@ final class RuneHarnessTests: XCTestCase {
         let launchOutcome = try harness.wait(launchHandle, timeout: 30)
         XCTAssertEqual(launchOutcome, .error("turn exited with code 127"), "the unusable cwd failed the launch honestly, through the typed child-exit error")
 
+        try? harness.kill(sessionID)
+    }
+
+    // MARK: - rune-backed launch: the agent runtime from the seat's template
+
+    /// A rune-backed spawn resolves the seat's template runtime and launches it
+    /// via that argv (the runtime is exec'd directly, with NO task text in the
+    /// launch); the task text is then delivered as the session's first send and
+    /// settles. The fake agent the template names is a real PTY child, so the
+    /// launch really execs the template's argv and the first send genuinely
+    /// settles through the ported send-and-settle rules — not a shell wrapping
+    /// prose (the live-run bug: `sh -c <prose>` → exit 127 → "session child has
+    /// exited").
+    func testRealPtyHarnessSpawnLaunchesTheTemplateRuntimeAndSendsTheTask() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("rune-harness-runtime-\(UUID().uuidString)", isDirectory: true)
+        let templatesHome = home.appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        try FileManager.default.createDirectory(at: templatesHome, withIntermediateDirectories: true)
+        let agentBin = home.appendingPathComponent("fake-agent-bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: agentBin, withIntermediateDirectories: true)
+        let agentPath = agentBin.appendingPathComponent("fake-agent", isDirectory: false)
+        let script = """
+        #!/bin/sh
+        echo "FAKE-AGENT-READY"
+        read -r line
+        echo "FAKE-GOT:$line"
+        """
+        try script.write(to: agentPath, atomically: true, encoding: .utf8)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["0755", agentPath.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let templatePath = templatesHome.appendingPathComponent("fake-agent.md", isDirectory: false)
+        try """
+        ---
+        name: fake-agent
+        description: the fake agent
+        command: \(agentPath.path)
+        ---
+        You are a fake agent.
+        """.write(to: templatePath, atomically: true, encoding: .utf8)
+
+        let harness = RuneHarness(templatesHome: templatesHome)
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-runtime",
+            task: "hello-fake-agent",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true, template: "fake-agent")
+        )
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .done, "the template-runtime launch task's send settled done through the real PTY child")
+
+        let transcript = try harness.read(sessionID)
+        XCTAssertTrue(transcript.text.contains("FAKE-GOT:hello-fake-agent"), "the task text reached the template's runtime via send: \(transcript.text)")
+
+        try harness.kill(sessionID)
+    }
+
+    /// A missing template for a task-bearing launch refuses honestly — naming
+    /// the seat and the template — instead of silently launching a shell that
+    /// wraps the task prose (the live-run bug: `sh -c <prose>` → exit 127 → the
+    /// first send failed with "session child has exited").
+    func testRealPtyHarnessRefusesMissingTemplateRuntime() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("rune-harness-missing-\(UUID().uuidString)", isDirectory: true)
+        let templatesHome = home.appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        try FileManager.default.createDirectory(at: templatesHome, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let harness = RuneHarness(templatesHome: templatesHome)
+        let seat = SeatsSeat(name: "flint-worker", harness: "rune", template: "no-such-template")
+        XCTAssertThrowsError(
+            try harness.spawn(
+                name: "flint-worker",
+                task: "do the thing",
+                cwd: nil,
+                options: HarnessSpawnOptions(background: true, template: "no-such-template")
+            )
+        ) { error in
+            guard let drivingError = error as? AgentDrivingError else { return XCTFail("expected the honest template refusal, got \(error)") }
+            guard case .templateUnresolved(let seat, let template, let reason) = drivingError else { return XCTFail("expected the templateUnresolved refusal, got \(drivingError)") }
+            XCTAssertEqual(seat, "flint-worker")
+            XCTAssertEqual(template, "no-such-template")
+            XCTAssertFalse(reason.isEmpty)
+        }
+    }
+
+    /// A template without a `command:` line refuses honestly too — the launch
+    /// never silently wraps task prose in a shell.
+    func testRealPtyHarnessRefusesCommandlessTemplateRuntime() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("rune-harness-commandless-\(UUID().uuidString)", isDirectory: true)
+        let templatesHome = home.appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        try FileManager.default.createDirectory(at: templatesHome, withIntermediateDirectories: true)
+        let templatePath = templatesHome.appendingPathComponent("commandless.md", isDirectory: false)
+        try """
+        ---
+        name: commandless
+        description: a template with no runtime
+        ---
+        You are a command-less agent.
+        """.write(to: templatePath, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let harness = RuneHarness(templatesHome: templatesHome)
+        let seat = SeatsSeat(name: "flint-worker", harness: "rune", template: "commandless")
+        XCTAssertThrowsError(
+            try harness.spawn(
+                name: "flint-worker",
+                task: "do the thing",
+                cwd: nil,
+                options: HarnessSpawnOptions(background: true, template: "commandless")
+            )
+        ) { error in
+            guard let drivingError = error as? AgentDrivingError else { return XCTFail("expected the honest template refusal, got \(error)") }
+            guard case .templateUnresolved(let seat, let template, let reason) = drivingError else { return XCTFail("expected the templateUnresolved refusal, got \(drivingError)") }
+            XCTAssertEqual(seat, "flint-worker")
+            XCTAssertEqual(template, "commandless")
+            XCTAssertFalse(reason.isEmpty)
+        }
+    }
+
+    // MARK: - quest-done-follows-evidence: a settled turn is the evidence
+
+    /// The ONE FIX, proven at the harness seam with a REAL PTY child: a fake
+    /// agent that answers one line and then idles in a sleep loop (the agent
+    /// runtime answers its turn and then idles — the child never exits) settles
+    /// its send done through the ported send-and-settle rules, and the
+    /// transcript the conductor reads back is then `complete` carrying the
+    /// settled answer.
+    func testRealPtyHarnessReadAfterASettledTurnIsCompleteAndCarriesTheAnswer() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("rune-harness-settled-\(UUID().uuidString)", isDirectory: true)
+        let templatesHome = home.appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        try FileManager.default.createDirectory(at: templatesHome, withIntermediateDirectories: true)
+        let agentBin = home.appendingPathComponent("fake-agent-bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: agentBin, withIntermediateDirectories: true)
+        let agentPath = agentBin.appendingPathComponent("fake-agent", isDirectory: false)
+        let script = """
+        #!/bin/sh
+        echo "FAKE-AGENT-READY"
+        read -r line
+        echo "FAKE-GOT:$line"
+        while true; do sleep 1; done
+        """
+        try script.write(to: agentPath, atomically: true, encoding: .utf8)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["0755", agentPath.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let templatePath = templatesHome.appendingPathComponent("fake-agent.md", isDirectory: false)
+        try """
+        ---
+        name: fake-agent
+        description: the fake agent
+        command: \(agentPath.path)
+        ---
+        You are a fake agent.
+        """.write(to: templatePath, atomically: true, encoding: .utf8)
+
+        let harness = RuneHarness(templatesHome: templatesHome)
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-settled",
+            task: "hello-fake-agent",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true, template: "fake-agent")
+        )
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .done, "the fake agent's answering turn settled done through the real PTY child (the answer came back and the agent idled, so the quiet settle closed it)")
+
+        let transcript = try harness.read(sessionID)
+        XCTAssertTrue(transcript.complete, "the transcript is complete once the turn settled and the agent idled: \"\(transcript.text)\"")
+        XCTAssertFalse(transcript.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "the settled answer came back through the transcript: \"\(transcript.text)\"")
+        XCTAssertTrue(transcript.text.contains("FAKE-GOT:hello-fake-agent"), "the settled answer is in the transcript: \"\(transcript.text)\"")
+
+        try harness.kill(sessionID)
+    }
+
+    /// A session whose turn never settled — no send was ever made and the child
+    /// is still living — keeps answering honestly not-complete: no settled
+    /// turn, no invented answer, no verdict.
+    func testRealPtyHarnessReadBeforeAnySettledTurnIsNotComplete() throws {
+        let harness = RuneHarness()
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-unsettled",
+            task: "while true; do echo tick; sleep 0.1; done",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        let transcript = try harness.read(sessionID)
+        XCTAssertFalse(transcript.complete, "no turn of this session ever settled, so the transcript must not claim complete while the child lives: \"\(transcript.text)\"")
+        XCTAssertEqual(launchHandle.turn, nil, "the task-bearing launch handle carries no turn of its own")
         try? harness.kill(sessionID)
     }
 }

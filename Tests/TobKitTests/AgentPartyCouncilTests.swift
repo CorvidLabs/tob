@@ -354,4 +354,114 @@ final class AgentPartyCouncilTests: XCTestCase {
         XCTAssertEqual(awards[0].workItem, "review:fable:quest:q-12")
         XCTAssertEqual(awards[0].value, EvidenceLedger.reviewVerdictAward)
     }
+
+    // MARK: - the council harness follows the seat bindings (the rune-leg ONE FIX)
+
+    /// The ONE FIX, end to end at the harness seam: an ALL-RUNE advisor party
+    /// resolves the council backend through the rune backend — every advisor
+    /// seat's backend kind is `rune` — and the round convenes through the one
+    /// RuneHarness that serves it. The round is proven with a FAKE agent the
+    /// fake template names plus a real PTY child (like the template-runtime
+    /// test), not a mock harness: the launch execs the template's runtime argv
+    /// with no task prose in a shell, and the send genuinely settles through
+    /// the ported send-and-settle rules.
+    func testAllRuneCouncilRoundConvenesThroughTheRuneBackend() async throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-council-rune-\(UUID().uuidString)", isDirectory: true)
+        let templatesHome = home.appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        try FileManager.default.createDirectory(at: templatesHome, withIntermediateDirectories: true)
+        let agentBin = home.appendingPathComponent("fake-agent-bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: agentBin, withIntermediateDirectories: true)
+        let agentPath = agentBin.appendingPathComponent("fake-agent", isDirectory: false)
+        let script = """
+        #!/bin/sh
+        echo "FAKE-AGENT-READY"
+        read -r line
+        echo "FAKE-GOT:$line"
+        read -r line
+        echo "FAKE-GOT:$line"
+        """
+        try script.write(to: agentPath, atomically: true, encoding: .utf8)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["0755", agentPath.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let templatePath = templatesHome.appendingPathComponent("fake-agent.md", isDirectory: false)
+        try """
+        ---
+        name: fake-agent
+        description: the fake agent
+        command: \(agentPath.path)
+        ---
+        You are a fake agent.
+        """.write(to: templatePath, atomically: true, encoding: .utf8)
+
+        let runeSeat = SeatsSeat(name: "astra", harness: "rune", template: "fake-agent", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor")
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: runeSeat)),
+                seat: runeSeat
+            ),
+        ]
+
+        let backend = try AgentCommandHarness.councilBackendKind(for: advisors, environment: ProcessInfo.processInfo.environment)
+        XCTAssertEqual(backend, "rune", "an all-rune advisor party resolves the rune backend")
+
+        let harness = try AgentCommandHarness.makeRuneBackendHarness(for: runeSeat, templatesHome: templatesHome)
+        XCTAssertTrue(harness is RuneHarness, "the all-rune advisor party convenes through the rune backend, not the Herdr backend")
+
+        let round = try await CouncilFanout.runCouncil(
+            harness: harness,
+            advisors: advisors,
+            message: "the council reviews the fix round",
+            roundDeadline: Date().addingTimeInterval(60),
+            verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-rune-\(UUID().uuidString)", isDirectory: true)
+        )
+
+        XCTAssertEqual(round.verdicts.count, 1, "the all-rune round produced the advisor's verdict through the real PTY")
+        XCTAssertEqual(round.timedOut, [], "the real-PTY round settled, so no member timed out honestly")
+        try? harness.kill("tob-\(runeSeat.name)")
+    }
+
+    /// A MIXED advisor party — one seat on the rune backend, one on the Herdr
+    /// backend — refuses honestly, naming the seats and their backends, before
+    /// any council round ran.
+    func testMixedCouncilRefusesNamingTheSeatsAndTheirBackends() throws {
+        let runeAdvisor = CouncilFanout.CouncilAdvisor(
+            assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: SeatsSeat(name: "astra", harness: "rune", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor"))),
+            seat: SeatsSeat(name: "astra", harness: "rune", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor")
+        )
+        let herdrAdvisor = CouncilFanout.CouncilAdvisor(
+            assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: PartyFileStore.bindingDigest(seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-m-t", provider: "omlx", role: "advisor"))),
+            seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-m-t", provider: "omlx", role: "advisor")
+        )
+        let advisors = [runeAdvisor, herdrAdvisor]
+        var env = ProcessInfo.processInfo.environment
+        env["TOB_HC"] = "/bin/sh"
+        XCTAssertThrowsError(try AgentCommandHarness.councilBackendKind(for: advisors, environment: env)) { error in
+            guard let drivingError = error as? AgentDrivingError else { return XCTFail("the mixed council must refuse with the harness error, got \(error)") }
+            guard case .mixedCouncilBackend(let seats, let backends) = drivingError else { return XCTFail("the mixed council must refuse with the mixedCouncilBackend error, got \(drivingError)") }
+            XCTAssertEqual(seats, ["astra", "fable"], "the refusal must name the seats")
+            XCTAssertEqual(backends, ["rune", "herdr"], "the refusal must name each seat's backend")
+            XCTAssertTrue("\(error)".contains("mixed council"), "the refusal must say so plainly: \(error)")
+        }
+    }
+
+    /// The ALL-HERDR council keeps the Herdr backend: every advisor seat
+    /// resolves to Herdr when the Herdr install is present — the party the
+    /// pre-fix code convened through unconditionally, which must not change.
+    func testAllHerdrCouncilResolvesTheHerdrBackend() throws {
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: PartyFileStore.bindingDigest(seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-m-t", provider: "omlx", role: "advisor"))),
+                seat: SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-m-t", provider: "omlx", role: "advisor")
+            ),
+        ]
+        var env = ProcessInfo.processInfo.environment
+        env["TOB_HC"] = "/bin/sh"
+        XCTAssertEqual(try AgentCommandHarness.councilBackendKind(for: advisors, environment: env), "herdr", "an all-herdr party resolves the Herdr backend when the Herdr install is present")
+    }
 }

@@ -27,6 +27,12 @@ PARTY_SHAPE="advisors"
 POLL_MESSAGE="live-suite-1: the advisor poll returns an honest verdict or an honest timeout"
 POLL_DEADLINE=600
 
+# REQ-core-42 (rune backend): the live suite drives the same smoke flow through
+# the backend the run configuration names — the default is herdr; an explicit
+# TOB_LIVE_BACKEND=rune drives a rune-backed seat through the same flow (the
+# rune backend is the default when Herdr is absent).
+LIVE_BACKEND="${TOB_LIVE_BACKEND:-herdr}"
+
 TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/tob-live-suite.XXXXXXXX")
 
 # The real (pre-override) paths this run must never touch; a sentinel file is
@@ -55,19 +61,19 @@ cat > "${TOB_SEATS}" <<EOF
 # work. Model is the fast local Qwen (70 tok/s class).
 [seats.${LIVE_SEAT_LEAD}]
 template = "tob-live-smoke"
-harness = "herdr"
+harness = "${LIVE_BACKEND}"
 model = "omlx/Qwen3.8-27B-oQ6e-mtp"
 role = "lead"
 
 [seats.${LIVE_SEAT_ADVISOR_A}]
 template = "tob-live-smoke"
-harness = "herdr"
+harness = "${LIVE_BACKEND}"
 model = "omlx/Qwen3.8-27B-oQ6e-mtp"
 role = "advisor"
 
 [seats.${LIVE_SEAT_ADVISOR_B}]
 template = "tob-live-smoke"
-harness = "herdr"
+harness = "${LIVE_BACKEND}"
 model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
 role = "advisor"
 EOF

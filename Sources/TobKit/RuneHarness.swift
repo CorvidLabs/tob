@@ -34,30 +34,74 @@ public final class RuneHarness: Harness, @unchecked Sendable {
 
     public let sessionStore: HarnessSessionStore?
 
+    /// The Herdr-core-style templates directory this backend resolves seat
+    /// agent runtimes from (the Herdr install's own template home, mirrored in
+    /// the tob repo's `herdr-templates/`): `<home>/.config/herdr-core/templates`.
+    /// Injectable for tests; the `HOME`-derived default in production.
+    public let templatesHome: URL
+
     private let queue = DispatchQueue(label: "tob.runeharness")
     private var sessions: [String: RuneSession] = [:]
+    /// Sessions this backend already tore down (the first kill reaps the child
+    /// through the bounded stop): a second kill on the same session is a no-op
+    /// success, never a re-signal of a reaped pid (REQ-core-42).
+    private var stoppedSessions: Set<String> = []
     private var launchTasks: [String: String] = [:]
     private var launchOutcomes: [String: Outcome] = [:]
     private var turnOutcomes: [String: [Int: Outcome]] = [:]
     private var nextTurn: [String: Int] = [:]
+    /// The last turn that settled on each session: session id → whether that
+    /// turn settled (the settle evidence behind a settled turn, quest-done-
+    /// follows-evidence). Absent while the session's turns have not settled;
+    /// recorded when a send — or a task-bearing launch task — settles, cleared
+    /// when it does not, so the transcript's `complete` answers from the
+    /// session's latest turn, not from an older one.
+    private var lastTurnSettledBySession: [String: Bool] = [:]
 
-    public init(sessionStore: HarnessSessionStore? = nil) {
+    public init(sessionStore: HarnessSessionStore? = nil, templatesHome: URL? = nil) {
         self.sessionStore = sessionStore
+        self.templatesHome = templatesHome ?? TobKit.resolvedHomeDirectory(in: ProcessInfo.processInfo.environment).appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
     }
 
     // MARK: - spawn
 
     /**
      * Spawn a named session on the local PTY backend and return the launch
-     * handle. A task-less launch (a plain command run) returns a turn-less launch
-     * handle (`.noTurn`); a task-bearing launch returns the handle of the first
-     * send — the task — whose settle the backend records for the launch.
+     * handle. A task-less launch (a plain command run, or the seat's resolved
+     * agent runtime before its first turn) returns a turn-less launch handle
+     * (`.noTurn`); a task-bearing launch returns the handle of the first send —
+     * the task — whose settle the backend records for the launch.
+     *
+     * A task-bearing launch whose options carry a template (or a resolved
+     * runtime) launches the template's agent runtime via that argv — the runtime
+     * is exec'd directly, with NO task text in the launch — and the task is
+     * delivered as the session's first send once the runtime is up (an agent
+     * runtime reads its turns from the PTY like the driven CLI does; the launch
+     * itself must never wrap task prose in a shell). A missing runtime or a
+     * command-less template refuses honestly instead of falling back to
+     * `sh -c <prose>`.
      */
     public func spawn(name: String?, task: String, cwd: URL?, options: SpawnOptions?) throws -> (SessionID, TurnHandle) {
         let trimmedName = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let sessionID = trimmedName.isEmpty ? Self.freshSessionID() : trimmedName
         let taskText = task.trimmingCharacters(in: .whitespacesAndNewlines)
-        let session = RuneSession(name: sessionID, command: Self.launchCommand(for: taskText), cwd: cwd)
+        // The launch command: a task-less launch runs no task text (the plain
+        // command run, or the seat's resolved agent runtime before its first
+        // turn); a task-bearing launch runs the task — the resolved runtime argv
+        // for a template-backed agent launch, else the task as a shell command.
+        let command: [String]
+        if taskText.isEmpty {
+            if let runtime = options?.runtime, !runtime.isEmpty { command = runtime }
+            else if let template = options?.template, !template.isEmpty { command = try AgentCommandHarness.runtimeArgv(forTemplate: template, templatesHome: templatesHome, environment: ProcessInfo.processInfo.environment, seat: trimmedName) }
+            else { command = ["/bin/sh", "-c", ""] }
+        } else if let runtime = options?.runtime, !runtime.isEmpty {
+            command = runtime
+        } else if let template = options?.template, !template.isEmpty {
+            command = try AgentCommandHarness.runtimeArgv(forTemplate: template, templatesHome: templatesHome, environment: ProcessInfo.processInfo.environment, seat: trimmedName)
+        } else {
+            command = Self.launchCommand(for: taskText)
+        }
+        let session = RuneSession(name: sessionID, command: command, cwd: cwd)
         let launch = session.start()
         guard launch.status == .ok else {
             throw RuneHarnessError.launchFailed(sessionID: sessionID, error: launch.error ?? "the launch failed")
@@ -100,9 +144,11 @@ public final class RuneHarness: Harness, @unchecked Sendable {
             nextTurn[session] = turn
         }
         let outcome = Self.outcome(from: reply.data ?? [:], session: sessionObject, turn: turn)
+        let settled = (reply.data?["settled"] as? Bool) ?? false
         queue.sync {
             if turnOutcomes[session] == nil { turnOutcomes[session] = [:] }
             turnOutcomes[session]?[turn] = outcome
+            lastTurnSettledBySession[session] = settled
         }
         saveTurn(session: session, turn: turn, outcome: outcome)
         return HarnessTurn(session: session, turn: turn)
@@ -112,7 +158,11 @@ public final class RuneHarness: Harness, @unchecked Sendable {
 
     /**
      * Read one session's bounded transcript: the clean text the conductor reads
-     * back, with the structured status the conductor decides from.
+     * back, with the structured status the conductor decides from. The
+     * transcript is complete — `complete == true` — when the session carries a
+     * settled answer: the child exited, the honest timeout fired, or the last
+     * turn settled (the settled turn is the evidence the session's answer was
+     * observed, quest-done-follows-evidence).
      */
     public func read(_ session: SessionID) throws -> Transcript {
         let sessionObject = try liveSessionObject(for: session)
@@ -121,7 +171,7 @@ public final class RuneHarness: Harness, @unchecked Sendable {
             sessionID: session,
             status: Self.status(of: sessionObject),
             text: text,
-            complete: sessionObject.childFinished || sessionObject.timedOut,
+            complete: sessionObject.childFinished || sessionObject.timedOut || lastTurnSettled(session: session),
             how: "transcript",
             why: nil
         )
@@ -146,7 +196,7 @@ public final class RuneHarness: Harness, @unchecked Sendable {
                 let reply = try sessionObject.send(
                     text: task,
                     settleMs: RuneSession.defaultSettleMs,
-                    timeoutMs: RuneSession.defaultTimeoutMs,
+                    timeoutMs: Self.timeoutMs(for: timeout),
                     waitForRegex: nil,
                     noWait: false,
                     noNewline: false
@@ -155,9 +205,11 @@ public final class RuneHarness: Harness, @unchecked Sendable {
                     throw RuneHarnessError.launchFailed(sessionID: turn.session, error: reply.error ?? "the launch did not settle")
                 }
                 let outcome = Self.outcome(from: reply.data ?? [:], session: sessionObject, turn: nil)
+                let settled = (reply.data?["settled"] as? Bool) ?? false
                 queue.sync {
                     launchTasks[turn.session] = nil
                     launchOutcomes[turn.session] = outcome
+                    lastTurnSettledBySession[turn.session] = settled
                 }
                 saveLaunch(session: turn.session, outcome: outcome, turn: nil)
                 return outcome
@@ -184,11 +236,21 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     // MARK: - kill
 
     /// Teardown: stop the session's PTY child (the harness seam), then drop the
-    /// session from the backend's live set.
+    /// session from the backend's live set. Idempotent (REQ-core-42): a second
+    /// kill on the same session is a no-op success — the first kill reaped the
+    /// child through the bounded stop, and a SIGKILL on a reaped pid must not
+    /// fail the call.
     public func kill(_ session: SessionID) throws {
+        let alreadyStopped: Bool = queue.sync { () -> Bool in
+            stoppedSessions.contains(session)
+        }
+        if alreadyStopped { return }
         let sessionObject = try liveSessionObject(for: session)
         sessionObject.stop()
-        queue.sync { sessions[session] = nil }
+        queue.sync { () -> Void in
+            stoppedSessions.insert(session)
+            sessions[session] = nil
+        }
     }
 
     // MARK: - witnessed completion (quest-done-follows-evidence, stage 4b)
@@ -229,6 +291,31 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     }
 
     // MARK: - backend helpers
+
+    /// The conductor-side wait bound for one turn, in the backend's settle
+    /// timeout units (milliseconds): the requested seconds (the `tob agent …
+    /// --timeout` value threaded through `wait`) — the rune backend's own
+    /// default (`RuneSession.defaultTimeoutMs`, 120 s) applies ONLY when the
+    /// conductor asks for none, otherwise the requested value is passed through
+    /// to the backend bound at the requested value, with no upper clamp (the
+    /// 120 s is the default, not a ceiling; REQ-core-42).
+    static func timeoutMs(for conductorSeconds: TimeInterval?) -> Int {
+        let seconds = conductorSeconds ?? (Double(RuneSession.defaultTimeoutMs) / 1000.0)
+        let requestedMs = Int((seconds * 1000).rounded())
+        return requestedMs
+    }
+
+    /// Whether the session's last turn settled — the quest-done-follows-
+    /// evidence condition behind a settled answer: the backend observed the
+    /// session's latest turn settle (quiet settle / regex match / child exit),
+    /// so the transcript the conductor reads carries the settled answer. A
+    /// session whose turn never settled keeps answering honestly not-complete
+    /// while the child lives.
+    private func lastTurnSettled(session: SessionID) -> Bool {
+        queue.sync { () -> Bool in
+            lastTurnSettledBySession[session] ?? false
+        }
+    }
 
     private func liveSessionObject(for session: SessionID) throws -> RuneSession {
         let sessionObject: RuneSession? = queue.sync { sessions[session] }

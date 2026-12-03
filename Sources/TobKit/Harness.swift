@@ -34,7 +34,10 @@ public protocol Harness: Sendable {
     func send(_ session: SessionID, text: String) throws -> TurnHandle
 
     /// What did it say / is it done. Carries the structured status *and* the
-    /// view the caller asked for (design §2.3).
+    /// view the caller asked for (design §2.3). A complete transcript means the
+    /// session carries a settled answer the conductor may read the verdict
+    /// from: the child exited, the honest timeout fired, or the last turn
+    /// settled.
     func read(_ session: SessionID) throws -> Transcript
 
     /// When has this turn been answered. Returns the recorded outcome for the
@@ -61,16 +64,27 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
     /// Herdr template for a template launch; nil for a plain command run.
     public var template: String?
 
+    /// The resolved agent runtime argv for a template-backed launch: the
+    /// runtime the Herdr template's `command:` line names, tokenized into an
+    /// argv (`pi --model omlx/flint-oQ4e:high` → `["pi", "--model", ...]`). The
+    /// rune backend launches this directly (never through a shell wrapping
+    /// prose); a plain command run carries no runtime and no task. Herdr
+    /// launches take the task through the template itself, so it ignores the
+    /// runtime.
+    public var runtime: [String]?
+
     public init(
         background: Bool = false,
         timeout: TimeInterval? = nil,
         labels: [String: String] = [:],
-        template: String? = nil
+        template: String? = nil,
+        runtime: [String]? = nil
     ) {
         self.background = background
         self.timeout = timeout
         self.labels = labels
         self.template = template
+        self.runtime = runtime
     }
 }
 
@@ -159,6 +173,10 @@ public struct HarnessTranscript: Sendable, Equatable {
     public let sessionID: String
     public let status: HarnessStatus?
     public let text: String
+    /// Whether the session carries a settled answer the conductor's read may
+    /// decide from: the child exited, the honest timeout fired, or the last turn
+    /// settled (the settled turn is the evidence the session's answer was
+    /// observed, quest-done-follows-evidence).
     public let complete: Bool
     public let how: String
     public let why: String?

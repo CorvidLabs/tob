@@ -121,7 +121,7 @@ exit 0
         try script.write(to: scriptURL, atomically: true, encoding: .utf8)
     }
 
-    private func runSuite(failLedger: Bool = false, tamperSentinel: Bool = false) throws -> (code: Int32, stdout: String, stderr: String) {
+    private func runSuite(failLedger: Bool = false, tamperSentinel: Bool = false, liveBackend: String? = nil) throws -> (code: Int32, stdout: String, stderr: String) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
         process.arguments = [suiteScriptURL.path]
@@ -138,6 +138,7 @@ exit 0
         env["FAKE_TOB_FAIL_LEDGER"] = failLedger ? "1" : "0"
         env["FAKE_TOB_TAMPER_SENTINEL"] = tamperSentinel ? "1" : "0"
         env["FAKE_TOB_TOBTOML"] = fakeTobTomlCopy.path
+        if let liveBackend { env["TOB_LIVE_BACKEND"] = liveBackend }
         process.environment = env
 
         let stdoutPipe = Pipe()
@@ -171,6 +172,21 @@ exit 0
         XCTAssertTrue(written.contains("[seats.live-"), "the run-local tob.toml must declare run-tagged seats; got: \(written)")
         XCTAssertTrue(written.contains("advisor"), "the run-local tob.toml must declare the advisor seats; got: \(written)")
         XCTAssertTrue(written.contains("harness = \"herdr\""), "the run-local tob.toml must bind the present harness; got: \(written)")
+    }
+
+    func testLiveSuiteRuneBackendLegNamesRuneWhenTheRunNamesIt() throws {
+        // REQ-core-42 (rune backend leg): when the run configuration names the
+        // rune backend (TOB_LIVE_BACKEND=rune), the same smoke flow drives a
+        // rune-backed seat through the live oMLX path instead of the Herdr
+        // backend — reuse the one suite, add the leg.
+        let (code, out, err) = try runSuite(liveBackend: "rune")
+        XCTAssertEqual(code, 0, "the rune leg must run the same smoke flow and exit 0; stderr: \(err)")
+        for step in ["cast", "send", "do-quest", "poll", "stop", "status", "ledger-verify"] {
+            XCTAssertTrue(out.contains("PASS \(step)"), "expected PASS \(step) in the rune-leg suite output; got: \(out)")
+        }
+        let written = try String(contentsOf: fakeTobTomlCopy, encoding: .utf8) ?? ""
+        XCTAssertTrue(written.contains("harness = \"rune\""), "the run-named-rune leg must bind the rune backend; got: \(written)")
+        XCTAssertFalse(written.contains("harness = \"herdr\""), "the run-named-rune leg must not bind the Herdr backend; got: \(written)")
     }
 
     func testLiveSuiteNamesTheFirstFailingStepAndExitsNonZero() throws {
