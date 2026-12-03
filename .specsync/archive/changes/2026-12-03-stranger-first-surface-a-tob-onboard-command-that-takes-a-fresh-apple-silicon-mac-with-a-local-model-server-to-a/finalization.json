@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "stranger-first-surface-a-tob-onboard-command-that-takes-a-fresh-apple-silicon-mac-with-a-local-model-server-to-a",
+  "implementation_commit": "3bf2dd7fbc34ce1c97e8d9f953326c07f9ece322",
+  "implementation_tree": "541132c86b6428db208d4e49ec40c4ffb84746be",
+  "contract_digest": "5dbfc5fbace6d4d14b907efc415f79fc100a4285afacda73bd07ed44e56a4b5f",
+  "workspace_digest": "93c742e92482a785c7d06cf07a236c80fbefed995148fd285c09a1bf3f37cc3c",
+  "closing_digest": "3c956f28a694871d638467d0c1cfaba015b5b82574edb6fcad4003abb39982f9",
+  "review_digest": "d07cdb422f7df529f18e8d3d99d1bc4a574fd8f88e4a7e7fb585ea73fc17101b",
+  "finalization_digest": "3e1914908dbbd22d89801469f6c5549c0881f6c29ccd168f5bbd51a4dd43ff66",
+  "timestamp": 1796258831
+}

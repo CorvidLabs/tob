@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "the-usage-pay-site-stops-re-parsing-argv-with-heuristics-beside-the-real-argumentparser-parse-the-command-structure",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "94109f628bb926bd48b4452c5360a93e07fe22fe",
+  "contract_digest": "4317239c1009abcada9831303fb661046767e31214b7afd919c0e42ddbd62818",
+  "execution_digest": "93140f0490a2b8f838ec2122f783c2394408cfca25f9dc9b07fa5176b7f0838f",
+  "workspace_digest": "0e71f0825747a3ae01d720c8bc871f7a41a3514662155ed1467677bca5323f1a",
+  "timestamp": 1796258976
+}
