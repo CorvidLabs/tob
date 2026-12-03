@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+  "implementation_commit": "5db085dd7d8931966e80793a08b83d1c49c862a7",
+  "implementation_tree": "9851e35d6339de70cc41a37dc779d9c772c785c2",
+  "contract_digest": "caebf138ea336f000deb33cf5566fb3c18e2e5ef38ac7a1e3dc1b4abb17d9842",
+  "workspace_digest": "43277862d7cbe0b8014ed1f0e12e22282da899ee5f0b66268d4448d988ea776a",
+  "closing_digest": "bb777dc1d69f968b2e53237e7a1c17b51f0d7e6d3f991a9c40e9f5dc6120b3ca",
+  "review_digest": "ffc3c97dc6ff5b686f35ad6f57a9dab4a3b84bb5e3a535ec1ebcc78dbcd2acf0",
+  "finalization_digest": "10926c372ecda642ace7633b6c7e88110adeb763cb394f48942d566fca511392",
+  "timestamp": 1796273811
+}
