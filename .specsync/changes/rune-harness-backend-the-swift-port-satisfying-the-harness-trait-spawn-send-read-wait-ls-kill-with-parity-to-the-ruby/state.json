@@ -7,10 +7,11 @@
   "title": "Rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
   "description": "rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "f06f282cb0d30228e49acb7c8030444e6293677a",
   "created_at": 1795960406,
-  "updated_at": 1796273801,
+  "updated_at": 1796273802,
   "affected_specs": [
     "core"
   ],
