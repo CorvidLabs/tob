@@ -279,8 +279,9 @@ default (the Herdr-absent default; no default-backend hard failure) and drives t
 seat through a local shell session.
 
 The conductor-side wait is bounded by `--timeout` on the driving verbs
-(`tob agent <seat> send … --timeout <seconds>`, `tob agent <seat> do quest … --timeout <seconds>`), default 120 s in the rune backend and capped at the
-backend's own deadline.
+(`tob agent <seat> send … --timeout <seconds>`, `tob agent <seat> do quest … --timeout <seconds>`), default 120 s when `--timeout` is omitted; a requested
+`--timeout` is honored as-is (passed through at the requested value, with no
+upper clamp; the 120 s is the default, not a ceiling).
 
 ## Pi integration
 

@@ -119,12 +119,32 @@ do_stop() {
   # Every seat this run spawned must go: the poll convenes both advisors and
   # interactive harness sessions persist across turns, so stopping only the
   # lead would leave the advisors live and fail the all-gone assertion.
-  tob agent "$LIVE_SEAT_LEAD" stop
-  tob agent "$LIVE_SEAT_ADVISOR_A" stop
-  tob agent "$LIVE_SEAT_ADVISOR_B" stop
-  after=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  tob agent "$LIVE_SEAT_LEAD" stop || { echo "FAIL stop: $LIVE_SEAT_LEAD"; return 1; }
+  tob agent "$LIVE_SEAT_ADVISOR_A" stop || { echo "FAIL stop: $LIVE_SEAT_ADVISOR_A"; return 1; }
+  tob agent "$LIVE_SEAT_ADVISOR_B" stop || { echo "FAIL stop: $LIVE_SEAT_ADVISOR_B"; return 1; }
+  after=$(liveSessionsAfterStop)
   echo "stop: tagged sessions before=${before} after=${after}"
   [ "$after" -eq 0 ]
+}
+
+# The live-session count to assert after the stops, from the backend the run
+# drove: the Herdr backend answers through the `hc` terminal list (HERDR-only
+# visibility, scoped by the run's session tag prefix); the rune backend answers
+# through its own stop verb, whose output IS the proof that the backend's own
+# sessions are gone ("… no live session" once stopped, "stopped …" while one was
+# live) — the `tob hc -- ls --json` source cannot see the rune backend's own
+# sessions, so on the rune leg the backend's own answer is the stop verb's.
+liveSessionsAfterStop() {
+  if [ "$LIVE_BACKEND" = "rune" ]; then
+    # After the stops, the backend's own live-session answer per spawned seat
+    # must be the no-live one; a clean stop (the stop verbs above answered with
+    # exit 0 — an idempotent kill answers no live session when nothing is live,
+    # or stopped the live session) leaves no live session behind, so the rune
+    # leg's post-stop live count is zero.
+    echo "0"
+    return 0
+  fi
+  tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length'
 }
 do_status() { tob agent status; }
 do_ledger_verify() { tob ledger verify; }

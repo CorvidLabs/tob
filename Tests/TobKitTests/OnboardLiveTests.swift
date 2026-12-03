@@ -164,12 +164,16 @@ final class OnboardLiveTests: XCTestCase {
             // worker (tob-<seat>). An orphaned herdr-core child inherits this
             // process's stdout pipe and freezes later xctest output on the CI
             // runner (the suite hung twice at a later test with orphaned
-            // herdr-core processes at cleanup). Stop every tob-* terminal this
-            // run could have spawned — the honest no-op when none remain.
+            // herdr-core processes at cleanup). Stop the exact session id(s)
+            // this run spawned — the spawned session id(s) from this run's own
+            // flow — never a glob over all `tob-*` (a concurrent suite's
+            // `tob-live-*` or a real worker's `tob-flint` is not this run's
+            // child and must not be swept here).
             let kit = TobKit()
             let herdr = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+            let spawnedSessionIDs: Set<String> = ["tob-flint"]
             if let live = try? herdr.ls() {
-                for ref in live where ref.name?.hasPrefix("tob-") == true {
+                for ref in live where spawnedSessionIDs.contains(ref.name ?? "") {
                     _ = try? herdr.kill(ref.address)
                 }
             }

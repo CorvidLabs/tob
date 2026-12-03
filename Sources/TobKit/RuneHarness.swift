@@ -106,7 +106,15 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         guard launch.status == .ok else {
             throw RuneHarnessError.launchFailed(sessionID: sessionID, error: launch.error ?? "the launch failed")
         }
-        queue.sync { sessions[sessionID] = session }
+        queue.sync {
+            sessions[sessionID] = session
+            // The new child replaces any teardown record for this id: a respawn
+            // of a deterministic session id (the tob-owned spawn name) after a
+            // kill must not stay shadowed by the previous teardown's stopped
+            // entry, or the next kill on the fresh child is a vacuous no-op while
+            // the new child keeps running.
+            stoppedSessions.remove(sessionID)
+        }
 
         if taskText.isEmpty {
             queue.sync { launchOutcomes[sessionID] = .noTurn }

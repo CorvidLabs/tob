@@ -170,6 +170,47 @@ final class RuneHarnessTests: XCTestCase {
         }
     }
 
+    // MARK: - respawn after kill (corvid-agent #74 review finding 1)
+
+    /// A respawn of a deterministic session id after a kill must not stay
+    /// shadowed by the teardown record of the session it replaces: the second
+    /// kill on the fresh child must actually stop the new child, not be a
+    /// vacuous no-op while the fresh child keeps running (the tob-owned spawn
+    /// name is deterministic: tob-<seat>).
+    func testRuneHarnessRespawnAfterKillStopsTheFreshChild() throws {
+        let harness = RuneHarness()
+        let task = "echo respawn-first; sleep 300"
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-respawn",
+            task: task,
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .done)
+        try harness.kill(sessionID)
+
+        // Respawn the same session id — the tob-owned spawn name is deterministic.
+        let (respawnedID, respawnLaunchHandle) = try harness.spawn(
+            name: "rune-harness-respawn",
+            task: "echo respawn-second; sleep 300",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        XCTAssertEqual(respawnedID, sessionID)
+        let respawnOutcome = try harness.wait(respawnLaunchHandle, timeout: 30)
+        XCTAssertEqual(respawnOutcome, .done)
+
+        // The second kill must actually stop the NEW child: the backend tears the
+        // fresh session down (drops it from the live set) rather than no-op'ing on
+        // the teardown record the first kill left behind.
+        try harness.kill(sessionID)
+        XCTAssertThrowsError(try harness.read(sessionID)) { error in
+            guard let harnessError = error as? RuneHarnessError else { return XCTFail("expected the rune backend's typed error, got \(error)") }
+            guard case .unknownSession = harnessError else { return XCTFail("expected the rune backend's unknown-session error, got \(harnessError)") }
+        }
+    }
+
     // MARK: - witnessed completion (quest-done-follows-evidence, stage 4b)
 
     /// The quest-done-follows-evidence wiring (stage 4b): a session turn that

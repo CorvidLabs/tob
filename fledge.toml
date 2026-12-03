@@ -47,6 +47,10 @@ description = "Workspace dashboard (chough + specsync across known projects)"
 cmd = "swift test"
 description = "Run the full Swift test suite"
 
+[tasks.lint]
+cmd = "python3 tools/lint_limits.py"
+description = "File-size and cyclomatic-complexity ceilings (docs/DEVELOPERS.md)"
+
 [tasks.test-pi]
 cmd = "node --test pi-extensions/tob.test.ts"
 description = "Run the Pi extension completion tests (node --test pi-extensions/tob.test.ts)"
