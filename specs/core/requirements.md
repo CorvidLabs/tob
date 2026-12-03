@@ -768,10 +768,13 @@ without `--as`/`TOB_AS` (a human, or an unnamed agent) SHALL earn nothing and
 record nothing; a name that does not match a configured character SHALL run
 the command normally and refuse the XP honestly. Tob SHALL award one usage row
 per (beneficiary, kind=usage, work item) where the work item keys the verb and
-its target (`usage:<verb>:<target>`), so repeating the same write pays once,
-and SHALL record usage beyond 20 paid rows per character per UTC day as honest
-0-XP capped rows plainly marked in the panel and `tob ledger list`. XP SHALL
-stay display-only.
+its target (`usage:<verb>:<target>`); the verb and target SHALL be derived
+from the parsed ArgumentParser command structure at the paying entry point —
+never from re-scanning argv or string heuristics — so boolean and value-taking
+flags in any position cannot change the keyed work item; and repeating the
+same write pays once. Tob SHALL record usage beyond 20 paid rows per
+character per UTC day as honest 0-XP capped rows plainly marked in the panel
+and `tob ledger list`. XP SHALL stay display-only.
 
 Acceptance Criteria:
 - `tob --as flint quest log q-20 "line"` records one witnessed usage row for
@@ -781,6 +784,10 @@ Acceptance Criteria:
 - No `--as`/`TOB_AS` records nothing (human invocations stay invisible).
 - `TOB_AS=qwen38 tob quest done q-3-1` pays qwen38 once; a second identical
   paid write is deduped (same work item), a distinct target pays again.
+- Flag position cannot change the key: with `--as` set, boolean flags before
+  or after the target (e.g. `agent --json status` vs `agent status --json`)
+  key the SAME work item; unit tests cover flag-before-target,
+  flag-after-target and boolean positions across agent/image/omlx verbs.
 - Row 21 in a UTC day records 0 XP, marked capped; the panel and
   `tob ledger list` distinguish capped rows.
 - `--as nobody` (unconfigured name) runs the command and refuses the XP with

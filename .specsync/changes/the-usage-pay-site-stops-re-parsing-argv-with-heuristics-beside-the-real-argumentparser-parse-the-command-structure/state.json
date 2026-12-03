@@ -7,10 +7,11 @@
   "title": "The usage pay site stops re-parsing argv with heuristics beside the real ArgumentParser: parse the command structure once at the entry points and pass the parsed verb and target into the pay site so boolean flags can never mis-key the work item (fable round-5 MEDIUM finding Tob.swift:126)",
   "description": "the usage pay site stops re-parsing argv with heuristics beside the real ArgumentParser: parse the command structure once at the entry points and pass the parsed verb and target into the pay site so boolean flags can never mis-key the work item (fable round-5 MEDIUM finding Tob.swift:126)",
   "kind": "bug_fix",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "6df2330f9198f802c766157bf9cd7a58f3985715",
   "created_at": 1796009979,
-  "updated_at": 1796045619,
+  "updated_at": 1796200220,
   "affected_specs": [
     "core"
   ],
