@@ -1,6 +1,6 @@
 ---
 id: rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby
-state: verifying
+state: approved
 type: feature
 base_commit: f06f282cb0d30228e49acb7c8030444e6293677a
 ---

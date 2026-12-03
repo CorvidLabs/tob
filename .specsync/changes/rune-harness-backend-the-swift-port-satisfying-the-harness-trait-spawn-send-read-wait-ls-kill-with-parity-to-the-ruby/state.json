@@ -7,17 +7,25 @@
   "title": "Rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
   "description": "rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
   "kind": "feature",
-  "state": "verifying",
-  "canonical_applied": true,
+  "state": "approved",
   "base_commit": "f06f282cb0d30228e49acb7c8030444e6293677a",
   "created_at": 1795960406,
-  "updated_at": 1796273780,
+  "updated_at": 1796273801,
   "affected_specs": [
     "core"
   ],
   "affected_paths": [
-    "Sources/TobKit",
-    "Tests/TobKitTests"
+    "specs/core/core.spec.md",
+    "Sources/TobKit/AgentCommandHarness.swift",
+    "Sources/TobKit/RuneHarness.swift",
+    "Sources/TobKit/RunePTY.swift",
+    "Sources/TobKit/RuneResult.swift",
+    "Sources/TobKit/RuneParsers.swift",
+    "Sources/TobKit/RuneSession.swift",
+    "Tests/TobKitTests/RuneHarnessTests.swift",
+    "Tests/TobKitTests/RunePTYTests.swift",
+    "Tests/TobKitTests/RuneParsersTests.swift",
+    "Tests/TobKitTests/RuneSessionTests.swift"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
