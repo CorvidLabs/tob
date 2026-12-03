@@ -13,7 +13,7 @@ Synthesise from what actually happened below; do not restate the change descript
 
 ## Evidence
 
-- Verification commit: `94ec4419935326b0e40612a7e6040e994ce07af9`
+- Verification commit: `856b0ff54450bdc8c65626a78970a8e38457cdfc`
 - Base commit: `71e5cd9589b7a93a589c7814777b38a842d05aaf`
 - Verified by: `specsync check --spec core --spec package`
 

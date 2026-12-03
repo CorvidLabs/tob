@@ -53,6 +53,13 @@
       "timestamp": 1796262525,
       "digest": "718233fbb2013276b99abddc4c8532985fa178423f63ad3ac1cdd3e7348a9c14",
       "note": "Same-PR finalization closing digest"
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796263127,
+      "digest": "2fa026b6494fa2f8707cfa1e4ec4c65e42dd909642292e215c9629f39790fc94",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [
