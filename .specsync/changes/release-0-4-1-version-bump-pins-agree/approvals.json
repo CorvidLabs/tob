@@ -1,0 +1,53 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796261627,
+      "digest": "2990194b2353adc58b6353c612c1c5cb7f4866e278a675b922388f934933ddd4",
+      "note": "Leif's release intent 2026-12-02/03: 'Ok!! Let's goo' + 'I approve' (the four-branch batch) + 'A' (complete the scope) — the release itself is the exercised intent; this change is the mechanical pin agreement corvid-agent's #71 review required. Recorded on his standing release approval.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "release-0-4-1-version-bump-pins-agree",
+        "title": "Release-0-4-1-version-bump-pins-agree",
+        "description": "release-0-4-1-version-bump-pins-agree",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "package"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/requirements.md",
+          "specs/core/testing.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every version pin agrees on 0.4.1: tob --version prints 0.4.1, tob env prints TobKit v0.4.1, the CLI-version test passes against 0.4.1 with honest failure messages, specs/core/requirements.md and specs/package/requirements.md state 0.4.1, the testing checklists expect 0.4.1, README states 0.4.1, and CHANGELOG.md carries the 0.4.1 section. swift test green (412)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "80ee7f1260f9f5aae6be3358647cc6be05d0317bab199b20c92c9effbe99a40d",
+        "package": "7787007fe132e8f743fb4781bb7f1b6f8d5ec6ce465dc9a37981911af2a030c6"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "e41c648f6aa246b9628d95539a1989a2bf72bebfd4853e669eeb56a3b1f3ed14",
+        "package: REQUIREMENT REQ-package-5": "b19f28c7c67daa8bb746c93d98b978187a1406e5b6815eb3889ddd348c5a36f1"
+      }
+    }
+  ],
+  "reopenings": []
+}
