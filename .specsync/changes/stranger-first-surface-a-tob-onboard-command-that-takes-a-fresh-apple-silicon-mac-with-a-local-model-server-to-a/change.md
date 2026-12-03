@@ -1,6 +1,6 @@
 ---
 id: stranger-first-surface-a-tob-onboard-command-that-takes-a-fresh-apple-silicon-mac-with-a-local-model-server-to-a
-state: approved
+state: verifying
 type: feature
 base_commit: d54eb5a49a14c3d8d72201d3ef79a300eeb6e1f2
 ---
