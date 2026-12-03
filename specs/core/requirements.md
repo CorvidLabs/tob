@@ -768,10 +768,13 @@ without `--as`/`TOB_AS` (a human, or an unnamed agent) SHALL earn nothing and
 record nothing; a name that does not match a configured character SHALL run
 the command normally and refuse the XP honestly. Tob SHALL award one usage row
 per (beneficiary, kind=usage, work item) where the work item keys the verb and
-its target (`usage:<verb>:<target>`), so repeating the same write pays once,
-and SHALL record usage beyond 20 paid rows per character per UTC day as honest
-0-XP capped rows plainly marked in the panel and `tob ledger list`. XP SHALL
-stay display-only.
+its target (`usage:<verb>:<target>`); the verb and target SHALL be derived
+from the parsed ArgumentParser command structure at the paying entry point —
+never from re-scanning argv or string heuristics — so boolean and value-taking
+flags in any position cannot change the keyed work item; and repeating the
+same write pays once. Tob SHALL record usage beyond 20 paid rows per
+character per UTC day as honest 0-XP capped rows plainly marked in the panel
+and `tob ledger list`. XP SHALL stay display-only.
 
 Acceptance Criteria:
 - `tob --as flint quest log q-20 "line"` records one witnessed usage row for
@@ -781,9 +784,80 @@ Acceptance Criteria:
 - No `--as`/`TOB_AS` records nothing (human invocations stay invisible).
 - `TOB_AS=qwen38 tob quest done q-3-1` pays qwen38 once; a second identical
   paid write is deduped (same work item), a distinct target pays again.
+- Flag position cannot change the key: with `--as` set, boolean flags before
+  or after the target (e.g. `agent --json status` vs `agent status --json`)
+  key the SAME work item; unit tests cover flag-before-target,
+  flag-after-target and boolean positions across agent/image/omlx verbs.
 - Row 21 in a UTC day records 0 XP, marked capped; the panel and
   `tob ledger list` distinguish capped rows.
 - `--as nobody` (unconfigured name) runs the command and refuses the XP with
   an honest stderr line.
 - The award stays fixed in the binary; XP never affects command behavior.
+
+### REQ-core-45
+
+Advisor characters SHALL be real characters: each advisor seat (astra, fable,
+grok) SHALL have (a) a persona advisor template carrying its identity, review
+philosophy and voice, used at every council round so the advisor knows who it
+is; (b) a human-reviewed profile in the model-team format
+(agents/<name>/profile.md, model-authored, Leif-approved); (c) a council
+memory file that the convening prompt loads and the collected verdict
+appends, so round N's prompt includes round N-1's verdict lines — capped at
+the last N rounds with an honest rollup line; (d) a character panel whose log
+line, XP and skills render from the advisor's real verdict rows in the ledger
+— never "no recorded activity" for a seat with delivered verdicts. Persona
+text SHALL be written by the model itself and human-reviewed by Leif before
+adoption; memory files are readable and never the XP source of truth — the
+witness chain stays the source of truth. XP SHALL stay display-only.
+
+Acceptance Criteria:
+- The advisor's own name and philosophy appear in the system prompt of every
+  council round it is convened for.
+- A two-round council: round 2's convening prompt contains round 1's verdict
+  lines for that advisor.
+- After a delivered verdict, the advisor's panel log line shows it and XP
+  accrues from the real ledger row.
+- Memory files cap at the last N rounds with an honest rollup line.
+- Profiles carry the human_review field and land only after Leif's review.
+
+### REQ-core-43
+
+Tob SHALL provide `tob onboard` (Sources/tob/Onboard.swift) that takes a
+fresh Apple Silicon Mac with a local model server (oMLX first; any
+OpenAI-compatible endpoint the user configures second; never a silent cloud
+default, TOB-5) to a working seated party in under five minutes: doctor
+checks (server reachable, a model listed, tob binaries found), a seats config
+written with user approval (or `--yes` defaults), one real quest driven
+through the real backend, the first witnessed XP row recorded in the ledger,
+and `tob ledger verify` passing — ending with a printed summary of what was
+proven and where every artifact lives. Every onboard step that cannot be
+completed SHALL stop with a plain named reason (TOB-6), leaving no
+half-written config; a re-run starts clean.
+
+Acceptance Criteria:
+- On a temp HOME with the live oMLX server, `tob onboard` completes inside
+  five minutes, ends with `tob ledger verify` green, and prints the summary.
+- With the server unreachable, onboard stops at the doctor step with a plain
+  reason and writes no seats config.
+- With the user declining the seats write, onboard stops cleanly; a re-run
+  starts from scratch without stale state.
+- The first witnessed XP row is visible in `tob ledger list` and the character
+  panel after onboard.
+
+### REQ-core-44
+
+Tob SHALL generate help text, usage strings, error hints and the README
+command table from the same source as the registered ArgumentParser command
+definitions, so the documented surface cannot drift from behavior (the drift
+class that produced review findings F3/F12/F13). A test SHALL assert the
+rendered help tree matches the registered surface; golden panels regenerated
+from the same source SHALL stay byte-stable; hand-editing rendered help text
+SHALL be a review-blocking finding (recorded in docs/DEVELOPERS.md).
+
+Acceptance Criteria:
+- The rendered help tree equals the registered command surface (test).
+- Every error hint that suggests a command names a command that exists in the
+  registered surface (test over all hints).
+- Existing golden panels stay byte-stable after regeneration, or their
+  fixture updates are noted in the commit that regenerates them.
 
