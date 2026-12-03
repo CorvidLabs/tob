@@ -28,6 +28,24 @@
       "requirement_ids": [
         "REQ-core-42"
       ]
+    },
+    {
+      "timestamp": 1796273779,
+      "commit": "257e6a78cfd09076a4e969102c9b326ff70f0f8c",
+      "contract_digest": "5e627c813f10c4a0a3265fa0b58f4c0b78a73ce52e322efc1f2b1342af77ee94",
+      "execution_digest": "0f08dfaf5c04b840d534df4dbc5dc7285e5cc82293332eb67deec4f3ece27b5e",
+      "workspace_digest": "8f92e54702e5e889d89d6984cf9b877986840f5f9ab6eee059ee8155bd67f9b1",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-42"
+      ]
     }
   ]
 }
