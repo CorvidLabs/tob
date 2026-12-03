@@ -1,0 +1,220 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796138130,
+      "digest": "b75cb2e0dde6c84ed096fa52f9caad6ff132c2269ad26b43a5d8b46dbf967b0b",
+      "note": "Leif's chat words 2026-11-30: 'Yes' (approving drafting astra and fable as real characters); definition approval requested in chat",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles",
+        "title": "Astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+        "description": "astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit",
+          "Sources/tob",
+          "Tests",
+          "agents",
+          "docs",
+          "herdr-templates"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "astra and fable each have a persona advisor template (identity, review philosophy, voice) used at every council round so the advisor knows who it is; each has an agents/<name>/profile.md like the model-team profiles, linked into the character panel so astra/fable's log lines show their delivered verdicts instead of 'no recorded activity'; a council memory file (one per advisor) records prior round verdicts and is loaded into the convening prompt so round two sees round one's answers; xp and skills accrue to the advisor characters from their real verdict rows; grok gets the same structure via its cli agent definition; persona text is written by the models themselves and reviewed by the human per the profile convention"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "002fd81d71a612dc382c224849e7ddf84662f6035c15ed9b0577d1ae775cdfe4"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796140356,
+      "digest": "b75cb2e0dde6c84ed096fa52f9caad6ff132c2269ad26b43a5d8b46dbf967b0b",
+      "note": "Leif's chat words 2026-12-01: 'I approve astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles'",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles",
+        "title": "Astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+        "description": "astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit",
+          "Sources/tob",
+          "Tests",
+          "agents",
+          "docs",
+          "herdr-templates"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "astra and fable each have a persona advisor template (identity, review philosophy, voice) used at every council round so the advisor knows who it is; each has an agents/<name>/profile.md like the model-team profiles, linked into the character panel so astra/fable's log lines show their delivered verdicts instead of 'no recorded activity'; a council memory file (one per advisor) records prior round verdicts and is loaded into the convening prompt so round two sees round one's answers; xp and skills accrue to the advisor characters from their real verdict rows; grok gets the same structure via its cli agent definition; persona text is written by the models themselves and reviewed by the human per the profile convention"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "002fd81d71a612dc382c224849e7ddf84662f6035c15ed9b0577d1ae775cdfe4"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796229399,
+      "digest": "d8238e66276fd247403529a0c7868e68bcfef079b9502fc2407e527af2b67020",
+      "note": "Leif's verbatim definition approval 2026-12-01 (recorded in 0b7b489 and in the session log): 'I approve' of the astra-and-fable real-characters definition. Re-approval after a scope-only send-back (affected_paths narrowed to the files the change actually touches); the definition text is unchanged.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles",
+        "title": "Astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+        "description": "astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Council.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/CouncilMemoryTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "agents/INDEX.md",
+          "agents/astra/profile.md",
+          "agents/fable/profile.md",
+          "agents/grok/profile.md",
+          "herdr-templates/astra-advisor.md",
+          "herdr-templates/fable-advisor.md",
+          "herdr-templates/grok-advisor.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "astra and fable each have a persona advisor template (identity, review philosophy, voice) used at every council round so the advisor knows who it is; each has an agents/<name>/profile.md like the model-team profiles, linked into the character panel so astra/fable's log lines show their delivered verdicts instead of 'no recorded activity'; a council memory file (one per advisor) records prior round verdicts and is loaded into the convening prompt so round two sees round one's answers; xp and skills accrue to the advisor characters from their real verdict rows; grok gets the same structure via its cli agent definition; persona text is written by the models themselves and reviewed by the human per the profile convention"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "002fd81d71a612dc382c224849e7ddf84662f6035c15ed9b0577d1ae775cdfe4"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796230457,
+      "digest": "d8238e66276fd247403529a0c7868e68bcfef079b9502fc2407e527af2b67020",
+      "note": "Leif's FRESH post-send-back word, chat 2026-12-02, answering the checker's F1 question ('does your 2026-12-01 I approve cover the narrowed scope?'): 'Yes'. Recorded verbatim in the q-20 quest log 2026-12-02T16:54:05Z. This approval stands on the fresh word, not on the 2026-11-30/12-01 citations alone.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles",
+        "title": "Astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+        "description": "astra and fable become real characters: persona advisor templates with identity and review philosophy, agent profiles with verdict history linked into the character panel, and council memory so round two remembers round one (grok's --agent definitions are the pattern)",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Council.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/CouncilMemoryTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "agents/INDEX.md",
+          "agents/astra/profile.md",
+          "agents/fable/profile.md",
+          "agents/grok/profile.md",
+          "herdr-templates/astra-advisor.md",
+          "herdr-templates/fable-advisor.md",
+          "herdr-templates/grok-advisor.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "astra and fable each have a persona advisor template (identity, review philosophy, voice) used at every council round so the advisor knows who it is; each has an agents/<name>/profile.md like the model-team profiles, linked into the character panel so astra/fable's log lines show their delivered verdicts instead of 'no recorded activity'; a council memory file (one per advisor) records prior round verdicts and is loaded into the convening prompt so round two sees round one's answers; xp and skills accrue to the advisor characters from their real verdict rows; grok gets the same structure via its cli agent definition; persona text is written by the models themselves and reviewed by the human per the profile convention"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "002fd81d71a612dc382c224849e7ddf84662f6035c15ed9b0577d1ae775cdfe4"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796230486,
+      "digest": "a74e1f8b8d68439fbdbd01436d384e227638155289a3689ad6e271499ef2c40c",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles",
+      "actor": "0xLeif-t14z",
+      "reason": "Self-correction: the approval recorded was Leif's 'Yes' to DRAFTING the change, not a definition approval. His explicit words approving the definition itself are required (the approval protocol). The draft is complete and ready; it returns to draft state and awaits Leif's verbatim definition approval in chat. No work is lost — all artifacts stay.",
+      "timestamp": 1796138141,
+      "from_state": "approved",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": false
+    },
+    {
+      "schema_version": 1,
+      "change_id": "astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles",
+      "actor": "pi-t14z",
+      "reason": "narrow affected_paths to the files the change actually touches",
+      "timestamp": 1796229387,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 2,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-45",
+          "content": "Advisor characters SHALL be real characters: each advisor seat (astra, fable,\ngrok) SHALL have (a) a persona advisor template carrying its identity, review\nphilosophy and voice, used at every council round so the advisor knows who it\nis; (b) a human-reviewed profile in the model-team format\n(agents/<name>/profile.md, model-authored, Leif-approved); (c) a council\nmemory file that the convening prompt loads and the collected verdict\nappends, so round N's prompt includes round N-1's verdict lines — capped at\nthe last N rounds with an honest rollup line; (d) a character panel whose log\nline, XP and skills render from the advisor's real verdict rows in the ledger\n— never \"no recorded activity\" for a seat with delivered verdicts. Persona\ntext SHALL be written by the model itself and human-reviewed by Leif before\nadoption; memory files are readable and never the XP source of truth — the\nwitness chain stays the source of truth. XP SHALL stay display-only.\n\nAcceptance Criteria:\n- The advisor's own name and philosophy appear in the system prompt of every\n  council round it is convened for.\n- A two-round council: round 2's convening prompt contains round 1's verdict\n  lines for that advisor.\n- After a delivered verdict, the advisor's panel log line shows it and XP\n  accrues from the real ledger row.\n- Memory files cap at the last N rounds with an honest rollup line.\n- Profiles carry the human_review field and land only after Leif's review."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    }
+  ]
+}
