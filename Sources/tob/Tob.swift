@@ -2431,7 +2431,34 @@ struct AgentSend: AsyncParsableCommand {
             if backend == "rune" {
                 let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
                 let runtime = try AgentCommandHarness.runtimeArgv(for: seat, environment: ProcessInfo.processInfo.environment)
-                driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd, runtime: runtime)
+                let drivenRune: (sessionID: String, outcome: Outcome)
+                do {
+                    drivenRune = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd, runtime: runtime)
+                } catch let error as AgentDrivingError {
+                    // ONE FIX (ci-freeze-diagnostic): after the drive errors, reap
+                    // the spawned session through the same process-local backend;
+                    // best effort, an error here is honest and never masks the
+                    // drive's error.
+                    do {
+                        if let live = try AgentCommandHarness.liveSession(for: seat, harness: harness) {
+                            try AgentCommandHarness.kill(harness: harness, session: live)
+                        }
+                    } catch {
+                        // The reap's own failure is honest and never masks the
+                        // drive's error.
+                    }
+                    FileHandle.standardError.write(Data("agent send: \(error)\n".utf8))
+                    throw ExitCode(1)
+                }
+                driven = drivenRune
+                // ONE FIX (ci-freeze-diagnostic): after the drive completes — done
+                // or error — the owning process tears down the spawned session it
+                // owns (the rune backend is process-local; the owning process tears
+                // its rune sessions down before it exits), so no rune session
+                // outlives the drive. Best effort: an error here is honest and
+                // never masks the drive's outcome. The herdr leg keeps today (the
+                // herdr terminals persist and the suite's stop step owns them).
+                try? AgentCommandHarness.kill(harness: harness, session: drivenRune.sessionID)
             } else {
                 let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
                 driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd)
@@ -2555,7 +2582,34 @@ struct AgentDoQuest: AsyncParsableCommand {
             if backend == "rune" {
                 let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
                 let runtime = try AgentCommandHarness.runtimeArgv(for: seat, environment: ProcessInfo.processInfo.environment)
-                driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd, runtime: runtime)
+                let drivenRune: (sessionID: String, outcome: Outcome)
+                do {
+                    drivenRune = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd, runtime: runtime)
+                } catch let error as AgentDrivingError {
+                    // ONE FIX (ci-freeze-diagnostic): after the drive errors, reap
+                    // the spawned session through the same process-local backend;
+                    // best effort, an error here is honest and never masks the
+                    // drive's error.
+                    do {
+                        if let live = try AgentCommandHarness.liveSession(for: seat, harness: harness) {
+                            try AgentCommandHarness.kill(harness: harness, session: live)
+                        }
+                    } catch {
+                        // The reap's own failure is honest and never masks the
+                        // drive's error.
+                    }
+                    FileHandle.standardError.write(Data("agent do quest: \(error)\n".utf8))
+                    throw ExitCode(1)
+                }
+                driven = drivenRune
+                // ONE FIX (ci-freeze-diagnostic): after the drive completes — done
+                // or error — the owning process tears down the spawned session it
+                // owns (the rune backend is process-local; the owning process tears
+                // its rune sessions down before it exits), so no rune session
+                // outlives the drive. Best effort: an error here is honest and
+                // never masks the drive's outcome. The herdr leg keeps today (the
+                // herdr terminals persist and the suite's stop step owns them).
+                try? AgentCommandHarness.kill(harness: harness, session: drivenRune.sessionID)
             } else {
                 let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
                 driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd)
@@ -2625,6 +2679,19 @@ struct AgentParty: AsyncParsableCommand {
     @Option(name: .long, help: "Quest to log the round to (the quest records' log operation).")
     var quest: String?
 
+    /// ONE FIX (ci-freeze-diagnostic): the party command's rune-round teardown —
+    /// after a council round through the process-local rune backend, tear down
+    /// the sessions the round's harness owns, one kill per advisor, best effort:
+    /// an error is honest and never masks the round's result, so the round's
+    /// caller reaches this from a defer-style cleanup that covers both the
+    /// round's return and its throw. The herdr leg keeps today (herdr terminals
+    /// persist; the suite's stop step owns them).
+    ///
+    /// The kill goes through the TobKit conductor-facing generic seam
+    /// (`AgentCommandHarness.kill(harness:session:)` over the harness trait) so
+    /// the teardown is one backend call per advisor, best effort, honest, and
+    /// never masks the round's result.
+
     mutating func run() async throws {
         let kit = TobKit()
         let env = ProcessInfo.processInfo.environment
@@ -2674,6 +2741,20 @@ struct AgentParty: AsyncParsableCommand {
             // the round; the backend resolves the seat's agent runtime from the
             // seat's template).
             let harness = try AgentCommandHarness.makeRuneBackendHarness(for: advisors[0].seat)
+            // ONE FIX (ci-freeze-diagnostic): the round's rune sessions belong to
+            // this process — the RuneHarness is process-local and rune sessions
+            // are in-process to the owning process (no cross-process persistence,
+            // so a later tob process cannot see or stop them) — and the owning
+            // process tears its rune sessions down before it exits, so after the
+            // round the owning process tears the round's sessions down too: for
+            // each advisor, best-effort kill through the round's harness; an error
+            // is honest and never masks the round's result (the defer covers the
+            // round's throw path as well).
+            defer {
+                for advisor in advisors {
+                    try? AgentCommandHarness.kill(harness: harness, session: AgentCommandHarness.spawnName(for: advisor.seat))
+                }
+            }
             round = try await CouncilFanout.runCouncil(
                 harness: harness,
                 advisors: advisors,

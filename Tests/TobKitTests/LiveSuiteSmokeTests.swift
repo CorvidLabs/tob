@@ -110,6 +110,9 @@ case "$1" in
         printf 'tampered\\n' > "${HOME}/.tob/quests/tob-live-suite-sentinel"
       fi
     fi
+    if [ "${3:-}" = "stop" ]; then
+      printf '%s\\n' "no live session"
+    fi
     exit 0
     ;;
   party|quest)
