@@ -138,6 +138,11 @@ final class OnboardLiveTests: XCTestCase {
             // The quest step drives a quest with an assigned worker subquest —
             // the seats template's worker is flint.
             _ = try Quest.addSubquest(root: quests, questId: quest.id, goal: "greet the seated party", worker: "flint")
+            // Snapshot the seats this run could spawn BEFORE the flow: only
+            // sessions that are NEW after the walk get stopped — a pre-existing
+            // tob-flint (a real worker or another run's seat) is not ours to kill.
+            let preHerdr = HerdrHarness(client: HcClient(executable: TobKit().hcBinary), environment: ProcessInfo.processInfo.environment)
+            let preexistingSessions = Set(((try? preHerdr.ls()) ?? []).compactMap { $0.name }.filter { $0.hasPrefix("tob-") })
             let startedAt = Date()
             let result = try await OnboardFlow.walk(execute: { step in
                 try await Onboard.stepOutcome(
@@ -171,9 +176,8 @@ final class OnboardLiveTests: XCTestCase {
             // child and must not be swept here).
             let kit = TobKit()
             let herdr = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
-            let spawnedSessionIDs: Set<String> = ["tob-flint"]
             if let live = try? herdr.ls() {
-                for ref in live where spawnedSessionIDs.contains(ref.name ?? "") {
+                for ref in live where (ref.name.map { $0.hasPrefix("tob-") && !preexistingSessions.contains($0) }) == true {
                     _ = try? herdr.kill(ref.address)
                 }
             }
