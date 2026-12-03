@@ -206,6 +206,12 @@ struct Onboard: AsyncParsableCommand {
   /// non-interactive context). Injectable at the executor boundary for tests.
   static func readSeatsApprovalLine() -> String? {
     guard stdinIsInteractive() else { return nil }
+    // N1 (checker): the ask must be visible — a stranger at a real terminal
+    // gets the question, not a silent cursor. This is the real-stdin path;
+    // tests inject their own approval closure and never see the print.
+    FileHandle.standardOutput.write(Data(
+      "seats: write the seats config with the working defaults? [y/N] ".utf8))
+    FileHandle.standardOutput.synchronizeFile()
     return readLine()?.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
