@@ -160,6 +160,20 @@ final class OnboardLiveTests: XCTestCase {
             XCTAssertNil(result.stoppedOn, "the live onboard flow must complete: \(OnboardFlow.render(result))")
             XCTAssertLessThan(elapsed, OnboardFlow.budgetSeconds, "the live onboard flow must stay under the 5-minute budget")
 
+            // Teardown: the flow spawned a REAL herdr session for the quest's
+            // worker (tob-<seat>). An orphaned herdr-core child inherits this
+            // process's stdout pipe and freezes later xctest output on the CI
+            // runner (the suite hung twice at a later test with orphaned
+            // herdr-core processes at cleanup). Stop every tob-* terminal this
+            // run could have spawned — the honest no-op when none remain.
+            let kit = TobKit()
+            let herdr = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+            if let live = try? herdr.ls() {
+                for ref in live where ref.name?.hasPrefix("tob-") == true {
+                    _ = try? herdr.kill(ref.address)
+                }
+            }
+
             let ledgerClient = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: TobKit().homeDirectory)
             let events = try ledgerClient.verify()
             XCTAssertFalse(events.isEmpty, "the live run must leave a witnessed completion row in the ledger")
