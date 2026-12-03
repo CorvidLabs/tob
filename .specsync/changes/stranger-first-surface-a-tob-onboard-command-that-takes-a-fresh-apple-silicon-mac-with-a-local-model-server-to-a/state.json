@@ -9,7 +9,7 @@
   "kind": "feature",
   "state": "verifying",
   "canonical_applied": true,
-  "base_commit": "6df2330f9198f802c766157bf9cd7a58f3985715",
+  "base_commit": "d54eb5a49a14c3d8d72201d3ef79a300eeb6e1f2",
   "created_at": 1796010037,
   "updated_at": 1796236071,
   "affected_specs": [
