@@ -500,6 +500,9 @@ public final class RuneSession: @unchecked Sendable {
         guard !started else { return .failure("Session already started.") }
         guard !command.isEmpty else { return .failure("No command specified. Usage: rune session start [--name=NAME] -- <command...>") }
 
+        // Build the exec target in the parent: the child after fork must not
+        // allocate (async-signal-safety).
+        let prepared = RuneExecArgv.prepare(path: command[0], tokens: command)
         var master: Int32 = -1
         var slave: Int32 = -1
         let pid = forkpty(&master, &slave, nil, nil)
@@ -517,7 +520,7 @@ public final class RuneSession: @unchecked Sendable {
             _ = dup2(slave, 1)
             _ = dup2(slave, 2)
             _ = close(master)
-            RuneSession.execInChild(path: command[0], tokens: command)
+            RuneExecArgv.execPrepared(prepared)
         }
 
         started = true
@@ -531,31 +534,6 @@ public final class RuneSession: @unchecked Sendable {
             "child_pid": Int(pid),
             "state": "running",
         ])
-    }
-
-    private static func execInChild(path: String, tokens: [String]) -> Never {
-        // The argv buffers must live until execv; withCString pointers are only
-        // valid inside the closure, so copy each token into a stable allocation
-        // (the leaked memory is fine — the exec'd image replaces this process).
-        var argv: [UnsafeMutablePointer<CChar>?] = []
-        for token in tokens {
-            let buf = UnsafeMutablePointer<CChar>.allocate(capacity: token.utf8.count + 1)
-            let bytes = Array(token.utf8)
-            bytes.withUnsafeBufferPointer { raw in
-                for i in 0..<raw.count { buf[i] = CChar(bitPattern: raw[i]) }
-            }
-            buf[bytes.count] = 0
-            argv.append(buf)
-        }
-        argv.append(nil)
-        let pathBuf = UnsafeMutablePointer<CChar>.allocate(capacity: path.utf8.count + 1)
-        let pathBytes = Array(path.utf8)
-        pathBytes.withUnsafeBufferPointer { raw in
-            for i in 0..<raw.count { pathBuf[i] = CChar(bitPattern: raw[i]) }
-        }
-        pathBuf[pathBytes.count] = 0
-        execv(pathBuf, argv)
-        fatalError("execv failed in child")
     }
 
     private func waitForChild() -> Int32? {

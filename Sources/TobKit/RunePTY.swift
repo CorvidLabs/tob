@@ -25,6 +25,40 @@ public enum RuneExecArgv {
     public static func spawnArgv(_ arguments: [String], argv: Bool) -> [String] {
         forSpawn(arguments, argv: argv).flatMap { $0 }
     }
+
+    /// A prepared exec target: stable buffers, built in the PARENT before
+    /// `forkpty` so the child does no allocation (malloc after fork is not
+    /// async-signal-safe — another thread holding the malloc lock deadlocks
+    /// the child).
+    public struct Prepared {
+        public let path: UnsafeMutablePointer<CChar>
+        public let argv: [UnsafeMutablePointer<CChar>?]
+    }
+
+    /// Copy `path` and every token into allocations that live until
+    /// `execPrepared` runs. Leak intentionally: the exec'd image replaces
+    /// this process, and the prepared buffers are freed nowhere.
+    public static func prepare(path: String, tokens: [String]) -> Prepared {
+        func stableCopy(_ string: String) -> UnsafeMutablePointer<CChar> {
+            let bytes = Array(string.utf8)
+            let buf = UnsafeMutablePointer<CChar>.allocate(capacity: bytes.count + 1)
+            bytes.withUnsafeBufferPointer { raw in
+                for i in 0..<raw.count { buf[i] = CChar(bitPattern: raw[i]) }
+            }
+            buf[bytes.count] = 0
+            return buf
+        }
+        var argv: [UnsafeMutablePointer<CChar>?] = tokens.map { stableCopy($0) }
+        argv.append(nil)
+        return Prepared(path: stableCopy(path), argv: argv)
+    }
+
+    /// Child-side only: exec the prepared target. On failure `_exit(127)` —
+    /// never the Swift crash path.
+    public static func execPrepared(_ prepared: Prepared) -> Never {
+        execv(prepared.path, prepared.argv)
+        _exit(127)
+    }
 }
 
 // MARK: - Script
@@ -463,6 +497,11 @@ public final class RunePTYRunner: @unchecked Sendable {
     }
 
     private func spawnAndRead(context: RunePTYRunContext, forwarder: RuneSignalForwarder) {
+        // Build the exec target in the parent: the child after fork must not
+        // allocate (async-signal-safety).
+        let prepared = RuneExecArgv.prepare(
+            path: "/bin/sh",
+            tokens: RuneExecArgv.spawnArgv(self.spawnArguments, argv: self.isArgv))
         var master: Int32 = -1
         var slave: Int32 = -1
         let pid = forkpty(&master, &slave, nil, nil)
@@ -474,7 +513,7 @@ public final class RunePTYRunner: @unchecked Sendable {
             _ = dup2(slave, 1)
             _ = dup2(slave, 2)
             _ = close(master)
-            Self.execInChild(path: "/bin/sh", tokens: RuneExecArgv.spawnArgv(self.spawnArguments, argv: self.isArgv))
+            RuneExecArgv.execPrepared(prepared)
         }
 
         var timedOut = false
@@ -560,31 +599,6 @@ public final class RunePTYRunner: @unchecked Sendable {
         var buf = [UInt8](data)
         let count = buf.count
         _ = buf.withUnsafeMutableBufferPointer { write(writer, $0.baseAddress!, count) }
-    }
-
-    private static func execInChild(path: String, tokens: [String]) -> Never {
-        // The argv buffers must live until execv; withCString pointers are only
-        // valid inside the closure, so copy each token into a stable allocation
-        // (the leaked memory is fine — the exec'd image replaces this process).
-        var argv: [UnsafeMutablePointer<CChar>?] = []
-        for token in tokens {
-            let buf = UnsafeMutablePointer<CChar>.allocate(capacity: token.utf8.count + 1)
-            let bytes = Array(token.utf8)
-            bytes.withUnsafeBufferPointer { raw in
-                for i in 0..<raw.count { buf[i] = CChar(bitPattern: raw[i]) }
-            }
-            buf[bytes.count] = 0
-            argv.append(buf)
-        }
-        argv.append(nil)
-        let pathBuf = UnsafeMutablePointer<CChar>.allocate(capacity: path.utf8.count + 1)
-        let pathBytes = Array(path.utf8)
-        pathBytes.withUnsafeBufferPointer { raw in
-            for i in 0..<raw.count { pathBuf[i] = CChar(bitPattern: raw[i]) }
-        }
-        pathBuf[pathBytes.count] = 0
-        execv(pathBuf, argv)
-        fatalError("execv failed in child")
     }
 
     private func monotonicNow() -> TimeInterval { ProcessInfo.processInfo.systemUptime }
