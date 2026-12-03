@@ -582,6 +582,25 @@
         "REQ-core-1",
         "REQ-package-5"
       ]
+    },
+    {
+      "timestamp": 1796263118,
+      "commit": "b51e716236d9aa9af7d106f5cc7eee7101ba2f04",
+      "contract_digest": "3b956918f6b6aac974ffb4fc3e80b35d3b2baca15ed26125835337a920ceb94d",
+      "execution_digest": "c5eb6ad0c698019f889a74614c9a88f3e67be7ba306b5de7d1198c9c044c22d4",
+      "workspace_digest": "feac8cb6f4905784d7551a2409723594f553456fd47e6b2034d38698fcdc1f03",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-1",
+        "REQ-package-5"
+      ]
     }
   ]
 }
