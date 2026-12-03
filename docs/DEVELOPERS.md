@@ -24,6 +24,15 @@ fledge run bench           # model benchmarks (tools/bench_*.py)
 `install` uses `install -m 755` on purpose: overwriting a binary in place on
 macOS makes the kernel kill it on launch (exit 137).
 
+## Generated surface
+
+Help text, usage strings and error hints are generated from the registered
+ArgumentParser command definitions (`Sources/tob/Surface.swift`) — the parser
+tree is the single source and the rendered strings are never hand-written. The
+rendered help tree is asserted equal to the registered surface, and every hint
+that suggests a command names a registered command.
+Hand-editing rendered help text is a review-blocking finding.
+
 ## Dependencies
 
 Every Swift dependency is fetched by HTTPS URL at an **exact
