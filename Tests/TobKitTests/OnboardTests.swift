@@ -1,0 +1,352 @@
+import ArgumentParser
+import Foundation
+import XCTest
+
+@testable import TobKit
+@testable import tob
+
+#if canImport(Darwin)
+  import Darwin
+#elseif canImport(Glibc)
+  import Glibc
+#endif
+
+/// The `tob onboard` change (T1): the state machine behind the approved
+/// requirement REQ-core-43 — doctor checks, seats template write, one real quest
+/// driven through the real backend (witnessed XP row + ledger verify) — with
+/// honest refusals that stop the run and a re-run that starts clean.
+final class OnboardTests: XCTestCase {
+
+  // MARK: - the state machine
+
+  func testOnboardStepPlanIsTheApprovedSequence() {
+    XCTAssertEqual(OnboardFlow.plan, [.doctor, .seats, .quest])
+  }
+
+  func testOnboardNextStepWalksThePlanAndStopsAtARefusal() {
+    XCTAssertEqual(OnboardFlow.nextStep(passed: [], failed: []), .doctor)
+    XCTAssertEqual(OnboardFlow.nextStep(passed: [.doctor], failed: []), .seats)
+    XCTAssertEqual(OnboardFlow.nextStep(passed: [.doctor, .seats], failed: []), .quest)
+    XCTAssertNil(OnboardFlow.nextStep(passed: [.doctor, .seats, .quest], failed: []))
+    // R2: a refusal stops the run — nothing past it is next.
+    XCTAssertNil(OnboardFlow.nextStep(passed: [], failed: [.doctor]))
+  }
+
+  func testOnboardWalkStopsAtTheFirstRefusalAndReportsIt() async throws {
+    let result = try await OnboardFlow.walk(execute: {
+      (step: OnboardStep) async throws -> OnboardOutcome in
+      switch step {
+      case .doctor: return OnboardOutcome(step: .doctor, passed: true, detail: nil)
+      case .seats:
+        return OnboardOutcome(
+          step: .seats, passed: false, detail: "seats: the user declined the seats write")
+      case .quest: return OnboardOutcome(step: .quest, passed: true, detail: nil)  // never reached
+      }
+    })
+    XCTAssertEqual(result.outcomes.map(\.step), [.doctor, .seats])
+    XCTAssertEqual(result.stoppedOn, .seats)
+  }
+
+  func testOnboardWalkCompletesWhenEveryStepPasses() async throws {
+    let result = try await OnboardFlow.walk(execute: {
+      (step: OnboardStep) async throws -> OnboardOutcome in
+      switch step {
+      case .doctor: return OnboardOutcome(step: .doctor, passed: true, detail: nil)
+      case .seats: return OnboardOutcome(step: .seats, passed: true, detail: nil)
+      case .quest: return OnboardOutcome(step: .quest, passed: true, detail: nil)
+      }
+    })
+    XCTAssertEqual(result.outcomes.count, OnboardFlow.plan.count)
+    XCTAssertNil(result.stoppedOn)
+    XCTAssertTrue(OnboardFlow.render(result).contains("onboard: quest ok"))
+  }
+
+  // MARK: - the step executors
+
+  func testOnboardDoctorRefusesPlainlyWhenTheServerIsUnreachable() async throws {
+    let outcome = try await Onboard.doctorOutcome(baseURL: "http://127.0.0.1:9")
+    XCTAssertFalse(outcome.passed, "an unreachable oMLX server must refuse the doctor step")
+    XCTAssertEqual(outcome.step, .doctor)
+    XCTAssertNotNil(outcome.detail)
+    XCTAssertTrue(
+      (outcome.detail ?? "").contains("oMLX is not reachable"),
+      "the refusal must name the reason: \(outcome.detail ?? "")")
+  }
+
+  func testOnboardSeatsRefusalWhenTheUserDeclinesTheWrite() async throws {
+    let outcome = try await Onboard.seatsOutcome(yes: false, readApproval: { "n" })
+    XCTAssertFalse(outcome.passed)
+    XCTAssertEqual(outcome.step, .seats)
+    XCTAssertTrue(
+      (outcome.detail ?? "").contains("declined"),
+      "the refusal must be plain and say what to do next: \(outcome.detail ?? "")")
+  }
+
+  func testOnboardSeatsWithoutYesAsksAndRefusesWhenApprovalIsRequired() async throws {
+    // F5: without `--yes` the run asks the operator a y/n line; a non-interactive
+    // context (no terminal to answer on) refuses honestly — approval is required,
+    // never a silent write.
+    let outcome = try await Onboard.seatsOutcome(yes: false, readApproval: { nil })
+    XCTAssertFalse(outcome.passed)
+    XCTAssertEqual(outcome.step, .seats)
+    XCTAssertTrue(
+      (outcome.detail ?? "").contains("approval is required"),
+      "the refusal must say approval is required: \(outcome.detail ?? "")")
+  }
+
+  func testOnboardSeatsApprovalWritesTheRosterWhenTheAnswerIsYes() async throws {
+    let temp = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-seats-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: temp) }
+    let outcome = try await Onboard.seatsOutcome(
+      yes: false, configHome: temp, environment: nil, readApproval: { "y" })
+    XCTAssertTrue(outcome.passed, "an approved answer must write the roster: \(outcome.detail ?? "")")
+    let seats = try SeatsConfig.seats(inHome: temp, env: nil)
+    XCTAssertFalse(seats.isEmpty)
+  }
+
+  func testOnboardSeatsWritesTheTemplateAndParsesTheRosterWhenYes() async throws {
+    let temp = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-seats-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: temp) }
+    let outcome = try await Onboard.seatsOutcome(yes: true, configHome: temp, environment: nil)
+    XCTAssertTrue(outcome.passed, "the --yes seats write must pass: \(outcome.detail ?? "")")
+    let seats = try SeatsConfig.seats(inHome: temp, env: nil)
+    XCTAssertFalse(seats.isEmpty)
+    XCTAssertTrue(
+      seats.contains { $0.name == "flint" },
+      "the template must seat the worker: \(seats.map { $0.name })")
+  }
+
+  // MARK: - the command, the way it is really called
+
+  func testOnboardCommandResolvesFromTheRegisteredSurface() throws {
+    let command = try Onboard.parseAsRoot([])
+    XCTAssertTrue(command is Onboard)
+    XCTAssertTrue(TobSurface.knows(["onboard"]))
+  }
+
+  func testOnboardDoctorRefusalOnAnUnreachableServerStopsTheRunBeforeLaterSteps() async throws {
+    // Real command path: the doctor step runs against an unreachable server,
+    // refuses with a plain reason, and the run stops (R2) before the seats
+    // write — the walk never reaches the seats step.
+    var onboardCommand = try Onboard.parse(["--omlx-url", "http://127.0.0.1:9"])
+    do {
+      try await onboardCommand.run()
+      return XCTFail("`tob onboard` against an unreachable server must exit non-zero")
+    } catch {
+      guard let exit = error as? ExitCode else {
+        return XCTFail("the refusal must exit via ExitCode, got \(error)")
+      }
+      XCTAssertEqual(exit.rawValue, 1)
+    }
+  }
+
+  // MARK: - F2 + F3 — the quest settle gate, and the end-of-pass summary
+
+  func testOnboardQuestStepRefusesWhenTheTurnDidNotSettleGreen() async throws {
+    let tempHome = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-quest-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: tempHome) }
+    let ledger = EvidenceLedger(env: nil, home: tempHome)
+    let outcome = try Onboard.questSettledOutcome(outcome: .blocked, ledger: ledger, seat: "flint", questId: "q-1")
+    XCTAssertFalse(outcome.passed)
+    XCTAssertEqual(outcome.step, .quest)
+    XCTAssertEqual(outcome.questID, "q-1")
+    XCTAssertTrue((outcome.detail ?? "").contains("did not settle green"))
+  }
+
+  func testOnboardQuestStepPassesOnlyWhenTheTurnDoneAndTheLedgerVerified() async throws {
+    let tempHome = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-quest-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: tempHome) }
+    let ledger = EvidenceLedger(env: nil, home: tempHome)
+    let outcome = try Onboard.questSettledOutcome(outcome: .done, ledger: ledger, seat: "flint", questId: "q-1")
+    XCTAssertTrue(outcome.passed)
+    XCTAssertEqual(outcome.questID, "q-1")
+  }
+
+  func testOnboardFlowSummaryLinesNameProvenArtifactsAndElapsedTime() {
+    let result = OnboardPassResult(
+      outcomes: [
+        OnboardOutcome(step: .doctor, passed: true, detail: nil),
+        OnboardOutcome(step: .seats, passed: true, detail: nil),
+        OnboardOutcome(step: .quest, passed: false, detail: "quest: no quest", questID: nil),
+      ],
+      stoppedOn: .quest)
+    let lines = OnboardFlow.summaryLines(
+      result: result, seatsFilePath: "/tmp/tob.toml", questID: nil, ledgerPath: "/tmp/events.jsonl", elapsedSeconds: 61)
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — stopped at quest" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — proven before the stop: doctor, seats" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — seats file: /tmp/tob.toml" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — ledger: /tmp/events.jsonl" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — elapsed 61s of the 300s five-minute budget" })
+  }
+
+  func testOnboardFlowSummaryLinesForACompletePassNameTheProvenSteps() {
+    let result = OnboardPassResult(
+      outcomes: [
+        OnboardOutcome(step: .doctor, passed: true, detail: nil),
+        OnboardOutcome(step: .seats, passed: true, detail: nil),
+        OnboardOutcome(step: .quest, passed: true, detail: nil, questID: "q-1"),
+      ],
+      stoppedOn: nil)
+    let lines = OnboardFlow.summaryLines(
+      result: result, seatsFilePath: "/tmp/tob.toml", questID: "q-1", ledgerPath: "/tmp/events.jsonl", elapsedSeconds: 12.4)
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — proven: doctor, seats, quest" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — quest id: q-1" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — elapsed 12s of the 300s five-minute budget" })
+  }
+
+  // MARK: - T3 — the stranger-test pass 1: a fresh-install onboard run in a
+  // fully sandboxed environment (TOB_CONFIG_HOME + TOB_LEDGER + TOB_QUESTS + HOME).
+
+  private func strangerSandboxPaths() -> (configHome: URL, ledger: URL, quests: URL) {
+    let stamp = UUID().uuidString
+    let configHome = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(stamp)-config", isDirectory: true)
+    let ledger = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(stamp)-ledger", isDirectory: true)
+    let quests = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(stamp)-quests", isDirectory: true)
+    return (configHome, ledger, quests)
+  }
+
+  /// Run `body` with each sandboxed env var set (or unset when nil), restoring
+  /// every previous value afterwards — the CharacterTests `withEnv` discipline,
+  /// so the stranger pass cannot leak into the live user environment.
+  private func withEnv(_ vars: [String: String?], _ body: () async throws -> Void) async throws {
+    var effective = vars
+    var saved: [String: String?] = [:]
+    for (name, value) in effective {
+      saved[name] = getenv(name).map { String(cString: $0) }
+      if let value { setenv(name, value, 1) } else { unsetenv(name) }
+    }
+    defer {
+      for (name, value) in saved {
+        if let value { setenv(name, value, 1) } else { unsetenv(name) }
+      }
+    }
+    try await body()
+  }
+
+  func testOnboardStrangerPassOneFreshInstallRefusalStopsBeforeAnyWrite() async throws {
+    let configHome = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-config", isDirectory: true)
+    let ledger = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-ledger", isDirectory: true)
+    let quests = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-quests", isDirectory: true)
+    defer {
+      try? FileManager.default.removeItem(at: configHome)
+      try? FileManager.default.removeItem(at: ledger)
+      try? FileManager.default.removeItem(at: quests)
+    }
+    let home = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-home", isDirectory: true)
+    try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    try await withEnv([
+      "HOME": home.path,
+      "TOB_CONFIG_HOME": configHome.path,
+      "TOB_LEDGER": ledger.path,
+      "TOB_QUESTS": quests.path,
+    ]) {
+      var onboardCommand = try Onboard.parse(["--omlx-url", "http://127.0.0.1:9"])
+      do {
+        try await onboardCommand.run()
+        return XCTFail("`tob onboard` against a dead port must exit non-zero")
+      } catch {
+        guard let exit = error as? ExitCode else {
+          return XCTFail("the refusal must exit via ExitCode, got \(error)")
+        }
+        XCTAssertEqual(exit.rawValue, 1)
+      }
+    }
+    XCTAssertFalse(
+      FileManager.default.fileExists(
+        atPath: configHome.appendingPathComponent("tob.toml", isDirectory: false).path))
+  }
+
+  func testOnboardStrangerPassTwoWritesTheSandboxedRosterWhenTheUserSaysYes() async throws {
+    let configHome = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-config", isDirectory: true)
+    let ledger = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-ledger", isDirectory: true)
+    let quests = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-quests", isDirectory: true)
+    defer {
+      try? FileManager.default.removeItem(at: configHome)
+      try? FileManager.default.removeItem(at: ledger)
+      try? FileManager.default.removeItem(at: quests)
+    }
+    let home = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-home", isDirectory: true)
+    try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    try await withEnv([
+      "HOME": home.path,
+      "TOB_CONFIG_HOME": configHome.path,
+      "TOB_LEDGER": ledger.path,
+      "TOB_QUESTS": quests.path,
+      "TOB_SEATS": "/nonexistent/tob-stray-seats.toml",
+    ]) {
+      let outcome = try await Onboard.seatsOutcome(
+        yes: true, configHome: configHome, environment: ProcessInfo.processInfo.environment)
+      XCTAssertTrue(
+        outcome.passed, "the sandboxed --yes seats write must pass: \(outcome.detail ?? "")")
+    }
+    let seats = try SeatsConfig.seats(inHome: configHome, env: nil)
+    XCTAssertFalse(seats.isEmpty, "the sandboxed config home must hold the fresh-Mac roster")
+  }
+
+  func testOnboardStrangerPassQuestStepInTheSandboxRefusesWhenThereIsNoQuest() async throws {
+    let ledger = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-ledger", isDirectory: true)
+    let quests = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-quests", isDirectory: true)
+    defer {
+      try? FileManager.default.removeItem(at: ledger)
+      try? FileManager.default.removeItem(at: quests)
+    }
+    let home = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("tob-onboard-stranger-\(UUID().uuidString)-home", isDirectory: true)
+    try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    try await withEnv(["HOME": home.path, "TOB_QUESTS": quests.path, "TOB_LEDGER": ledger.path]) {
+      let outcome = try await Onboard.questOutcome(
+        kit: TobKit(),
+        environment: ProcessInfo.processInfo.environment,
+        questID: nil,
+        timeout: nil)
+      XCTAssertFalse(outcome.passed)
+      XCTAssertEqual(outcome.step, .quest)
+      XCTAssertTrue(
+        (outcome.detail ?? "").contains("no quest"),
+        "the refusal must name the missing quest: \(outcome.detail ?? "")")
+    }
+  }
+}
+
+extension OnboardTests {
+  /// corvid-agent PR review finding 1: the TTY seam — isatty 1 means a
+  /// terminal. The old `== 0` inverted it, so real terminals got silence.
+  func testIsInteractiveReadsTheIsattyConvention() {
+    XCTAssertTrue(Onboard.isInteractive(1), "isatty 1 = a terminal: interactive")
+    XCTAssertFalse(Onboard.isInteractive(0), "isatty 0 = not a terminal: non-interactive")
+  }
+
+  /// corvid-agent PR review finding 2: an explicit --quest that matches
+  /// nothing refuses NAMING the id — it never silently runs another quest.
+  func testQuestOutcomeRefusesAnUnknownQuestIdByName() async throws {
+    let root = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-questref-\\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    _ = try Quest.newQuest(root: root, goal: "the only quest", kind: .quest)
+    let outcome = try await Onboard.questOutcome(
+      kit: TobKit(),
+      environment: ["TOB_QUESTS": root.path, "TOB_LEDGER": NSTemporaryDirectory() + "tob-onboard-ledger-ref"],
+      questID: "nope", timeout: 5)
+    XCTAssertFalse(outcome.passed)
+    XCTAssertTrue(
+      (outcome.detail ?? "").contains("nope"),
+      "the refusal must name the unknown id: \(outcome.detail ?? String())")
+  }
+}

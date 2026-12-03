@@ -22,6 +22,73 @@ public enum CouncilFanout {
     /// The shared conductor round deadline when `--deadline` is not passed.
     public static let defaultCouncilRoundDeadlineSeconds: Double = 600
 
+    /// The per-advisor council memory store (REQ-core-45): one file per seat
+    /// at `<store>/<seat>/memory.md`. The convening prompt loads it (so round
+    /// N sees round N-1's verdicts); a settled verdict appends to it, capped
+    /// at the last `memoryCap` entries with an honest rollup line. Memory is
+    /// presentation and continuity — never the XP source of truth; the
+    /// witness chain stays that.
+    public struct CouncilMemory {
+        public static let memoryCap = 10
+        public let root: URL
+
+        public init(root: URL) {
+            self.root = root
+        }
+
+        public func file(for seat: String) -> URL {
+            root.appendingPathComponent(seat, isDirectory: true)
+                .appendingPathComponent("memory.md", isDirectory: false)
+        }
+
+        /// The memory text for the convening prompt: nil when the advisor has
+        /// no memory yet (first round) — the prompt simply omits the block.
+        public func load(for seat: String) -> String? {
+            guard let text = try? String(contentsOf: file(for: seat), encoding: .utf8),
+                  !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            return text
+        }
+
+        /// Append one settled verdict to the seat's memory, capped: when the
+        /// entry count would exceed the cap, the oldest entries roll up into
+        /// ONE honest summary line (never an accumulating pile of rollups —
+        /// the whole file is rewritten from the kept set each time).
+        public func append(seat: String, verdict: String, date: Date = Date()) throws {
+            let url = file(for: seat)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let formatter = ISO8601DateFormatter()
+            let newEntry = "\n## round \(formatter.string(from: date))\n\(verdict.trimmingCharacters(in: .whitespacesAndNewlines))\n"
+            // The round entries only: everything after the rollup header (if
+            // one exists) split on the round marker.
+            let existing = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            // Round entries only: the rollup header (when present) sits at
+            // the TOP of the file followed by the kept rounds; parse the
+            // rounds back out of the whole file body.
+            var previouslyHidden = 0
+            var bodyOnly = existing
+            if let range = existing.range(of: "\n## earlier rounds\n") {
+                // The rollup line carries the accumulated hidden count.
+                if let countRange = existing.range(of: "… (\\d+) earlier", options: .regularExpression, range: range.lowerBound..<existing.endIndex) {
+                    let digits = existing[countRange].components(separatedBy: " ").filter { $0.allSatisfy(\.isNumber) }.first ?? "0"
+                    previouslyHidden = Int(digits) ?? 0
+                }
+                bodyOnly = String(existing[range.upperBound...])
+            }
+            let parts = bodyOnly.components(separatedBy: "\n## round ")
+            var kept = parts.dropFirst().map { "\n## round \($0)" }
+            kept.append(newEntry)
+            var body = ""
+            if kept.count > Self.memoryCap {
+                let dropped = kept.count - Self.memoryCap
+                previouslyHidden += dropped
+                kept = Array(kept.suffix(Self.memoryCap))
+                body += "\n## earlier rounds\n… \(previouslyHidden) earlier round\(previouslyHidden == 1 ? "" : "s") not shown here; the full verdicts live in the sessions archive.\n"
+            }
+            for entry in kept { body += entry }
+            try body.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+
     /// The round deadline in seconds: the `--deadline` override or the default.
     public static func roundDeadlineSeconds(for override: Double?) -> Double {
         override ?? defaultCouncilRoundDeadlineSeconds
@@ -245,7 +312,8 @@ public enum CouncilFanout {
         roundDeadline: Date,
         verdictsRoot: URL,
         roundDeadlineSeconds: Double = CouncilFanout.defaultCouncilRoundDeadlineSeconds,
-        reviewedWork: CouncilReviewedWork? = nil
+        reviewedWork: CouncilReviewedWork? = nil,
+        memory: CouncilFanout.CouncilMemory? = nil
     ) async throws -> CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript, HarnessType.SessionID == String {
         var verdicts: [CouncilVerdict] = []
         var timedOut: [String] = []
@@ -300,7 +368,16 @@ public enum CouncilFanout {
                     timedOut.append(seat)
                     continue
                 }
-                let sendHandle = try harness.send(sessionID, text: message)
+                // REQ-core-45: the advisor's council memory rides in the
+                // convening message so round N sees round N-1's verdicts; a
+                // first round (no memory) convenes with the bare message.
+                let convenedMessage: String
+                if let memory, let remembered = memory.load(for: seat) {
+                    convenedMessage = "Your council memory from prior rounds (for continuity; the ledger and verdict archive stay the source of truth):\n\n" + remembered + "\n\n---\n\n" + message
+                } else {
+                    convenedMessage = message
+                }
+                let sendHandle = try harness.send(sessionID, text: convenedMessage)
                 // The send wait gets only the REMAINING round budget — the launch wait
                 // already consumed part of it; never the whole round budget again.
                 let remainingBeforeSend = max(0, roundDeadline.timeIntervalSinceNow)
@@ -332,6 +409,17 @@ public enum CouncilFanout {
                 // reported for the member (never an invented one).
                 if !payload.isEmpty {
                     try (payload + "\n").write(to: url, atomically: true, encoding: .utf8)
+                    // REQ-core-45: a settled verdict appends to the advisor's
+                    // council memory; a memory write failure is honest (it
+                    // rides the round's error list) but never blocks the
+                    // verdict or the ledger row.
+                    if let memory {
+                        do {
+                            try memory.append(seat: seat, verdict: payload)
+                        } catch {
+                            errorReasons.append("\(seat): council memory append failed: \(error)")
+                        }
+                    }
                     // SOURCE 3 (xp-sources-1): the poll verdict IS the witnessed
                     // turn — the record carries the reviewer seat and the
                     // reviewed work, and the tob-only writer appends the

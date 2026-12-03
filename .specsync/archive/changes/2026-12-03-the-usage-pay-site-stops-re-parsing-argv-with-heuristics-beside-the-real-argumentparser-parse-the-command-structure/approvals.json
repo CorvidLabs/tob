@@ -1,0 +1,50 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796045619,
+      "digest": "4317239c1009abcada9831303fb661046767e31214b7afd919c0e42ddbd62818",
+      "note": "Leif's chat words 2026-11-30: 'I approve both of those'",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-usage-pay-site-stops-re-parsing-argv-with-heuristics-beside-the-real-argumentparser-parse-the-command-structure",
+        "title": "The usage pay site stops re-parsing argv with heuristics beside the real ArgumentParser: parse the command structure once at the entry points and pass the parsed verb and target into the pay site so boolean flags can never mis-key the work item (fable round-5 MEDIUM finding Tob.swift:126)",
+        "description": "the usage pay site stops re-parsing argv with heuristics beside the real ArgumentParser: parse the command structure once at the entry points and pass the parsed verb and target into the pay site so boolean flags can never mis-key the work item (fable round-5 MEDIUM finding Tob.swift:126)",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/UsageXPTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "every tob entry point that pays usage XP derives the verb and target from the parsed ArgumentParser command structure, never from argv string scanning; a boolean flag in any position can no longer change which work item a usage row keys; unit tests cover flag-before-target, flag-after-target, and boolean-flag positions for agent/image/omlx verbs; the existing 384-test suite stays green"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "78972c2b9cfd44e3bd50aff4656275523b548939b2a48ee8a952cc70f15c507a"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-41": "97d24a80720698fe99c22a2d08db1a71568a8700e186d25d7c21c6f190ced693"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796258983,
+      "digest": "ed2c1b952a9025a947357c560035ab5fdc5022b74ed8663c50d10a8827586d51",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
