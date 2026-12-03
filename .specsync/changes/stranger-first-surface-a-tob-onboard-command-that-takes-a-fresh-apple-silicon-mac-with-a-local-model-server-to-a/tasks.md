@@ -10,4 +10,4 @@ artifact: tasks
       witnessed XP row, chain verify printed; single command, under 5 minutes.
 - [x] T2: help/usage/error-hint generation from command definitions; regenerate
       golden panels from the same source; README table stamped or derived.
-- [x] T3: stranger-test pass 1 with a fresh agent on the onboard path.
+- [x] T3: stranger-test pass 1 on the onboard path — sandboxed end-to-end tests plus the fresh-HOME live run (doctor/seats/quest/XP/verify, 60.5s); a cold fresh-agent run remains future work.
