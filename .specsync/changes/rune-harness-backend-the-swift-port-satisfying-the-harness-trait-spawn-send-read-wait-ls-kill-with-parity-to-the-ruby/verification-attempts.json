@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796273771,
+      "commit": "da0f498f39fb0e0ff5c88471bd212a22db893756",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-42; add a row for it to the `## Requirement evidence` table in .specsync/changes/rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby/testing.md"
+    },
+    {
+      "timestamp": 1796273778,
+      "commit": "da0f498f39fb0e0ff5c88471bd212a22db893756",
+      "contract_digest": "5e627c813f10c4a0a3265fa0b58f4c0b78a73ce52e322efc1f2b1342af77ee94",
+      "execution_digest": "0f08dfaf5c04b840d534df4dbc5dc7285e5cc82293332eb67deec4f3ece27b5e",
+      "workspace_digest": "ee3235933214b542c2dd71e5b30aae0e50ac8c6415eee52f49fb5c970faf4a8b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-42"
+      ]
+    }
+  ]
+}
