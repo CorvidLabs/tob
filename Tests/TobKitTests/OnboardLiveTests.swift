@@ -31,15 +31,29 @@ final class OnboardLiveTests: XCTestCase {
     private var home: URL!
 
     override func setUpWithError() throws {
-        let stamp = UUID().uuidString
-        tempRoot = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tob-onboard-live-\(stamp)", isDirectory: true)
+        // A SHORT sandbox root: hc's session socket must fit the 103-byte
+        // unix-socket limit, and NSTemporaryDirectory + a UUID blows past it —
+        // a real Mac's HOME (/Users/<name>) is short, so the sandbox mirrors
+        // that instead of the test host's long temp paths.
+        let stamp = String(UUID().uuidString.prefix(8)).lowercased()
+        tempRoot = URL(fileURLWithPath: "/tmp/onb-\(stamp)", isDirectory: true)
         configHome = tempRoot.appendingPathComponent("config", isDirectory: true)
         ledger = tempRoot.appendingPathComponent("ledger", isDirectory: true)
         quests = tempRoot.appendingPathComponent("quests", isDirectory: true)
         home = tempRoot.appendingPathComponent("home", isDirectory: true)
         for dir in [tempRoot!, configHome!, ledger!, quests!, home!] {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        // Seed the herdr template the seats roster names (a real operator has
+        // herdr-core + the tob templates installed; the sandbox mirrors that
+        // state — the doctor check "herdr-core present" presumes it).
+        let templatesDir = home.appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        try FileManager.default.createDirectory(at: templatesDir, withIntermediateDirectories: true)
+        if let repoTemplates = FileManager.default.enumerator(atPath: "herdr-templates") {
+            for case let file as String in repoTemplates where file.hasSuffix(".md") {
+                let body = try String(contentsOfFile: "herdr-templates/\(file)", encoding: .utf8)
+                try body.write(to: templatesDir.appendingPathComponent(file), atomically: true, encoding: .utf8)
+            }
         }
     }
 
@@ -98,11 +112,17 @@ final class OnboardLiveTests: XCTestCase {
             return
         }
 
+        // The keychain follows HOME: under the sandboxed HOME the omlx key is
+        // invisible and every fetch 401s. Resolve the key BEFORE the sandbox and
+        // hand it through the env (the real path a fresh Mac takes too — the
+        // onboard doctor inherits OMLX_API_KEY when set).
+        let liveKey = OmlxClient.resolveAPIKey()
         try await withEnv([
             "HOME": home.path,
             "TOB_CONFIG_HOME": configHome.path,
             "TOB_LEDGER": ledger.path,
             "TOB_QUESTS": quests.path,
+            "OMLX_API_KEY": liveKey,
         ]) {
             // The fresh-Mac roster the onboard flow writes into the sandboxed config home.
             let seatsOutcome = try await Onboard.seatsOutcome(
@@ -115,6 +135,9 @@ final class OnboardLiveTests: XCTestCase {
             // the ledger verify.
             let quest = try Quest.newQuest(
                 root: quests, goal: "live onboard smoke: greet the seated party", kind: .quest)
+            // The quest step drives a quest with an assigned worker subquest —
+            // the seats template's worker is flint.
+            _ = try Quest.addSubquest(root: quests, questId: quest.id, goal: "greet the seated party", worker: "flint")
             let startedAt = Date()
             let result = try await OnboardFlow.walk(execute: { step in
                 try await Onboard.stepOutcome(
