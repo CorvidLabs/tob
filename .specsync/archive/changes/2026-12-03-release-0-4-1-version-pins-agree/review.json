@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "release-0-4-1-version-pins-agree",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "94ec4419935326b0e40612a7e6040e994ce07af9",
+  "contract_digest": "3b956918f6b6aac974ffb4fc3e80b35d3b2baca15ed26125835337a920ceb94d",
+  "execution_digest": "c5eb6ad0c698019f889a74614c9a88f3e67be7ba306b5de7d1198c9c044c22d4",
+  "workspace_digest": "906822f3f3f7c3e953b1cc8c83664556d6b55b48a01ddd6f1c569532c9d09988",
+  "timestamp": 1796262519
+}

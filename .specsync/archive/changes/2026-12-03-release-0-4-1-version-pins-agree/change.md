@@ -1,6 +1,6 @@
 ---
 id: release-0-4-1-version-pins-agree
-state: verifying
+state: archived
 type: feature
 base_commit: 71e5cd9589b7a93a589c7814777b38a842d05aaf
 ---

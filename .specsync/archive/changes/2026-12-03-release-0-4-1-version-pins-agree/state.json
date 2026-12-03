@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "release-0-4-1-version-pins-agree",
+  "slug": "release-0-4-1-version-pins-agree",
+  "title": "Release-0-4-1-version-pins-agree",
+  "description": "release-0-4-1-version-pins-agree",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "71e5cd9589b7a93a589c7814777b38a842d05aaf",
+  "created_at": 1796262481,
+  "updated_at": 1796262526,
+  "affected_specs": [
+    "core",
+    "package"
+  ],
+  "affected_paths": [
+    "README.md",
+    "Sources/TobKit/TobKit.swift",
+    "Tests/TobKitTests/TobCommandTests.swift",
+    "specs/core/requirements.md",
+    "specs/core/testing.md",
+    "specs/package/requirements.md",
+    "specs/package/testing.md",
+    "CHANGELOG.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Every version pin agrees on 0.4.1: tob --version prints 0.4.1, tob env prints TobKit v0.4.1, the CLI-version test passes with honest 0.4.1 messages, specs/core and specs/package requirements + testing checklists state 0.4.1, README states 0.4.1, CHANGELOG carries the 0.4.1 section. The original requirement text (subcommand list, shared-constant rule, ACs) is preserved verbatim with only the version changed. swift test green (412)."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
