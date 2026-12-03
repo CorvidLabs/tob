@@ -96,7 +96,21 @@ jobs:
 
       - name: Test
         working-directory: tob
-        run: swift test
+        run: |
+          # A wedged xctest must fail fast, not eat the 30-minute job timeout —
+          # and the next failure must carry the hung process's stack as evidence.
+          timeout 900 swift test &
+          SUITE=$!
+          wait $SUITE; RC=$?
+          if [ $RC -ne 0 ]; then
+            XPID=$(pgrep -f 'TobKitTests.xctest' | head -1)
+            if [ -n "$XPID" ]; then
+              echo "suite exited $RC with a live xctest (pid $XPID) — sampling:"
+              sample "$XPID" 5 -file hang-sample.txt || true
+              tail -c 6000 hang-sample.txt || true
+            fi
+            exit $RC
+          fi
 
       - name: Run `tob env`
         working-directory: tob
