@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "release-0-4-1-version-pins-agree",
+  "implementation_commit": "856b0ff54450bdc8c65626a78970a8e38457cdfc",
+  "implementation_tree": "6a3ffb2a531d77dfaa043d92c1351c755e5bed40",
+  "contract_digest": "3b956918f6b6aac974ffb4fc3e80b35d3b2baca15ed26125835337a920ceb94d",
+  "workspace_digest": "feac8cb6f4905784d7551a2409723594f553456fd47e6b2034d38698fcdc1f03",
+  "closing_digest": "2fa026b6494fa2f8707cfa1e4ec4c65e42dd909642292e215c9629f39790fc94",
+  "review_digest": "a8eab63d31009d9163556626e62550841abc4b601e31ff000490cba5956d500b",
+  "finalization_digest": "19738840b0690b89128b1074c160b0a661d5bc7e3d439f90960008fbf3e4a6b5",
+  "timestamp": 1796263127
+}
