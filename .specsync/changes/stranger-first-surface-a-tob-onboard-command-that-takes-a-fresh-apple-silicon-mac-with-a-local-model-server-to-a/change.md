@@ -1,8 +1,8 @@
 ---
 id: stranger-first-surface-a-tob-onboard-command-that-takes-a-fresh-apple-silicon-mac-with-a-local-model-server-to-a
-state: verifying
+state: approved
 type: feature
-base_commit: 6df2330f9198f802c766157bf9cd7a58f3985715
+base_commit: d54eb5a49a14c3d8d72201d3ef79a300eeb6e1f2
 ---
 
 # Stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)
