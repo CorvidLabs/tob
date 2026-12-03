@@ -26,7 +26,10 @@ macOS makes the kernel kill it on launch (exit 137).
 
 ## Size and complexity limits
 
-Two hard ceilings, enforced by `fledge run lint` (CI runs it with test):
+Two hard ceilings, counted by `fledge run lint` (the CI gate lands with the
+file-split batch; at this writing the known breaches are Tob.swift,
+ComfyUI.swift, Character.swift, RuneParsers.swift, RuneSession.swift — all
+queued for that batch):
 
 - **File ceiling: 800 lines.** A file past that carries more than one
   responsibility. Split by responsibility, not by size: `Sources/tob/Commands/`
