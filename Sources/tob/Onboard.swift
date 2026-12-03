@@ -218,13 +218,18 @@ struct Onboard: AsyncParsableCommand {
   /// Whether stdin is an interactive terminal (F5): the ask only happens on a
   /// terminal; a piped or closed stdin is a non-interactive context.
   static func stdinIsInteractive() -> Bool {
-    #if canImport(Darwin)
-    return isatty(STDIN_FILENO) == 0
-    #elseif canImport(Glibc)
-    return isatty(STDIN_FILENO) == 0
+    #if canImport(Darwin) || canImport(Glibc)
+    return Self.isInteractive(isatty(STDIN_FILENO))
     #else
     return false
     #endif
+  }
+
+  /// The seam the TTY check turns on (corvid-agent PR review): isatty returns
+  /// 1 for a terminal and 0 otherwise — the old `== 0` comparison inverted it,
+  /// so real terminals got silence and pipes got the prompt.
+  static func isInteractive(_ isattyResult: Int32) -> Bool {
+    isattyResult != 0
   }
 
   /// The operator's y/n answer to the seats approval (F5): nil when there was no
@@ -321,11 +326,21 @@ struct Onboard: AsyncParsableCommand {
   ) async throws -> OnboardOutcome {
     let questsRoot = Quest.questsRoot(env: environment["TOB_QUESTS"], home: kit.homeDirectory)
     let quests = (try? Quest.listQuests(root: questsRoot)) ?? []
-    guard let quest = quests.first(where: { questID == nil || $0.id == questID }) ?? quests.first
+    // An explicit --quest that matches nothing refuses naming the id — it never
+    // silently runs a different quest (corvid-agent PR review finding 2).
+    let quest: Quest?
+    if let questID {
+      quest = quests.first { $0.id == questID }
+    } else {
+      quest = quests.first
+    }
+    guard let quest
     else {
       return OnboardOutcome(
         step: .quest, passed: false,
-        detail: "quest: no quest to run — create one with: tob quest new \"<goal>\"")
+        detail: questID.map { id in
+          "quest: no quest with id \(id) — list them with: tob quest list"
+        } ?? "quest: no quest to run — create one with: tob quest new \"<goal>\"")
     }
     let subs = (try? Quest.subs(of: quest.id, root: questsRoot)) ?? []
     guard let worker = subs.first?.worker, !worker.isEmpty else {
@@ -364,7 +379,17 @@ struct Onboard: AsyncParsableCommand {
       return OnboardOutcome(
         step: .quest, passed: false, detail: "quest: the harness spawn failed — \(error)")
     }
-    if let launchHandle { _ = try harness.wait(launchHandle, timeout: wait) }
+    if let launchHandle {
+      do {
+        _ = try harness.wait(launchHandle, timeout: wait)
+      } catch {
+        // The launch-wait belongs inside an honest refusal too: a timeout or
+        // harness error here escapes questOutcome raw otherwise — no
+        // "quest refused" line, no summary (corvid-agent PR review finding 3).
+        return OnboardOutcome(
+          step: .quest, passed: false, detail: "quest: the launch did not settle — \(error)")
+      }
+    }
     do {
       let sendHandle = try harness.send(sessionID, text: goal)
       let outcome = try harness.wait(sendHandle, timeout: wait)

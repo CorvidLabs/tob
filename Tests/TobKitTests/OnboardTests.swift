@@ -324,3 +324,29 @@ final class OnboardTests: XCTestCase {
     }
   }
 }
+
+extension OnboardTests {
+  /// corvid-agent PR review finding 1: the TTY seam — isatty 1 means a
+  /// terminal. The old `== 0` inverted it, so real terminals got silence.
+  func testIsInteractiveReadsTheIsattyConvention() {
+    XCTAssertTrue(Onboard.isInteractive(1), "isatty 1 = a terminal: interactive")
+    XCTAssertFalse(Onboard.isInteractive(0), "isatty 0 = not a terminal: non-interactive")
+  }
+
+  /// corvid-agent PR review finding 2: an explicit --quest that matches
+  /// nothing refuses NAMING the id — it never silently runs another quest.
+  func testQuestOutcomeRefusesAnUnknownQuestIdByName() async throws {
+    let root = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-questref-\\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    _ = try Quest.newQuest(root: root, goal: "the only quest", kind: .quest)
+    let outcome = try await Onboard.questOutcome(
+      kit: TobKit(),
+      environment: ["TOB_QUESTS": root.path, "TOB_LEDGER": NSTemporaryDirectory() + "tob-onboard-ledger-ref"],
+      questID: "nope", timeout: 5)
+    XCTAssertFalse(outcome.passed)
+    XCTAssertTrue(
+      (outcome.detail ?? "").contains("nope"),
+      "the refusal must name the unknown id: \(outcome.detail ?? String())")
+  }
+}
