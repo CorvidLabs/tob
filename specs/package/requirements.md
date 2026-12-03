@@ -93,14 +93,13 @@ Acceptance criteria:
 
 ### REQ-package-5 — Version
 
-The `tob` executable SHALL report version `0.4.1` (set in the command configuration,
-`Sources/tob/Tob.swift`), and the TobKit library's internal version SHALL be `0.4.1`.
-The package manifest is version-agnostic: it carries no version field of its own, and
-release versioning follows the CLI version.
+The `tob` executable SHALL report version `0.4.1` (set in the command
+configuration), and the TobKit library's internal version SHALL be `0.4.1`.
 
 Acceptance Criteria:
 - `tob --version` prints `0.4.1`.
 - `tob env` prints `TobKit v0.4.1`.
+- The specs/package testing checklist expects `0.4.1`.
 
 ## Constraints
 

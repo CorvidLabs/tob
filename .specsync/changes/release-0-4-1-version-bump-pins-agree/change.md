@@ -1,6 +1,6 @@
 ---
 id: release-0-4-1-version-bump-pins-agree
-state: approved
+state: verifying
 type: feature
 base_commit: b128328043d210fc7947b675b95d6e1f46533c2d
 ---

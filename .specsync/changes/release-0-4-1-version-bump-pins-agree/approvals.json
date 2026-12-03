@@ -47,6 +47,54 @@
         "core: REQUIREMENT REQ-core-1": "e41c648f6aa246b9628d95539a1989a2bf72bebfd4853e669eeb56a3b1f3ed14",
         "package: REQUIREMENT REQ-package-5": "b19f28c7c67daa8bb746c93d98b978187a1406e5b6815eb3889ddd348c5a36f1"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796261764,
+      "digest": "2990194b2353adc58b6353c612c1c5cb7f4866e278a675b922388f934933ddd4",
+      "note": "Leif's standing release intent (2026-12-02 'Ok!! Let's goo' + 'I approve' + 'A'); the rebased delta bodies now match the canonical 0.4.1 text this change itself shipped. Mechanical pin agreement per corvid-agent's #71 review.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "release-0-4-1-version-bump-pins-agree",
+        "title": "Release-0-4-1-version-bump-pins-agree",
+        "description": "release-0-4-1-version-bump-pins-agree",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "package"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/requirements.md",
+          "specs/core/testing.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every version pin agrees on 0.4.1: tob --version prints 0.4.1, tob env prints TobKit v0.4.1, the CLI-version test passes against 0.4.1 with honest failure messages, specs/core/requirements.md and specs/package/requirements.md state 0.4.1, the testing checklists expect 0.4.1, README states 0.4.1, and CHANGELOG.md carries the 0.4.1 section. swift test green (412)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "ee46a653e23f436c372fd7f043f36eea59f9aa1c2b293d47a3c1f118acd940cd",
+        "package": "5d4302627cdc0452b115ae4c615bd791fcc84d1f550e8496850cf0cdf686e4f6"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "c32daad3daf6a4fac921550ca84b9c922007430dc6bb636a9b2899dbdb0f4c45",
+        "package: REQUIREMENT REQ-package-5": "5f61057e807a4b0814928b8548632f1806b6e9a3f31f40cd9492b1e39b2f810c"
+      }
     }
   ],
   "reopenings": []
