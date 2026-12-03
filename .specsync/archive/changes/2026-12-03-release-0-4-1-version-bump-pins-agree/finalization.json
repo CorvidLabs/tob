@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "release-0-4-1-version-bump-pins-agree",
+  "implementation_commit": "6cba831b0570285c1d36f2dd3476f59f35e72fb5",
+  "implementation_tree": "9ff2f3c13c78c2ae86f08bd5e26fbcc4d3216587",
+  "contract_digest": "2990194b2353adc58b6353c612c1c5cb7f4866e278a675b922388f934933ddd4",
+  "workspace_digest": "545d60e87ff96a1189de8f850e09f239ee7e15ba24f4ccc8ff52edf40ae277f8",
+  "closing_digest": "e37d0cb717a74b68600df5bb9005cbda784df25af2622b66b7cc36cc9a4917ed",
+  "review_digest": "6bfca964acd877479d7a4df96d39921854aa4f90385a16a6df57e259ff54bfc0",
+  "finalization_digest": "be0181e7880d82be8fcf5ef0d5489726722fd43754be036e8191fb0e3831495c",
+  "timestamp": 1796261789
+}

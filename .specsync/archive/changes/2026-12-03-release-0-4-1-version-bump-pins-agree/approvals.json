@@ -95,6 +95,13 @@
         "core: REQUIREMENT REQ-core-1": "c32daad3daf6a4fac921550ca84b9c922007430dc6bb636a9b2899dbdb0f4c45",
         "package: REQUIREMENT REQ-package-5": "5f61057e807a4b0814928b8548632f1806b6e9a3f31f40cd9492b1e39b2f810c"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796261789,
+      "digest": "e37d0cb717a74b68600df5bb9005cbda784df25af2622b66b7cc36cc9a4917ed",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

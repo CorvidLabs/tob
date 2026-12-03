@@ -7,11 +7,11 @@
   "title": "Release-0-4-1-version-bump-pins-agree",
   "description": "release-0-4-1-version-bump-pins-agree",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "b128328043d210fc7947b675b95d6e1f46533c2d",
   "created_at": 1796261576,
-  "updated_at": 1796261779,
+  "updated_at": 1796261790,
   "affected_specs": [
     "core",
     "package"
