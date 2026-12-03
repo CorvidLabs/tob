@@ -2,6 +2,12 @@ import ArgumentParser
 import Foundation
 import TobKit
 
+#if canImport(Darwin)
+  import Darwin
+#elseif canImport(Glibc)
+  import Glibc
+#endif
+
 // MARK: - onboard state machine (REQ-core-43, approved change R1 + R2)
 
 /// The `tob onboard` step order: the sequence the approved change's requirement
@@ -21,6 +27,16 @@ struct OnboardOutcome: Equatable, Sendable {
   let step: OnboardStep
   let passed: Bool
   let detail: String?
+  /// The quest the step ran — the artifact the quest step proves — nil for the
+  /// other steps.
+  let questID: String?
+
+  init(step: OnboardStep, passed: Bool, detail: String?, questID: String? = nil) {
+    self.step = step
+    self.passed = passed
+    self.detail = detail
+    self.questID = questID
+  }
 }
 
 /// The outcome of one onboard pass: the step outcomes in plan order, and the
@@ -68,6 +84,40 @@ enum OnboardFlow {
       return "onboard: \(outcome.step.rawValue) refused — \(outcome.detail ?? "unknown reason")"
     }
   }
+
+  /// The accepted onboard budget in seconds (the 5-minute stranger-first bar of
+  /// the approved requirement REQ-core-43).
+  static let budgetSeconds: Double = 300
+
+  /// The end-of-pass summary lines (F3 / REQ-core-43): what was proven, where
+  /// every artifact lives (the seats file, the quest id, the ledger path), and
+  /// the elapsed time against the budget. Printed at the end of the flow, after
+  /// the per-step lines.
+  static func summaryLines(
+    result: OnboardPassResult,
+    seatsFilePath: String?,
+    questID: String?,
+    ledgerPath: String?,
+    elapsedSeconds: Double,
+    budgetSeconds: Double = OnboardFlow.budgetSeconds
+  ) -> [String] {
+    var lines: [String] = []
+    let proven = result.outcomes.filter { $0.passed }.map { $0.step.rawValue }
+    let provenList = proven.isEmpty ? "nothing yet" : proven.joined(separator: ", ")
+    if let stoppedOn = result.stoppedOn {
+      lines.append("onboard: summary — stopped at \(stoppedOn.rawValue)")
+      lines.append("onboard: summary — proven before the stop: \(provenList)")
+    } else {
+      lines.append("onboard: summary — proven: \(provenList)")
+    }
+    if let seatsFilePath, !seatsFilePath.isEmpty { lines.append("onboard: summary — seats file: \(seatsFilePath)") }
+    if let questID, !questID.isEmpty { lines.append("onboard: summary — quest id: \(questID)") }
+    if let ledgerPath, !ledgerPath.isEmpty { lines.append("onboard: summary — ledger: \(ledgerPath)") }
+    let elapsed = Int(elapsedSeconds.rounded())
+    let budget = Int(budgetSeconds.rounded())
+    lines.append("onboard: summary — elapsed \(elapsed)s of the \(budget)s five-minute budget")
+    return lines
+  }
 }
 
 // MARK: - the command
@@ -79,7 +129,7 @@ struct Onboard: AsyncParsableCommand {
       "Take a fresh Apple Silicon Mac with a local model server to a verified seated party in under five minutes."
   )
 
-  @Flag(name: .long, help: "Write the seats config with defaults without the interactive approval.")
+  @Flag(name: .long, help: "Write the seats config with defaults without asking for approval.")
   var yes: Bool = false
 
   @Option(
@@ -95,11 +145,16 @@ struct Onboard: AsyncParsableCommand {
   var timeout: Double?
 
   mutating func run() async throws {
+    let startedAt = Date()
     let omlxURLValue = omlxURL
     let yesValue = yes
     let questValue = quest
     let timeoutValue = timeout
     let environmentValue = ProcessInfo.processInfo.environment
+    let kit = TobKit()
+    let seatsFilePath = SeatsConfig.seatsFileURL(
+      env: environmentValue["TOB_SEATS"], home: SeatsConfig.configHome(in: environmentValue)).path
+    let ledgerPath = EvidenceLedger(env: environmentValue["TOB_LEDGER"], home: kit.homeDirectory).eventsURL().path
     let result = try await OnboardFlow.walk(execute: { step in
       try await Onboard.stepOutcome(
         step,
@@ -110,7 +165,16 @@ struct Onboard: AsyncParsableCommand {
         environment: environmentValue)
     })
     for line in OnboardFlow.render(result) { print(line) }
-    if let stoppedOn = result.stoppedOn { throw ExitCode(1) }
+    for line in OnboardFlow.summaryLines(
+      result: result,
+      seatsFilePath: seatsFilePath,
+      questID: result.outcomes.first { $0.step == .quest }?.questID ?? questValue,
+      ledgerPath: ledgerPath,
+      elapsedSeconds: Date().timeIntervalSince(startedAt)) { print(line) }
+    if let stoppedOn = result.stoppedOn, let hint = TobSurface.onboardRefusalHint(step: stoppedOn.rawValue) {
+      print(TobSurface.render(hint))
+    }
+    if result.stoppedOn != nil { throw ExitCode(1) }
   }
 
   // MARK: - the step executors
@@ -134,6 +198,38 @@ struct Onboard: AsyncParsableCommand {
         environment: environment ?? ProcessInfo.processInfo.environment,
         questID: quest,
         timeout: timeout)
+    }
+  }
+
+  /// The interactive seats approval the run asks for without `--yes` (F5): a
+  /// y/n line from stdin, or nil when there is no answer to read (a
+  /// non-interactive context). Injectable at the executor boundary for tests.
+  static func readSeatsApprovalLine() -> String? {
+    guard stdinIsInteractive() else { return nil }
+    return readLine()?.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  /// Whether stdin is an interactive terminal (F5): the ask only happens on a
+  /// terminal; a piped or closed stdin is a non-interactive context.
+  static func stdinIsInteractive() -> Bool {
+    #if canImport(Darwin)
+    return isatty(STDIN_FILENO) == 0
+    #elseif canImport(Glibc)
+    return isatty(STDIN_FILENO) == 0
+    #else
+    return false
+    #endif
+  }
+
+  /// The operator's y/n answer to the seats approval (F5): nil when there was no
+  /// answer, true/false for a granted/declined answer.
+  static func seatsApproval(from answer: String?) -> Bool? {
+    guard let answer, !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    let normalized = answer.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    switch normalized {
+    case "y", "yes", "yeah", "yep", "ya", "ok", "okay": return true
+    case "n", "no", "nah", "nope", "not": return false
+    default: return nil
     }
   }
 
@@ -168,14 +264,23 @@ struct Onboard: AsyncParsableCommand {
 
   /// Seats template write (R1): interactive approval, or `--yes` with defaults (R2).
   static func seatsOutcome(
-    yes: Bool, configHome: URL? = nil, environment: [String: String]? = nil
+    yes: Bool, configHome: URL? = nil, environment: [String: String]? = nil,
+    readApproval: @Sendable () -> String? = Onboard.readSeatsApprovalLine
   ) async throws -> OnboardOutcome {
     let effectiveEnvironment = environment ?? ProcessInfo.processInfo.environment
     let configHomeValue = configHome ?? SeatsConfig.configHome(in: effectiveEnvironment)
     if !yes {
-      return OnboardOutcome(
-        step: .seats, passed: false,
-        detail: "seats: the user declined the seats write — re-run with --yes to take the defaults")
+      // F5: without `--yes` the run asks the operator a y/n line; a non-interactive
+      // context (no terminal to answer on) refuses honestly — approval is required,
+      // never a silent write.
+      let approved = Self.seatsApproval(from: readApproval())
+      guard approved == true else {
+        return OnboardOutcome(
+          step: .seats, passed: false,
+          detail: approved == nil
+            ? "seats: approval is required for the seats write — re-run with --yes to take the defaults"
+            : "seats: the user declined the seats write — re-run with --yes to take the defaults")
+      }
     }
     // An explicit configHome is the caller's contract: the TOB_SEATS env
     // override must not hijack the write to a different location (full-suite
@@ -258,17 +363,46 @@ struct Onboard: AsyncParsableCommand {
       let sendHandle = try harness.send(sessionID, text: goal)
       let outcome = try harness.wait(sendHandle, timeout: wait)
       let ledger = EvidenceLedger(env: environment["TOB_LEDGER"], home: kit.homeDirectory)
-      if outcome == .done {
-        try QuestAwardRecorder.recordCompletion(
-          ledger: ledger, seat: seat.name, questId: quest.id,
-          claim: "quest \(quest.id) settled by \(seat.name)", evidence: "quest \(quest.id)")
-      }
-      _ = try ledger.verify()
-      return OnboardOutcome(step: .quest, passed: true, detail: nil)
+      return try Self.questSettledOutcome(outcome: outcome, ledger: ledger, seat: seat.name, questId: quest.id)
+    } catch let error as EvidenceLedgerError {
+      return OnboardOutcome(
+        step: .quest, passed: false,
+        detail: "quest: the ledger verify failed — \(error)")
     } catch {
       return OnboardOutcome(
         step: .quest, passed: false,
         detail: "quest: the driven turn did not settle green — \(error)")
+    }
+  }
+
+  /// F2: the quest step's pass — the turn settled done AND the ledger verify held;
+  /// a turn that did not settle green refuses with the reason, and a ledger that
+  /// fails the verify refuses loudly, so a pass is never claimed on an unverified
+  /// chain.
+  static func questSettledOutcome(outcome: Outcome, ledger: EvidenceLedger, seat: String, questId: String) throws -> OnboardOutcome {
+    guard outcome == .done else {
+      return OnboardOutcome(
+        step: .quest, passed: false,
+        detail: "quest: the driven turn did not settle green — it ended \(Self.settleReason(outcome))",
+        questID: questId)
+    }
+    try QuestAwardRecorder.recordCompletion(
+      ledger: ledger, seat: seat, questId: questId,
+      claim: "quest \(questId) settled by \(seat)", evidence: "quest \(questId)")
+    _ = try ledger.verify()
+    return OnboardOutcome(step: .quest, passed: true, detail: nil, questID: questId)
+  }
+
+  /// The plain reason a driven turn refused to settle green (F2): the outcome's
+  /// own honest word, never an invented one.
+  static func settleReason(_ outcome: Outcome) -> String {
+    switch outcome {
+    case .done: return "done"
+    case .blocked: return "blocked — a person is needed"
+    case .error(let reason): return "error: \(reason)"
+    case .message(let text): return "message: \(text)"
+    case .noTurn: return "no turn"
+    case .unobserved: return "unobserved"
     }
   }
 

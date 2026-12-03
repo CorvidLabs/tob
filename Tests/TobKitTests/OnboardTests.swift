@@ -74,12 +74,35 @@ final class OnboardTests: XCTestCase {
   }
 
   func testOnboardSeatsRefusalWhenTheUserDeclinesTheWrite() async throws {
-    let outcome = try await Onboard.seatsOutcome(yes: false)
+    let outcome = try await Onboard.seatsOutcome(yes: false, readApproval: { "n" })
     XCTAssertFalse(outcome.passed)
     XCTAssertEqual(outcome.step, .seats)
     XCTAssertTrue(
       (outcome.detail ?? "").contains("declined"),
       "the refusal must be plain and say what to do next: \(outcome.detail ?? "")")
+  }
+
+  func testOnboardSeatsWithoutYesAsksAndRefusesWhenApprovalIsRequired() async throws {
+    // F5: without `--yes` the run asks the operator a y/n line; a non-interactive
+    // context (no terminal to answer on) refuses honestly — approval is required,
+    // never a silent write.
+    let outcome = try await Onboard.seatsOutcome(yes: false, readApproval: { nil })
+    XCTAssertFalse(outcome.passed)
+    XCTAssertEqual(outcome.step, .seats)
+    XCTAssertTrue(
+      (outcome.detail ?? "").contains("approval is required"),
+      "the refusal must say approval is required: \(outcome.detail ?? "")")
+  }
+
+  func testOnboardSeatsApprovalWritesTheRosterWhenTheAnswerIsYes() async throws {
+    let temp = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-seats-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: temp) }
+    let outcome = try await Onboard.seatsOutcome(
+      yes: false, configHome: temp, environment: nil, readApproval: { "y" })
+    XCTAssertTrue(outcome.passed, "an approved answer must write the roster: \(outcome.detail ?? "")")
+    let seats = try SeatsConfig.seats(inHome: temp, env: nil)
+    XCTAssertFalse(seats.isEmpty)
   }
 
   func testOnboardSeatsWritesTheTemplateAndParsesTheRosterWhenYes() async throws {
@@ -117,6 +140,62 @@ final class OnboardTests: XCTestCase {
       }
       XCTAssertEqual(exit.rawValue, 1)
     }
+  }
+
+  // MARK: - F2 + F3 — the quest settle gate, and the end-of-pass summary
+
+  func testOnboardQuestStepRefusesWhenTheTurnDidNotSettleGreen() async throws {
+    let tempHome = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-quest-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: tempHome) }
+    let ledger = EvidenceLedger(env: nil, home: tempHome)
+    let outcome = try Onboard.questSettledOutcome(outcome: .blocked, ledger: ledger, seat: "flint", questId: "q-1")
+    XCTAssertFalse(outcome.passed)
+    XCTAssertEqual(outcome.step, .quest)
+    XCTAssertEqual(outcome.questID, "q-1")
+    XCTAssertTrue((outcome.detail ?? "").contains("did not settle green"))
+  }
+
+  func testOnboardQuestStepPassesOnlyWhenTheTurnDoneAndTheLedgerVerified() async throws {
+    let tempHome = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-quest-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: tempHome) }
+    let ledger = EvidenceLedger(env: nil, home: tempHome)
+    let outcome = try Onboard.questSettledOutcome(outcome: .done, ledger: ledger, seat: "flint", questId: "q-1")
+    XCTAssertTrue(outcome.passed)
+    XCTAssertEqual(outcome.questID, "q-1")
+  }
+
+  func testOnboardFlowSummaryLinesNameProvenArtifactsAndElapsedTime() {
+    let result = OnboardPassResult(
+      outcomes: [
+        OnboardOutcome(step: .doctor, passed: true, detail: nil),
+        OnboardOutcome(step: .seats, passed: true, detail: nil),
+        OnboardOutcome(step: .quest, passed: false, detail: "quest: no quest", questID: nil),
+      ],
+      stoppedOn: .quest)
+    let lines = OnboardFlow.summaryLines(
+      result: result, seatsFilePath: "/tmp/tob.toml", questID: nil, ledgerPath: "/tmp/events.jsonl", elapsedSeconds: 61)
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — stopped at quest" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — proven before the stop: doctor, seats" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — seats file: /tmp/tob.toml" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — ledger: /tmp/events.jsonl" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — elapsed 61s of the 300s five-minute budget" })
+  }
+
+  func testOnboardFlowSummaryLinesForACompletePassNameTheProvenSteps() {
+    let result = OnboardPassResult(
+      outcomes: [
+        OnboardOutcome(step: .doctor, passed: true, detail: nil),
+        OnboardOutcome(step: .seats, passed: true, detail: nil),
+        OnboardOutcome(step: .quest, passed: true, detail: nil, questID: "q-1"),
+      ],
+      stoppedOn: nil)
+    let lines = OnboardFlow.summaryLines(
+      result: result, seatsFilePath: "/tmp/tob.toml", questID: "q-1", ledgerPath: "/tmp/events.jsonl", elapsedSeconds: 12.4)
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — proven: doctor, seats, quest" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — quest id: q-1" })
+    XCTAssertTrue(lines.contains { $0 == "onboard: summary — elapsed 12s of the 300s five-minute budget" })
   }
 
   // MARK: - T3 — the stranger-test pass 1: a fresh-install onboard run in a
