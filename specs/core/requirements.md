@@ -37,7 +37,7 @@ Acceptance Criteria:
 ### REQ-core-2 — `tob env`
 
 `tob env` SHALL print the machine's local tooling environment: the `TobKit` name and
-version (`TobKit 0.2.0`), the one-line environment summary (macOS version + hostname),
+version (`TobKit 0.4.1`), the one-line environment summary (macOS version + hostname),
 the workspace path (`~/Development/_tob`), the vault root (`~/Vault`, the `tob vault`
 root, `TOB_VAULT` override), the paths of
 the `chough`, `specsync`, and `hc` binaries, and the model-orchestra summary.

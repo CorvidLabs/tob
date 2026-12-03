@@ -4,6 +4,50 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-03
+
+### Added
+- **`tob onboard` — the stranger-first surface** (REQ-core-43/44): a fresh
+  Apple-silicon Mac with a local model server reaches a working seated party
+  in under five minutes — doctor checks, seats config written with an
+  interactive approval (a visible ask; `--yes` takes the defaults), a first
+  real quest through the real backend, the first witnessed XP row proven by
+  `tob ledger verify`, and an end-of-pass summary naming every artifact and
+  the elapsed time. Live run proven: 60.5s against the 300s budget.
+- **Help/usage/error hints generated from the registered command surface**
+  (REQ-core-44): the help tree, per-command usage and every error hint derive
+  from the ArgumentParser definitions, so documentation cannot drift from
+  behavior; hand-editing rendered help text is a review-blocking finding.
+- **Astra, Fable and Grok are real characters** (REQ-core-45): persona
+  advisor templates (identity + review philosophy, model-authored,
+  human-reviewed), profiles in the model team, and council memory — round
+  two remembers round one, capped at 10 rounds with one honest accumulated
+  rollup line; the advisor panel log shows their latest delivered verdict
+  from the real ledger.
+- **qwen38/glm53 scorecard backfill**: real graded evidence rows so their
+  panels show earned skill bars.
+
+### Fixed
+- **The usage pay site derives the work item from the parsed
+  ArgumentParser command structure** (REQ-core-41, fable's round-5 finding):
+  verb and target come from the parse at the paying entry points, never from
+  re-scanning argv; boolean/value flags in any position cannot change the
+  keyed work item (flag-position matrix across agent/image/omlx verbs).
+- The party-status sampler renders an active seat with a GPU-only scrape as
+  `unknown`, never a false `idle`; `tok/s` parsing anchors on the unit
+  ("retry in ~2m" is not 2 tok/s); the k multiplier applies to context
+  tokens (19k = 19000).
+- The onboard TTY check reads the isatty convention correctly (a real
+  terminal gets the ask); an unknown `--quest` refuses naming the id; a
+  launch-wait failure refuses honestly instead of escaping raw.
+
+### Records
+- Three SpecSync changes archived (characters, stranger-first surface,
+  pay site), each scoped-review-passed with Leif's verbatim gates recorded.
+- The rune Swift port stages 1-4b reviewed (astra + fable verdict READY;
+  the council's maiden-round design catches implemented); landed for the
+  next release.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
