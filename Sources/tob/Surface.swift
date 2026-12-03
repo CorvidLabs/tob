@@ -14,14 +14,39 @@ enum TobSurface {
   }
 
   /// A hint for one registered command path, e.g. ["quest", "new"] →
-  /// `tob quest new`.
-  static func hint(path: [String], action: String) -> TobHint {
-    TobHint(path: path, action: action)
+  /// `tob quest new`. Returns nil when the path is not in the registered surface
+  /// (F4 / REQ-core-44): a hint that suggests a command the surface does not know
+  /// is never carried — the suggested command must be a registered command, or
+  /// there is nothing to render.
+  static func hint(path: [String], action: String) -> TobHint? {
+    guard knows(path) else { return nil }
+    return TobHint(path: path, action: action)
   }
 
   /// Render a hint into the plain one-line next action a refusal prints.
   static func render(_ hint: TobHint) -> String {
     "run 'tob \(hint.path.joined(separator: " "))' \(hint.action)"
+  }
+
+  /// The next-action hint for one onboard refusal, generated from the
+  /// registered surface (F4 / REQ-core-44): nil unless the suggested command is
+  /// registered.
+  static func onboardRefusalHint(step: String) -> TobHint? {
+    switch step {
+    case "doctor": return hint(path: ["onboard"], action: "doctor")
+    case "seats": return hint(path: ["onboard"], action: "seats")
+    case "quest": return hint(path: ["quest", "new"], action: "the goal")
+    default: return nil
+    }
+  }
+
+  /// Every hint in the registered surface, one per registered command with a
+  /// real path — the set the over-all-hints test walks (F4 / REQ-core-44).
+  static func allHints() -> [TobHint] {
+    TobSurface.registeredEntries().compactMap { entry -> TobHint? in
+      guard !entry.path.isEmpty else { return nil }
+      return TobSurface.hint(path: entry.path, action: "run")
+    }
   }
 
   /// Does the registered surface know this command path (e.g. ["quest", "new"])?

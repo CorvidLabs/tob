@@ -38,6 +38,21 @@ final class TobHelpSurfaceTests: XCTestCase {
       "the registry must walk exactly the registered tree")
   }
 
+  // MARK: - F4 — every hint names a registered command
+
+  func testEveryHintInTheRegisteredSurfaceNamesARegisteredCommand() {
+    let hints = TobSurface.allHints()
+    XCTAssertFalse(hints.isEmpty, "the registered surface must carry hints")
+    for hint in hints {
+      XCTAssertTrue(TobSurface.knows(hint.path), "the hint for \(hint.path) must name a registered command")
+      XCTAssertEqual(TobSurface.render(hint), "run 'tob \(hint.path.joined(separator: " "))' \(hint.action)")
+    }
+  }
+
+  func testHintForAnUnregisteredCommandIsNil() {
+    XCTAssertNil(TobSurface.hint(path: ["onboard", "does-not-exist"], action: "run"))
+  }
+
   // MARK: - rendered help == the registered surface
 
   func testRootHelpRendersTheRegisteredSurfaceIncludingOnboard() throws {
