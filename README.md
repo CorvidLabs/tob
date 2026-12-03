@@ -16,7 +16,7 @@ local ComfyUI or diffusers install, agent orchestration wants
 [corvid](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
-**Version 0.4.0.** See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.4.1.** See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
