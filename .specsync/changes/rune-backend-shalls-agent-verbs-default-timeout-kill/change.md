@@ -1,6 +1,6 @@
 ---
 id: rune-backend-shalls-agent-verbs-default-timeout-kill
-state: approved
+state: verifying
 type: feature
 base_commit: 0832d05b81eb983dc2b1bcf8f3e94f3836cf57d6
 ---

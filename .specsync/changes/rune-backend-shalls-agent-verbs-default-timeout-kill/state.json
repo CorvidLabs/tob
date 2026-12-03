@@ -7,10 +7,11 @@
   "title": "Rune-backend-shalls-agent-verbs-default-timeout-kill",
   "description": "rune-backend-shalls-agent-verbs-default-timeout-kill",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "0832d05b81eb983dc2b1bcf8f3e94f3836cf57d6",
   "created_at": 1796286386,
-  "updated_at": 1796286442,
+  "updated_at": 1796306075,
   "affected_specs": [
     "core"
   ],
