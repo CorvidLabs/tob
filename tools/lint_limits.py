@@ -27,7 +27,6 @@ FILE_EXEMPT_PREFIXES = ("Tests/", "Sources/tob/Surface.swift")  # Surface: gener
 # SHRINKS under the ceiling prints a removable-entry warning. Entries die as
 # the file-split batch lands — never add to this dict.
 KNOWN_BREACHES = {
-    "Sources/tob/Tob.swift": 3674,
     "Sources/TobKit/ComfyUI.swift": 2113,
     "Sources/TobKit/Character.swift": 1331,
     "Sources/TobKit/RuneParsers.swift": 1178,

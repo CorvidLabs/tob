@@ -1,0 +1,545 @@
+import ArgumentParser
+import Foundation
+import TobKit
+
+// MARK: - agent
+
+/**
+ * Character panels for the local agent team (design §5, quest q-18).
+ *
+ * `tob agent status` renders the character panel: one line per seated
+ * character (name, level, xp bar, party) computed read-only from the scorecard
+ * evidence and the quest store. `--panel <name>` renders the full sheet;
+ * `--json` prints one sorted-key JSON object for agents; `--ascii` forces the
+ * plain-ASCII fallback. Read-only: no ledger, no character state writes.
+ */
+struct Agent: AsyncParsableCommand {
+    /// The agent seat/character name — the documented name-first shape
+    /// (`tob agent <name> status | send | stop | do quest`); nil renders the
+    /// roster (`tob agent status`).
+    @Argument(help: "The agent seat/character name; omit for the roster view (name-first: tob agent <name> status | send | stop | do quest).")
+    var seatName: String?
+
+    static let configuration = CommandConfiguration(
+        commandName: "agent",
+        abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
+        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentCouncil.self]
+    )
+
+    /// No subcommand dispatched: the optional seat positional above consumed
+    /// the leading token, so a bare (`tob agent`) or verb-led (`tob agent status`)
+    /// invocation lands here and renders the roster unless the consumed token
+    /// named a configured seat.
+    mutating func run() async throws {
+        // Verb-first driving forms are refused: the documented shape is
+        // name-first (`tob agent <name> status | send | stop | do quest`).
+        if let seatName, ["send", "stop", "do"].contains(seatName) {
+            FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
+            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
+            throw ExitCode(1)
+        }
+        let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
+        let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
+        let text = try await AgentStatus.render(
+            env: ProcessInfo.processInfo.environment,
+            seatName: resolvedSeat?.id,
+            panel: nil,
+            scorecard: [],
+            json: false,
+            ascii: false,
+            profile: nil
+        )
+        print(text)
+    }
+}
+
+struct Party: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "party",
+        abstract: "Parties: cast a party and write the pinned party file.",
+        subcommands: [PartyCast.self]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct PartyCast: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "cast", abstract: "Cast a party: bind roles to configured seats and write the pinned party file.")
+
+    @Argument(help: "Party name.")
+    var party: String
+
+    @Option(name: .long, help: "Shape: solo, three.")
+    var shape: String?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let env = ProcessInfo.processInfo.environment
+        let seats = try SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
+        let file = try PartyCasting.cast(name: party, shape: shape ?? "three", seats: seats)
+        let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
+        try store.save(file)
+        print("wrote \(store.rootURL.appendingPathComponent("\(file.name).toml", isDirectory: false).path) (pinned; \(file.seats.count) seats)")
+    }
+}
+
+// MARK: - agent driving (party-cast-1 build step 4; agent-safety-1 scope 4)
+
+/**
+ `tob agent <name> …` driving surface: one seated agent at a time, driven
+ through the conductor-facing `Harness` trait (design docs/DESIGN-party-layer.md
+ §9.2; the harness trait doc §2; party-cast-1 build step 2's cross-process outcome
+ persistence).
+
+ - `send`: spawn-if-needed → consume the launch handle → send → wait; the turn
+   handle lands in the session store, so retrying a wait never resends.
+ - `stop`: idempotent kill through the trait.
+ - `do quest <id>`: resolve the quest's open subquest worker onto a seat, then
+   run the quest goal through the same spawn-if-needed → consume-launch → send
+   path.
+ */
+struct AgentSend: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "send", abstract: "Send one turn to a seated agent through the harness trait (spawn-if-needed -> consume the launch handle -> send).")
+
+    @ParentCommand var parent: Agent
+
+    @Argument(help: "The text of the turn.")
+    var text: String
+
+    @Option(name: .long, help: "Seconds to wait for the turn to settle. Default 600.")
+    var timeout: Double?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? "")
+        let wait = AgentCommandHarness.waitSeconds(timeout)
+        // The backend comes from the seat's `harness` field — an explicit
+        // `rune`/`rune-shell` binding, or the Herdr install with the rune default
+        // when Herdr is absent (REQ-core-42) — and the driven turn runs through it:
+        // spawn-if-needed → consume-the-launch → send → wait.
+        let backend = try AgentCommandHarness.backendKind(for: seat, environment: ProcessInfo.processInfo.environment)
+        let launchTask = "launched by tob agent send for seat \(seat.name)"
+        let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let driven: (sessionID: String, outcome: Outcome)
+        do {
+            if backend == "rune" {
+                let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
+                let runtime = try AgentCommandHarness.runtimeArgv(for: seat, environment: ProcessInfo.processInfo.environment)
+                let drivenRune: (sessionID: String, outcome: Outcome)
+                do {
+                    drivenRune = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd, runtime: runtime)
+                } catch let error as AgentDrivingError {
+                    // ONE FIX (ci-freeze-diagnostic): after the drive errors, reap
+                    // the spawned session through the same process-local backend;
+                    // best effort, an error here is honest and never masks the
+                    // drive's error.
+                    do {
+                        if let live = try AgentCommandHarness.liveSession(for: seat, harness: harness) {
+                            try AgentCommandHarness.kill(harness: harness, session: live)
+                        }
+                    } catch {
+                        // The reap's own failure is honest and never masks the
+                        // drive's error.
+                    }
+                    FileHandle.standardError.write(Data("agent send: \(error)\n".utf8))
+                    throw ExitCode(1)
+                }
+                driven = drivenRune
+                // ONE FIX (ci-freeze-diagnostic): after the drive completes — done
+                // or error — the owning process tears down the spawned session it
+                // owns (the rune backend is process-local; the owning process tears
+                // its rune sessions down before it exits), so no rune session
+                // outlives the drive. Best effort: an error here is honest and
+                // never masks the drive's outcome. The herdr leg keeps today (the
+                // herdr terminals persist and the suite's stop step owns them).
+                do {
+                    try AgentCommandHarness.reapDrivenSession(harness: harness, session: drivenRune.sessionID)
+                } catch {
+                    // ONE FIX (ci-freeze-diagnostic): the reap's own failure is
+                    // honest and never masks the drive's outcome, but it is now
+                    // said once on stderr so the surviving teardown is visible.
+                    FileHandle.standardError.write(Data("agent send: teardown reap failed: \(error)\n".utf8))
+                }
+            } else {
+                let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
+                driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd)
+            }
+        } catch let error as AgentDrivingError {
+            FileHandle.standardError.write(Data("agent send: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        AgentSend.report(driven.sessionID, outcome: driven.outcome)
+        if let code = AgentSend.exitCode(for: driven.outcome) { throw code }
+    }
+
+    /// The conductor-facing consequence of one settled turn, as the process exit
+    /// code for the driving command (design: done → 0, blocked → the human gate).
+    static func exitCode(for outcome: Outcome) -> ExitCode? {
+        switch outcome {
+        case .done: return nil
+        case .blocked: return ExitCode(9)
+        case .error: return ExitCode(1)
+        case .message: return nil
+        case .noTurn: return nil
+        case .unobserved: return ExitCode(2)
+        }
+    }
+
+    static func report(_ session: String, outcome: Outcome) {
+        switch outcome {
+        case .done:
+            print("\(session) done")
+        case .blocked:
+            print("\(session) blocked")
+        case .error(let reason):
+            print("agent send: \(session) error: \(reason)")
+        case .message(let message):
+            print("\(session) message: \(message)")
+        case .noTurn:
+            print("\(session) no turn")
+        case .unobserved:
+            print("\(session) unobserved")
+        }
+    }
+}
+
+struct AgentStop: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "stop", abstract: "Stop a seated agent through the harness trait (idempotent kill).")
+
+    @ParentCommand var parent: Agent
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? "")
+        let backend = try AgentCommandHarness.backendKind(for: seat, environment: ProcessInfo.processInfo.environment)
+        // Scoped to THIS seat's sessions only: match the tob-owned spawn-time
+        // terminal name. Other seats' live sessions are never touched, and a
+        // seat name that looks like an address cannot kill that address
+        // (agent-safety-1 B1; corvid-agent #58 finding 2).
+        if backend == "rune" {
+            let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
+            let live = try AgentCommandHarness.liveRefs(harness: harness, seat: seat)
+            if live.isEmpty {
+                print("\(parent.seatName ?? "") no live session")
+                return
+            }
+            for session in live { try AgentCommandHarness.kill(harness: harness, session: session.address) }
+            print("stopped \(parent.seatName ?? ""): \(live.map { $0.address })")
+        } else {
+            let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
+            let live = try AgentCommandHarness.liveRefs(harness: harness, seat: seat)
+            if live.isEmpty {
+                print("\(parent.seatName ?? "") no live session")
+                return
+            }
+            for session in live { try AgentCommandHarness.kill(harness: harness, session: session.address) }
+            print("stopped \(parent.seatName ?? ""): \(live.map { $0.address })")
+        }
+    }
+}
+
+struct AgentDo: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "do", abstract: "Drive an agent to do a quest through the harness trait.", subcommands: [AgentDoQuest.self])
+
+    mutating func run() async throws {}
+}
+
+struct AgentDoQuest: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "quest", abstract: "Do one quest through the harness trait (spawn-if-needed -> consume the launch handle -> send the quest goal).")
+
+    @ParentCommand var parent: Agent
+
+    @Argument(help: "The quest id.")
+    var quest: String
+
+    @Option(name: .long, help: "Seconds to wait for the turn to settle. Default 600.")
+    var timeout: Double?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let questsRoot = Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory)
+        let quests = try Quest.listQuests(root: questsRoot)
+        guard let found = quests.first(where: { $0.id == quest }) else {
+            FileHandle.standardError.write(Data("agent do quest: no quest \(quest) at \(questsRoot.path) — list them with: tob quest list\n".utf8))
+            throw ExitCode(1)
+        }
+        let subs = (try? Quest.subs(of: found.id, root: questsRoot)) ?? []
+        let worker = subs.first?.worker
+        guard let worker, !worker.isEmpty else {
+            FileHandle.standardError.write(Data("agent do quest: no worker assigned to a subquest of \(found.id) — a subquest worker is any configured seat, assign one in the quest records\n".utf8))
+            throw ExitCode(1)
+        }
+        let seat = try AgentCommandHarness.seat(forName: parent.seatName ?? worker)
+        let wait = AgentCommandHarness.waitSeconds(timeout)
+        let goal = "quest \(found.id): \(found.goal)"
+        // The backend comes from the seat's `harness` field — an explicit
+        // `rune`/`rune-shell` binding, or the Herdr install with the rune default
+        // when Herdr is absent (REQ-core-42) — and the driven turn runs through it.
+        let backend = try AgentCommandHarness.backendKind(for: seat, environment: ProcessInfo.processInfo.environment)
+        let launchTask = "launched by tob agent do quest \(found.id) for seat \(seat.name)"
+        let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let driven: (sessionID: String, outcome: Outcome)
+        do {
+            if backend == "rune" {
+                let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
+                let runtime = try AgentCommandHarness.runtimeArgv(for: seat, environment: ProcessInfo.processInfo.environment)
+                let drivenRune: (sessionID: String, outcome: Outcome)
+                do {
+                    drivenRune = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd, runtime: runtime)
+                } catch let error as AgentDrivingError {
+                    // ONE FIX (ci-freeze-diagnostic): after the drive errors, reap
+                    // the spawned session through the same process-local backend;
+                    // best effort, an error here is honest and never masks the
+                    // drive's error.
+                    do {
+                        if let live = try AgentCommandHarness.liveSession(for: seat, harness: harness) {
+                            try AgentCommandHarness.kill(harness: harness, session: live)
+                        }
+                    } catch {
+                        // The reap's own failure is honest and never masks the
+                        // drive's error.
+                    }
+                    FileHandle.standardError.write(Data("agent do quest: \(error)\n".utf8))
+                    throw ExitCode(1)
+                }
+                driven = drivenRune
+                // ONE FIX (ci-freeze-diagnostic): after the drive completes — done
+                // or error — the owning process tears down the spawned session it
+                // owns (the rune backend is process-local; the owning process tears
+                // its rune sessions down before it exits), so no rune session
+                // outlives the drive. Best effort: an error here is honest and
+                // never masks the drive's outcome. The herdr leg keeps today (the
+                // herdr terminals persist and the suite's stop step owns them).
+                do {
+                    try AgentCommandHarness.reapDrivenSession(harness: harness, session: drivenRune.sessionID)
+                } catch {
+                    // ONE FIX (ci-freeze-diagnostic): the reap's own failure is
+                    // honest and never masks the drive's outcome, but it is now
+                    // said once on stderr so the surviving teardown is visible.
+                    FileHandle.standardError.write(Data("agent do quest: teardown reap failed: \(error)\n".utf8))
+                }
+            } else {
+                let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
+                driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd)
+            }
+        } catch let error as AgentDrivingError {
+            FileHandle.standardError.write(Data("agent do quest: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        let sessionID = driven.sessionID
+        let outcome = driven.outcome
+        AgentSend.report(sessionID, outcome: outcome)
+        if let code = AgentSend.exitCode(for: outcome) { throw code }
+        // SOURCE 1 (xp-sources-1): a real settled done — the settle site — records
+        // the completion row for the seat that drove the quest (the quest id as the
+        // work item), under the ledger's flock, kind completion, fixed award (40), the
+        // witness tob/<version>. Only a real settle can reach here as a done; blocked,
+        // error, unobserved and timeouts never record, so only real settles pay (the
+        // one-award-per-(beneficiary, kind, work item) dedup keeps it at one award).
+        if outcome == .done {
+            let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
+            try QuestAwardRecorder.recordCompletion(
+                ledger: ledger,
+                seat: seat.name,
+                questId: found.id,
+                claim: "quest \(found.id) settled by \(seat.name)",
+                evidence: "quest \(found.id)"
+            )
+        }
+    }
+}
+
+// MARK: - agent party (council fanout, party-cast-1 build step 5)
+
+/**
+ `tob agent party <party> "<message>"` — the party as advisor poll (design
+ docs/DESIGN-party-layer.md §9.3; party-cast-1 design: Leif's decision that the
+ poll has no quest board, no lead turn and no decision — advisor seats in turn,
+ verdict files, collected replies plus a disagreement line, honest outcomes).
+
+ - The party file is read through the party file store; the advisor-role seats
+   are resolved from it onto the configured seats.
+ - Per advisor, in party order: spawn-if-needed through the harness trait,
+   consume the launch handle, one send of the convening message, wait on the
+   send handle against the round's ONE shared conductor deadline (default 600s,
+   `--deadline` override).
+ - A member that has not produced its turn by the deadline — or for which the
+   deadline is already spent — is recorded with its honest outcome and skipped,
+   never invented a verdict.
+ - A settled member's verdict file is written under the sessions root
+   (`<sessions>/<seat>/verdict-<ts>.md`, the turn output) and every reply is
+   collected and printed; a disagreement line prints when the verdicts differ.
+ - The round is written as a quest log entry through the existing quest log
+   mechanism; a round that produces no verdict failed and exits non-zero.
+ */
+struct AgentParty: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "party", abstract: "Convene an advisor poll: fan the message out to advisor seats in turn, collect verdicts.")
+
+    @Argument(help: "The party name, e.g. main-five.")
+    var party: String
+
+    @Argument(help: "The convening message (the task the council reviews).")
+    var message: String
+
+    @Option(name: .long, help: "Shared conductor round deadline in seconds. Default 600.")
+    var deadline: Double?
+
+    @Option(name: .long, help: "Quest to log the round to (the quest records' log operation).")
+    var quest: String?
+
+    /// ONE FIX (ci-freeze-diagnostic): the party command's rune-round teardown —
+    /// after a council round through the process-local rune backend, tear down
+    /// the sessions the round's harness owns, one kill per advisor, best effort:
+    /// an error is honest and never masks the round's result, so the round's
+    /// caller reaches this from a defer-style cleanup that covers both the
+    /// round's return and its throw. The herdr leg keeps today (herdr terminals
+    /// persist; the suite's stop step owns them).
+    ///
+    /// The kill goes through the TobKit conductor-facing generic seam
+    /// (`AgentCommandHarness.kill(harness:session:)` over the harness trait) so
+    /// the teardown is one backend call per advisor, best effort, honest, and
+    /// never masks the round's result.
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let env = ProcessInfo.processInfo.environment
+        let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
+        let file: PartyFile?
+        do {
+            file = try store.load(name: party)
+        } catch {
+            FileHandle.standardError.write(Data("agent party: party file \(party) is unreadable at \(store.rootURL.path)\n".utf8))
+            throw ExitCode(1)
+        }
+        guard let file else {
+            FileHandle.standardError.write(Data("agent party: no party file named \(party) at \(store.rootURL.path) (cast one with: tob party cast --party \(party))\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let seats = try SeatsConfig.seats(inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
+        let advisors = CouncilFanout.advisors(in: file, seats: seats)
+        guard !advisors.isEmpty else {
+            FileHandle.standardError.write(Data("agent party: party \(party) names no advisor seats to convene (the council needs at least one advisor-role seat)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        // The council harness is resolved the way the agent verbs resolve theirs:
+        // the advisors' backend comes from their `harness` bindings (an explicit
+        // `rune`/`rune-shell` binding, or the Herdr-absent default — REQ-core-42)
+        // and one harness serves the round; a mixed party refuses honestly. The
+        // ONE FIX: this command built the Herdr harness unconditionally, so a
+        // rune-leg round still convened through herdr — the poll left herdr
+        // terminals alive and the suite's stop step failed its all-gone assertion.
+        let backend: String
+        do {
+            backend = try AgentCommandHarness.councilBackendKind(for: advisors, environment: env)
+        } catch {
+            FileHandle.standardError.write(Data("agent party: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        // REQ-core-45: the advisors' council memory store (overridable for tests).
+        let memory = CouncilFanout.CouncilMemory(
+            root: URL(fileURLWithPath: env["TOB_ADVISOR_MEMORY"] ?? kit.homeDirectory.appendingPathComponent(".local/share/tob/advisors", isDirectory: true).path)
+        )
+        let roundMemory = memory
+        let roundMessage = message
+        let roundDeadlineOverride = deadline
+        let round: CouncilFanout.CouncilRoundOutcome
+        switch backend {
+        case "rune":
+            // The all-rune party: one RuneHarness serves the round (runCouncil is
+            // generic over the Harness trait, so a single backend instance serves
+            // the round; the backend resolves the seat's agent runtime from the
+            // seat's template).
+            let harness = try AgentCommandHarness.makeRuneBackendHarness(for: advisors[0].seat)
+            // ONE FIX (ci-freeze-diagnostic): the round's rune sessions belong to
+            // this process — the RuneHarness is process-local and rune sessions
+            // are in-process to the owning process (no cross-process persistence,
+            // so a later tob process cannot see or stop them) — and the owning
+            // process tears its rune sessions down before it exits, so after the
+            // round the owning process tears the round's sessions down too: the
+            // round runs through the owning-process teardown helper, which wraps
+            // the round with a defer that kills each advisor's spawn-name session
+            // (best effort, honest, never masking the round's result; the defer
+            // covers the round's throw path as well).
+            round = try await AgentCommandHarness.runRuneCouncilOwningTeardown(harness: harness, advisors: advisors) {
+                try await CouncilFanout.runCouncil(
+                    harness: harness,
+                    advisors: advisors,
+                    message: roundMessage,
+                    roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: roundDeadlineOverride)),
+                    verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory),
+                    roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: roundDeadlineOverride),
+                    memory: roundMemory
+                )
+            }
+        case "herdr":
+            // The all-herdr party keeps today's HerdrHarness.
+            let harness = try AgentCommandHarness.makeHerdrHarness(for: advisors[0].seat, kit: kit, environment: env)
+            round = try await CouncilFanout.runCouncil(
+                harness: harness,
+                advisors: advisors,
+                message: message,
+                roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: deadline)),
+                verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory),
+                roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: deadline),
+                memory: memory
+            )
+        default:
+            throw AgentDrivingError.unimplementedHarness(seat: advisors[0].seat.name, harness: advisors[0].seat.harness)
+        }
+
+        let questsRoot = Quest.questsRoot(env: env["TOB_QUESTS"], home: kit.homeDirectory)
+        if let quest, !quest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let note = CouncilFanout.roundNote(party: party, message: message, verdicts: round.verdicts, timedOut: round.timedOut)
+            let content = try Quest.log(root: questsRoot, questId: quest, note: note)
+            print(content.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+
+        print("council \(party): \(round.verdicts.count) verdict(s) from \(advisors.count) advisor(s)")
+        for verdict in round.verdicts {
+            print("  \(verdict.seat): \(verdict.verdictKey)")
+        }
+        if let line = CouncilFanout.disagreementLine(for: round.verdicts) {
+            print(line)
+        }
+        if !round.timedOut.isEmpty {
+            print("council \(party): timed out (honest outcomes recorded, no verdict invented): \(round.timedOut.joined(separator: ", "))")
+        }
+        if !round.errors.isEmpty {
+            let reasons = zip(round.errors, round.errorReasons).map { "\($0): \($1)" }.joined(separator: "; ")
+            print("council \(party): errors (recorded honestly, the round continued): \(reasons)")
+        }
+        // The ledger write refused for a verdict is never silent: print it the
+        // way errors print, so a refused review_verdict row is visible and the
+        // exit stays honest.
+        if !round.ledgerErrors.isEmpty {
+            print("council \(party): ledger errors (verdicts recorded, their review_verdict rows refused): \(round.ledgerErrors.joined(separator: "; "))")
+        }
+        if round.verdicts.isEmpty {
+            // An advisor poll has no decision and no lead turn: a round that
+            // produced no verdict failed — nothing was dispatched from it.
+            if let quest, !quest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let note = CouncilFanout.roundNote(party: party, message: message, verdicts: round.verdicts, timedOut: round.timedOut)
+                let content = try Quest.log(root: questsRoot, questId: quest, note: note)
+                print(content.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            FileHandle.standardError.write(Data("agent party: advisor poll \(party): no advisor produced a verdict; the round failed and nothing was dispatched\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct AgentCouncil: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "council",
+        abstract: "Convene an advisor poll: fan the message out to advisor seats in turn, collect verdicts.",
+        subcommands: [AgentParty.self]
+    )
+}
+
+/// SOURCE 1 + SOURCE 2 (xp-sources-1): the tob-side award recorder for one quest
+/// settle turn — the ledger the tob-only writer appends under, the witness the
+/// row attests and the pay the witnessed-turn rule allows.
