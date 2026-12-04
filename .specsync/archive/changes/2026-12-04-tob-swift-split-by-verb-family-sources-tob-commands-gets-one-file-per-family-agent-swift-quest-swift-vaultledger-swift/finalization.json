@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-swift-split-by-verb-family-sources-tob-commands-gets-one-file-per-family-agent-swift-quest-swift-vaultledger-swift",
+  "implementation_commit": "3ea411b0effe68f8297831be47f2182027056b62",
+  "implementation_tree": "2c41d640332ba76381c0ee090866e93fd6ab2ffd",
+  "contract_digest": "aaea9774e1191f1c13aadaae3ee6f1b035c8a4c7a6cb275a518bb3a7d6d8d250",
+  "workspace_digest": "d99c77bed16270c7c4d98e9496a6a79a224eb42bd1e863c562a6c97e4d7bcf27",
+  "closing_digest": "a035f8423b4d7e1f6dd81729bc98e8cb3acf2ba97cc7e9ff7e26226bbfe2be45",
+  "review_digest": "d589bf06f13aac761d01a07baa577a5a26e3f29d692b2a3484e3d29a0571698f",
+  "finalization_digest": "5cbbd44dba3dda10ab5244caca274f7cba9a5ee1533112ed29f2f8ce2021e16b",
+  "timestamp": 1796410277
+}
