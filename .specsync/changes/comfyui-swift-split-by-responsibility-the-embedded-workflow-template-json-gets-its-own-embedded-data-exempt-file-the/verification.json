@@ -1,0 +1,18 @@
+{
+  "timestamp": 1796411676,
+  "commit": "93120753dccbc56e769d3760c31fe5f93cb97027",
+  "contract_digest": "73a9f9b3d2ea9299fdd28e14aa7f7e44d41dd510050bee01a6e324ae898b37c2",
+  "execution_digest": "325e135bdf17b14a572c9756967690d703295555c0d7fd77d4b7b2214c528bc8",
+  "workspace_digest": "0c21a2f74837fe2621d3dfecd318a76364b730d97bae70ca5e731782453749bf",
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core --spec image",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-core-47"
+  ]
+}
