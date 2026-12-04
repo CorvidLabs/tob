@@ -5,6 +5,9 @@ status: draft
 files:
   - Sources/tob/Tob.swift
   - Sources/TobKit/ComfyUI.swift
+  - Sources/TobKit/Character.swift
+  - Sources/TobKit/CharacterScorecard.swift
+  - Sources/TobKit/CharacterProfile.swift
   - Sources/TobKit/ComfyUIWorkflowTemplate.swift
   - Sources/TobKit/ComfyUIWorkflowBuilders.swift
   - Sources/TobKit/ComfyUIImage.swift
