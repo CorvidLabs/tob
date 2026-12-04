@@ -4,6 +4,7 @@ version: 1
 status: draft
 files:
   - Sources/tob/Tob.swift
+  - Sources/TobKit/ComfyUI.swift
   - Sources/TobKit/ComfyUIWorkflowTemplate.swift
   - Sources/TobKit/ComfyUIWorkflowBuilders.swift
   - Sources/TobKit/ComfyUIImage.swift
