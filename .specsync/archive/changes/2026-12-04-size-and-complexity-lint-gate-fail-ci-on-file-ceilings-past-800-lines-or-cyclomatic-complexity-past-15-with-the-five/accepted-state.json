@@ -7,11 +7,11 @@
   "title": "Size and complexity lint gate: fail CI on file ceilings past 800 lines or cyclomatic complexity past 15, with the five known breaches allowlisted until the split batch lands",
   "description": "size and complexity lint gate: fail CI on file ceilings past 800 lines or cyclomatic complexity past 15, with the five known breaches allowlisted until the split batch lands",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "526018a95ed5204e166e61a76169aeae2c08fd37",
   "created_at": 1796370845,
-  "updated_at": 1796401451,
+  "updated_at": 1796401461,
   "affected_specs": [
     "ci"
   ],

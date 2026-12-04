@@ -166,6 +166,120 @@
       "requirement_ids": [
         "REQ-ci-2"
       ]
+    },
+    {
+      "timestamp": 1796401450,
+      "commit": "ce66789a4585243d08f780bdf59818e8f0669f6e",
+      "contract_digest": "34e50bfe95e3c8dec578de7c38364942a4bb64cb718d47d29f56498d4508e320",
+      "execution_digest": "dfde35e51a5ad95433e8f2363cad2817a96b2937cc083d28eaaeaa8a19d45a5b",
+      "workspace_digest": "b8efb1f7df3b34e3b660fc792c0c94af5c52127495708fed0e6c4734ca2afaac",
+      "acceptance_input_digest": "d0f814063ccce4d7ef93ff7bc1bd40714335e0add32648b40cc420063674131a",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "docs/DEVELOPERS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "3e2fb6483e05a64a6980579946e7f103bd1e4484fe861ac49355a452fe64a6f4",
+            "entry_digest": "cce1ad9bc050fabbc11d3bb179c54d8d04c7ed39d85195701a562d21b21f9344",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/ci/ci.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "27c36e79557c284b44801963804073d0d99dabdc5f0e2615a186cc8a24f3027c",
+            "entry_digest": "a1c115437dc724b7f1e04467a16143b7905a023b984bb8bce1e2a55e1995c304",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/ci-two-phase-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "95fe7e02aa3e5cfd4e87a10f96624e514fa01189062325051c83317700f38ef4",
+            "entry_digest": "fa3723203983c9f8526f3f0c516d12b40c411039a43507f081ad22e422188e36",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/fix-ci-req-canonical-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b60015448b49484fa7d0da78a4841650db29372f1c4bfca7d80383b177ecd943",
+            "entry_digest": "f4a3d6cc328237126171fa2109d9a198af62d409d1b24c35c4c88d8f1b14959b",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/public-readiness-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "67ff7fb93da082c7eb2cbe044522f176e034fd44d2bc453309c6c1d3032d07a7",
+            "entry_digest": "84092f49e93ed52ba65c6f3462fca637613ba32a7223f0d036e62614ecefe44e",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "faed708821c04142cc724ea070380ecaf7d04cab500f77c439bfa0f43555e2db",
+            "entry_digest": "49da3e6953848c5d9db7aceb9d0cf9a5c0c8d80a803a0b6105b953d8722c7de6",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/tracka-leftovers-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8b6be2886e24d1375f5d7e2d3edd12094549e7262e9667a770ec16325801874c",
+            "entry_digest": "994d6eccf0ba73dd6036008b2a7baf54baa48659e384b55fea05a6a63f2c4ec8",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "33dba86738223111c377ef2ca36d7678b21f82e2e44dd2ed84dafc656348ebb7",
+            "entry_digest": "719093ab148979979f11e0e0871ef4485586fc7c40c896b1f02bd852ee74f43b",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "tools/lint_limits.py",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "cb60da1836911da9c0457673e357b8940a69118e4f5615cc8bae379661107857",
+            "entry_digest": "656c313b076d7e046c5e87c328d3a196f198ed50fb81e0aa19abcb60ded79bad",
+            "owners": [
+              "@exact:delivery"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-2"
+      ]
     }
   ]
 }
