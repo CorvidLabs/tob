@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796399941,
+      "commit": "048f88d0b36fd723a639169eadf10ded6cff12a0",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 2 open tasks in `.specsync/changes/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five/tasks.md` (line 10: \"Run the tool locally: exit 0 with the allowlist; exit 1 on a synthetic\"; line 12: \"Push to PR #75; CI green (Archive, build incl. lint, label).\") and mark each one `[x]`, then re-run `specsync change check size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five`"
+    },
+    {
+      "timestamp": 1796399949,
+      "commit": "048f88d0b36fd723a639169eadf10ded6cff12a0",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 1 open task in `.specsync/changes/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five/tasks.md` (line 13: \"Push to PR #75; CI green (Archive, build incl. lint, label).\") and mark it `[x]`, then re-run `specsync change check size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five`"
+    },
+    {
+      "timestamp": 1796399967,
+      "commit": "048f88d0b36fd723a639169eadf10ded6cff12a0",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 1 open task in `.specsync/changes/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five/tasks.md` (line 13: \"Push to PR #75; CI green (Archive, build incl. lint, label).\") and mark it `[x]`, then re-run `specsync change check size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five`"
+    }
+  ]
+}
