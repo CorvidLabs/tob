@@ -796,19 +796,25 @@ Acceptance Criteria:
 
 ### REQ-core-45
 
-Advisor characters SHALL be real characters: each advisor seat (astra, fable,
-grok) SHALL have (a) a persona advisor template carrying its identity, review
-philosophy and voice, used at every council round so the advisor knows who it
-is; (b) a human-reviewed profile in the model-team format
-(agents/<name>/profile.md, model-authored, Leif-approved); (c) a council
-memory file that the convening prompt loads and the collected verdict
-appends, so round N's prompt includes round N-1's verdict lines — capped at
-the last N rounds with an honest rollup line; (d) a character panel whose log
-line, XP and skills render from the advisor's real verdict rows in the ledger
-— never "no recorded activity" for a seat with delivered verdicts. Persona
-text SHALL be written by the model itself and human-reviewed by Leif before
-adoption; memory files are readable and never the XP source of truth — the
-witness chain stays the source of truth. XP SHALL stay display-only.
+Advisor characters SHALL be real characters: each active advisor seat SHALL
+have (a) a persona advisor template carrying its identity, review philosophy
+and voice, used at every council round so the advisor knows who it is; (b) a
+human-reviewed profile in the model-team format (agents/<name>/profile.md,
+model-authored, Leif-approved); (c) a council memory file that the convening
+prompt loads and the collected verdict appends, so round N's prompt includes
+round N-1's verdict lines — capped at the last N rounds with an honest rollup
+line; (d) a character panel whose log line, XP and skills render from the
+advisor's real verdict rows in the ledger — never "no recorded activity" for a
+seat with delivered verdicts. Persona text SHALL be written by the model
+itself and human-reviewed by Leif before adoption; memory files are readable
+and never the XP source of truth — the witness chain stays the source of
+truth. XP SHALL stay display-only. The active advisor seats as of 2026-12-04
+are the local seats plus grok (xAI subscription): astra (GPT) and fable
+(Claude) are RETIRED as of 2026-12-04 per Leif's decision — their cloud auth
+was not ready and the council runs local + grok; their agents/<name>/ rows
+stay as history, marked retired (each seat was backed by the subscription
+while its profile was authored by the local model that stood in during the
+auth gap).
 
 Acceptance Criteria:
 - The advisor's own name and philosophy appear in the system prompt of every
