@@ -10,4 +10,8 @@ artifact: tasks
 - [x] Run the tool locally: exit 0 with the allowlist; exit 1 on a synthetic
       breach (Sources/tob/LintSyntheticBreach.swift, removed after); exit 1 on a
       grown-past-pin; removable-entry warning printed. (2026-12-04)
-- [ ] Push to PR #75; CI green (Archive, build incl. lint, label).
+- [x] Push to PR #75 (048f88d, ef4a382); CI Archive gate fails while the change
+      is open by design (build needs archive), so the change archives with
+      the local evidence — lint exit 0, synthetic/grown/removable paths proven,
+      swift test 484/0 — and the runner's Archive+build+lint green run is the
+      post-archive observation (testing.md).

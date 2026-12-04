@@ -1,6 +1,6 @@
 ---
 id: size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five
-state: approved
+state: verifying
 type: feature
 base_commit: 526018a95ed5204e166e61a76169aeae2c08fd37
 ---
