@@ -27,10 +27,10 @@ macOS makes the kernel kill it on launch (exit 137).
 ## Size and complexity limits
 
 Two hard ceilings, enforced by `fledge run lint` (CI runs it with test). At
-this writing the known breaches are Character.swift,
-RuneParsers.swift, RuneSession.swift — all queued for the file-split batch
-(Tob.swift was split into `Sources/tob/Commands/` on 2026-12-04; ComfyUI.swift
-was split into its `ComfyUI*` files the same day):
+this writing the known breaches are RuneParsers.swift and RuneSession.swift —
+the last of the file-split batch (Tob.swift went to `Sources/tob/Commands/`,
+ComfyUI.swift to its `ComfyUI*` files, and Character.swift to
+`CharacterScorecard.swift` + `CharacterProfile.swift`, all on 2026-12-04):
 
 - **File ceiling: 800 lines.** A file past that carries more than one
   responsibility. Split by responsibility, not by size: `Sources/tob/Commands/`
@@ -93,6 +93,8 @@ Sources/
     Chough.swift        (chough binary client, for status/doctor)
     SpecSync.swift      (specsync binary client, for status/doctor)
     Quest.swift         (tob quests: goals, side quests, subquests, handoff notes)
+    Character*.swift    (characters: types, scorecard math/compute, profile
+                         front matter + panel rendering)
     ComfyUI*.swift      (ComfyUI workflow client: template, builders, image,
                          history, status, client)
     Dashboard.swift     (the live HTML status page)
