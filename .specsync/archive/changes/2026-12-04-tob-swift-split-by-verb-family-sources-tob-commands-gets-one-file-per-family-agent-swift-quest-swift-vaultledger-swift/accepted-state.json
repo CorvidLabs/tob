@@ -7,11 +7,11 @@
   "title": "Tob.swift split by verb family: Sources/tob/Commands/ gets one file per family (Agent.swift, Quest.swift, VaultLedger.swift, ImageVoice.swift, Omlx.swift, Harness.swift, Dashboard.swift), Tob.swift keeps the root command + core verbs under the 800-line ceiling; its KNOWN_BREACHES allowlist entry dies",
   "description": "Tob.swift split by verb family: Sources/tob/Commands/ gets one file per family (Agent.swift, Quest.swift, VaultLedger.swift, ImageVoice.swift, Omlx.swift, Harness.swift, Dashboard.swift), Tob.swift keeps the root command + core verbs under the 800-line ceiling; its KNOWN_BREACHES allowlist entry dies",
   "kind": "refactor",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "d063a2d0ed362413bef1122060e0e8616bec86e6",
   "created_at": 1796403648,
-  "updated_at": 1796410262,
+  "updated_at": 1796410277,
   "affected_specs": [
     "core"
   ],

@@ -1,6 +1,6 @@
 ---
 id: tob-swift-split-by-verb-family-sources-tob-commands-gets-one-file-per-family-agent-swift-quest-swift-vaultledger-swift
-state: verifying
+state: archived
 type: refactor
 base_commit: d063a2d0ed362413bef1122060e0e8616bec86e6
 ---

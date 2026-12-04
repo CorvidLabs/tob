@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "tob-swift-split-by-verb-family-sources-tob-commands-gets-one-file-per-family-agent-swift-quest-swift-vaultledger-swift",
+  "slug": "tob-swift-split-by-verb-family-sources-tob-commands-gets-one-file-per-family-agent-swift-quest-swift-vaultledger-swift",
+  "title": "Tob.swift split by verb family: Sources/tob/Commands/ gets one file per family (Agent.swift, Quest.swift, VaultLedger.swift, ImageVoice.swift, Omlx.swift, Harness.swift, Dashboard.swift), Tob.swift keeps the root command + core verbs under the 800-line ceiling; its KNOWN_BREACHES allowlist entry dies",
+  "description": "Tob.swift split by verb family: Sources/tob/Commands/ gets one file per family (Agent.swift, Quest.swift, VaultLedger.swift, ImageVoice.swift, Omlx.swift, Harness.swift, Dashboard.swift), Tob.swift keeps the root command + core verbs under the 800-line ceiling; its KNOWN_BREACHES allowlist entry dies",
+  "kind": "refactor",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "d063a2d0ed362413bef1122060e0e8616bec86e6",
+  "created_at": 1796403648,
+  "updated_at": 1796410279,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "specs/core/core.spec.md",
+    "Sources/tob/Tob.swift",
+    "Sources/tob/Commands/Agent.swift",
+    "Sources/tob/Commands/AgentStatus.swift",
+    "Sources/tob/Commands/Quest.swift",
+    "Sources/tob/Commands/VaultLedger.swift",
+    "Sources/tob/Commands/ImageVoice.swift",
+    "Sources/tob/Commands/Omlx.swift",
+    "Sources/tob/Commands/Harness.swift",
+    "Sources/tob/Commands/Dashboard.swift",
+    "Sources/tob/Commands/Show.swift",
+    "docs/DEVELOPERS.md",
+    "tools/lint_limits.py",
+    "herdr-templates/astra-advisor.md",
+    "herdr-templates/glm53-orchestrator.md",
+    "herdr-templates/qwen38-checker.md",
+    "herdr-templates/qwen38-reviewer.md",
+    "herdr-templates/qwen38-worker.md",
+    "herdr-templates/qwen38-writer.md",
+    "herdr-templates/tob-live-smoke.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Tob.swift under 800 (746) with its KNOWN_BREACHES entry deleted; nine Commands/ files each under 800; lint exit 0; FULL recursive help tree byte-identical pre/post; swift test 484/0 twice; rune and herdr live legs 7/7 post-split; the qwen38-* template model-pointer swap (Leif's 2026-12-04 qwen4 order) rides this PR as its own commit."
+  ],
+  "selected_artifacts": [
+    "context",
+    "plan",
+    "testing",
+    "design",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "constraints": "Pure code motion: structs move verbatim, only access modifiers (extension InternalVerb in Commands files vs file-privacy) may adjust; no logic edits; allowlist entry deleted in the same change; lint must pass.",
+    "public_contract": "no"
+  }
+}
