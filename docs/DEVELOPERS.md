@@ -27,12 +27,20 @@ macOS makes the kernel kill it on launch (exit 137).
 ## Size and complexity limits
 
 Two hard ceilings, enforced by `fledge run lint` (CI runs it with test). At
-this writing the known breaches are ComfyUI.swift, Character.swift,
+this writing the known breaches are Character.swift,
 RuneParsers.swift, RuneSession.swift — all queued for the file-split batch
-(Tob.swift was split into `Sources/tob/Commands/` on 2026-12-04):
+(Tob.swift was split into `Sources/tob/Commands/` on 2026-12-04; ComfyUI.swift
+was split into its `ComfyUI*` files the same day):
 
 - **File ceiling: 800 lines.** A file past that carries more than one
   responsibility. Split by responsibility, not by size: `Sources/tob/Commands/`
+  holds one file per verb family (the ArgumentParser structs are
+  self-contained; the root command and shared helpers stay in `Tob.swift`).
+  **Embedded-data exemption:** a file that is one embedded data blob (today
+  `ComfyUIWorkflowTemplate.swift`, which carries the 818-line ComfyUI workflow
+  JSON) is single-responsibility even past the ceiling; the exemption is the
+  `EMBEDDED_DATA_EXEMPT` list in `tools/lint_limits.py`. Never put a code file
+  there.
   holds one file per verb family (the ArgumentParser structs are
   self-contained; the root command and shared helpers stay in `Tob.swift`).
 - **Function ceiling: cyclomatic complexity 15** (branch points + 1 per
@@ -85,7 +93,8 @@ Sources/
     Chough.swift        (chough binary client, for status/doctor)
     SpecSync.swift      (specsync binary client, for status/doctor)
     Quest.swift         (tob quests: goals, side quests, subquests, handoff notes)
-    ComfyUI.swift       (ComfyUI workflow client: image gen, image 3d, status)
+    ComfyUI*.swift      (ComfyUI workflow client: template, builders, image,
+                         history, status, client)
     Dashboard.swift     (the live HTML status page)
     HumanIntent.swift   (HI criterion file read/write)
     Vault.swift         (agent vault: init/add/new/find/ls/index/sync/push/path)
