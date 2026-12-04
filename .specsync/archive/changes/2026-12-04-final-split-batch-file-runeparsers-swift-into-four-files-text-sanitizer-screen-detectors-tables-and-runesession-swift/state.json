@@ -7,11 +7,11 @@
   "title": "Final split-batch file: RuneParsers.swift into four files (text sanitizer, screen, detectors, tables) and RuneSession.swift into session + pending-send; every file under 800; the last two allowlist entries die and the allowlist becomes empty",
   "description": "final split-batch file: RuneParsers.swift into four files (text sanitizer, screen, detectors, tables) and RuneSession.swift into session + pending-send; every file under 800; the last two allowlist entries die and the allowlist becomes empty",
   "kind": "refactor",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "52e0bbd8f1b3e15edd2f645868bc3d467c3671b1",
   "created_at": 1796418992,
-  "updated_at": 1796419489,
+  "updated_at": 1796419498,
   "affected_specs": [
     "core"
   ],
