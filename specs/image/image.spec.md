@@ -5,6 +5,12 @@ status: draft
 files:
   - tools/image-gen.py
   - Sources/TobKit/ComfyUI.swift
+  - Sources/TobKit/ComfyUIWorkflowTemplate.swift
+  - Sources/TobKit/ComfyUIWorkflowBuilders.swift
+  - Sources/TobKit/ComfyUIImage.swift
+  - Sources/TobKit/ComfyUIHistory.swift
+  - Sources/TobKit/ComfyUIStatus.swift
+  - Sources/TobKit/ComfyUIClient.swift
   - Sources/tob/Image3D.swift
 
 db_tables: []

@@ -1,0 +1,53 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796411152,
+      "digest": "ffa3a49b36a8f29149bea1229b82dbeb52936bfa3beff2845b01ed68a25dd55f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "comfyui-swift-split-by-responsibility-the-embedded-workflow-template-json-gets-its-own-embedded-data-exempt-file-the",
+        "title": "ComfyUI.swift split by responsibility: the embedded workflow template JSON gets its own embedded-data-exempt file, the builders/history/status/client split into focused TobKit files under the 800-line ceiling; the ComfyUI allowlist entry dies",
+        "description": "ComfyUI.swift split by responsibility: the embedded workflow template JSON gets its own embedded-data-exempt file, the builders/history/status/client split into focused TobKit files under the 800-line ceiling; the ComfyUI allowlist entry dies",
+        "kind": "refactor",
+        "affected_specs": [
+          "core",
+          "image"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/ComfyUI.swift",
+          "Sources/TobKit/ComfyUIClient.swift",
+          "Sources/TobKit/ComfyUIHistory.swift",
+          "Sources/TobKit/ComfyUIImage.swift",
+          "Sources/TobKit/ComfyUIStatus.swift",
+          "Sources/TobKit/ComfyUIWorkflowBuilders.swift",
+          "Sources/TobKit/ComfyUIWorkflowTemplate.swift",
+          "docs/DEVELOPERS.md",
+          "tools/lint_limits.py"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "ComfyUI.swift gone (or a thin re-export), five focused files + the template file all at or under 800 lines except the embedded template file (exempt as embedded data with a documented rule), the ComfyUI allowlist entry deleted, lint exit 0, full swift test 484/0 or better twice, tob image/tob image 3d --help trees byte-identical, and no behavior change."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "Pure code motion; public API unchanged (same symbols, same module); the embedded workflow JSON moves verbatim into its own file with a documented embedded-data exemption in lint_limits.py; the image module's spec files list may gain the new ComfyUI file names; allowlist entry dies in the same change.",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "12f0bae4e9b95dbfd48a986e0977a9a9b405a6787eb0fd342b01753616ca234a",
+        "image": "f3505ec23c40bc0f0095967fbdc6430bea70aa1d8cec57758b57f99f7be0abb9"
+      },
+      "approved_delta_bases": {
+        "image: SPEC SECTION files": "432c06d3e805c6f2331c4abd232c1075aab7e140d3b0431d58e949377b1421ff"
+      }
+    }
+  ],
+  "reopenings": []
+}
