@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "retire-the-astra-and-fable-advisor-seats-req-core-45-names-the-active-advisor-seats-instead-of-the-fixed-trio-astra-gpt",
+  "implementation_commit": "426d5119b61cdd1bf6f5dae1761cbdcb300a1a44",
+  "implementation_tree": "e881654bd001a866372c486885309daaac1b25cd",
+  "contract_digest": "7bf76aa6cf39c545d9c629923818c83747b32d97107c7d66361eb7935f7b572c",
+  "workspace_digest": "4a61a1afb20721060ac87c04368eff4c2f50af4aebe7141e865446d930dd5144",
+  "closing_digest": "9c3973bf859192430cd83034b3ffc324ccebf810b7c559aace9bd2e56357bc57",
+  "review_digest": "67e926b6f87e6841b272ceee0fb35a2c183d42490f302ccdd6ee94347e8ff429",
+  "finalization_digest": "5c05e98dc8f280d56947772f1bb0f0679e26e5f7e7369fd7f76c5969e3c6b1a4",
+  "timestamp": 1796415302
+}

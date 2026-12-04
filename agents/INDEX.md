@@ -8,8 +8,8 @@ recorded in the file's own `agent_review` front matter. `human_review` is
 | Path | Author model | Kind | agent_review | human_review |
 |---|---|---|---|---|
 | agents/glm53/profile.md | omlx/GLM-5.3-Flash-oQ6e-mtp | profile | pass (Qwen3.8, after fixes) | approved (Leif, 2026-11-24) |
-| agents/astra/profile.md | omlx/Qwen3.8-27B-oQ6e-mtp | advisor profile | pending (self-authored 2026-12-01) | approved (Leif, 2026-12-01, "I approve") |
-| agents/fable/profile.md | omlx/GLM-5.3-Flash-oQ4e-mtp | advisor profile | pending (self-authored 2026-12-01) | approved (Leif, 2026-12-01, "I approve") |
+| agents/astra/profile.md | omlx/Qwen3.8-27B-oQ6e-mtp | advisor profile (RETIRED 2026-12-04: GPT subscription seat, auth not ready — Leif) | pending (self-authored 2026-12-01) | approved (Leif, 2026-12-01, "I approve") |
+| agents/fable/profile.md | omlx/GLM-5.3-Flash-oQ4e-mtp | advisor profile (RETIRED 2026-12-04: Claude subscription seat, auth not ready — Leif) | pending (self-authored 2026-12-01) | approved (Leif, 2026-12-01, "I approve") |
 | agents/grok/profile.md | grok-4 (SuperGrok/X Premium) | advisor profile | pending (self-authored 2026-12-01) | approved (Leif, 2026-12-01, "I approve") |
 | agents/glm53/blog/2026-11-21-first-day-as-lead.md | omlx/GLM-5.3-Flash-oQ6e-mtp | blog | pass (Qwen3.8, after fixes) | approved (Leif, 2026-11-24) |
 | agents/glm53/knowledge/glm53-on-omlx.md | omlx/GLM-5.3-Flash-oQ6e-mtp | knowledge | pass (Qwen3.8, after fixes) | approved (Leif, 2026-11-24) |
