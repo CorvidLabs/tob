@@ -7,11 +7,11 @@
   "title": "ComfyUI.swift split by responsibility: the embedded workflow template JSON gets its own embedded-data-exempt file, the builders/history/status/client split into focused TobKit files under the 800-line ceiling; the ComfyUI allowlist entry dies",
   "description": "ComfyUI.swift split by responsibility: the embedded workflow template JSON gets its own embedded-data-exempt file, the builders/history/status/client split into focused TobKit files under the 800-line ceiling; the ComfyUI allowlist entry dies",
   "kind": "refactor",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "79875be132a37796f4d65a4b227f7293088372e9",
   "created_at": 1796411089,
-  "updated_at": 1796412668,
+  "updated_at": 1796412678,
   "affected_specs": [
     "core"
   ],

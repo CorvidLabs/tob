@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "comfyui-swift-split-by-responsibility-the-embedded-workflow-template-json-gets-its-own-embedded-data-exempt-file-the",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "e3ab76d151688e1415fa75bf11bd84ca67ca241a",
+  "contract_digest": "8b0e4faa7a26d2bd3d13f33bcab6f09fe1a15cdb1e82803b37f603b367874378",
+  "execution_digest": "02e5dde37c7b2319113aa3f2784fd0d724005f7347cbbffdc6460d7eadcf187a",
+  "workspace_digest": "9764f11968ec1bef362cef564dd46945d5d3343613944cda2efac1061672daa6",
+  "timestamp": 1796412669
+}

@@ -1,6 +1,6 @@
 ---
 id: comfyui-swift-split-by-responsibility-the-embedded-workflow-template-json-gets-its-own-embedded-data-exempt-file-the
-state: verifying
+state: archived
 type: refactor
 base_commit: 79875be132a37796f4d65a4b227f7293088372e9
 ---
