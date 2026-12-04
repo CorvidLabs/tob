@@ -2458,7 +2458,14 @@ struct AgentSend: AsyncParsableCommand {
                 // outlives the drive. Best effort: an error here is honest and
                 // never masks the drive's outcome. The herdr leg keeps today (the
                 // herdr terminals persist and the suite's stop step owns them).
-                try? AgentCommandHarness.reapDrivenSession(harness: harness, session: drivenRune.sessionID)
+                do {
+                    try AgentCommandHarness.reapDrivenSession(harness: harness, session: drivenRune.sessionID)
+                } catch {
+                    // ONE FIX (ci-freeze-diagnostic): the reap's own failure is
+                    // honest and never masks the drive's outcome, but it is now
+                    // said once on stderr so the surviving teardown is visible.
+                    FileHandle.standardError.write(Data("agent send: teardown reap failed: \(error)\n".utf8))
+                }
             } else {
                 let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
                 driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd)
@@ -2609,7 +2616,14 @@ struct AgentDoQuest: AsyncParsableCommand {
                 // outlives the drive. Best effort: an error here is honest and
                 // never masks the drive's outcome. The herdr leg keeps today (the
                 // herdr terminals persist and the suite's stop step owns them).
-                try? AgentCommandHarness.reapDrivenSession(harness: harness, session: drivenRune.sessionID)
+                do {
+                    try AgentCommandHarness.reapDrivenSession(harness: harness, session: drivenRune.sessionID)
+                } catch {
+                    // ONE FIX (ci-freeze-diagnostic): the reap's own failure is
+                    // honest and never masks the drive's outcome, but it is now
+                    // said once on stderr so the surviving teardown is visible.
+                    FileHandle.standardError.write(Data("agent do quest: teardown reap failed: \(error)\n".utf8))
+                }
             } else {
                 let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
                 driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd)

@@ -517,17 +517,15 @@ public final class RuneSession: @unchecked Sendable {
         guard !command.isEmpty else { return .failure("No command specified. Usage: rune session start [--name=NAME] -- <command...>") }
 
         // Build the exec target in the parent: the child after fork must not
-        // allocate (async-signal-safety).
-        let prepared = RuneExecArgv.prepare(path: command[0], tokens: command)
+        // allocate (async-signal-safety) and must not touch the parent's own
+        // environment.
+        var additions: [String] = []
+        if let tag = sessionTag, !tag.isEmpty {
+            additions.append("TOB_SESSION_TAG=\(tag)")
+        }
+        let prepared = RuneExecArgv.prepare(path: command[0], tokens: command, envp: RuneExecArgv.childEnvp(additions: additions))
         var master: Int32 = -1
         var slave: Int32 = -1
-        // The PTY child carries the session tag as TOB_SESSION_TAG: set it on
-        // the parent before the fork so the child inherits the tagged env it
-        // execs with (the child env gets the tag; the owning process reaps the
-        // session before it exits, and the tag outlives that owner).
-        if let tag = sessionTag, !tag.isEmpty {
-            setenv("TOB_SESSION_TAG", tag, 1)
-        }
         let pid = forkpty(&master, &slave, nil, nil)
         if pid == 0 {
             _ = setsid()

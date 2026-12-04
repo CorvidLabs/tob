@@ -29,34 +29,61 @@ public enum RuneExecArgv {
     /// A prepared exec target: stable buffers, built in the PARENT before
     /// `forkpty` so the child does no allocation (malloc after fork is not
     /// async-signal-safe — another thread holding the malloc lock deadlocks
-    /// the child).
+    /// the child) and so the child execs with a parent-built environment.
     public struct Prepared {
         public let path: UnsafeMutablePointer<CChar>
         public let argv: [UnsafeMutablePointer<CChar>?]
+        /// The child environment for the exec (`execve`'s envp): the inherited
+        /// environment plus the caller's additions, built in the parent before
+        /// the fork and handed to the child through the exec.
+        public let envp: [UnsafeMutablePointer<CChar>?]
     }
 
-    /// Copy `path` and every token into allocations that live until
-    /// `execPrepared` runs. Leak intentionally: the exec'd image replaces
-    /// this process, and the prepared buffers are freed nowhere.
-    public static func prepare(path: String, tokens: [String]) -> Prepared {
-        func stableCopy(_ string: String) -> UnsafeMutablePointer<CChar> {
-            let bytes = Array(string.utf8)
-            let buf = UnsafeMutablePointer<CChar>.allocate(capacity: bytes.count + 1)
-            bytes.withUnsafeBufferPointer { raw in
-                for i in 0..<raw.count { buf[i] = CChar(bitPattern: raw[i]) }
-            }
-            buf[bytes.count] = 0
-            return buf
+    /// Copy a string into a stable C string allocation that lives until the
+    /// exec'd image replaces this process. Leak intentionally: the exec'd image
+    /// replaces this process, and the prepared buffers are freed nowhere.
+    public static func stableCopy(_ string: String) -> UnsafeMutablePointer<CChar> {
+        let bytes = Array(string.utf8)
+        let buf = UnsafeMutablePointer<CChar>.allocate(capacity: bytes.count + 1)
+        bytes.withUnsafeBufferPointer { raw in
+            for i in 0..<raw.count { buf[i] = CChar(bitPattern: raw[i]) }
         }
+        buf[bytes.count] = 0
+        return buf
+    }
+
+    /// The child exec environment: a copy of the inherited environment (the
+    /// parent's own environ) plus the caller's additions, as a C envp array
+    /// (NUL-terminated entries). Built in the parent before the fork — the
+    /// child execs with it, so the parent's own environment is never mutated
+    /// (the tagged session's `TOB_SESSION_TAG` rides along as an addition).
+    public static func childEnvp(additions: [String] = []) -> [UnsafeMutablePointer<CChar>?] {
+        var entries: [UnsafeMutablePointer<CChar>?] = []
+        let environment = ProcessInfo.processInfo.environment
+        for key in environment.keys.sorted() {
+            entries.append(stableCopy("\(key)=\(environment[key] ?? "")"))
+        }
+        for addition in additions {
+            entries.append(stableCopy(addition))
+        }
+        entries.append(nil)
+        return entries
+    }
+
+    /// Build the exec target in the parent: a stable copy of the path and of
+    /// every token, plus the child envp (the inherited environment plus the
+    /// caller's additions, or the inherited environment alone).
+    public static func prepare(path: String, tokens: [String], envp: [UnsafeMutablePointer<CChar>?]? = nil) -> Prepared {
         var argv: [UnsafeMutablePointer<CChar>?] = tokens.map { stableCopy($0) }
         argv.append(nil)
-        return Prepared(path: stableCopy(path), argv: argv)
+        return Prepared(path: stableCopy(path), argv: argv, envp: envp ?? RuneExecArgv.childEnvp())
     }
 
-    /// Child-side only: exec the prepared target. On failure `_exit(127)` —
+    /// Child-side only: exec the prepared target with the prepared envp via
+    /// `execve`. On failure `_exit(127)` —
     /// never the Swift crash path.
     public static func execPrepared(_ prepared: Prepared) -> Never {
-        execv(prepared.path, prepared.argv)
+        execve(prepared.path, prepared.argv, prepared.envp)
         _exit(127)
     }
 }
@@ -501,7 +528,8 @@ public final class RunePTYRunner: @unchecked Sendable {
         // allocate (async-signal-safety).
         let prepared = RuneExecArgv.prepare(
             path: "/bin/sh",
-            tokens: RuneExecArgv.spawnArgv(self.spawnArguments, argv: self.isArgv))
+            tokens: RuneExecArgv.spawnArgv(self.spawnArguments, argv: self.isArgv),
+            envp: RuneExecArgv.childEnvp())
         var master: Int32 = -1
         var slave: Int32 = -1
         let pid = forkpty(&master, &slave, nil, nil)

@@ -113,6 +113,17 @@ do_do_quest() {
   tob agent "$LIVE_SEAT_LEAD" do quest "$q" --timeout 900
 }
 do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
+
+# The rune run-tag scan: every live process whose command line carries the run's
+# TOB_SESSION_TAG value (the spawned sessions' tagged children, and the selftest
+# the stop step's negative self-check spawns). `pgrep -f` could not see env-var-set
+# processes, so the scan reads the process list through ps and greps for the fixed
+# tag prefix (ci-freeze-diagnostic).
+taggedPids() {
+  local pat="TOB_SESSION_TAG=$LIVE_SESSION_TAG_PREFIX"
+  ps -e -o pid=,command= | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 { print $1 }' || true
+}
+
 do_stop() {
   local before after tagged
   before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
@@ -143,7 +154,36 @@ do_stop() {
     # owning process reaps before it exits), so the re-query could not observe a
     # leak. The tag outlives the owning process, so a scan for it is the honest
     # leak signal the stop step asserts: none may remain after the stops.
-    tagged="$(pgrep -f -- "$LIVE_SESSION_TAG_PREFIX" || true)"
+    # Negative self-check (ci-freeze-diagnostic): the scan must SEE a process
+    # that really carries the tag before it can honestly assert the run's stops
+    # left none behind. Spawn a selftest process that carries the tag, wait for
+    # the scan to find it, kill it, and assert the scan no longer sees it.
+    env TOB_SESSION_TAG="${LIVE_SESSION_TAG_PREFIX}selftest" bash -c 'while :; do sleep 0.5; done' "TOB_SESSION_TAG=${LIVE_SESSION_TAG_PREFIX}selftest" &
+    local selftest_pid=$!
+    local selftest_found=""
+    local selftest_wait=0
+    while [ "$selftest_wait" -lt 50 ]; do
+      selftest_found="$(taggedPids)"
+      if [ -n "$selftest_found" ]; then break; fi
+      sleep 0.1
+      selftest_wait=$((selftest_wait + 1))
+    done
+    if [ -z "$selftest_found" ]; then
+      echo "FAIL stop: the tag scan did not find the tagged selftest process carrying '$LIVE_SESSION_TAG_PREFIX' within the wait window; refusing the all-gone assertion"
+      kill "$selftest_pid" 2>/dev/null || true
+      return 1
+    fi
+    echo "PASS stop: the tag scan found the tagged selftest process (pid $selftest_found) carrying '$LIVE_SESSION_TAG_PREFIX'"
+    kill "$selftest_found" 2>/dev/null || true
+    wait "$selftest_found" 2>/dev/null || true
+    sleep 0.2
+    local selftest_left
+    selftest_left="$(taggedPids)"
+    if [ -n "$selftest_left" ]; then
+      echo "FAIL stop: the tagged selftest process was left alive by the teardown kill: $selftest_left"
+      return 1
+    fi
+    tagged="$(taggedPids || true)"
     if [ -n "$tagged" ]; then
       echo "FAIL stop: processes still carrying the rune session tag '$LIVE_SESSION_TAG_PREFIX' after the stops: $tagged"
       return 1
