@@ -27,8 +27,6 @@ FILE_EXEMPT_PREFIXES = ("Tests/", "Sources/tob/Surface.swift")  # Surface: gener
 # SHRINKS under the ceiling prints a removable-entry warning. Entries die as
 # the file-split batch lands — never add to this dict.
 KNOWN_BREACHES = {
-    "Sources/TobKit/RuneParsers.swift": 1178,
-    "Sources/TobKit/RuneSession.swift": 868,
 }
 # Embedded-data exemption: a file that is one embedded data blob (a workflow
 # template JSON, a generated fixture) is single-responsibility even past the

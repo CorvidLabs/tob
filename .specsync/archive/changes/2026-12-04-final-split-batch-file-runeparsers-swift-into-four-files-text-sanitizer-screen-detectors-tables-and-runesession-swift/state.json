@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "final-split-batch-file-runeparsers-swift-into-four-files-text-sanitizer-screen-detectors-tables-and-runesession-swift",
+  "slug": "final-split-batch-file-runeparsers-swift-into-four-files-text-sanitizer-screen-detectors-tables-and-runesession-swift",
+  "title": "Final split-batch file: RuneParsers.swift into four files (text sanitizer, screen, detectors, tables) and RuneSession.swift into session + pending-send; every file under 800; the last two allowlist entries die and the allowlist becomes empty",
+  "description": "final split-batch file: RuneParsers.swift into four files (text sanitizer, screen, detectors, tables) and RuneSession.swift into session + pending-send; every file under 800; the last two allowlist entries die and the allowlist becomes empty",
+  "kind": "refactor",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "52e0bbd8f1b3e15edd2f645868bc3d467c3671b1",
+  "created_at": 1796418992,
+  "updated_at": 1796419498,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/RuneParsers.swift",
+    "Sources/TobKit/RuneParsersText.swift",
+    "Sources/TobKit/RuneScreen.swift",
+    "Sources/TobKit/RuneParsersDetect.swift",
+    "Sources/TobKit/RuneTables.swift",
+    "Sources/TobKit/RuneSession.swift",
+    "Sources/TobKit/RuneSessionPending.swift",
+    "tools/lint_limits.py",
+    "docs/DEVELOPERS.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "lint exit 0 with an EMPTY KNOWN_BREACHES (no breach lines, no removable warnings); five new files all under 800; swift test 484/0 or better twice; rune and herdr live legs green; no behavior change."
+  ],
+  "selected_artifacts": [
+    "context",
+    "plan",
+    "testing",
+    "design",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "constraints": "Pure code motion; same module; both allowlist entries die in the same change; the Rune* files move into core's files list.",
+    "public_contract": "no"
+  }
+}

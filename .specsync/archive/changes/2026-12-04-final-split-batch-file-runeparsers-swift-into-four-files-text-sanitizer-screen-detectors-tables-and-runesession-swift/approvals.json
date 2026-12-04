@@ -1,0 +1,56 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796419020,
+      "digest": "29c4f2c5a125a9672d9af557a8136a09fd24c9256da4226cf6f5734e116478ef",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "final-split-batch-file-runeparsers-swift-into-four-files-text-sanitizer-screen-detectors-tables-and-runesession-swift",
+        "title": "Final split-batch file: RuneParsers.swift into four files (text sanitizer, screen, detectors, tables) and RuneSession.swift into session + pending-send; every file under 800; the last two allowlist entries die and the allowlist becomes empty",
+        "description": "final split-batch file: RuneParsers.swift into four files (text sanitizer, screen, detectors, tables) and RuneSession.swift into session + pending-send; every file under 800; the last two allowlist entries die and the allowlist becomes empty",
+        "kind": "refactor",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/RuneParsers.swift",
+          "Sources/TobKit/RuneParsersDetect.swift",
+          "Sources/TobKit/RuneParsersText.swift",
+          "Sources/TobKit/RuneScreen.swift",
+          "Sources/TobKit/RuneSession.swift",
+          "Sources/TobKit/RuneSessionPending.swift",
+          "Sources/TobKit/RuneTables.swift",
+          "docs/DEVELOPERS.md",
+          "tools/lint_limits.py"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "lint exit 0 with an EMPTY KNOWN_BREACHES (no breach lines, no removable warnings); five new files all under 800; swift test 484/0 or better twice; rune and herdr live legs green; no behavior change."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "Pure code motion; same module; both allowlist entries die in the same change; the Rune* files move into core's files list.",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "1b2d6c6d12dcb6aca178b4e32e04a609a9f3bc15fb7fbe6d66f9f31b2d03b8a0"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796419497,
+      "digest": "e0cd831a17d5e67dc5946546c8122a029c286efe592ff2061c84871672e17ebd",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

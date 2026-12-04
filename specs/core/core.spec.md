@@ -8,6 +8,11 @@ files:
   - Sources/TobKit/Character.swift
   - Sources/TobKit/CharacterScorecard.swift
   - Sources/TobKit/CharacterProfile.swift
+  - Sources/TobKit/RuneParsersText.swift
+  - Sources/TobKit/RuneScreen.swift
+  - Sources/TobKit/RuneParsersDetect.swift
+  - Sources/TobKit/RuneTables.swift
+  - Sources/TobKit/RuneSessionPending.swift
   - Sources/TobKit/ComfyUIWorkflowTemplate.swift
   - Sources/TobKit/ComfyUIWorkflowBuilders.swift
   - Sources/TobKit/ComfyUIImage.swift
