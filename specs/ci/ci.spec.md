@@ -63,6 +63,9 @@ keyed by YAML path. Each is a contract point REQ-ci-1 governs.
   two-phase contract. Any second REQ heading for the same id is a defect (a
   paraphrase once materialized as an append, leaving two contradictory
   definitions; caught by Astra r8 F0).
+- REQ-ci-2's lint gate fails a PR that adds an 801-line file outside the
+  allowlist, while the five allowlisted breaches report as warnings; a pinned
+  file that grows past its pin fails even though it is allowlisted.
 
 ## Error Cases
 
@@ -87,3 +90,4 @@ keyed by YAML path. Each is a contract point REQ-ci-1 governs.
 | Date | Change |
 |------|--------|
 | 2026-11-27 | Module created for the public-readiness work (REQ-ci-1). |
+| 2026-12-04 | REQ-ci-2 added: size/complexity lint gate with the five known breaches allowlisted (PR #75). |
