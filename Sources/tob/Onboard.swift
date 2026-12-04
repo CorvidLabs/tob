@@ -351,59 +351,28 @@ struct Onboard: AsyncParsableCommand {
       )
     }
     let seat = try AgentCommandHarness.seat(forName: worker)
-    let harness = try AgentCommandHarness.makeHarness(for: seat, kit: kit, environment: environment)
+    let backend = try AgentCommandHarness.backendKind(for: seat, environment: environment)
     let goal = "quest \(quest.id): \(quest.goal)"
     let wait = AgentCommandHarness.waitSeconds(timeout)
     let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-    var sessionID = ""
-    var launchHandle: HarnessTurn?
+    let driven: (sessionID: String, outcome: Outcome)
     do {
-      if let live = try AgentCommandHarness.liveSession(for: seat, harness: harness) {
-        sessionID = live
+      if backend == "rune" {
+        let harness = try AgentCommandHarness.makeRuneBackendHarness(for: seat)
+        let runtime = try AgentCommandHarness.runtimeArgv(for: seat, environment: environment)
+        driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: "launched by tob onboard for seat \(seat.name)", sendText: goal, timeout: wait, cwd: cwd, runtime: runtime)
       } else {
-        guard let template = seat.template, !template.isEmpty else {
-          return OnboardOutcome(
-            step: .quest, passed: false,
-            detail:
-              "quest: seat \(seat.name) has no template to launch — set template in its tob.toml table"
-          )
-        }
-        let spawn = try harness.spawn(
-          name: AgentCommandHarness.spawnName(for: seat),
-          task: "launched by tob onboard for seat \(seat.name)", cwd: cwd,
-          options: HarnessSpawnOptions(background: true, template: template))
-        sessionID = spawn.0
-        launchHandle = spawn.1
+        let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: environment)
+        driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: "launched by tob onboard for seat \(seat.name)", sendText: goal, timeout: wait, cwd: cwd)
       }
     } catch {
       return OnboardOutcome(
         step: .quest, passed: false, detail: "quest: the harness spawn failed — \(error)")
     }
-    if let launchHandle {
-      do {
-        _ = try harness.wait(launchHandle, timeout: wait)
-      } catch {
-        // The launch-wait belongs inside an honest refusal too: a timeout or
-        // harness error here escapes questOutcome raw otherwise — no
-        // "quest refused" line, no summary (corvid-agent PR review finding 3).
-        return OnboardOutcome(
-          step: .quest, passed: false, detail: "quest: the launch did not settle — \(error)")
-      }
-    }
-    do {
-      let sendHandle = try harness.send(sessionID, text: goal)
-      let outcome = try harness.wait(sendHandle, timeout: wait)
-      let ledger = EvidenceLedger(env: environment["TOB_LEDGER"], home: kit.homeDirectory)
-      return try Self.questSettledOutcome(outcome: outcome, ledger: ledger, seat: seat.name, questId: quest.id)
-    } catch let error as EvidenceLedgerError {
-      return OnboardOutcome(
-        step: .quest, passed: false,
-        detail: "quest: the ledger verify failed — \(error)")
-    } catch {
-      return OnboardOutcome(
-        step: .quest, passed: false,
-        detail: "quest: the driven turn did not settle green — \(error)")
-    }
+    let sessionID = driven.sessionID
+    let outcome = driven.outcome
+    let ledger = EvidenceLedger(env: environment["TOB_LEDGER"], home: kit.homeDirectory)
+    return try Self.questSettledOutcome(outcome: outcome, ledger: ledger, seat: seat.name, questId: quest.id)
   }
 
   /// F2: the quest step's pass — the turn settled done AND the ledger verify held;

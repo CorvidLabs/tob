@@ -24,6 +24,26 @@ fledge run bench           # model benchmarks (tools/bench_*.py)
 `install` uses `install -m 755` on purpose: overwriting a binary in place on
 macOS makes the kernel kill it on launch (exit 137).
 
+## Size and complexity limits
+
+Two hard ceilings, counted by `fledge run lint` (the CI gate lands with the
+file-split batch; at this writing the known breaches are Tob.swift,
+ComfyUI.swift, Character.swift, RuneParsers.swift, RuneSession.swift — all
+queued for that batch):
+
+- **File ceiling: 800 lines.** A file past that carries more than one
+  responsibility. Split by responsibility, not by size: `Sources/tob/Commands/`
+  holds one file per verb family (the ArgumentParser structs are
+  self-contained; the root command and shared helpers stay in `Tob.swift`).
+- **Function ceiling: cyclomatic complexity 15** (branch points + 1 per
+  function: `if`, `guard`, `switch` case, `for`, `while`, `catch`, `&&`,
+  `||`, `?:`). Guard-early style stays under it naturally; a function over
+  the ceiling gets extracted, not commented.
+
+A breach is a review-blocking finding. The lint task counts both and names
+file, lines, and the worst function. Generated or fixture files are exempt
+only by an explicit line in the lint script, never by habit.
+
 ## Generated surface
 
 Help text, usage strings and error hints are generated from the registered
