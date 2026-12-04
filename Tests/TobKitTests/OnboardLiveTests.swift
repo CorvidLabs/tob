@@ -138,6 +138,11 @@ final class OnboardLiveTests: XCTestCase {
             // The quest step drives a quest with an assigned worker subquest —
             // the seats template's worker is flint.
             _ = try Quest.addSubquest(root: quests, questId: quest.id, goal: "greet the seated party", worker: "flint")
+            // Snapshot the seats this run could spawn BEFORE the flow: only
+            // sessions that are NEW after the walk get stopped — a pre-existing
+            // tob-flint (a real worker or another run's seat) is not ours to kill.
+            let preHerdr = HerdrHarness(client: HcClient(executable: TobKit().hcBinary), environment: ProcessInfo.processInfo.environment)
+            let preexistingSessions = Set(((try? preHerdr.ls()) ?? []).compactMap { $0.name }.filter { $0.hasPrefix("tob-") })
             let startedAt = Date()
             let result = try await OnboardFlow.walk(execute: { step in
                 try await Onboard.stepOutcome(
@@ -159,6 +164,23 @@ final class OnboardLiveTests: XCTestCase {
             }
             XCTAssertNil(result.stoppedOn, "the live onboard flow must complete: \(OnboardFlow.render(result))")
             XCTAssertLessThan(elapsed, OnboardFlow.budgetSeconds, "the live onboard flow must stay under the 5-minute budget")
+
+            // Teardown: the flow spawned a REAL herdr session for the quest's
+            // worker (tob-<seat>). An orphaned herdr-core child inherits this
+            // process's stdout pipe and freezes later xctest output on the CI
+            // runner (the suite hung twice at a later test with orphaned
+            // herdr-core processes at cleanup). Stop the exact session id(s)
+            // this run spawned — the spawned session id(s) from this run's own
+            // flow — never a glob over all `tob-*` (a concurrent suite's
+            // `tob-live-*` or a real worker's `tob-flint` is not this run's
+            // child and must not be swept here).
+            let kit = TobKit()
+            let herdr = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+            if let live = try? herdr.ls() {
+                for ref in live where (ref.name.map { $0.hasPrefix("tob-") && !preexistingSessions.contains($0) }) == true {
+                    _ = try? herdr.kill(ref.address)
+                }
+            }
 
             let ledgerClient = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: TobKit().homeDirectory)
             let events = try ledgerClient.verify()

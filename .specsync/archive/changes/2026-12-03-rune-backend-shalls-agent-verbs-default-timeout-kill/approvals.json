@@ -1,0 +1,56 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796286442,
+      "digest": "fce4966e381abc721b35732ed3cfedc5b7b33502673377370a0d98c82c657285",
+      "note": "Leif's verbatim choice 'Implement fully' (2026-12-03, chat) in response to: corvid-agent blocks PR #74 on REQ-core-42's unwritten SHALLs — implement them or narrow the requirement (needs your OK on the spec text either way). The approved intent covers implementing all six SHALLs with the requirement text unchanged.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "rune-backend-shalls-agent-verbs-default-timeout-kill",
+        "title": "Rune-backend-shalls-agent-verbs-default-timeout-kill",
+        "description": "rune-backend-shalls-agent-verbs-default-timeout-kill",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/RuneHarness.swift",
+          "Sources/TobKit/RuneSession.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/RuneHarnessTests.swift",
+          "Tests/TobKitTests/RuneSessionTests.swift",
+          "herdr-templates/tob-live-smoke.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "REQ-core-42 remaining SHALLs close: tob agent send/stop/status/do resolve through the rune backend when a seat binds rune or rune-shell; the rune backend is the default when no Herdr install is present (tob agent <name> status works, no hard failure); the rune wait honors --timeout (default 120s, never longer than requested); kill is idempotent (second kill on a reaped session is a no-op success); the live e2e suite has a rune leg (backend named by run configuration); README documents the rune backend. Full swift test green (458+new, 0 failures)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "883a93d05c184dfa6cb737755ffe302016f540c775e9907746a8dcb9051e343a"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-42": "88b96fd66ff21d867cd9edacbc0d54561a689877b1a1a79aa48f4fb230b1c2bd"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796306085,
+      "digest": "9633508d5259962feb457380724f50a94ca483df04b7ed81c3425bbf0ed16559",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

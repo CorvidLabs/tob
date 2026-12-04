@@ -259,6 +259,30 @@ models from three families (GLM-5.3-Flash, Qwen3.8-27B, Flint), each with a
 and measured context windows are in [docs/MODELS.md](docs/MODELS.md), and the
 oMLX service itself (keys, SSD cache, logs) is in [docs/OMLX.md](docs/OMLX.md).
 
+## Rune backend
+
+`tob` drives a seated agent through a harness backend: the `herdr` backend (a
+shell-out to the native `hc` agent loop) or the **rune backend** — the Swift port
+of the rune Ruby session core (`pty_runner`, `session`, `parsers`, `result`), the
+local-PTY session engine behind agent seats.
+
+A seat binds the backend through its `harness` field in the seats config
+(`~/.config/tob/tob.toml`):
+
+```toml
+[seats.flint-worker]
+harness = "rune"   # or "rune-shell"
+```
+
+When no Herdr install is present, `tob agent <seat> …` selects the rune backend by
+default (the Herdr-absent default; no default-backend hard failure) and drives the
+seat through a local shell session.
+
+The conductor-side wait is bounded by `--timeout` on the driving verbs
+(`tob agent <seat> send … --timeout <seconds>`, `tob agent <seat> do quest … --timeout <seconds>`), default 120 s when `--timeout` is omitted; a requested
+`--timeout` is honored as-is (passed through at the requested value, with no
+upper clamp; the 120 s is the default, not a ceiling).
+
 ## Pi integration
 
 Pi extensions that shell out to `tob` install with `fledge run install`:

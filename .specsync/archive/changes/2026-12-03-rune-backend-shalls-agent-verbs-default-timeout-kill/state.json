@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "rune-backend-shalls-agent-verbs-default-timeout-kill",
+  "slug": "rune-backend-shalls-agent-verbs-default-timeout-kill",
+  "title": "Rune-backend-shalls-agent-verbs-default-timeout-kill",
+  "description": "rune-backend-shalls-agent-verbs-default-timeout-kill",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "0832d05b81eb983dc2b1bcf8f3e94f3836cf57d6",
+  "created_at": 1796286386,
+  "updated_at": 1796306086,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/tob/Tob.swift",
+    "Sources/TobKit/AgentCommandHarness.swift",
+    "Sources/TobKit/RuneHarness.swift",
+    "Sources/TobKit/RuneSession.swift",
+    "Tests/TobKitTests/RuneHarnessTests.swift",
+    "Tests/TobKitTests/RuneSessionTests.swift",
+    "herdr-templates/tob-live-smoke.md",
+    "README.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "REQ-core-42 remaining SHALLs close: tob agent send/stop/status/do resolve through the rune backend when a seat binds rune or rune-shell; the rune backend is the default when no Herdr install is present (tob agent <name> status works, no hard failure); the rune wait honors --timeout (default 120s, never longer than requested); kill is idempotent (second kill on a reaped session is a no-op success); the live e2e suite has a rune leg (backend named by run configuration); README documents the rune backend. Full swift test green (458+new, 0 failures)."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

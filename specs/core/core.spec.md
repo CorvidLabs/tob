@@ -6,6 +6,11 @@ files:
   - Sources/tob/Tob.swift
   - Sources/tob/Onboard.swift
   - Sources/tob/Surface.swift
+  - Sources/TobKit/RunePTY.swift
+  - Sources/TobKit/RuneResult.swift
+  - Sources/TobKit/RuneParsers.swift
+  - Sources/TobKit/RuneSession.swift
+  - Sources/TobKit/RuneHarness.swift
   - Sources/TobKit/ProjectScan.swift
   - Sources/TobKit/TobKit.swift
   - Sources/TobKit/Logging.swift

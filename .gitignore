@@ -21,3 +21,4 @@ voices/
 
 # chough runtime session state (archived copies are committed under .chough/archive/)
 .chough/sessions/
+typescript
