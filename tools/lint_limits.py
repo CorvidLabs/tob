@@ -27,11 +27,15 @@ FILE_EXEMPT_PREFIXES = ("Tests/", "Sources/tob/Surface.swift")  # Surface: gener
 # SHRINKS under the ceiling prints a removable-entry warning. Entries die as
 # the file-split batch lands — never add to this dict.
 KNOWN_BREACHES = {
-    "Sources/TobKit/ComfyUI.swift": 2113,
     "Sources/TobKit/Character.swift": 1331,
     "Sources/TobKit/RuneParsers.swift": 1178,
     "Sources/TobKit/RuneSession.swift": 868,
 }
+# Embedded-data exemption: a file that is one embedded data blob (a workflow
+# template JSON, a generated fixture) is single-responsibility even past the
+# ceiling. Named per docs/DEVELOPERS.md; never add code files here.
+EMBEDDED_DATA_EXEMPT = ("Sources/TobKit/ComfyUIWorkflowTemplate.swift",)
+
 BRANCH_TOKENS = re.compile(r"\b(if|guard|for|while|case|catch)\b|&&|\|\||\?\?|&&|=|\?")
 BRANCH_DENSITY = re.compile(r"\b(if|guard|for|while|catch)\b|&&|\|\||\?\?")
 FUNC_START = re.compile(r"^(\s*)(?:@\w+\s+)*(?:public |private |internal |fileprivate |static |@discardableResult |mutating )*(?:func|init|deinit)\b")
@@ -97,7 +101,7 @@ def main() -> int:
             continue
         text = swift.read_text(encoding="utf-8", errors="replace")
         n_lines = text.count("\n")
-        file_exempt = rel.startswith(FILE_EXEMPT_PREFIXES)
+        file_exempt = rel.startswith(FILE_EXEMPT_PREFIXES) or rel.startswith(EMBEDDED_DATA_EXEMPT)
         pinned = KNOWN_BREACHES.get(rel)
         if not file_exempt and n_lines > FILE_CEILING:
             if pinned is not None and n_lines <= pinned:
