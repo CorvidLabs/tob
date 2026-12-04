@@ -17,7 +17,7 @@ size and complexity lint gate: fail CI on file ceilings past 800 lines or cyclom
 
 ## Acceptance Criteria
 
-- python3 tools/lint_limits.py exits 0 on the repo as-is (five breaches allowlisted by name and pinned line count), exits non-zero on any breach not on the allowlist, prints a removable-entry warning for an allowlisted file that shrank under 800, and PR #75's CI lint step is green with the full suite still 484/0.
+- python3 tools/lint_limits.py exits 0 on the repo as-is (five breaches allowlisted by name and pinned line count), exits non-zero on any breach not on the allowlist or past its pin, prints a removable-entry warning for an allowlisted file that shrank under 800, and the CI Archive+build+lint runs go green post-archive with the full suite still 484/0.
 
 ## No-spec Rationale
 

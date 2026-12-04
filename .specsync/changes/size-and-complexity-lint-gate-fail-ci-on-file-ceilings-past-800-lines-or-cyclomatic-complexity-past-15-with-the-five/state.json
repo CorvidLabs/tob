@@ -11,19 +11,21 @@
   "canonical_applied": true,
   "base_commit": "526018a95ed5204e166e61a76169aeae2c08fd37",
   "created_at": 1796370845,
-  "updated_at": 1796400441,
+  "updated_at": 1796401443,
   "affected_specs": [
     "ci"
   ],
   "affected_paths": [
     "specs/ci/ci.spec.md",
+    "specs/ci/requirements.md",
+    "specs/ci/history/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five.md",
     "tools/lint_limits.py",
     "docs/DEVELOPERS.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
   "acceptance_criteria": [
-    "python3 tools/lint_limits.py exits 0 on the repo as-is (five breaches allowlisted by name and pinned line count), exits non-zero on any breach not on the allowlist, prints a removable-entry warning for an allowlisted file that shrank under 800, and PR #75's CI lint step is green with the full suite still 484/0."
+    "python3 tools/lint_limits.py exits 0 on the repo as-is (five breaches allowlisted by name and pinned line count), exits non-zero on any breach not on the allowlist or past its pin, prints a removable-entry warning for an allowlisted file that shrank under 800, and the CI Archive+build+lint runs go green post-archive with the full suite still 484/0."
   ],
   "selected_artifacts": [
     "context",
@@ -36,7 +38,7 @@
   "dependencies": [],
   "answers": {
     "architecture_risk": "no",
-    "constraints": "macOS/Linux CI both run python3; the tool stays stdlib-only; allowlist entries are pinned to current line counts so silent growth still fails.",
+    "constraints": "macOS/Linux CI both run python3; the tool stays stdlib-only; allowlist entries are pinned to current line counts so silent growth still fails; the lifecycle materialization owns specs/ci/requirements.md and its history file.",
     "public_contract": "no"
   }
 }

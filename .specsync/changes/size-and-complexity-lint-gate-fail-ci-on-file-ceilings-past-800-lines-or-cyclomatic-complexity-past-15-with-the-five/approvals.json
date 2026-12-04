@@ -37,7 +37,73 @@
         "ci": "98aeca2a68e5458ece88acec11810fdbd1f090b41e6feb9d033db8c47b66ef15"
       },
       "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796401437,
+      "digest": "34e50bfe95e3c8dec578de7c38364942a4bb64cb718d47d29f56498d4508e320",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five",
+        "title": "Size and complexity lint gate: fail CI on file ceilings past 800 lines or cyclomatic complexity past 15, with the five known breaches allowlisted until the split batch lands",
+        "description": "size and complexity lint gate: fail CI on file ceilings past 800 lines or cyclomatic complexity past 15, with the five known breaches allowlisted until the split batch lands",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          "docs/DEVELOPERS.md",
+          "specs/ci/ci.spec.md",
+          "specs/ci/history/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five.md",
+          "specs/ci/requirements.md",
+          "tools/lint_limits.py"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "python3 tools/lint_limits.py exits 0 on the repo as-is (five breaches allowlisted by name and pinned line count), exits non-zero on any breach not on the allowlist or past its pin, prints a removable-entry warning for an allowlisted file that shrank under 800, and the CI Archive+build+lint runs go green post-archive with the full suite still 484/0."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "macOS/Linux CI both run python3; the tool stays stdlib-only; allowlist entries are pinned to current line counts so silent growth still fails; the lifecycle materialization owns specs/ci/requirements.md and its history file.",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "98aeca2a68e5458ece88acec11810fdbd1f090b41e6feb9d033db8c47b66ef15"
+      },
+      "approved_delta_bases": {}
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five",
+      "actor": "0xLeif",
+      "reason": "specs/ci/history/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five.md,specs/ci/requirements.md",
+      "timestamp": 1796401001,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "ci",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-ci-2",
+          "content": "CI SHALL fail on every push and pull request where a Swift source file exceeds\n800 lines or a function exceeds cyclomatic complexity 15, as counted by\n`tools/lint_limits.py`. The five files known to breach the\nceiling at the gate's adoption (Tob.swift, ComfyUI.swift, Character.swift,\nRuneParsers.swift, RuneSession.swift) are allowlisted by name and line count\nin the tool; a breach not on the allowlist fails CI, and an allowlisted file\nthat shrinks under the ceiling produces a warning naming the removable entry.\n`docs/DEVELOPERS.md` documents both ceilings and the allowlist's purpose.\n\n#### Acceptance Criteria\n\n- `python3 tools/lint_limits.py` exits 0 on the repository as it stands at the\n  gate's adoption, with the five allowlisted breaches reported as warnings.\n- A source file not on the allowlist that crosses either ceiling makes the\n  tool exit non-zero, and the CI lint step fails.\n- An allowlisted file that grows past its pinned line count makes the tool\n  exit non-zero.\n- An allowlisted file that shrinks under the ceiling produces a warning naming\n  the removable entry.\n- The CI lint step on PR #75 runs green; the full test suite remains 484/0."
+        }
+      ],
+      "applied_modules": [
+        "ci"
+      ]
+    }
+  ]
 }
