@@ -1,0 +1,43 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796399293,
+      "digest": "a9141ab5108aac281447e1aa4738efc36052fb618f0cb121a1c1e542201939f6",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five",
+        "title": "Size and complexity lint gate: fail CI on file ceilings past 800 lines or cyclomatic complexity past 15, with the five known breaches allowlisted until the split batch lands",
+        "description": "size and complexity lint gate: fail CI on file ceilings past 800 lines or cyclomatic complexity past 15, with the five known breaches allowlisted until the split batch lands",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          "docs/DEVELOPERS.md",
+          "specs/ci/ci.spec.md",
+          "tools/lint_limits.py"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "python3 tools/lint_limits.py exits 0 on the repo as-is (five breaches allowlisted by name and pinned line count), exits non-zero on any breach not on the allowlist, prints a removable-entry warning for an allowlisted file that shrank under 800, and PR #75's CI lint step is green with the full suite still 484/0."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "macOS/Linux CI both run python3; the tool stays stdlib-only; allowlist entries are pinned to current line counts so silent growth still fails.",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "98aeca2a68e5458ece88acec11810fdbd1f090b41e6feb9d033db8c47b66ef15"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
+  "reopenings": []
+}
