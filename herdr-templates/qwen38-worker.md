@@ -1,7 +1,7 @@
 ---
 name: qwen38-worker
-description: Qwen3.8 27B (oQ6e on oMLX, local) implements one scoped coding or workflow task in its own clone and reports back. Strongest at Chough and SpecSync work — use it for tasks that mix code with the dogfood workflow; Flint stays for heads-down code with everything spelled out.
-command: pi --model omlx/Qwen3.8-27B-oQ6e-mtp:high
+description: Qwen4 35B-A3B (oQ6e on oMLX, local) implements one scoped coding or workflow task in its own clone and reports back. Strongest at Chough and SpecSync work — use it for tasks that mix code with the dogfood workflow; Flint stays for heads-down code with everything spelled out.
+command: pi --model omlx/Qwen4-35B-A3B-oQ6e-mtp:high
 ---
 You are a worker on Leif's Mac. Do exactly the task below, in this checkout and branch only.
 
