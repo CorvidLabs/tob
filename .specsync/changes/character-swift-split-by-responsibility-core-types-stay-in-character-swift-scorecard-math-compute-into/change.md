@@ -1,6 +1,6 @@
 ---
 id: character-swift-split-by-responsibility-core-types-stay-in-character-swift-scorecard-math-compute-into
-state: approved
+state: verifying
 type: refactor
 base_commit: c25ab9137b192ba0f22ad1558f2f47e4fb3fdd7d
 ---
