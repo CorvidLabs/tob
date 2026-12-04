@@ -1,0 +1,53 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796415289,
+      "digest": "7bf76aa6cf39c545d9c629923818c83747b32d97107c7d66361eb7935f7b572c",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "retire-the-astra-and-fable-advisor-seats-req-core-45-names-the-active-advisor-seats-instead-of-the-fixed-trio-astra-gpt",
+        "title": "Retire the astra and fable advisor seats: REQ-core-45 names the active advisor seats instead of the fixed trio; astra (GPT) and fable (Claude) are subscription seats whose auth is not ready — Leif's 2026-12-04 decision: council is local seats + grok",
+        "description": "retire the astra and fable advisor seats: REQ-core-45 names the active advisor seats instead of the fixed trio; astra (GPT) and fable (Claude) are subscription seats whose auth is not ready — Leif's 2026-12-04 decision: council is local seats + grok",
+        "kind": "refactor",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "agents/INDEX.md",
+          "herdr-templates/grok-advisor.md",
+          "specs/core/core.spec.md",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "REQ-core-45's text names the active advisor seats (grok as the only subscription advisor) with astra/fable marked retired as of 2026-12-04 per Leif's decision; agents/INDEX.md carries a retired note on the astra/fable rows; grok-advisor prose drops the both/several assumption; specsync check passes and the template removal PR #79 merges with the change archived."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "Records-only: no product code changes; the deleted templates' bodies described local models while Leif says they were meant to be GPT/Claude subscription seats — the record notes the discrepancy (the mirrors had drifted to local stand-ins during the cloud-auth gap).",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "298ce49d3d6402cd05cef2d46119efb423681d6e4df6f06c683c34401514ce0d"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-45": "dc03b09293aed94473408f1f0ca5dddb23041f3508b8a09fd70822bad09c2342"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796415302,
+      "digest": "9c3973bf859192430cd83034b3ffc324ccebf810b7c559aace9bd2e56357bc57",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
