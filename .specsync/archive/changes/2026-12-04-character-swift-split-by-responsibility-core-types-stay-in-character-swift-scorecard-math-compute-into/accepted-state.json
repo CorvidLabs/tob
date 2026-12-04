@@ -7,11 +7,11 @@
   "title": "Character.swift split by responsibility: core types stay in Character.swift, scorecard math/compute into CharacterScorecard.swift, profile front-matter and panel rendering into CharacterProfile.swift; the Character allowlist entry dies",
   "description": "Character.swift split by responsibility: core types stay in Character.swift, scorecard math/compute into CharacterScorecard.swift, profile front-matter and panel rendering into CharacterProfile.swift; the Character allowlist entry dies",
   "kind": "refactor",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "c25ab9137b192ba0f22ad1558f2f47e4fb3fdd7d",
   "created_at": 1796413750,
-  "updated_at": 1796414415,
+  "updated_at": 1796414423,
   "affected_specs": [
     "core"
   ],
