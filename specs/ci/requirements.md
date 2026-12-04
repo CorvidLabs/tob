@@ -40,30 +40,6 @@ Post-switch, the split by runner label limits blast radius and the approval
 setting is the day-one gate.
 
 
-## REQ-ci-2
-
-CI SHALL fail on every push and pull request where a Swift source file exceeds
-800 lines or a function exceeds cyclomatic complexity 15, as counted by
-`tools/lint_limits.py`. The five files known to breach the ceiling at the
-gate's adoption (Tob.swift, ComfyUI.swift, Character.swift, RuneParsers.swift,
-RuneSession.swift) SHALL be allowlisted by name and pinned line count in the
-tool; a breach not on the allowlist SHALL fail CI, an allowlisted file that
-grows past its pinned count SHALL fail CI, and an allowlisted file that shrinks
-under the ceiling SHALL produce a warning naming the removable entry.
-`docs/DEVELOPERS.md` SHALL document both ceilings and the allowlist's purpose.
-
-Acceptance criteria:
-
-- `python3 tools/lint_limits.py` exits 0 on the repository as it stands at the
-  gate's adoption, with the five allowlisted breaches reported as warnings.
-- A source file not on the allowlist that crosses either ceiling makes the
-  tool exit non-zero, and the CI lint step fails.
-- An allowlisted file that grows past its pinned line count makes the tool
-  exit non-zero.
-- An allowlisted file that shrinks under the ceiling produces a warning naming
-  the removable entry.
-- The CI lint step runs green; the full test suite stays at its passing count.
-
 ### REQ-ci-2
 
 CI SHALL fail on every push and pull request where a Swift source file exceeds
