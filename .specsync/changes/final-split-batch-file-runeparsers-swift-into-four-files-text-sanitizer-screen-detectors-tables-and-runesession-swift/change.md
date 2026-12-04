@@ -1,6 +1,6 @@
 ---
 id: final-split-batch-file-runeparsers-swift-into-four-files-text-sanitizer-screen-detectors-tables-and-runesession-swift
-state: approved
+state: verifying
 type: refactor
 base_commit: 52e0bbd8f1b3e15edd2f645868bc3d467c3671b1
 ---
