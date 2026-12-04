@@ -4,6 +4,15 @@ version: 1
 status: draft
 files:
   - Sources/tob/Tob.swift
+  - Sources/tob/Commands/Agent.swift
+  - Sources/tob/Commands/AgentStatus.swift
+  - Sources/tob/Commands/Quest.swift
+  - Sources/tob/Commands/VaultLedger.swift
+  - Sources/tob/Commands/ImageVoice.swift
+  - Sources/tob/Commands/Omlx.swift
+  - Sources/tob/Commands/Harness.swift
+  - Sources/tob/Commands/Dashboard.swift
+  - Sources/tob/Commands/Show.swift
   - Sources/tob/Onboard.swift
   - Sources/tob/Surface.swift
   - Sources/TobKit/RunePTY.swift
