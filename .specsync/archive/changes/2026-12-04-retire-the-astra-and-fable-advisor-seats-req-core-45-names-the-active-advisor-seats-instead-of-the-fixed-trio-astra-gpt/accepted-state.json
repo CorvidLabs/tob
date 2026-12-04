@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "retire-the-astra-and-fable-advisor-seats-req-core-45-names-the-active-advisor-seats-instead-of-the-fixed-trio-astra-gpt",
+  "slug": "retire-the-astra-and-fable-advisor-seats-req-core-45-names-the-active-advisor-seats-instead-of-the-fixed-trio-astra-gpt",
+  "title": "Retire the astra and fable advisor seats: REQ-core-45 names the active advisor seats instead of the fixed trio; astra (GPT) and fable (Claude) are subscription seats whose auth is not ready — Leif's 2026-12-04 decision: council is local seats + grok",
+  "description": "retire the astra and fable advisor seats: REQ-core-45 names the active advisor seats instead of the fixed trio; astra (GPT) and fable (Claude) are subscription seats whose auth is not ready — Leif's 2026-12-04 decision: council is local seats + grok",
+  "kind": "refactor",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "58c144ca1f5a75a421cf35f5f05d7ea6ab7cd692",
+  "created_at": 1796415237,
+  "updated_at": 1796415302,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "specs/core/requirements.md",
+    "specs/core/core.spec.md",
+    "herdr-templates/grok-advisor.md",
+    "agents/INDEX.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "REQ-core-45's text names the active advisor seats (grok as the only subscription advisor) with astra/fable marked retired as of 2026-12-04 per Leif's decision; agents/INDEX.md carries a retired note on the astra/fable rows; grok-advisor prose drops the both/several assumption; specsync check passes and the template removal PR #79 merges with the change archived."
+  ],
+  "selected_artifacts": [
+    "context",
+    "plan",
+    "testing"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "constraints": "Records-only: no product code changes; the deleted templates' bodies described local models while Leif says they were meant to be GPT/Claude subscription seats — the record notes the discrepancy (the mirrors had drifted to local stand-ins during the cloud-auth gap).",
+    "public_contract": "no"
+  }
+}
