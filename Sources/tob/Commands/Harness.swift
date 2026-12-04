@@ -1,0 +1,235 @@
+import ArgumentParser
+import Foundation
+import TobKit
+
+// MARK: - hc
+
+/**
+ Drive Herdr Core (`hc`) from TOB.
+
+ `hc` runs programs and coding agents in terminals that stay alive.
+ This subcommand forwards every argument to that binary. chough, specsync,
+ and hi are not forwarded here.
+
+ Examples:
+
+     tob hc ls
+     tob hc run --bg --name w-issue --cwd . flint-worker "add the feature"
+     tob hc read w-issue
+     tob hc -- --help
+ */
+struct Hc: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "hc",
+        abstract: "Forward arguments to Herdr Core (`hc`)."
+    )
+
+    @Argument(parsing: .remaining, help: "Arguments forwarded to `hc`. Use `--` before flags (for example `tob hc -- --help`).")
+    var args: [String] = []
+
+    mutating func run() throws {
+        let kit = TobKit()
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: kit.hcBinary) else {
+            print("hc binary not found at \(kit.hcBinary)")
+            print("Install Herdr Core, or point TOB at a different hc path.")
+            throw ExitCode(1)
+        }
+        let client = HcClient(executable: kit.hcBinary)
+        let result = try client.run(args)
+        print(result.standardOutput, terminator: "")
+        if !result.standardError.isEmpty {
+            FileHandle.standardError.write(Data(result.standardError.utf8))
+        }
+        if result.exitCode != 0 {
+            throw ExitCode(result.exitCode)
+        }
+    }
+}
+
+
+// MARK: - harness
+
+/** 
+ Drive agent harnesses through the conductor-facing `Harness` trait.
+
+ The `herdr` backend shells out to Herdr Core (`hc`); this is the herdr-only
+ backend slice (docs/DESIGN-harness-layer.md §3.1, REQ-core-24).
+ */
+struct Harness: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "harness",
+        abstract: "Drive agent harnesses through the conductor-facing harness trait (Herdr Core backend here).",
+        discussion: """
+        The conductor-facing trait (`Harness`) has six operations — spawn, send,
+        read, wait, ls, kill — implemented here by the `herdr` backend, which
+        shells out to Herdr Core (`hc`).
+        """,
+        subcommands: [
+            HarnessRun.self
+        ]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct HarnessRun: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr, rune).")
+
+    @Argument(help: "Seat name, e.g. flint-worker.")
+    var seat: String
+
+    @Argument(help: "Task text.")
+    var task: String
+
+    @Option(name: .long, help: "Project working directory for the terminal (default: the current directory).")
+    var cwd: String?
+
+    @Option(name: .long, help: "Bound on the wait after the launch (seconds).")
+    var timeout: Double?
+
+    mutating func run() async throws {
+        let kit = TobKit()
+        let home = SeatConfig.homeDirectory
+        let resolved: Seat
+        do {
+            resolved = try SeatConfig.resolve(name: seat, inHome: home)
+        } catch let error as SeatError {
+            FileHandle.standardError.write(Data("harness run: seat \(seat) refused: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("harness run: seat resolution failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+
+        let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        switch resolved.harness {
+        case "herdr":
+            let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+            let (sessionID, turn) = try harness.spawn(
+                name: resolved.template ?? resolved.name,
+                task: task,
+                cwd: cwdURL,
+                options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+            )
+            let outcome = try harness.wait(turn, timeout: timeout)
+            switch outcome {
+            case .done:
+                print("\(sessionID) done")
+            case .blocked:
+                print("\(sessionID) blocked")
+                throw ExitCode(9)
+            case .error(let reason):
+                print("harness run: \(sessionID) error: \(reason)")
+                throw ExitCode(1)
+            case .message(let text):
+                print("\(sessionID) message: \(text)")
+            case .noTurn:
+                print("\(sessionID) no turn")
+            case .unobserved:
+                print("\(sessionID) unobserved")
+            }
+        case "rune", "rune-shell":
+            let harness = RuneHarness()
+            let (sessionID, turn) = try harness.spawn(
+                name: resolved.template ?? resolved.name,
+                task: task,
+                cwd: cwdURL,
+                options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+            )
+            let outcome = try harness.wait(turn, timeout: timeout)
+            switch outcome {
+            case .done:
+                print("\(sessionID) done")
+            case .blocked:
+                print("\(sessionID) blocked")
+                throw ExitCode(9)
+            case .error(let reason):
+                print("harness run: \(sessionID) error: \(reason)")
+                throw ExitCode(1)
+            case .message(let text):
+                print("\(sessionID) message: \(text)")
+            case .noTurn:
+                print("\(sessionID) no turn")
+            case .unobserved:
+                print("\(sessionID) unobserved")
+            }
+        default:
+            FileHandle.standardError.write(Data("harness run: seat \(resolved.name) binds harness \(resolved.harness), which is not implemented yet (herdr, rune)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+// MARK: - seat
+
+/**
+ Seats: the conductor-facing seat noun — agent runtime + model + provider +
+ harness binding, resolved from the user config by explicit binding only.
+ */
+struct SeatCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "seat",
+        abstract: "Seats: agent runtime + model + provider + harness bindings from the user config.",
+        discussion: """
+        A seat lives in `~/.config/tob/tob.toml` under `[seats.<name>]` with the
+        fields `runtime`, `model`, `provider`, `harness`, `template` and the
+        optional `role`. Resolution is by explicit binding only — no environment
+        variable and no global pointer. Unknown seat, harness or provider names
+        refuse with a plain non-zero message.
+        """,
+        subcommands: [
+            SeatList.self,
+            SeatShow.self
+        ]
+    )
+
+    mutating func run() async throws {
+        // no-op parent; subcommands drive it
+    }
+}
+
+struct SeatList: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "list", abstract: "List configured seats, or a plain empty-state line.")
+
+    mutating func run() throws {
+        let home = SeatConfig.homeDirectory
+        let seats: [Seat]
+        do {
+            seats = try SeatConfig.seats(inHome: home)
+        } catch {
+            seats = []
+        }
+        if seats.isEmpty {
+            print("no seats configured at \(home.path)/tob.toml")
+            return
+        }
+        for seat in seats {
+            print("\(seat.name)  runtime: \(seat.runtime ?? "-")  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider ?? "-")  harness: \(seat.harness)")
+        }
+    }
+}
+
+struct SeatShow: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "show", abstract: "Resolve one seat by name; refuse unknown or incomplete seats plainly.")
+
+    @Argument(help: "Seat name, e.g. flint-worker.")
+    var name: String
+
+    mutating func run() throws {
+        let home = SeatConfig.homeDirectory
+        let seat: Seat
+        do {
+            seat = try SeatConfig.resolve(name: name, inHome: home)
+        } catch let error as SeatError {
+            FileHandle.standardError.write(Data("seat show: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("seat show: seat resolution failed: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        print("\(seat.name)  runtime: \(seat.runtime ?? "-")  template: \(seat.template ?? "-")  model: \(seat.model ?? "-")  provider: \(seat.provider ?? "-")  harness: \(seat.harness)")
+    }
+}

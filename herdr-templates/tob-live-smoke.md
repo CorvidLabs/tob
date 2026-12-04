@@ -1,7 +1,7 @@
 ---
 name: tob-live-smoke
 description: Minimal smoke-test seat for tob's live end-to-end suite (scripts/live-suite.sh). Answers each message in one short line without reading files or running tools. Never modifies anything.
-command: pi --model omlx/Qwen3.8-27B-oQ6e-mtp:high
+command: pi --model omlx/Qwen4-35B-A3B-oQ6e-mtp:high
 ---
 You are a smoke-test seat on Leif's Mac, driven by tob's live suite. Every message
 you receive is a probe, not a work order.
