@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "character-swift-split-by-responsibility-core-types-stay-in-character-swift-scorecard-math-compute-into",
+  "slug": "character-swift-split-by-responsibility-core-types-stay-in-character-swift-scorecard-math-compute-into",
+  "title": "Character.swift split by responsibility: core types stay in Character.swift, scorecard math/compute into CharacterScorecard.swift, profile front-matter and panel rendering into CharacterProfile.swift; the Character allowlist entry dies",
+  "description": "Character.swift split by responsibility: core types stay in Character.swift, scorecard math/compute into CharacterScorecard.swift, profile front-matter and panel rendering into CharacterProfile.swift; the Character allowlist entry dies",
+  "kind": "refactor",
+  "state": "approved",
+  "base_commit": "c25ab9137b192ba0f22ad1558f2f47e4fb3fdd7d",
+  "created_at": 1796413750,
+  "updated_at": 1796413779,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Character.swift",
+    "Sources/TobKit/CharacterScorecard.swift",
+    "Sources/TobKit/CharacterProfile.swift",
+    "tools/lint_limits.py",
+    "docs/DEVELOPERS.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "lint exit 0 with no Character.swift line and no removable warning for Character; three files all at or under 800; swift test 484/0 or better twice; tob agent status --help byte-identical to the pre-split binary; no behavior change."
+  ],
+  "selected_artifacts": [
+    "context",
+    "plan",
+    "testing",
+    "design",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "constraints": "Pure code motion; same module so no access changes expected; allowlist entry dies in the same change; the Character* files move into core's files list.",
+    "public_contract": "no"
+  }
+}
