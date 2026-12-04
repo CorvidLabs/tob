@@ -26,11 +26,13 @@ macOS makes the kernel kill it on launch (exit 137).
 
 ## Size and complexity limits
 
-Two hard ceilings, enforced by `fledge run lint` (CI runs it with test). At
-this writing the known breaches are RuneParsers.swift and RuneSession.swift —
-the last of the file-split batch (Tob.swift went to `Sources/tob/Commands/`,
-ComfyUI.swift to its `ComfyUI*` files, and Character.swift to
-`CharacterScorecard.swift` + `CharacterProfile.swift`, all on 2026-12-04):
+Two hard ceilings, enforced by `fledge run lint` (CI runs it with test). The
+file-split batch (2026-12-04) emptied the breach allowlist: Tob.swift went to
+`Sources/tob/Commands/`, ComfyUI.swift to its `ComfyUI*` files, Character.swift
+to `CharacterScorecard.swift` + `CharacterProfile.swift`, and RuneParsers.swift
+/ RuneSession.swift to their focused files. `KNOWN_BREACHES` in
+`tools/lint_limits.py` is empty — every file is under the ceilings, and any
+file that crosses one fails CI:
 
 - **File ceiling: 800 lines.** A file past that carries more than one
   responsibility. Split by responsibility, not by size: `Sources/tob/Commands/`
@@ -92,6 +94,11 @@ Sources/
     Shell.swift         (process runner)
     Chough.swift        (chough binary client, for status/doctor)
     SpecSync.swift      (specsync binary client, for status/doctor)
+    RuneParsersText.swift / RuneScreen.swift /
+    RuneParsersDetect.swift / RuneTables.swift
+                        (the rune terminal parsers, split by responsibility)
+    RuneSession.swift   (the rune PTY session)
+    RuneSessionPending.swift (send outcome, pending send, prompt scanner)
     Quest.swift         (tob quests: goals, side quests, subquests, handoff notes)
     Character*.swift    (characters: types, scorecard math/compute, profile
                          front matter + panel rendering)
