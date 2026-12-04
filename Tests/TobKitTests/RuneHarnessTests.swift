@@ -102,6 +102,65 @@ final class RuneHarnessTests: XCTestCase {
         try harness.kill(defaultSessionID)
     }
 
+    /// ONE FIX (ci-freeze-diagnostic): the tagged session's exec env is built in
+    /// the parent and handed to the child through execve — the parent never
+    /// writes the tag onto its own environment (the old setenv-in-parent was the
+    /// global parent-side mutation this fix removes), and the child still
+    /// carries the tag the spawn asked for.
+    func testRealPtyHarnessSpawnBuildsChildEnvInParentAndLeavesParentEnvUntouched() throws {
+        let harness = RuneHarness()
+        let taggedFile = FileManager.default.temporaryDirectory.appendingPathComponent("tob-rune-tag-noparent-\(UUID().uuidString)", isDirectory: false)
+        let task = "printenv TOB_SESSION_TAG > \(taggedFile.path)"
+
+        let (taggedSessionID, taggedLaunchHandle) = try harness.spawn(
+            name: "rune-harness-tag-noparent",
+            task: task,
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true, sessionTag: "rune-harness-tag-noparent")
+        )
+        XCTAssertEqual(taggedSessionID, "rune-harness-tag-noparent")
+        let taggedOutcome = try harness.wait(taggedLaunchHandle, timeout: 30)
+        XCTAssertEqual(taggedOutcome, .done, "the tagged launch task settled")
+        let taggedEnv = try String(contentsOfFile: taggedFile.path, encoding: .utf8)
+        XCTAssertEqual(taggedEnv.trimmingCharacters(in: .whitespacesAndNewlines), "rune-harness-tag-noparent", "the PTY child env carries the asked-for tag as TOB_SESSION_TAG via the parent-built exec env")
+        try? FileManager.default.removeItem(at: taggedFile)
+
+        try harness.kill(taggedSessionID)
+
+        // The parent process itself never carries the tag after the spawn: the
+        // child got it through the prepared exec env, not through a parent-side
+        // setenv of the global environment.
+        XCTAssertNil(getenv("TOB_SESSION_TAG"), "the parent env must not carry the session tag after the spawn")
+    }
+
+    /// SHOULD-FIX (ci-freeze-diagnostic): an inherited `TOB_SESSION_TAG` must not
+    /// shadow the tag the spawn asks for — the spawn's addition wins, the inherited
+    /// key is skipped. Spawn with `TOB_SESSION_TAG=outer` already in the
+    /// environment and assert the child sees ONLY the requested tag.
+    func testRealPtyHarnessSpawnOverrideWinsOverInheritedTag() throws {
+        setenv("TOB_SESSION_TAG", "outer", 1)
+        defer { unsetenv("TOB_SESSION_TAG") }
+
+        let harness = RuneHarness()
+        let taggedFile = FileManager.default.temporaryDirectory.appendingPathComponent("tob-rune-tag-override-\(UUID().uuidString)", isDirectory: false)
+        let task = "printenv TOB_SESSION_TAG > \(taggedFile.path)"
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-tag-override",
+            task: task,
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true, sessionTag: "rune-harness-tag-override")
+        )
+        XCTAssertEqual(sessionID, "rune-harness-tag-override")
+        let launchOutcome = try harness.wait(launchHandle, timeout: 30)
+        XCTAssertEqual(launchOutcome, .done, "the override launch task settled")
+        let taggedEnv = try String(contentsOfFile: taggedFile.path, encoding: .utf8)
+        XCTAssertEqual(taggedEnv.trimmingCharacters(in: .whitespacesAndNewlines), "rune-harness-tag-override", "the inherited TOB_SESSION_TAG=outer is overridden by the spawn's requested tag — the child sees only the requested tag")
+        try? FileManager.default.removeItem(at: taggedFile)
+
+        try harness.kill(sessionID)
+    }
+
     /// A turn no tob process ever settled reports the honest `.unobserved` —
     /// never an invented state.
     func testRuneHarnessUnobservedTurnIsHonest() throws {

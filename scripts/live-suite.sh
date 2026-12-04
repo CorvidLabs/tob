@@ -114,14 +114,14 @@ do_do_quest() {
 }
 do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
 
-# The rune run-tag scan: every live process whose command line carries the run's
+# The rune run-tag scan: every live process whose environment carries the run's
 # TOB_SESSION_TAG value (the spawned sessions' tagged children, and the selftest
 # the stop step's negative self-check spawns). `pgrep -f` could not see env-var-set
-# processes, so the scan reads the process list through ps and greps for the fixed
-# tag prefix (ci-freeze-diagnostic).
+# processes, so the scan reads the process list through ps -E (BSD: -E prints the
+# environment) and greps for the fixed tag prefix (ci-freeze-diagnostic).
 taggedPids() {
   local pat="TOB_SESSION_TAG=$LIVE_SESSION_TAG_PREFIX"
-  ps -e -o pid=,command= | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 { print $1 }' || true
+  ps -Eww -e -o pid=,command= | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 { print $1 }' || true
 }
 
 do_stop() {
@@ -158,7 +158,7 @@ do_stop() {
     # that really carries the tag before it can honestly assert the run's stops
     # left none behind. Spawn a selftest process that carries the tag, wait for
     # the scan to find it, kill it, and assert the scan no longer sees it.
-    env TOB_SESSION_TAG="${LIVE_SESSION_TAG_PREFIX}selftest" bash -c 'while :; do sleep 0.5; done' "TOB_SESSION_TAG=${LIVE_SESSION_TAG_PREFIX}selftest" &
+    env TOB_SESSION_TAG="${LIVE_SESSION_TAG_PREFIX}selftest" python3 -c 'import time; time.sleep(60)' &
     local selftest_pid=$!
     local selftest_found=""
     local selftest_wait=0
@@ -173,9 +173,17 @@ do_stop() {
       kill "$selftest_pid" 2>/dev/null || true
       return 1
     fi
+    if ! printf '%s\n' "$selftest_found" | grep -qw "$selftest_pid"; then
+      echo "FAIL stop: the tag scan found '$selftest_found' but the spawned selftest pid is $selftest_pid; refusing the self-check"
+      kill "$selftest_pid" 2>/dev/null || true
+      return 1
+    fi
     echo "PASS stop: the tag scan found the tagged selftest process (pid $selftest_found) carrying '$LIVE_SESSION_TAG_PREFIX'"
-    kill "$selftest_found" 2>/dev/null || true
-    wait "$selftest_found" 2>/dev/null || true
+    # SHOULD-FIX: the self-check tears down only the selftest it spawned (the pid
+    # it waited on), never whatever else the scan happened to return.
+    pkill -P "$selftest_pid" 2>/dev/null || true
+    kill "$selftest_pid" 2>/dev/null || true
+    wait "$selftest_pid" 2>/dev/null || true
     sleep 0.2
     local selftest_left
     selftest_left="$(taggedPids)"

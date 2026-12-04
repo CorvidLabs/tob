@@ -57,10 +57,15 @@ public enum RuneExecArgv {
     /// (NUL-terminated entries). Built in the parent before the fork — the
     /// child execs with it, so the parent's own environment is never mutated
     /// (the tagged session's `TOB_SESSION_TAG` rides along as an addition).
+    /// An addition whose key names an inherited key replaces that inherited
+    /// entry: the additions are appended last, so an inherited key that an
+    /// addition overrides is skipped here, and the child sees the asked-for
+    /// value rather than the inherited one shadowing it behind the append.
     public static func childEnvp(additions: [String] = []) -> [UnsafeMutablePointer<CChar>?] {
         var entries: [UnsafeMutablePointer<CChar>?] = []
         let environment = ProcessInfo.processInfo.environment
-        for key in environment.keys.sorted() {
+        let overridden = Set(additions.compactMap { $0.split(separator: "=", maxSplits: 1).first.map(String.init) ?? "" })
+        for key in environment.keys.sorted() where !overridden.contains(key) {
             entries.append(stableCopy("\(key)=\(environment[key] ?? "")"))
         }
         for addition in additions {
