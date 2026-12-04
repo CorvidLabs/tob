@@ -20,6 +20,19 @@ COMPLEXITY_CEILING = 15
 
 # File-ceiling exemptions: test evidence and generated fixtures.
 FILE_EXEMPT_PREFIXES = ("Tests/", "Sources/tob/Surface.swift")  # Surface: generated tree
+
+# Known breaches at the gate's adoption, pinned by name and line count
+# (specsync change size-and-complexity-lint-gate-…, approved 2026-12-04).
+# A pinned file that GROWS past its pinned count still fails; one that
+# SHRINKS under the ceiling prints a removable-entry warning. Entries die as
+# the file-split batch lands — never add to this dict.
+KNOWN_BREACHES = {
+    "Sources/tob/Tob.swift": 3674,
+    "Sources/TobKit/ComfyUI.swift": 2113,
+    "Sources/TobKit/Character.swift": 1331,
+    "Sources/TobKit/RuneParsers.swift": 1178,
+    "Sources/TobKit/RuneSession.swift": 868,
+}
 BRANCH_TOKENS = re.compile(r"\b(if|guard|for|while|case|catch)\b|&&|\|\||\?\?|&&|=|\?")
 BRANCH_DENSITY = re.compile(r"\b(if|guard|for|while|catch)\b|&&|\|\||\?\?")
 FUNC_START = re.compile(r"^(\s*)(?:@\w+\s+)*(?:public |private |internal |fileprivate |static |@discardableResult |mutating )*(?:func|init|deinit)\b")
@@ -86,8 +99,14 @@ def main() -> int:
         text = swift.read_text(encoding="utf-8", errors="replace")
         n_lines = text.count("\n")
         file_exempt = rel.startswith(FILE_EXEMPT_PREFIXES)
+        pinned = KNOWN_BREACHES.get(rel)
         if not file_exempt and n_lines > FILE_CEILING:
-            findings.append(f"FILE {rel}: {n_lines} lines > {FILE_CEILING} ceiling — split by responsibility")
+            if pinned is not None and n_lines <= pinned:
+                print(f"lint: known breach (allowlisted): FILE {rel}: {n_lines} lines > {FILE_CEILING} ceiling — the split batch owns this")
+            else:
+                findings.append(f"FILE {rel}: {n_lines} lines > {FILE_CEILING} ceiling — split by responsibility")
+        elif pinned is not None and n_lines <= FILE_CEILING:
+            print(f"lint: removable allowlist entry: {rel} is now {n_lines} lines — delete its KNOWN_BREACHES entry")
         for fname, start, complexity, indent in functions_with_complexity(text):
             if indent == 0 and complexity > COMPLEXITY_CEILING:
                 findings.append(

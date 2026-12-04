@@ -94,6 +94,10 @@ jobs:
         working-directory: tob
         run: swift build
 
+      - name: Lint (size/complexity limits)
+        working-directory: tob
+        run: python3 tools/lint_limits.py
+
       - name: Test
         working-directory: tob
         run: |
