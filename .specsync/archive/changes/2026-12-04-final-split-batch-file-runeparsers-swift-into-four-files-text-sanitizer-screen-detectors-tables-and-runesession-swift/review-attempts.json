@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "final-split-batch-file-runeparsers-swift-into-four-files-text-sanitizer-screen-detectors-tables-and-runesession-swift",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "4189b3d9cef1905df1283a664a288a82d5bce390",
+      "contract_digest": "29c4f2c5a125a9672d9af557a8136a09fd24c9256da4226cf6f5734e116478ef",
+      "execution_digest": "099af792fc16304d3a478ea00be59a4d4e2fde5ec75119d5ccc21f0718f95368",
+      "workspace_digest": "1f54c60535e724981b551e49b29587818b588596028847f381c4c37d83366a5c",
+      "timestamp": 1796419491
+    }
+  ]
+}
