@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five",
+  "implementation_commit": "ce66789a4585243d08f780bdf59818e8f0669f6e",
+  "implementation_tree": "83eacb694c47c9286eba333fc9461ce8c8ce1b08",
+  "contract_digest": "34e50bfe95e3c8dec578de7c38364942a4bb64cb718d47d29f56498d4508e320",
+  "workspace_digest": "b8efb1f7df3b34e3b660fc792c0c94af5c52127495708fed0e6c4734ca2afaac",
+  "closing_digest": "f247ef8a2b32b62f3f02620b2ed98f1617885a727c560dd1195a9f84ccdee05a",
+  "review_digest": "08be0bb0a6d18ddd13ff072c8a2a8bff69364b0a3631e1374559d5e52b60bd56",
+  "finalization_digest": "1d42df19a36a62e6445c5084916ed43c22c14d7fa76cd729a3395fa45838bc5b",
+  "timestamp": 1796401461
+}
