@@ -348,7 +348,7 @@ public enum CouncilFanout {
                         continue
                     }
                     let spawnOutcome = try await AgentCommandHarness.offCooperativePool {
-                        try harness.spawn(name: AgentCommandHarness.spawnName(for: advisor.seat), task: "launched by tob agent party for seat \(seat)", cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath), options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template))
+                        try harness.spawn(name: AgentCommandHarness.spawnName(for: advisor.seat), task: "launched by tob agent party for seat \(seat)", cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath), options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template, sessionTag: AgentCommandHarness.spawnName(for: advisor.seat)))
                     }
                     let id = spawnOutcome.0
                     let handle = spawnOutcome.1

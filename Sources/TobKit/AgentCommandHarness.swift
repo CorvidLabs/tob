@@ -376,6 +376,43 @@ public enum AgentCommandHarness {
         try harness.kill(session)
     }
 
+    /// The owning-process teardown for ONE council round: wrap the round with a
+    /// defer that tears down each advisor the round convened through the seat's
+    /// backend — one best-effort kill per advisor's spawn-name session, honest
+    /// errors, never masking the round's outcome — so the owning process does not
+    /// leave its sessions behind. The defer covers the round's return AND its
+    /// throw: a round that failed still reaps the sessions it spawned. The herdr
+    /// leg keeps today (the herdr terminals persist and the suite's stop step
+    /// owns them).
+    public static func runRuneCouncilOwningTeardown<HarnessType: Harness>(
+        harness: HarnessType,
+        advisors: [CouncilFanout.CouncilAdvisor],
+        round: @escaping () async throws -> CouncilFanout.CouncilRoundOutcome
+    ) async throws -> CouncilFanout.CouncilRoundOutcome where HarnessType.SpawnOptions == HarnessSpawnOptions, HarnessType.Transcript == HarnessTranscript, HarnessType.SessionID == String {
+        defer {
+            // ONE FIX (ci-freeze-diagnostic): the owning process tears the round's
+            // rune sessions down before it exits; best effort, an error here is
+            // honest and never masks the round's result (the defer covers the
+            // round's throw path as well).
+            for advisor in advisors {
+                try? AgentCommandHarness.kill(harness: harness, session: AgentCommandHarness.spawnName(for: advisor.seat))
+            }
+        }
+        return try await round()
+    }
+
+    /// The owning-process teardown for ONE driven session: after a drive
+    /// settles — done or error — the owning process tears the session it spawned
+    /// down through the seat's backend (the rune backend is process-local; the
+    /// owning process tears its rune sessions down before it exits), best effort:
+    /// an error here is honest and never masks the drive's outcome. The drive's
+    /// error path reaps through the seat's live session, since the drive throws
+    /// before it returns the session id it spawned.
+    public static func reapDrivenSession<H: Harness>(harness: H, session: String?) throws where H.SessionID == String {
+        guard let session, !session.isEmpty else { return }
+        try kill(harness: harness, session: session)
+    }
+
     /// Spawn-if-needed → consume-the-launch → send → wait, through the seat's
     /// backend: the driven agent's session id and the turn outcome. One shared
     /// flow for every agent-driving verb that sends a turn (send, do quest), so
@@ -424,7 +461,7 @@ public enum AgentCommandHarness {
             // the task text goes out as the session's first send after the launch.
             // A task-less launch (the runtime's) then delivers the task via send.
             let spawnTask: String = runtime != nil ? "" : launchTask
-            let spawnOptions = HarnessSpawnOptions(background: true, template: template, runtime: runtime)
+            let spawnOptions = HarnessSpawnOptions(background: true, template: template, runtime: runtime, sessionTag: AgentCommandHarness.spawnName(for: seat))
             let spawn = try spawn(harness: harness, name: AgentCommandHarness.spawnName(for: seat), task: spawnTask, cwd: cwd, options: spawnOptions)
             sessionID = spawn.0
             launchHandle = spawn.1

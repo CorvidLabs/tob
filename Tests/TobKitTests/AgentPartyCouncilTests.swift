@@ -67,8 +67,8 @@ final class AgentPartyCouncilTests: XCTestCase {
     /// disagreement when the verdicts agree.
     func testCouncilFanoutConvenesTwoAdvisorSeatsWritesVerdictFilesAndCollectsReplies() async throws {
         let fake = FakeCouncilHarness()
-        fake.replies["council-fake-1"] = "PASS — confirmed HEAD 3945eeb; all fixes verified."
-        fake.replies["council-fake-2"] = "PASS — confirmed HEAD 3945eeb; all fixes verified."
+        fake.replies["tob-astra"] = "PASS — confirmed HEAD 3945eeb; all fixes verified."
+        fake.replies["tob-fable"] = "PASS — confirmed HEAD 3945eeb; all fixes verified."
 
         let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
         let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
@@ -112,8 +112,8 @@ final class AgentPartyCouncilTests: XCTestCase {
     /// member that did settle produces its verdict.
     func testCouncilFanoutTimesOutHonestlyAndSkipsTheUnsettledMember() async throws {
         let fake = FakeCouncilHarness()
-        fake.replies["council-fake-2"] = "BLOCK — the cache path fix misses the bug."
-        fake.unobserved.insert("council-fake-1")
+        fake.replies["tob-fable"] = "BLOCK — the cache path fix misses the bug."
+        fake.unobserved.insert("tob-astra")
 
         let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
         let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
@@ -149,9 +149,9 @@ final class AgentPartyCouncilTests: XCTestCase {
     /// the send wait must get strictly less than the full round deadline.
     func testCouncilSendWaitGetsOnlyTheRemainingRoundBudget() async throws {
         let fake = FakeCouncilHarness()
-        fake.launchDelays["council-fake-1"] = 2
-        fake.replies["council-fake-1"] = "PASS — all fixes verified."
-        fake.replies["council-fake-2"] = "PASS — all fixes verified."
+        fake.launchDelays["tob-astra"] = 2
+        fake.replies["tob-astra"] = "PASS — all fixes verified."
+        fake.replies["tob-fable"] = "PASS — all fixes verified."
 
         let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
         let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "advisor")
@@ -247,7 +247,12 @@ final class AgentPartyCouncilTests: XCTestCase {
 
         func spawn(name: String?, task: String, cwd: URL?, options: SpawnOptions?) throws -> (SessionID, TurnHandle) {
             nextSession += 1
-            let id = "council-fake-\(nextSession)"
+            // The fake's session id IS the spawn name the conductor asked for (the
+            // tob-owned `tob-<seat>`), so the fake's live set, its kills and its
+            // reply keys all answer the owning-process teardown seam truthfully.
+            let trimmedName = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let id = trimmedName.isEmpty ? "council-fake-\(nextSession)" : trimmedName
+            liveSessions.insert(id)
             launchOutcomes[id] = .noTurn
             return (id, HarnessTurn(session: id, turn: nil))
         }
@@ -276,8 +281,12 @@ final class AgentPartyCouncilTests: XCTestCase {
             return .unobserved
         }
 
-        func ls() throws -> [SessionRef] { [] }
-
+        /// The live sessions this fake backend instance spawned — the fake's live
+        /// set, keyed by the spawn name (the tob-owned `tob-<seat>`): the `ls` the
+        /// owning-process teardown helper's post-round assertion reads, so a
+        /// teardown that kills each advisor's session leaves no live session.
+        private var liveSessions: Set<String> = []
+        private let liveLock = NSLock()
         /// Sessions this backend instance killed — the evidence the party
         /// command's rune-round teardown (the ONE FIX) kills through here.
         private(set) var killedSessions: [String] = []
@@ -286,11 +295,22 @@ final class AgentPartyCouncilTests: XCTestCase {
             killedLock.lock()
             defer { killedLock.unlock() }
             killedSessions.append(session)
+            liveLock.lock()
+            defer { liveLock.unlock() }
+            liveSessions.remove(session)
         }
         var killedList: [String] {
             killedLock.lock()
             defer { killedLock.unlock() }
             return killedSessions
+        }
+
+        /// The fake's live set: one live session per spawned spawn name, the
+        /// sessions a teardown has not killed yet.
+        func ls() throws -> [SessionRef] {
+            liveLock.lock()
+            defer { liveLock.unlock() }
+            return liveSessions.sorted().map { SessionRef(address: $0, state: "live", name: $0, template: nil) }
         }
     }
 
@@ -302,7 +322,7 @@ final class AgentPartyCouncilTests: XCTestCase {
     /// paid.
     func testSelfReviewRecordsNoLedgerRow() async throws {
         let fake = FakeCouncilHarness()
-        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+        fake.replies["tob-astra"] = "PASS — all fixes verified."
 
         let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
         let advisors = [
@@ -341,7 +361,7 @@ final class AgentPartyCouncilTests: XCTestCase {
     /// turn that pays it.
     func testCrossSeatReviewVerdictRecordsTheReviewerLedgerRow() async throws {
         let fake = FakeCouncilHarness()
-        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+        fake.replies["tob-astra"] = "PASS — all fixes verified."
 
         let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-mtp", provider: "omlx", role: "advisor")
         let advisors = [
@@ -467,7 +487,7 @@ final class AgentPartyCouncilTests: XCTestCase {
     /// send would then run on the round task's own thread, off the marker.
     func testCouncilRoundRunsItsHarnessBlockingOffTheCooperativePool() async throws {
         let fake = FakeCouncilHarness()
-        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+        fake.replies["tob-astra"] = "PASS — all fixes verified."
         fake.sendGate = DispatchSemaphore(value: 0)
 
         let astraSeat = SeatsSeat(name: "astra", harness: "herdr", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor")
@@ -545,15 +565,15 @@ final class AgentPartyCouncilTests: XCTestCase {
 
     /// ONE FIX (ci-freeze-diagnostic): after a council round through the
     /// process-local rune backend, the owning process tears the round's sessions
-    /// down — the party command's rune branch runs the command's rune teardown
-    /// (one best-effort kill per advisor, honest errors, never masking the
-    /// round's result) via a defer-style cleanup that covers the round's return
-    /// AND its throw, so the round ends with the session killed and the
-    /// harness's live set empty.
+    /// down — the round runs through the owning-process teardown helper, which
+    /// wraps the round with a defer that kills each advisor's spawn-name session
+    /// (best effort, honest, never masking the round's result; the defer covers
+    /// the round's return AND its throw), so the round ends with the session
+    /// killed and the harness's live set empty.
     func testPartyRuneRoundTeardownKillsEachAdvisorSessionAndLeavesNoLiveSession() async throws {
         let fake = FakeCouncilHarness()
-        fake.replies["council-fake-1"] = "PASS — all fixes verified."
-        fake.replies["council-fake-2"] = "PASS — all fixes verified."
+        fake.replies["tob-astra"] = "PASS — all fixes verified."
+        fake.replies["tob-fable"] = "PASS — all fixes verified."
 
         let astraSeat = SeatsSeat(name: "astra", harness: "rune", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor")
         let fableSeat = SeatsSeat(name: "fable", harness: "rune", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-m-t", provider: "omlx", role: "advisor")
@@ -568,25 +588,53 @@ final class AgentPartyCouncilTests: XCTestCase {
             ),
         ]
 
-        let round = try await CouncilFanout.runCouncil(
-            harness: fake,
-            advisors: advisors,
-            message: "the council reviews the fix round",
-            roundDeadline: Date().addingTimeInterval(60),
-            verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-teardown-\(UUID().uuidString)", isDirectory: true)
-        )
-        XCTAssertEqual(round.verdicts.count, 2, "the round concluded before the teardown")
-
-        // The party command's rune-round teardown: after the round, tear the
-        // round's sessions down — one kill per advisor through the round's harness
-        // (the same TobKit conductor generic the command's defer drives).
-        for advisor in advisors {
-            try? AgentCommandHarness.kill(harness: fake, session: AgentCommandHarness.spawnName(for: advisor.seat))
+        // THE SAME HELPER the party command's rune branch calls: the round runs
+        // through the owning-process teardown, which wraps the round with a defer
+        // that kills each advisor's spawn-name session once the round is done.
+        let round = try await AgentCommandHarness.runRuneCouncilOwningTeardown(harness: fake, advisors: advisors) {
+            try await CouncilFanout.runCouncil(
+                harness: fake,
+                advisors: advisors,
+                message: "the council reviews the fix round",
+                roundDeadline: Date().addingTimeInterval(60),
+                verdictsRoot: FileManager.default.temporaryDirectory.appendingPathComponent("tob-council-teardown-\(UUID().uuidString)", isDirectory: true)
+            )
         }
+        XCTAssertEqual(round.verdicts.count, 2, "the round concluded before the teardown")
 
         let killed = fake.killedList
         XCTAssertEqual(killed, ["tob-astra", "tob-fable"], "the rune round's teardown kills each advisor's session through the round's harness")
         XCTAssertTrue(try fake.ls().isEmpty, "the round's teardown leaves no live session behind")
+    }
+
+    /// ONE FIX (ci-freeze-diagnostic), the defer covers the round's THROW path: a
+    /// round that fails still reaps the sessions it spawned — the kill runs
+    /// before the error surfaces, and the error still propagates (never masked).
+    func testRuneCouncilOwningTeardownKillsEvenWhenTheRoundThrows() async throws {
+        let fake = FakeCouncilHarness()
+        let astraSeat = SeatsSeat(name: "astra", harness: "rune", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor")
+        let advisors = [
+            CouncilFanout.CouncilAdvisor(
+                assignment: PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+                seat: astraSeat
+            ),
+        ]
+
+        struct CouncilRoundRefusal: Error {}
+
+        do {
+            _ = try await AgentCommandHarness.runRuneCouncilOwningTeardown(harness: fake, advisors: advisors) { () async throws -> CouncilFanout.CouncilRoundOutcome in
+                throw CouncilRoundRefusal()
+            }
+            XCTFail("the round must throw so the teardown's throw path is proven")
+        } catch {
+            // The teardown's defer reaped the advisor session before the error
+            // surfaced; the error itself still propagates (never masked).
+        }
+
+        let killed = fake.killedList
+        XCTAssertEqual(killed, ["tob-astra"], "the teardown kills even when the round throws")
+        XCTAssertTrue(try fake.ls().isEmpty, "the teardown leaves no live session behind when the round throws")
     }
 
     /// ONE FIX (ci-freeze-diagnostic) companion — the herdr leg keeps today: a
@@ -595,7 +643,7 @@ final class AgentPartyCouncilTests: XCTestCase {
     /// is wired only into the command's rune branch, never into the round.
     func testHerdrCouncilRoundPerformsNoTeardown() async throws {
         let fake = FakeCouncilHarness()
-        fake.replies["council-fake-1"] = "PASS — all fixes verified."
+        fake.replies["tob-fable"] = "PASS — all fixes verified."
 
         let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-m-t", provider: "omlx", role: "advisor")
         let advisors = [

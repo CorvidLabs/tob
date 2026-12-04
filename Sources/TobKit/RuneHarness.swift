@@ -101,7 +101,11 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         } else {
             command = Self.launchCommand(for: taskText)
         }
-        let session = RuneSession(name: sessionID, command: command, cwd: cwd)
+        var sessionTag = sessionID
+        if let requested = options?.sessionTag, !requested.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            sessionTag = requested.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let session = RuneSession(name: sessionID, command: command, cwd: cwd, sessionTag: sessionTag)
         let launch = session.start()
         guard launch.status == .ok else {
             throw RuneHarnessError.launchFailed(sessionID: sessionID, error: launch.error ?? "the launch failed")

@@ -2458,7 +2458,7 @@ struct AgentSend: AsyncParsableCommand {
                 // outlives the drive. Best effort: an error here is honest and
                 // never masks the drive's outcome. The herdr leg keeps today (the
                 // herdr terminals persist and the suite's stop step owns them).
-                try? AgentCommandHarness.kill(harness: harness, session: drivenRune.sessionID)
+                try? AgentCommandHarness.reapDrivenSession(harness: harness, session: drivenRune.sessionID)
             } else {
                 let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
                 driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: text, timeout: wait, cwd: cwd)
@@ -2609,7 +2609,7 @@ struct AgentDoQuest: AsyncParsableCommand {
                 // outlives the drive. Best effort: an error here is honest and
                 // never masks the drive's outcome. The herdr leg keeps today (the
                 // herdr terminals persist and the suite's stop step owns them).
-                try? AgentCommandHarness.kill(harness: harness, session: drivenRune.sessionID)
+                try? AgentCommandHarness.reapDrivenSession(harness: harness, session: drivenRune.sessionID)
             } else {
                 let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
                 driven = try await AgentCommandHarness.driveSend(harness: harness, seat: seat, launchTask: launchTask, sendText: goal, timeout: wait, cwd: cwd)
@@ -2733,6 +2733,9 @@ struct AgentParty: AsyncParsableCommand {
         let memory = CouncilFanout.CouncilMemory(
             root: URL(fileURLWithPath: env["TOB_ADVISOR_MEMORY"] ?? kit.homeDirectory.appendingPathComponent(".local/share/tob/advisors", isDirectory: true).path)
         )
+        let roundMemory = memory
+        let roundMessage = message
+        let roundDeadlineOverride = deadline
         let round: CouncilFanout.CouncilRoundOutcome
         switch backend {
         case "rune":
@@ -2746,24 +2749,22 @@ struct AgentParty: AsyncParsableCommand {
             // are in-process to the owning process (no cross-process persistence,
             // so a later tob process cannot see or stop them) — and the owning
             // process tears its rune sessions down before it exits, so after the
-            // round the owning process tears the round's sessions down too: for
-            // each advisor, best-effort kill through the round's harness; an error
-            // is honest and never masks the round's result (the defer covers the
-            // round's throw path as well).
-            defer {
-                for advisor in advisors {
-                    try? AgentCommandHarness.kill(harness: harness, session: AgentCommandHarness.spawnName(for: advisor.seat))
-                }
+            // round the owning process tears the round's sessions down too: the
+            // round runs through the owning-process teardown helper, which wraps
+            // the round with a defer that kills each advisor's spawn-name session
+            // (best effort, honest, never masking the round's result; the defer
+            // covers the round's throw path as well).
+            round = try await AgentCommandHarness.runRuneCouncilOwningTeardown(harness: harness, advisors: advisors) {
+                try await CouncilFanout.runCouncil(
+                    harness: harness,
+                    advisors: advisors,
+                    message: roundMessage,
+                    roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: roundDeadlineOverride)),
+                    verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory),
+                    roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: roundDeadlineOverride),
+                    memory: roundMemory
+                )
             }
-            round = try await CouncilFanout.runCouncil(
-                harness: harness,
-                advisors: advisors,
-                message: message,
-                roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: deadline)),
-                verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory),
-                roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: deadline),
-                memory: memory
-            )
         case "herdr":
             // The all-herdr party keeps today's HerdrHarness.
             let harness = try AgentCommandHarness.makeHerdrHarness(for: advisors[0].seat, kit: kit, environment: env)

@@ -465,6 +465,13 @@ public final class RuneSession: @unchecked Sendable {
     /// checkout it was given (one checkout per issue) rather than the
     /// conductor's cwd.
     public let cwd: URL?
+    /// The session tag this session's PTY child carries as `TOB_SESSION_TAG`:
+    /// the run-scoped identity of the session the spawn made, handed to the
+    /// child env so it outlives the owning process (the conductor that spawned
+    /// the session tears the session down before it exits; the tag is the
+    /// identity a later stop step asserts gone — the rune backend is
+    /// process-local, so only a tag can carry the run's identity past the owner).
+    public let sessionTag: String?
 
     // MARK: - Session state
 
@@ -491,10 +498,11 @@ public final class RuneSession: @unchecked Sendable {
 
     // MARK: - Init
 
-    public init(name: String, command: [String], cwd: URL? = nil) {
+    public init(name: String, command: [String], cwd: URL? = nil, sessionTag: String? = nil) {
         self.name = name
         self.command = command
         self.cwd = cwd
+        self.sessionTag = sessionTag
     }
 
     // MARK: - Lifecycle
@@ -513,6 +521,13 @@ public final class RuneSession: @unchecked Sendable {
         let prepared = RuneExecArgv.prepare(path: command[0], tokens: command)
         var master: Int32 = -1
         var slave: Int32 = -1
+        // The PTY child carries the session tag as TOB_SESSION_TAG: set it on
+        // the parent before the fork so the child inherits the tagged env it
+        // execs with (the child env gets the tag; the owning process reaps the
+        // session before it exits, and the tag outlives that owner).
+        if let tag = sessionTag, !tag.isEmpty {
+            setenv("TOB_SESSION_TAG", tag, 1)
+        }
         let pid = forkpty(&master, &slave, nil, nil)
         if pid == 0 {
             _ = setsid()

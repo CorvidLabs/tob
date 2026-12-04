@@ -64,6 +64,15 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
     /// Herdr template for a template launch; nil for a plain command run.
     public var template: String?
 
+    /// The session tag this spawn carries into the backend's child environment
+    /// (`TOB_SESSION_TAG`): the run-scoped identity of the session the spawn
+    /// makes. The tag outlives the owning process (it is handed to the backend's
+    /// child, which outlives the conductor that spawned it), so a stop step can
+    /// assert the run's sessions are gone instead of re-querying a live set the
+    /// owning process no longer answers — the rune backend is process-local, so
+    /// only a tag can carry the run's identity past the owning process.
+    public var sessionTag: String?
+
     /// The resolved agent runtime argv for a template-backed launch: the
     /// runtime the Herdr template's `command:` line names, tokenized into an
     /// argv (`pi --model omlx/flint-oQ4e:high` → `["pi", "--model", ...]`). The
@@ -78,13 +87,15 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
         timeout: TimeInterval? = nil,
         labels: [String: String] = [:],
         template: String? = nil,
-        runtime: [String]? = nil
+        runtime: [String]? = nil,
+        sessionTag: String? = nil
     ) {
         self.background = background
         self.timeout = timeout
         self.labels = labels
         self.template = template
         self.runtime = runtime
+        self.sessionTag = sessionTag
     }
 }
 

@@ -61,6 +61,47 @@ final class RuneHarnessTests: XCTestCase {
         XCTAssertEqual(launchOutcome, .noTurn)
     }
 
+    /// The rune spawn carries a session tag that outlives the owning process: the
+    /// conductor asks for the spawn's tag through the spawn options, and the PTY
+    /// child carries it as `TOB_SESSION_TAG` in its env (the tag the live-suite
+    /// stop step asserts gone after the stops). A spawn that asks for none carries
+    /// its deterministic session id as the tag.
+    func testRealPtyHarnessSpawnCarriesTheSessionTagIntoTheChildEnv() throws {
+        let harness = RuneHarness()
+        let taggedFile = FileManager.default.temporaryDirectory.appendingPathComponent("tob-rune-tag-tagged-\(UUID().uuidString)", isDirectory: false)
+        let defaultFile = FileManager.default.temporaryDirectory.appendingPathComponent("tob-rune-tag-default-\(UUID().uuidString)", isDirectory: false)
+        let task = "printenv TOB_SESSION_TAG > \(taggedFile.path)"
+
+        let (taggedSessionID, taggedLaunchHandle) = try harness.spawn(
+            name: "rune-harness-tag-explicit",
+            task: task,
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true, sessionTag: "rune-harness-tag-explicit")
+        )
+        XCTAssertEqual(taggedSessionID, "rune-harness-tag-explicit")
+        let taggedOutcome = try harness.wait(taggedLaunchHandle, timeout: 30)
+        XCTAssertEqual(taggedOutcome, .done, "the tagged launch task settled")
+        let taggedEnv = try String(contentsOfFile: taggedFile.path, encoding: .utf8)
+        XCTAssertEqual(taggedEnv.trimmingCharacters(in: .whitespacesAndNewlines), "rune-harness-tag-explicit", "the PTY child env carries the spawn's asked-for tag as TOB_SESSION_TAG")
+        try? FileManager.default.removeItem(at: taggedFile)
+
+        let (defaultSessionID, defaultLaunchHandle) = try harness.spawn(
+            name: "rune-harness-tag-default",
+            task: task,
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true)
+        )
+        XCTAssertEqual(defaultSessionID, "rune-harness-tag-default")
+        let defaultOutcome = try harness.wait(defaultLaunchHandle, timeout: 30)
+        XCTAssertEqual(defaultOutcome, .done, "the default-tagged launch task settled")
+        let defaultEnv = try String(contentsOfFile: taggedFile.path, encoding: .utf8)
+        XCTAssertEqual(defaultEnv.trimmingCharacters(in: .whitespacesAndNewlines), "rune-harness-tag-default", "the PTY child env carries the spawn's default tag (the session id) as TOB_SESSION_TAG")
+        try? FileManager.default.removeItem(at: taggedFile)
+
+        try harness.kill(taggedSessionID)
+        try harness.kill(defaultSessionID)
+    }
+
     /// A turn no tob process ever settled reports the honest `.unobserved` —
     /// never an invented state.
     func testRuneHarnessUnobservedTurnIsHonest() throws {

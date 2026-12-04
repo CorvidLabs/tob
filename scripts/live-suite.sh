@@ -114,7 +114,7 @@ do_do_quest() {
 }
 do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
 do_stop() {
-  local before after out_recheck
+  local before after tagged
   before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
   # Every seat this run spawned must go: the poll convenes both advisors and
   # interactive harness sessions persist across turns, so stopping only the
@@ -125,26 +125,27 @@ do_stop() {
   # process tears its rune sessions down before it exits, so a fresh-process
   # stop verb answers "no live session" even for a seat that was live: a stop's
   # own output proves nothing about a process that already exited. The rune leg
-  # therefore asserts on the re-query below — after the stops, each driven seat
-  # must answer "no live session" (honest: nothing live remains under the
-  # seats' names). The herdr leg keeps today: its terminals persist, the stop
-  # verb's "stopped …" while live is the evidence, and the all-gone count comes
-  # from the `hc` terminal list.
+  # therefore asserts on the run tag below — after the stops, no process may
+  # still carry the run's session tag (the tag outlives the owning process, so
+  # a scan for it is the honest leak signal; the herdr leg keeps today: its
+  # terminals persist, the stop verb's "stopped …" while live is the evidence,
+  # and the all-gone count comes from the `hc` terminal list).
   tob agent "$LIVE_SEAT_LEAD" stop || { echo "FAIL stop: $LIVE_SEAT_LEAD"; return 1; }
   tob agent "$LIVE_SEAT_ADVISOR_A" stop || { echo "FAIL stop: $LIVE_SEAT_ADVISOR_A"; return 1; }
   tob agent "$LIVE_SEAT_ADVISOR_B" stop || { echo "FAIL stop: $LIVE_SEAT_ADVISOR_B"; return 1; }
   if [ "$LIVE_BACKEND" = "rune" ]; then
-    # Re-query each seat: the stops above answer "no live session" on a fresh
-    # process by design (in-process sessions are invisible across processes and
-    # the owning process reaps before it exits), so the assertion is what the
-    # re-query answers — every driven seat must answer "no live session".
-    out_recheck="$(
-      tob agent "$LIVE_SEAT_LEAD" stop
-      tob agent "$LIVE_SEAT_ADVISOR_A" stop
-      tob agent "$LIVE_SEAT_ADVISOR_B" stop
-    )" || { echo "FAIL stop: re-check stop exited non-zero"; return 1; }
-    if printf '%s\n' "$out_recheck" | grep -qv 'no live session'; then
-      echo "FAIL stop: a rune seat still reports a live session after the stops"
+    # The tag assertion: each driven seat's spawned session carried the run's
+    # session tag (TOB_SESSION_TAG=<spawn name>) into its PTY child, and the
+    # owning process tears those sessions down before it exits — so after the
+    # stops, NO process may still carry the tag. The re-query used before was
+    # tautological: on a fresh process the rune backend answers "no live session"
+    # by design (in-process sessions are invisible across processes and the
+    # owning process reaps before it exits), so the re-query could not observe a
+    # leak. The tag outlives the owning process, so a scan for it is the honest
+    # leak signal the stop step asserts: none may remain after the stops.
+    tagged="$(pgrep -f -- "$LIVE_SESSION_TAG_PREFIX" || true)"
+    if [ -n "$tagged" ]; then
+      echo "FAIL stop: processes still carrying the rune session tag '$LIVE_SESSION_TAG_PREFIX' after the stops: $tagged"
       return 1
     fi
     after=0
@@ -158,9 +159,9 @@ do_stop() {
 # The live-session count to assert after the stops, from the backend the run
 # drove: the Herdr backend answers through the `hc` terminal list (HERDR-only
 # visibility, scoped by the run's session tag prefix); on the rune leg the
-# backend's own answer is the stop verb's re-query ("no live session" once the
-# owning process has reaped — the `tob hc -- ls --json` source cannot see the
-# rune backend's in-process sessions), so the rune leg asserts zero directly.
+# backend's own answer cannot see the run's in-process sessions (a fresh process
+# answers "no live session" by design), so the rune leg asserts zero live
+# sessions directly through the run-tag scan in `do_stop`.
 liveSessionsAfterStop() {
   tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length'
 }
