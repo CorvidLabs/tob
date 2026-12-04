@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "rune-backend-shalls-agent-verbs-default-timeout-kill",
+  "implementation_commit": "eb0b85a61db623bc098fcaff99996cd3481a9469",
+  "implementation_tree": "605bd0d7bf92ce09d7cf88196c9bf80689f25a26",
+  "contract_digest": "fce4966e381abc721b35732ed3cfedc5b7b33502673377370a0d98c82c657285",
+  "workspace_digest": "2721014ea750165b44ac887fab93ac666d112f130c246210199f54184746c4a9",
+  "closing_digest": "9633508d5259962feb457380724f50a94ca483df04b7ed81c3425bbf0ed16559",
+  "review_digest": "7bd6d68789be4f62c164ce85354206f63c694486a831de7d51fd289d667e2b4a",
+  "finalization_digest": "ed0ac0322fdfa75cf60b2088d6984b2e83d1a23b5c20efa75f30f420301b030e",
+  "timestamp": 1796306085
+}
