@@ -1,0 +1,125 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1795963260,
+      "digest": "5e627c813f10c4a0a3265fa0b58f4c0b78a73ce52e322efc1f2b1342af77ee94",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+        "title": "Rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
+        "description": "rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit",
+          "Tests/TobKitTests"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A RuneHarness type satisfies the Harness trait used by HerdrHarness: spawn (run-tagged names honored), send, read (bounded transcript), wait (advance-turn re-observe like the unfreeze fix), ls, kill and stop behave with parity to the Ruby rune source per the DESIGN-rune-swift-port checklist; tob agent <name> status reports a seat with no herdr through the rune backend honestly; the live-suite proves the backend when configured; the suite stays green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "d28376cc70a558767757893c808b2cb8c0f295d8d74b5879c079c9c45d9825c8"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve ci-sync-test-gated-author-and-cross-run-dedup and rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+        "where": "pi chat t14z 2026-11-29",
+        "recorded_by": "t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796273801,
+      "digest": "caebf138ea336f000deb33cf5566fb3c18e2e5ef38ac7a1e3dc1b4abb17d9842",
+      "note": "Leif's verbatim definition approval 2026-12-01 (recorded via CLI in the rune-backend session, commit f770215 in the port history: the rune-harness-backend definition, REQ-core-42). Re-approval after a scope-only send-back (affected_paths narrowed to the 11 files the port touches; the Rune files added to core.spec.md ownership). Definition text unchanged; Leif's batch 'I approve' 2026-12-02 covered merging the port.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+        "title": "Rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
+        "description": "rune harness backend the swift port satisfying the harness trait spawn send read wait ls kill with parity to the ruby source",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/RuneHarness.swift",
+          "Sources/TobKit/RunePTY.swift",
+          "Sources/TobKit/RuneParsers.swift",
+          "Sources/TobKit/RuneResult.swift",
+          "Sources/TobKit/RuneSession.swift",
+          "Tests/TobKitTests/RuneHarnessTests.swift",
+          "Tests/TobKitTests/RunePTYTests.swift",
+          "Tests/TobKitTests/RuneParsersTests.swift",
+          "Tests/TobKitTests/RuneSessionTests.swift",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "A RuneHarness type satisfies the Harness trait used by HerdrHarness: spawn (run-tagged names honored), send, read (bounded transcript), wait (advance-turn re-observe like the unfreeze fix), ls, kill and stop behave with parity to the Ruby rune source per the DESIGN-rune-swift-port checklist; tob agent <name> status reports a seat with no herdr through the rune backend honestly; the live-suite proves the backend when configured; the suite stays green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "d28376cc70a558767757893c808b2cb8c0f295d8d74b5879c079c9c45d9825c8"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796273811,
+      "digest": "bb777dc1d69f968b2e53237e7a1c17b51f0d7e6d3f991a9c40e9f5dc6120b3ca",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby",
+      "actor": "pi-t14z",
+      "reason": "declare the owning modules and narrow affected_paths (the finalize refusal: 5 untouched files named as owned; the 5 Rune files need a declared owner)",
+      "timestamp": 1796273789,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-42",
+          "content": "Tob SHALL provide a rune harness backend — the Swift port of the rune Ruby\nsource's session core (`pty_runner`, `session`, `parsers`, `result`) per the\napproved design `docs/DESIGN-rune-swift-port.md` (agent_review pass, Leif\napproved 2026-11-24) — satisfying the `Harness` trait\n(`DESIGN-harness-layer.md`): `spawn` (run-tagged names honored), `send`,\n`read` (bounded transcript), `wait` (recorded outcomes; a later wait re-reads\nwithout resending; unobserved turns honest), `ls`, `kill` (idempotent). When\nno Herdr install is present tob SHALL select the rune backend by default; a\nseat's session resolution SHALL match only tob-owned spawn names; the live\nend-to-end suite SHALL prove the backend when the run configuration names it.\n\nAcceptance Criteria:\n- A `RuneHarness` type compiles against the `Harness` trait with the Ruby\n  parity checklist from the design (each parity row tested where testable).\n- `spawn/send/read/wait/ls/kill` behave with Ruby parity: bounded transcripts,\n  prompt detection, UTF-8 stream decoding, output limiting.\n- `tob agent <name> status` works through the rune backend when Herdr is\n  absent (no default-backend hard failure).\n- The live suite runs green with the rune backend configured.\n- The full suite stays green."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    }
+  ]
+}

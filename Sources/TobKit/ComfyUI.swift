@@ -1109,18 +1109,24 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     }
 
     // Drain both pipes at the same time, so a chatty child cannot fill one pipe and deadlock.
-    let results = await withTaskGroup(of: (Int, Data).self) { group in
-        group.addTask { (0, outPipe.fileHandleForReading.readDataToEndOfFile()) }
-        group.addTask { (1, errPipe.fileHandleForReading.readDataToEndOfFile()) }
-        var collected: [(Int, Data)] = []
-        for await result in group { collected.append(result) }
-        return collected
+    // The blocking reads and waitUntilExit run OFF the Swift-concurrency
+    // cooperative pool (a dedicated dispatch queue, the same hop the council
+    // conductor uses): a blocking read parking a cooperative thread starves the
+    // pool under load, and the watchdog's sleep then never runs — the drain
+    // deadlocks and the whole process freezes (the CI-runner xctest hangs).
+    let drainQueue = DispatchQueue(label: "tob.comfyui.subprocess-drain", qos: .userInitiated, attributes: .concurrent)
+    func hop<T: Sendable>(_ operation: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            drainQueue.async { continuation.resume(returning: operation()) }
+        }
     }
-    task.waitUntilExit()
+    async let outRead: Data = hop { outPipe.fileHandleForReading.readDataToEndOfFile() }
+    async let errRead: Data = hop { errPipe.fileHandleForReading.readDataToEndOfFile() }
+    let outData = await outRead
+    let errData = await errRead
+    _ = await hop { task.waitUntilExit() }
     watchdog.cancel()
 
-    let outData = results.first { $0.0 == 0 }!.1
-    let errData = results.first { $0.0 == 1 }!.1
     let output = String(decoding: outData, as: UTF8.self)
     let errorOutput = String(decoding: errData, as: UTF8.self)
     guard task.terminationStatus == 0 else {

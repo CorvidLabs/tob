@@ -267,6 +267,63 @@ final class TobCommandTests: XCTestCase {
         }
     }
 
+    /// The ONE FIX, at the command the way it is really called: a MIXED advisor
+    /// party — one seat on the rune backend, one on the Herdr backend — refuses
+    /// honestly (exit 1, the refusal on stderr, stdout clean) naming the seats
+    /// and their backends, before any council round ran.
+    func testAgentPartyMixedCouncilRefusesNamingTheSeatsAndBackends() async throws {
+        let partiesRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-agent-party-mixed-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: partiesRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: partiesRoot) }
+
+        let astraSeat = SeatsSeat(name: "astra", harness: "rune", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor")
+        let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-m-t", provider: "omlx", role: "advisor")
+        let partyStore = PartyFileStore(root: partiesRoot)
+        try partyStore.save(PartyFile(name: "mixed-party", seats: [
+            PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+            PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: PartyFileStore.bindingDigest(seat: fableSeat)),
+        ]))
+        let seatsFile = partiesRoot.appendingPathComponent("tob-mixed-tob.toml", isDirectory: false)
+        try """
+        [seats.astra]
+        harness = "rune"
+        template = "qwen38-reviewer"
+        model = "omlx/Qwen3.8-27B-oQ6e-m-t"
+        provider = "omlx"
+        role = "advisor"
+
+        [seats.fable]
+        harness = "herdr"
+        template = "glm53-reviewer"
+        model = "omlx/GLM-5.3-Flash-oQ4e-m-t"
+        provider = "omlx"
+        role = "advisor"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+
+        setenv("TOB_PARTIES", partiesRoot.path, 1)
+        setenv("TOB_SEATS", seatsFile.path, 1)
+        setenv("TOB_HC", "/bin/sh", 1)
+        defer { setenv("TOB_PARTIES", "", 1); setenv("TOB_SEATS", "", 1); setenv("TOB_HC", "", 1) }
+
+        var command = try AgentParty.parseAsRoot(["mixed-party", "the council message"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            guard let error = captured.error else {
+                return XCTFail("a mixed party must be refused, it was not: \(captured.stdout)")
+            }
+            guard let exit = error as? ExitCode else {
+                return XCTFail("the mixed-party refusal must throw ExitCode, got \(error)")
+            }
+            XCTAssertEqual(exit.rawValue, 1, "the mixed-party refusal must exit 1")
+            XCTAssertTrue(captured.stderr.contains("mixed council"), "the refusal must say so plainly; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stderr.contains("astra"), "the refusal must name the first seat; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stderr.contains("fable"), "the refusal must name the second seat; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stderr.contains("rune"), "the refusal must name the backends; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stdout.isEmpty, "stdout must stay clean on refusal; stdout: \(captured.stdout)")
+        }
+    }
+
     // MARK: - `tob agent` name-first shape (agent-safety-2 finding F1)
 
     /// F1 of the five post-merge findings (agent-safety-2): the documented
