@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "provider-registry-slice-1-providers-toml-read-validate-resolve-by-profile-name-tob-providers-list-and-test-with-the",
+  "slug": "provider-registry-slice-1-providers-toml-read-validate-resolve-by-profile-name-tob-providers-list-and-test-with-the",
+  "title": "Provider registry slice 1: providers.toml read+validate+resolve by profile name, tob providers list and test with the council-pinned probe rules (5s timeout, cross-origin redirect refusal, omlx-only health pre-probe, keyless no-auth), injectable key resolver, URLProtocol-fake tests",
+  "description": "provider registry slice 1: providers.toml read+validate+resolve by profile name, tob providers list and test with the council-pinned probe rules (5s timeout, cross-origin redirect refusal, omlx-only health pre-probe, keyless no-auth), injectable key resolver, URLProtocol-fake tests",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "5814850937bdb39369918ab6301757d0adea6274",
+  "created_at": 1796426707,
+  "updated_at": 1796431490,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/ProviderRegistry.swift",
+    "Sources/tob/Commands/Providers.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/ProviderRegistryTests.swift",
+    "docs/DESIGN-provider-layer.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "list prints profiles/refs/counts with stable --json and exit 0; test omlx exits 0 live and fails a dead port in <=5s with a plain message; all validation refusals loud and non-zero; keyless probes without Authorization; URLProtocol-fake tests cover ok/unreachable/unauth/missing-model/redirect-refused/timeout/keyless; swift test 0 failures twice; both live legs green; lint clean."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "constraints": "Additive slice per DESIGN §12 as amended: Pi registry and templates untouched; resolve by explicit name only; no providers add/key; TOB-6 plain failures; Swift-first; new files under the 800-line ceiling.",
+    "public_contract": "yes"
+  }
+}
