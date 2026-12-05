@@ -43,7 +43,7 @@ dashboard wants a local oMLX server.
 
 ## Install
 
-Requirements: macOS with [Swift 6](https://www.swift.org/install/) and `git`.
+Requirements: macOS 15 or later (Apple Silicon) with Swift 6.2 or newer (Package.swift's tools version) and `git`.
 
 ```sh
 git clone https://github.com/CorvidLabs/tob.git
@@ -56,6 +56,7 @@ No fledge? Build and install by hand:
 
 ```sh
 swift build -c release
+mkdir -p ~/.local/bin
 install -m 755 .build/release/tob ~/.local/bin/tob
 ```
 
@@ -82,11 +83,19 @@ tob env                   # print this machine's tooling summary
 **Prerequisites:** an [oMLX](docs/OMLX.md) server reachable at
 `http://127.0.0.1:8000` (any OpenAI-compatible local server works for the
 provider check; the seated defaults assume oMLX model ids), and a local agent
-CLI installed as `hc` ([herdr-core](https://github.com/CorvidLabs/herdr-core),
-not distributed with tob). The seats `tob onboard` writes reference oMLX model
+CLI installed as `hc` (herdr-core — a private CorvidLabs repo, not distributed
+with tob; not needed for the standalone verbs below). The seats `tob onboard` writes reference oMLX model
 ids (`flint-oQ4e`, `Qwen3.8-27B-oQ6e-mtp`, `GLM-5.3-Flash-oQ4e-mtp`) with
 harness `herdr` — edit `~/.config/tob/tob.toml` to match your own models and
 harness. `tob quest` and `tob vault` work without any of this.
+
+With nothing but the binary, try the standalone verbs first — no oMLX, no hc:
+
+```sh
+tob vault new inbox "first note"   # write a note into the agent vault
+tob vault find 'first note'        # full-text search it back
+tob quest new "learn tob"          # open a quest — one goal, subquests beside it
+```
 
 One command then takes that Mac to a working seated party in under five
 minutes: the doctor checks, the seats template write, the first real quest
@@ -195,7 +204,7 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob vault <init\|add\|new\|find\|read\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
 | `tob context [show\|remember\|recall\|list-domains]` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done\|block>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
-| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from the user seats roster (`~/.config/tob/tob.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve config from a profile's front matter (award sizes are fixed in the binary); when the ledger is the award source the panel says unverified until evidence is cross-checked against artifacts) |
+| `tob agent status` (roster, text) and `tob agent <seat> status [--json] [--ascii] [--scorecard <path>] [--profile <path>]` (per-seat panel; flags bind to the name-first form — bare `tob agent status --json` refuses: the token is taken as a seat name) | Character panels from the user seats roster (`~/.config/tob/tob.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve config from a profile's front matter (award sizes are fixed in the binary); when the ledger is the award source the panel says unverified until evidence is cross-checked against artifacts) |
 | `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr or the Swift rune backend) |
 | `tob agent <name> send "<text>"` | Send one turn to a seated agent through the harness trait (spawn-if-needed, text sent once, `--timeout` default 600s; unknown names refuse naming the seats file) |
 | `tob agent <name> stop` | Stop only that seat's live session (other seats' sessions survive) |
