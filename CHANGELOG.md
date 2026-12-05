@@ -4,6 +4,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
+### Added
+- **Provider registry slice 1** (REQ-core-50): `ProviderRegistry` reads and
+  validates `~/.config/tob/providers.toml` (name/table-key agreement,
+  duplicate refusal, unknown-key refusal, origin-namespaced key refs,
+  loopback-only plain http) and resolves profiles by explicit name;
+  `tob providers list` (config-only, never the Keychain, stable `--json`)
+  and `tob providers test <name>` with the council-pinned probe rules —
+  5-second timeout, cross-origin redirects refused (a credential never
+  leaves its origin), the `/health` pre-probe only for the built-in omlx
+  profile, keyless profiles send no Authorization header, ok = 2xx plus
+  every profile model id present, 401 bodies never printed. 28
+  URLProtocol-fake tests. Additive slice: the shared Pi registry, `tob omlx
+  status` and every Herdr template stay authoritative.
+
+### Changed
+- **Council composition**: the advisor seats are the active ones (local
+  seats + grok); astra (GPT) and fable (Claude) are retired as of
+  2026-12-04 (REQ-core-45) — their templates and seats are removed, their
+  character rows stay as history marked retired.
+- **The file-split batch is complete** (REQ-core-46..49): Tob.swift →
+  nine `Sources/tob/Commands/` files; ComfyUI.swift → six files; Character
+  .swift → core + scorecard + profile; RuneParsers → four files;
+  RuneSession → session + pending-send. The lint breach allowlist is
+  **empty** — every file in the repo is under the 800-line / complexity-15
+  ceilings and any new breach fails CI.
+- **docs/DESIGN-provider-layer.md §12** amended per the 2026-12-04
+  three-family council round (qwen38 + glm53 + grok, READY-WITH-CHANGES).
+
 ## [0.4.1] - 2026-12-03
 
 ### Added
