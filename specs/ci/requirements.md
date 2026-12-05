@@ -30,7 +30,8 @@ Acceptance Criteria:
 - All third-party actions are pinned to 40-hex SHAs (rg verified).
 - Every checkout sets `persist-credentials: false`.
 - Release uploads the `.tar.gz` and a `.sha256`; `scripts/install.sh`
-  verifies the checksum.
+  verifies the checksum and refuses non-arm64 (Intel) with a
+  build-from-source message (bash -n verified).
 - The fork-PR approval setting is enabled at the visibility switch.
 
 
