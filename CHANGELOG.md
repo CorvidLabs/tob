@@ -4,6 +4,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-05
+
+### Fixed
+- **providers: inline-table model rows parse** — the natural TOML form
+  `[providers.<key>.models]` with `"id" = { context_window = n, max_tokens = n }`
+  rows (the form docs/DESIGN-provider-layer.md §3 and §8.1 already show, and
+  the one a hand-written real config used) was refused by the slice-1 parser;
+  both it and the `[providers.<key>.models."<id>"]` subtable form parse now.
+  Duplicate model ids (inline/inline and inline/subtable) refuse loudly;
+  repeated keys inside an inline row refuse (TOML error semantics); missing
+  fields and unknown keys refuse naming the key (TOB-6). The v0.5.0 release
+  binary's first real-world parse caught this. 34 provider cases, 518 total,
+  0 failures.
+
 ## [0.5.0] - 2026-12-05
 
 ### Added
