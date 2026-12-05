@@ -312,7 +312,7 @@ seat through a local shell session.
 The conductor-side wait is bounded by `--timeout` on the driving verbs
 (`tob agent <seat> send … --timeout <seconds>`, `tob agent <seat> do quest … --timeout <seconds>`), default 600 s when `--timeout` is omitted; a requested
 `--timeout` is honored as-is (passed through at the requested value, with no
-upper clamp; the 120 s is the default, not a ceiling).
+upper clamp; the 600 s is the default, not a ceiling). (The rune backend's own per-send wait, `RuneSession.defaultTimeoutMs` = 120 000 ms, is a separate, backend-level bound.)
 
 ## Pi integration
 

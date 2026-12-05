@@ -735,7 +735,7 @@ struct Guide: AsyncParsableCommand {
         print("  tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker \"<task>\"")
         print("  tob hc run --bg --name r-<issue> --cwd <checkout> qwen38-reviewer \"<diff>\"")
         print("  tob hc run --bg --name r2-<issue> --cwd <checkout> flint-reviewer \"<diff Flint did not write>\"")
-        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> inkling2-reviewer \"<second check from another family>\"")
+        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> glm53-reviewer \"<second check from another family>\"")
         print()
         print("Pi's subagent package is off. Start agents with hc or tob hc.")
         print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")

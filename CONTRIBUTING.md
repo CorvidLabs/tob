@@ -49,10 +49,11 @@ For doc typos and test-only fixes, skip the lifecycle and just open the PR.
 ## Pull requests
 
 - One concern per PR; keep the diff readable.
-- CI runs on ephemeral GitHub-hosted macOS runners (`macos-15`). Fork PRs
+- CI runs on ephemeral GitHub-hosted macOS runners (`macos-15`) — once the
+  repository is public, every job (push and PR) is hosted: stranger-authored
+  code never executes on a self-hosted machine (REQ-ci-1), and fork PRs
   additionally require maintainer approval before any workflow runs
-  ("Require approval for all external contributors"), and stranger-authored
-  code never executes on a self-hosted machine (REQ-ci-1).
+  ("Require approval for all external contributors").
 - Reviews are done by both the maintainer and automated reviewers. Automated
   review findings are treated as findings, not verdicts — argue with them if
   they are wrong.
