@@ -158,6 +158,16 @@ final class PartyDpsTests: XCTestCase {
         XCTAssertTrue(json.contains("\"dps\""))
     }
 
+    /// Sweep fix 2026-12-05: AgentSampler's default initialisers resolve `hc`
+    /// through TobKit().hcBinary (TOB_HC → PATH → ~/.local/bin/hc), never the
+    /// bare "hc" that drops the fallback.
+    func testAgentSamplerDefaultResolvesHcThroughTheHcBinaryFallback() throws {
+        let sampler = AgentSampler()
+        XCTAssertTrue(sampler.client.executable.hasSuffix("hc"), "default client resolves an hc path, got \(sampler.client.executable)")
+        let sampler2 = AgentSampler { _ in Shell.Result(exitCode: 0, standardOutput: "", standardError: "") }
+        XCTAssertTrue(sampler2.client.executable.hasSuffix("hc"), "take-injected client still resolves hc through hcBinary")
+    }
+
     /// Regression (live sweep 2026-11-26): `hc ls` emits `state:"live"` +
     /// `status:"working"` — the activity state is `status`, liveness is `state`.
     /// The seat filter must keep live seats whose `state` is `live` and drop

@@ -739,7 +739,7 @@ struct Guide: AsyncParsableCommand {
         print()
         print("Pi's subagent package is off. Start agents with hc or tob hc.")
         print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")
-        print("Pi's default chat model is omlx/Qwen3.8-27B-oQ6e-mtp. Herdr templates pin their own models.")
+        print("Pi's default chat model is omlx/Qwen4-35B-A3B-oQ6e-mtp. Herdr templates pin their own models.")
         print("No local model remembers Chough. Put the house rules in the prompt.")
         print("Server status: `tob omlx status` (sections: Server, Memory, Models, Usage, Live, SSD cache; flags: `--url`, `--range`, `--json`).")
         print("Details: docs/MODELS.md")
