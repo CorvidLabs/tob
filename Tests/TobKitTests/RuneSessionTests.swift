@@ -6,6 +6,7 @@ import Darwin
 import Glibc
 #endif
 @testable import TobKit
+@testable import RuneCore
 
 /**
  Stage-3 port tests for the rune Swift session core (`rune-harness-backend`
