@@ -47,16 +47,11 @@ final class HarnessRealPathTests: XCTestCase {
 
     override func setUpWithError() throws {
         guard let hc = Self.resolveHc() else {
-            if ProcessInfo.processInfo.environment["CI"] != nil {
-                struct HcMissingInCI: Error, CustomStringConvertible {
-                    var description: String {
-                        "hc not found in CI (set TOB_HC or PATH); AC3's real-path tests must run there"
-                    }
-                }
-                throw HcMissingInCI()
-            } else {
-                throw XCTSkip("hc not found (set TOB_HC or put hc on PATH)")
-            }
+            // Post-switch the hosted runner has no hc (herdr-core is private
+            // and ships no binary). Leif's 2026-12-05 call: the real-hc gate
+            // stays local — CI skips these; a local `swift test` on a machine
+            // with hc still enforces them.
+            throw XCTSkip("hc not found (set TOB_HC or put hc on PATH); the real-hc gate is enforced on machines with hc")
         }
         let env = ProcessInfo.processInfo.environment
         var isolated = env
