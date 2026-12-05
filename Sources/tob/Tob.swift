@@ -157,7 +157,7 @@ struct Tob: AsyncParsableCommand {
 
     static let configuration = CommandConfiguration(
         commandName: "tob",
-        abstract: "Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM).",
+        abstract: "Tob's local-first agent/CLI toolkit for macOS and Apple Silicon.",
         discussion: """
         TOB's value-add layer: durable cross-project memory (context), a workspace
         dashboard (status/doctor), local image and voice, and an environment

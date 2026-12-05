@@ -121,7 +121,7 @@ struct GenerateImage: AsyncParsableCommand {
             print("     a Hugging Face login and the terms accepted; none are installed yet.")
             print("     sd15 / sdxl / sdxl-turbo are un-gated and download directly.")
             print()
-            print("   Your 512 GB RAM makes all of these feasible; disk/download size is the")
+            print("   On a unified-memory Mac these are all feasible; disk/download size is the")
             print("   binding constraint, not RAM.")
             print()
             print("   Install: pip install diffusers (in a venv), then download a model.")
@@ -322,7 +322,7 @@ struct ListModels: AsyncParsableCommand {
             print("                 repo: \(m.repo ?? "-") · gated: \(m.gated ? "yes" : "no") · installed: \(TobKit.imageModelInstalled(m) ? "yes" : "no")")
         }
         print()
-        print("  Your 512 GB RAM makes all of these feasible; disk/download size is the")
+        print("  On a unified-memory Mac these are all feasible; disk/download size is the")
         print("  binding constraint, not RAM.")
     }
 }

@@ -162,6 +162,15 @@ final class OnboardLiveTests: XCTestCase {
                     "the live oMLX server at \(Self.liveBaseURL) was not fetchable from the test host — skipping the live onboard run (honest skip, never fails CI on environment)")
                 return
             }
+            if result.stoppedOn == .quest, (result.outcomes.first { $0.step == .quest }?.detail ?? "").contains("(permission)") {
+                // The local hc seat is waiting on its own permission dialog — a
+                // state of this machine, not of tob. Skip honestly, as with the
+                // unreachable server: the suite must not fail on an environment
+                // a stranger's machine or a busy runner cannot control.
+                XCTSkip(
+                    "the local hc seat is blocked on its permission dialog — skipping the live onboard run (honest skip, never fails CI on environment)")
+                return
+            }
             XCTAssertNil(result.stoppedOn, "the live onboard flow must complete: \(OnboardFlow.render(result))")
             XCTAssertLessThan(elapsed, OnboardFlow.budgetSeconds, "the live onboard flow must stay under the 5-minute budget")
 

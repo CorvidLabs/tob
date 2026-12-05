@@ -38,16 +38,21 @@ tob's behavior is pinned by machine-checkable specs under `specs/`. Substantive
 changes go through the [SpecSync](https://github.com/CorvidLabs/spec-sync)
 flow: `specsync change new`, answer the scope questions, write the delta for
 each affected spec, then let `specsync change check` prove the spec and the
-code agree before review. The CI `Archive` gate enforces this — a PR that
-changes behavior without a spec change will not pass.
+code agree before review. The CI `Archive` gate enforces the lifecycle side of
+this — a PR with an open SpecSync change or open Chough session does not build.
+The spec-to-code agreement itself is enforced by `specsync check` locally and
+in review, not by CI alone, so a reviewer may ask for a delta you thought was
+optional.
 
 For doc typos and test-only fixes, skip the lifecycle and just open the PR.
 
 ## Pull requests
 
 - One concern per PR; keep the diff readable.
-- CI runs on GitHub-hosted macOS runners; nothing on your machine is needed
-  to get a green check.
+- CI runs on ephemeral GitHub-hosted macOS runners (`macos-15`). Fork PRs
+  additionally require maintainer approval before any workflow runs
+  ("Require approval for all external contributors"), and stranger-authored
+  code never executes on a self-hosted machine (REQ-ci-1).
 - Reviews are done by both the maintainer and automated reviewers. Automated
   review findings are treated as findings, not verdicts — argue with them if
   they are wrong.
