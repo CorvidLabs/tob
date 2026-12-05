@@ -1,0 +1,135 @@
+# .chough/cases/daemon.jobs.cases.toml — daemon scheduling cases (TOB-11, module daemon).
+profile = "chough-testing/1"
+module = "daemon"
+
+[[case]]
+id = "TC-daemon-jobs-missed-slot"
+title = "A slot missed while the daemon was down is caught up exactly once"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-daemon-5"]
+paths = ["Sources/TobKit/Daemon.swift", "Tests/TobKitTests/DaemonTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A daily@10:00 job; lastRuns recorded by the test"]
+steps = [
+  "Run the missed-slot scheduler tests (catch-up, once-only, same-day, before/after)",
+]
+expected = [
+  "Restart at 08:00 with last run two days ago: yesterday's slot is due",
+  "Last run yesterday at the slot time: nothing due before today's slot",
+  "After a run, the same slot is not due again the same day",
+  "After an 08:00 catch-up, today's 10:00 slot is still due at 10:30",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DaemonTests/test(CatchUpFiresForTheMostRecentMissedSlotBeforeTodaysTime|MissedRunIsDueExactlyOnceOnNextStart|DoesNotRerunOnTheSameDay|IsDueWhenItsTimePassedAndNotBefore|MultipleJobsAreEvaluatedIndependently)"]
+expect_output = ["Executed 5 tests, with 0 failures"]
+
+[[case]]
+id = "TC-daemon-jobs-seat-refusal"
+title = "An unresolved seat refuses before anything is spawned"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-6", "TOB-9"]
+requirements = ["REQ-daemon-2"]
+paths = ["Sources/TobKit/Daemon.swift", "Sources/tob/Commands/Daemon.swift", "Tests/TobKitTests/DaemonTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A job naming a seat absent from the seats file"]
+steps = [
+  "Run the seat-refusal validation and runner tests",
+]
+expected = [
+  "Exit non-zero with one plain message: job <name>: seat '<seat>' does not resolve — …",
+  "The job name appears exactly once in the message",
+  "No seat is spawned (the stub harness records zero spawns)",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DaemonTests/test(ValidationProblemsPrefixJobNameExactlyOnce|RunnerRefusesAnUnknownSeatWithAPlainDetail)"]
+expect_output = ["Executed 2 tests, with 0 failures"]
+
+[[case]]
+id = "TC-daemon-jobs-lock-refusal"
+title = "One instance at a time: live holder refuses, successor's lock survives"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-daemon-3"]
+paths = ["Sources/TobKit/Daemon.swift", "Tests/TobKitTests/DaemonTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A temp daemon.lock path"]
+steps = [
+  "Run the lock refusal, reclaim, release-safety and refresh tests",
+]
+expected = [
+  "A live PID with a fresh lock refuses a second acquire (lockHeld)",
+  "A dead PID's lock is reclaimed; a lock past 24h is reclaimed",
+  "release() leaves a lock that names another process alone",
+  "refresh() keeps a live holder's lock from looking stale",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DaemonTests/test(LockRefusesALiveHolderAndReclaimsADeadOne|ReleaseDoesNotDeleteASuccessorLock|RefreshKeepsALiveLockFromLookingStale|LockOlderThanStaleWindowIsReclaimedEvenWithALivePid)"]
+expect_output = ["Executed 4 tests, with 0 failures"]
+
+[[case]]
+id = "TC-daemon-jobs-log-hygiene"
+title = "One log line per run, never task text or seat output"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-4", "TOB-9"]
+requirements = ["REQ-daemon-6"]
+paths = ["Sources/TobKit/Daemon.swift", "Tests/TobKitTests/DaemonTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A job whose task text is 'secret task text'; a stub harness returning .message with the task text and a newline"]
+steps = [
+  "Run the log-hygiene, bounded-detail, runner-log and end-to-end tests",
+]
+expected = [
+  "The log line is exactly one line: timestamp, job, seat, schedule, outcome, fixed reason class",
+  "Task text and seat output never appear in the log",
+  "State detail is single-line and bounded to 200 characters",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DaemonTests/test(LogLineCarriesNoSeatOutputAndStaysOneLine|DetailIsBounded|RunnerSpawnsDueJobLogsOneLineAndRecordsState|RunDueEndToEndWithStubHarness)"]
+expect_output = ["Executed 4 tests, with 0 failures"]
+
+[[case]]
+id = "TC-daemon-jobs-config-refusal"
+title = "Malformed config refuses plainly; corrupt state recovers"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-6", "TOB-9"]
+requirements = ["REQ-daemon-2"]
+paths = ["Sources/TobKit/Daemon.swift", "Tests/TobKitTests/DaemonTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["Temp seats files: missing, malformed schedule, duplicate names, unnamed job table, non-integer tick_seconds; a corrupt daemon-state.json"]
+steps = [
+  "Run the config-refusal and corrupt-state tests",
+]
+expected = [
+  "Missing file: plain refusal naming the path and the fix; exit 1",
+  "Malformed schedule / duplicate names / unnamed table / bad tick_seconds: refused at load with one plain message",
+  "Corrupt state: one state-corrupt line, then jobs run from recovered state",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DaemonTests/test(LoadRefusesAMissingFilePlainly|LoadRefusesMalformedScheduleAndDuplicateNames|LoadRefusesUnnamedTablesBadTickAndTypoTables|CorruptStateIsReportedAndRecoverable)"]
+expect_output = ["Executed 4 tests, with 0 failures"]

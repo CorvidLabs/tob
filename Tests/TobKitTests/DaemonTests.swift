@@ -143,8 +143,9 @@ final class DaemonTests: XCTestCase {
         let job = DaemonJob(name: "notion-delta", seat: "", schedule: "daily@10:00", cwd: "", task: "t")
         let problem = job.validate()
         XCTAssertNotNil(problem)
-        XCTAssertTrue(problem?.contains("notion-delta") == true)
+        // validate() returns the bare reason; callers attach the job name once.
         XCTAssertTrue(problem?.contains("seat") == true)
+        XCTAssertFalse(problem?.contains("notion-delta") == true)
     }
 
     // MARK: - config loading
@@ -368,5 +369,237 @@ final class DaemonTests: XCTestCase {
         let loaded = DaemonState.load(url: url)
         XCTAssertEqual(loaded.lastRuns["j"], now)
         XCTAssertEqual(loaded.lastOutcomes["j"]?.outcome, "done")
+    }
+
+    // MARK: - review regressions (corvid-agent PR review, 2026-12-05)
+
+    func testReleaseDoesNotDeleteASuccessorLock() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let lockURL = dir.appendingPathComponent("daemon.lock")
+        let lock = try DaemonLock.acquire(url: lockURL)
+        // A successor took over the file (its PID now names it).
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/echo")
+        try process.run()
+        process.waitUntilExit()
+        let deadPid = process.processIdentifier
+        try String(deadPid).write(to: lockURL, atomically: true, encoding: .utf8)
+        lock.release()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: lockURL.path),
+                      "releasing must not delete a lock that names another process")
+    }
+
+    func testRefreshKeepsALiveLockFromLookingStale() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let lockURL = dir.appendingPathComponent("daemon.lock")
+        let lock = try DaemonLock.acquire(url: lockURL)
+        // Age the lock past the stale window, then refresh it the way the
+        // resident loop does every tick: it must stay holdable and refuse others.
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date().addingTimeInterval(-(DaemonLock.staleAfterSeconds + 60))],
+            ofItemAtPath: lockURL.path)
+        lock.refresh()
+        XCTAssertThrowsError(try DaemonLock.acquire(url: lockURL)) { error in
+            guard case DaemonError.lockHeld = error else {
+                return XCTFail("expected lockHeld, got \(error)")
+            }
+        }
+    }
+
+    func testCatchUpFiresForTheMostRecentMissedSlotBeforeTodaysTime() {
+        let job = DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")
+        let calendar = Calendar.current
+        let base = today(atHour: 10, minute: 0)
+        let twoDaysAgo = calendar.date(byAdding: .day, value: -2, to: base)!
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: base)!
+        let earlyMorning = today(atHour: 8, minute: 0)
+        // Down at yesterday's slot, restarted at 08:00: yesterday's slot is due now.
+        XCTAssertEqual(
+            DaemonScheduler.dueJobs(now: earlyMorning, jobs: [job], lastRuns: ["j": twoDaysAgo]).count, 1)
+        // Yesterday's slot already ran: nothing due before today's 10:00.
+        XCTAssertTrue(
+            DaemonScheduler.dueJobs(now: earlyMorning, jobs: [job], lastRuns: ["j": yesterday]).isEmpty)
+        // After the 08:00 catch-up, today's 10:00 slot is still due at 10:30.
+        XCTAssertEqual(
+            DaemonScheduler.dueJobs(now: today(atHour: 10, minute: 30), jobs: [job], lastRuns: ["j": earlyMorning]).count, 1)
+    }
+
+    func testLogLineCarriesNoSeatOutputAndStaysOneLine() {
+        let result = DaemonJobResult(
+            job: "j", seat: "s", schedule: "daily@10:00", outcome: "message",
+            detail: "secret task text\nsecond line")
+        let line = result.logLine()
+        XCTAssertFalse(line.contains("\n"), "one line per run")
+        XCTAssertFalse(line.contains("secret"), "seat output never reaches the log")
+        XCTAssertTrue(line.contains("schedule=daily@10:00"))
+        XCTAssertEqual(result.detail, "secret task text second line", "detail is sanitized, state-only")
+    }
+
+    func testDetailIsBounded() {
+        let long = String(repeating: "x", count: 500)
+        let result = DaemonJobResult(
+            job: "j", seat: "s", schedule: "daily@10:00", outcome: "error",
+            reason: "wait-failed", detail: long)
+        XCTAssertEqual(result.detail?.count, 201, "200 chars plus the ellipsis")
+    }
+
+    func testLoadRefusesUnnamedTablesBadTickAndTypoTables() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        func expect(_ content: String, _ check: (DaemonError) -> Bool, _ file: String) throws {
+            let url = dir.appendingPathComponent(file)
+            try content.write(to: url, atomically: true, encoding: .utf8)
+            XCTAssertThrowsError(try DaemonConfig.load(env: env(withSeatsFile: url))) { error in
+                guard let daemonError = error as? DaemonError else {
+                    return XCTFail("expected a DaemonError, got \(error)")
+                }
+                XCTAssertTrue(check(daemonError), "error case mismatch: \(daemonError)")
+            }
+        }
+
+        try expect("""
+        [[daemon.jobs]]
+        seat = "s"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "t"
+        """, { if case DaemonError.invalidJob("(unnamed job table)", _) = $0 { return true }; return false }, "unnamed.toml")
+
+        try expect("""
+        [[daemons.jobs]]
+        name = "j"
+        seat = "s"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "t"
+        """, { if case DaemonError.invalidSection = $0 { return true }; return false }, "typo.toml")
+
+        try expect("[daemon]\ntick_seconds = \"abc\"", { if case DaemonError.invalidSection = $0 { return true }; return false }, "tick-abc.toml")
+
+        try expect("""
+        [daemon]
+        tick_seconds = 2
+
+        [[daemon.jobs]]
+        name = "j"
+        seat = "s"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "t"
+        """, { if case DaemonError.invalidSection = $0 { return true }; return false }, "tick-small.toml")
+    }
+
+    func testCorruptStateIsReportedAndRecoverable() throws {
+        let job = DaemonJob(name: "j", seat: "librarian", schedule: "daily@10:00", cwd: "", task: "t")
+        let (runner, stateURL, logURL) = try makeRunner(jobs: [job], outcomes: [.done])
+        try "not json at all".write(to: stateURL, atomically: true, encoding: .utf8)
+        let now = today(atHour: 10, minute: 5)
+        let results = try runner.runOnce(now: now)
+        XCTAssertEqual(results.count, 1)
+        let log = try String(contentsOf: logURL, encoding: .utf8)
+        XCTAssertTrue(log.contains("state-corrupt"))
+        XCTAssertTrue(log.contains("starting-fresh"))
+        let state = DaemonState.load(url: stateURL)
+        XCTAssertEqual(state.lastRuns["j"], now, "state recovers and records the run")
+    }
+
+    // MARK: - DaemonCore (handler-level, TOB-9)
+
+    func testStateDirectoryDefaultsUnderResolvedHomeAndHonorsOverride() {
+        let home = tempRoot
+        let env = ["HOME": home.path]
+        XCTAssertEqual(
+            DaemonCore.stateDirectoryURL(env: env, config: nil).path,
+            home.appendingPathComponent(".local/state/tob").path)
+        let config = DaemonConfig(jobs: [], stateDirectory: "/tmp/custom-state")
+        XCTAssertEqual(DaemonCore.stateDirectoryURL(env: env, config: config).path, "/tmp/custom-state")
+        // A custom TOB_CONFIG_HOME must NOT relocate state.
+        let weird = ["HOME": home.path, "TOB_CONFIG_HOME": "/tmp/weird-config"]
+        XCTAssertEqual(
+            DaemonCore.stateDirectoryURL(env: weird, config: nil).path,
+            home.appendingPathComponent(".local/state/tob").path)
+    }
+
+    func testValidationProblemsPrefixJobNameExactlyOnce() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let seats = dir.appendingPathComponent("empty.toml")
+        try "".write(to: seats, atomically: true, encoding: .utf8)
+        let job = DaemonJob(name: "j", seat: "nope", schedule: "daily@10:00", cwd: "", task: "t")
+        let config = DaemonConfig(jobs: [job])
+        let problems = DaemonCore.validationProblems(config: config, env: env(withSeatsFile: seats))
+        XCTAssertEqual(problems.count, 1)
+        XCTAssertTrue(problems[0].hasPrefix("job j: "))
+        XCTAssertFalse(problems[0].contains("job j: job j:"))
+    }
+
+    func testRunDueEndToEndWithStubHarness() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let seatsFile = dir.appendingPathComponent("tob.toml")
+        try """
+        [seats.librarian]
+        harness = "herdr"
+        template = "vault-librarian"
+        runtime = "pi"
+        model = "omlx/m"
+        provider = "test"
+
+        [daemon]
+        tick_seconds = 30
+
+        [[daemon.jobs]]
+        name = "notion-delta"
+        seat = "librarian"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "file the deltas"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+        try "[providers.test]\n".write(
+            to: dir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        let env: [String: String] = ["TOB_CONFIG_HOME": dir.path]
+        let config = try DaemonConfig.load(env: env)
+        XCTAssertEqual(config.jobs.count, 1)
+
+        let stateURL = dir.appendingPathComponent("daemon-state.json")
+        let logURL = dir.appendingPathComponent("daemon.log")
+        let lockURL = dir.appendingPathComponent("daemon.lock")
+        let now = today(atHour: 10, minute: 5)
+        let results = try DaemonCore.runDue(
+            config: config, env: env, harness: StubHarness(outcomes: [.done]),
+            stateURL: stateURL, logURL: logURL, lockURL: lockURL, now: now)
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(results.first?.outcome, "done")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: lockURL.path), "lock released")
+
+        // Same day: nothing due. Log: one clean line, no task text.
+        let again = try DaemonCore.runDue(
+            config: config, env: env, harness: StubHarness(outcomes: [.done]),
+            stateURL: stateURL, logURL: logURL, lockURL: lockURL,
+            now: today(atHour: 18, minute: 0))
+        XCTAssertTrue(again.isEmpty)
+        let log = try String(contentsOf: logURL, encoding: .utf8)
+        XCTAssertTrue(log.contains("job=notion-delta"))
+        XCTAssertTrue(log.contains("schedule=daily@10:00"))
+        XCTAssertFalse(log.contains("file the deltas"))
+    }
+
+    func testStatusTableListsJobsWithLastRun() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded())
+        var state = DaemonState()
+        state.lastRuns["j"] = now
+        state.lastOutcomes["j"] = DaemonRunRecord(at: now, outcome: "done")
+        try state.save(url: stateURL)
+        let config = DaemonConfig(jobs: [DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")])
+        let table = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        XCTAssertTrue(table.contains("j"))
+        XCTAssertTrue(table.contains("daily@10:00"))
+        XCTAssertTrue(table.contains("done"))
     }
 }
