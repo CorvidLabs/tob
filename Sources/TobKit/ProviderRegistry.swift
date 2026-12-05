@@ -108,16 +108,19 @@ public struct ProviderRegistry: Sendable, Equatable {
         var currentProfile: String?
         var currentModel: String?
         var pendingModel: [String: Int] = [:]
+        var declaredProfiles: Set<String> = []
+        var declaredModels: Set<String> = []
 
         let lines = content.components(separatedBy: .newlines)
-        func flushModel() {
+        func flushModel() throws {
             if let profile = currentProfile, let model = currentModel {
                 let cw = pendingModel["context_window"]
                 let mt = pendingModel["max_tokens"]
-                guard let cw, let mt else {
-                    return  // validated below as an invalid profile
+                if cw == nil || mt == nil {
+                    let missing = cw == nil ? (mt == nil ? "context_window, max_tokens" : "context_window") : "max_tokens"
+                    throw ProviderRegistryError.invalidProfile(profile, "model \(model) is missing \(missing) (§3.1: both context_window and max_tokens are required)")
                 }
-                models[profile, default: [:]][model] = ProviderModel(contextWindow: cw, maxTokens: mt)
+                models[profile, default: [:]][model] = ProviderModel(contextWindow: cw!, maxTokens: mt!)
             }
             pendingModel = [:]
             currentModel = nil
@@ -128,7 +131,7 @@ public struct ProviderRegistry: Sendable, Equatable {
             if line.isEmpty || line.hasPrefix("#") { continue }
             let lineNo = index + 1
             if line.hasPrefix("[") && line.hasSuffix("]") {
-                flushModel()
+                try flushModel()
                 let inner = String(line.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
                 if inner.hasPrefix("providers.") {
                     let rest = String(inner.dropFirst("providers.".count))
@@ -143,6 +146,9 @@ public struct ProviderRegistry: Sendable, Equatable {
                             throw ProviderRegistryError.invalidLine(lineNo, "malformed model table header: \(line)")
                         }
                         modelID = String(modelID.dropLast())
+                        guard declaredModels.insert("\(profileKey)/\(modelID)").inserted else {
+                            throw ProviderRegistryError.invalidProfile(profileKey, "duplicate model table for \(modelID) (TOB-6)")
+                        }
                         currentProfile = profileKey
                         currentModel = modelID
                         if names[profileKey] == nil { order.append(profileKey); names[profileKey] = profileKey }
@@ -150,6 +156,9 @@ public struct ProviderRegistry: Sendable, Equatable {
                         throw ProviderRegistryError.invalidLine(lineNo, "malformed table header: \(line)")
                     } else {
                         // [providers.<key>]
+                        guard declaredProfiles.insert(rest).inserted else {
+                            throw ProviderRegistryError.invalidProfile(rest, "duplicate profile (TOB-6)")
+                        }
                         currentProfile = rest
                         currentModel = nil
                         if names[rest] == nil { order.append(rest); names[rest] = rest }
@@ -168,8 +177,12 @@ public struct ProviderRegistry: Sendable, Equatable {
             if !value.hasPrefix("\""), let hash = value.firstIndex(of: "#") {
                 value = String(value[..<hash]).trimmingCharacters(in: .whitespaces)
             }
-            if value.hasPrefix("\"") && value.hasSuffix("\"") && value.count >= 2 {
-                value = String(value.dropFirst().dropLast())
+            if value.hasPrefix("\"") {
+                // Quoted value: find the closing quote, then drop any comment after it.
+                if let close = value.dropFirst().firstIndex(of: "\"") {
+                    let inner = String(value[value.index(after: value.startIndex)..<close])
+                    value = inner
+                }
             }
             if let model = currentModel {
                 guard key == "context_window" || key == "max_tokens" else {
@@ -200,7 +213,7 @@ public struct ProviderRegistry: Sendable, Equatable {
                 throw ProviderRegistryError.invalidLine(lineNo, "top-level key \(key) outside any [providers.<key>] table (TOB-6)")
             }
         }
-        flushModel()
+        try flushModel()
 
         var profiles: [ProviderProfile] = []
         var seen: Set<String> = []
@@ -355,6 +368,11 @@ public enum ProviderProbe {
         if http.statusCode == 401 || http.statusCode == 403 {
             // The body may echo a masked key — never logged or printed (§6).
             return ProviderProbeResult(ok: false, summary: "providers: unauthenticated at \(profile.baseURL.absoluteString) (HTTP \(http.statusCode))", modelAvailability: [:])
+        }
+        if (300...399).contains(http.statusCode) {
+            // The redirect guard passed nil: URLSession hands back the 3xx itself.
+            // The credential was NOT replayed; say so plainly (corvid-agent review).
+            return ProviderProbeResult(ok: false, summary: "providers: cross-origin redirect refused at \(profile.baseURL.absoluteString) (HTTP \(http.statusCode)) — a credential never reaches another origin (§3.3)", modelAvailability: [:])
         }
         guard (200...299).contains(http.statusCode) else {
             return ProviderProbeResult(ok: false, summary: "providers: unreachable at \(profile.baseURL.absoluteString) (HTTP \(http.statusCode))", modelAvailability: [:])

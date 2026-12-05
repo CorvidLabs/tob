@@ -50,7 +50,7 @@ struct ProvidersList: AsyncParsableCommand {
                 var entry: [String: Any] = [
                     "name": profile.name,
                     "base_url": profile.baseURL.absoluteString,
-                    "models": profile.models.map { id, model in
+                    "models": profile.models.sorted { $0.key < $1.key }.map { id, model in
                         ["id": id, "context_window": model.contextWindow, "max_tokens": model.maxTokens]
                     },
                     "model_count": profile.models.count,

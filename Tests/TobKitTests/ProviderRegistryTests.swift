@@ -358,4 +358,112 @@ final class ProviderRegistryTests: XCTestCase {
         let root = ProviderProbe.serverRoot(URL(string: "http://127.0.0.1:8000/v1")!)
         XCTAssertEqual(root.absoluteString, "http://127.0.0.1:8000")
     }
+
+
+    func testDuplicateProfileRefuses() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:9999/v1"
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+            XCTAssertTrue(String(describing: error).contains("duplicate profile"), String(describing: error))
+        }
+    }
+
+    func testDuplicateModelTableRefuses() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models."m"]
+        context_window = 8
+        max_tokens = 4
+
+        [providers.omlx.models."m"]
+        context_window = 16
+        max_tokens = 8
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+            XCTAssertTrue(String(describing: error).contains("duplicate model table"), String(describing: error))
+        }
+    }
+
+    func testModelMissingFieldsRefuseLoudly() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models."m"]
+        context_window = 8
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+            let message = String(describing: error)
+            XCTAssertTrue(message.contains("missing max_tokens"), message)
+        }
+    }
+
+    func testProbeCapturedRequestsAllCarryPinnedTimeout() async throws {
+        final class TimeoutLog: URLProtocol {
+            nonisolated(unsafe) static var handler: ((URLRequest) -> (HTTPURLResponse, Data))?
+            nonisolated(unsafe) static var timeouts: [Double] = []
+            override class func canInit(with request: URLRequest) -> Bool {
+                Self.timeouts.append(request.timeoutInterval)
+                return true
+            }
+            override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+            override func startLoading() {
+                let (response, data) = Self.handler!(request)
+                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: data)
+                client?.urlProtocolDidFinishLoading(self)
+            }
+            override func stopLoading() {}
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [TimeoutLog.self]
+        TimeoutLog.handler = { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, self.modelsBody(ids: ["GLM-5.3-Flash-oQ4e-mtp"]))
+        }
+        TimeoutLog.timeouts = []
+        _ = try await ProviderProbe.run(profile: omlxProfile, key: "k", sessionConfiguration: configuration)
+        XCTAssertEqual(TimeoutLog.timeouts, [ProviderProbe.timeoutSeconds, ProviderProbe.timeoutSeconds], "both the /health pre-probe and /models carry the pinned 5s timeout")
+    }
+
+    func testCrossOriginRedirectReportsTheRefusal() async throws {
+        // A 302 response to another origin: the guard passes nil, URLSession
+        // hands back the 3xx, and the probe reports the refusal plainly.
+        final class Redirect3xx: URLProtocol {
+            nonisolated(unsafe) static var handler: ((URLRequest) -> (HTTPURLResponse, Data))?
+            override class func canInit(with request: URLRequest) -> Bool { true }
+            override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+            override func startLoading() {
+                let (response, data) = Self.handler!(request)
+                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: data)
+                client?.urlProtocolDidFinishLoading(self)
+            }
+            override func stopLoading() {}
+        }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [Redirect3xx.self]
+        Redirect3xx.handler = { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 302, httpVersion: nil, headerFields: ["Location": "http://evil.example.com/steal"])!, Data())
+        }
+        let result = try await ProviderProbe.run(profile: keylessProfile, key: nil, sessionConfiguration: configuration)
+        XCTAssertFalse(result.ok)
+        XCTAssertTrue(result.summary.contains("cross-origin redirect refused"), result.summary)
+    }
 }
