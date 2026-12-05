@@ -96,9 +96,12 @@ public struct ProviderRegistry: Sendable, Equatable {
     }
 
     /// Parse the TOML subset the schema needs: `[providers.<key>]` tables,
-    /// `[providers.<key>.models."<id>"]` subtables, `key = value` scalars,
-    /// `#` comments. Unknown keys, duplicate profiles and a `name` that
-    /// disagrees with the table key all refuse (§3.2 + council 2026-12-04).
+    /// model rows either as `[providers.<key>.models."<id>"]` subtables or as
+    /// inline rows under the `[providers.<key>.models]` container
+    /// (`"id" = { context_window = n, max_tokens = n }`), `key = value`
+    /// scalars, `#` comments. Unknown keys, duplicate profiles, duplicate
+    /// models and a `name` that disagrees with the table key all refuse
+    /// (§3.2 + council 2026-12-04).
     static func parse(_ content: String, sourcePath: String) throws -> ProviderRegistry {
         var order: [String] = []
         var names: [String: String] = [:]
@@ -152,10 +155,14 @@ public struct ProviderRegistry: Sendable, Equatable {
                         currentProfile = profileKey
                         currentModel = modelID
                         if names[profileKey] == nil { order.append(profileKey); names[profileKey] = profileKey }
-                    } else if rest == ".models" || rest.hasSuffix(".models") && !rest.hasSuffix(".models.\"") {
+                    } else if rest.hasSuffix(".models") {
                         // Bare [providers.<key>.models] container: models follow as
                         // inline tables `"id" = { context_window = n, max_tokens = n }`.
                         let profileKey = String(rest.dropLast(".models".count))
+                        guard !profileKey.isEmpty,
+                              profileKey.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) else {
+                            throw ProviderRegistryError.invalidLine(lineNo, "malformed table header: \(line)")
+                        }
                         currentProfile = profileKey
                         currentModel = ""
                         if names[profileKey] == nil { order.append(profileKey); names[profileKey] = profileKey }
@@ -201,10 +208,14 @@ public struct ProviderRegistry: Sendable, Equatable {
                     throw ProviderRegistryError.invalidLine(lineNo, "model \(id) must be an inline table { context_window = n, max_tokens = n }")
                 }
                 var cw: Int?, mt: Int?
+                var seenKeys: Set<String> = []
                 for pair in value.dropFirst().dropLast().split(separator: ",") {
                     let kv = pair.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
                     guard kv.count == 2 else {
                         throw ProviderRegistryError.invalidLine(lineNo, "model \(id) has a malformed pair: \(pair)")
+                    }
+                    guard seenKeys.insert(kv[0]).inserted else {
+                        throw ProviderRegistryError.invalidLine(lineNo, "model \(id) repeats key \(kv[0]) (TOB-6)")
                     }
                     guard let n = Int(kv[1]) else {
                         throw ProviderRegistryError.invalidLine(lineNo, "model \(id) key \(kv[0]) must be an integer, got \(kv[1])")
@@ -218,6 +229,9 @@ public struct ProviderRegistry: Sendable, Equatable {
                 }
                 if cw == nil || mt == nil {
                     throw ProviderRegistryError.invalidProfile(currentProfile ?? "", "model \(id) is missing \(cw == nil && mt == nil ? "context_window, max_tokens" : (cw == nil ? "context_window" : "max_tokens"))")
+                }
+                guard declaredModels.insert("\(currentProfile!)/\(id)").inserted else {
+                    throw ProviderRegistryError.invalidProfile(currentProfile!, "duplicate model \(id) (TOB-6)")
                 }
                 models[currentProfile!, default: [:]][id] = ProviderModel(contextWindow: cw!, maxTokens: mt!)
             } else if let model = currentModel {
@@ -241,7 +255,7 @@ public struct ProviderRegistry: Sendable, Equatable {
                 case "api_key_ref":
                     keyRefs[profile] = value
                 case "models":
-                    throw ProviderRegistryError.invalidLine(lineNo, "models must be the subtable [providers.<key>.models.\"<id>\"], not an inline value")
+                    throw ProviderRegistryError.invalidLine(lineNo, "models must be the subtable [providers.<key>.models.\"<id>\"] or inline rows under the [providers.<key>.models] container, not an inline value")
                 default:
                     throw ProviderRegistryError.invalidLine(lineNo, "unknown profile key \(key) under [providers.\(profile)] — known keys: name, base_url, api_key_ref, models (TOB-6)")
                 }
