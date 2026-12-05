@@ -37,9 +37,9 @@ public struct TobKit {
           second reviewer (other family): omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-reviewer (start it only while no other GLM work runs)
           primary reviewer / everyday chat: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen38-reviewer; pair with glm53-reviewer
           checker: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen38-checker
-          worker: omlx/flint-oQ4e (Flint 1.1 weights since 2026-12-05) — template flint-worker; flint-reviewer deep-reviews a diff Flint did not write
+          worker: omlx/flint-oQ4e — template flint-worker; flint-reviewer deep-reviews a diff Flint did not write
           council: one model per family: GLM-5.3-Flash (Zhipu), Qwen4-35B-A3B (Alibaba), and Flint (Recursive)
-          context: 1M windows (1,048,576) for GLM and Qwen4, 256K (262,144) for Flint; see docs/MODELS.md
+          context: 256K windows (262,144); see docs/MODELS.md
           retired: Inkling-2-Mini and Inkling-2-Small (2026-11-21); Ollama, Nemotron and Gemma (2026-11-20); no Herdr template runs Claude
         """
     }

@@ -332,12 +332,13 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("FLINT"), "roster renders on a fresh machine: \(output)")
     }
 
-    /// Sweep fix 2026-12-05: a verb-led agent form (`tob agent party`,
-    /// `tob agent council`, `tob agent status`) refuses with a plain message
-    /// and a non-zero exit instead of silently rendering the roster (TOB-6);
-    /// `tob agent party` was once documented and must not fall through.
+    /// Sweep fix 2026-12-05: a verb-led agent driving form (`tob agent party`)
+    /// refuses with a plain message and a non-zero exit instead of silently
+    /// rendering the roster (TOB-6); `tob agent party` was once documented and
+    /// must not fall through. Bare `tob agent status` KEEPS working (it renders
+    /// the roster, REQ-core-31/36) — only unknown driving verbs refuse.
     func testAgentVerbLedUnknownFormsRefuseInsteadOfRenderingTheRoster() async throws {
-        for verb in ["party", "council", "status", "send", "stop", "do"] {
+        for verb in ["party", "send", "stop", "do"] {
             do {
                 _ = try await withEnv([:]) {
                     try await runAgentStatusCaptureNoNormalize([verb])
