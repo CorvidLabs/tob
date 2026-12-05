@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 # One run per ref: a new push to the same PR cancels the superseded run
-# instead of queueing behind it (the self-hosted Mac runner serializes).
+# instead of queueing behind it (post-switch, every job is a hosted ephemeral runner).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -68,11 +68,14 @@ jobs:
 
   build:
     needs: archive
-    # Hosted ephemeral runner on pull_request (stranger code never touches the
-    # Mac); self-hosted only on push-to-main. A PR supplies its own workflow
-    # file, so the choice is made by the event, not a guard.
+    # Hosted ephemeral runner for every event (push, tags, pull_request) —
+    # post-switch no self-hosted job exists in this repository.
     runs-on: macos-15
     timeout-minutes: 30
+    env:
+      # macos-15's default toolchain is Xcode 16.4 (Swift 6.1), which cannot
+      # resolve Package.resolved (swift-log needs tools 6.2). Pin Xcode 26.3.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - name: Checkout tob
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -80,10 +83,7 @@ jobs:
           path: tob
           persist-credentials: false
 
-      # NOTE: swift-actions/setup-swift@v1/v2 do not list Swift 6.4 in their
-      # supported versions, so that step would fail. GitHub's macos-15 image
-      # ships a Swift 6.x toolchain; the first hosted run after the flip
-      # confirms the exact version and pins it (DEVELOPER_DIR) if needed.
+      # Toolchain pinned by the job's DEVELOPER_DIR (Xcode 26.3; Swift 6.2+).
 
       - name: Build
         working-directory: tob

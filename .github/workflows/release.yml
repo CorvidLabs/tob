@@ -1,7 +1,7 @@
 # Release: build tob in release mode and attach a tar.gz + SHA-256 checksum
 # as release assets. Runs on an ephemeral hosted runner (macos-15) — release
-# builds never touch a self-hosted machine: a trojanized tag must not be able
-# to publish compromised binaries from the Mac. Public repos get free macOS
+# builds never touch this Mac: a trojanized tag must not be able to publish
+# compromised binaries from a trusted machine. Public repos get free macOS
 # minutes.
 name: Release
 
@@ -13,6 +13,10 @@ jobs:
   release:
     runs-on: macos-15
     timeout-minutes: 30
+    env:
+      # macos-15's default toolchain is Xcode 16.4 (Swift 6.1), which cannot
+      # resolve Package.resolved (swift-log needs tools 6.2). Pin Xcode 26.3.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     permissions:
       contents: write
     steps:
