@@ -126,7 +126,14 @@ taggedPids() {
 
 do_stop() {
   local before after tagged
-  before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  if [ "$LIVE_BACKEND" = "rune" ]; then
+    # The rune leg never consults hc (in-process sessions are invisible to it
+    # and a hosted runner may not even have hc); its honest "before" is the
+    # count of processes carrying the run's session tag.
+    before="$(taggedPids | wc -l | tr -d ' ')"
+  else
+    before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  fi
   # Every seat this run spawned must go: the poll convenes both advisors and
   # interactive harness sessions persist across turns, so stopping only the
   # lead would leave the advisors live and fail the all-gone assertion.
