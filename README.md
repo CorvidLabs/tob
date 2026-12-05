@@ -278,7 +278,7 @@ tick_seconds = 30
 name = "notion-delta"
 seat = "vault-librarian"
 schedule = "daily@10:00"
-cwd = "~/Development/notion-intake"
+cwd = "~/work/notes-intake"
 task = "file the deltas; never trash"
 ```
 
