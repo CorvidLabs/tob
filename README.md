@@ -264,6 +264,38 @@ TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded
 > by `tob` — run them directly.
 
+## Daemon
+
+`tob daemon` is the resident process that owns scheduled jobs (TOB-11). Jobs
+are config in the seats file (`~/.config/tob/tob.toml`), not scripts:
+
+```toml
+[daemon]
+tick_seconds = 30
+
+[[daemon.jobs]]
+name = "notion-delta"
+seat = "vault-librarian"
+schedule = "daily@10:00"
+cwd = "~/Development/notion-intake"
+task = "file the deltas; never trash"
+```
+
+- `tob daemon` — resident loop; drives each job's seat through the harness
+  trait at its `daily@HH:MM` time (local).
+- `tob daemon --once` — evaluate due jobs once and exit (non-zero if a job
+  failed).
+- `tob daemon status` — the job table with each job's last run and outcome.
+
+Guarantees: one instance at a time (`~/.local/state/tob/daemon.lock`,
+PID-checked, 24h stale reclaim); a daily job whose time passed while the
+daemon was down runs exactly once on the next start; every job and its seat
+is validated before anything is spawned (one plain message per problem);
+one log line per run — timestamp, job, seat, outcome — never task text,
+cwd, or secrets; a per-job wait timeout so a hung seat cannot block the loop.
+State and log live in `~/.local/state/tob/` (`daemon-state.json`,
+`daemon.log`), overridable via `[daemon] state_directory`.
+
 ## Image generation
 
 Seven local models: sd15, sdxl, sdxl-turbo, flux-schnell, flux-dev,
