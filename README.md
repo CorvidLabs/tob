@@ -283,7 +283,11 @@ is validated before anything is spawned (one plain message per problem);
 one log line per run — timestamp, job, seat, outcome — never task text,
 cwd, or secrets; a per-job wait timeout so a hung seat cannot block the loop.
 State and log live in `~/.local/state/tob/` (`daemon-state.json`,
-`daemon.log`), overridable via `[daemon] state_directory`.
+`daemon.log`), overridable via `[daemon] state_directory`. Config values are
+taken literally: surrounding quotes are stripped, but inline comments (`#`)
+and escaped quotes inside values are not interpreted — keep values simple.
+The resident process reads its config at start; restart it to pick up job
+changes.
 
 ## Image generation
 

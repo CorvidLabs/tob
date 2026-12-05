@@ -4,18 +4,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Added
-- **tob daemon (TOB-11)** — the resident process that owns scheduled jobs and
-  drives seats through the harness trait. `tob daemon` runs the configured
-  `[[daemon.jobs]]` (seats file: `[daemon]` + `[[daemon.jobs]]` with name,
-  seat, `daily@HH:MM` schedule, cwd, task) at their times; `tob daemon --once`
-  evaluates due jobs once; `tob daemon status` prints the job table and last
-  results. Single-instance lock (PID-checked, 24h stale reclaim); missed-run
-  catch-up (a daily job whose time passed while down runs exactly once on the
-  next start); one log line per run (timestamp, job, seat, outcome — never
-  task text or secrets); per-job wait timeout so a hung seat cannot block the
-  loop. REQ-daemon-1..7,REQ-core-900; 15 tests in DaemonTests.
-
 ## [0.5.1] - 2026-12-05
 
 ### Fixed
