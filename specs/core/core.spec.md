@@ -4,15 +4,18 @@ version: 1
 status: draft
 files:
   - Sources/tob/Tob.swift
+  - Packages/RuneCore/Sources/RuneCore/RunePTY.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneResult.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneSession.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneSessionPending.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneParsersText.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneParsersDetect.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneScreen.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneTables.swift
   - Sources/TobKit/ComfyUI.swift
   - Sources/TobKit/Character.swift
   - Sources/TobKit/CharacterScorecard.swift
   - Sources/TobKit/CharacterProfile.swift
-  - Sources/TobKit/RuneParsersText.swift
-  - Sources/TobKit/RuneScreen.swift
-  - Sources/TobKit/RuneParsersDetect.swift
-  - Sources/TobKit/RuneTables.swift
-  - Sources/TobKit/RuneSessionPending.swift
   - Sources/TobKit/ProviderRegistry.swift
   - Sources/tob/Commands/Providers.swift
   - Sources/TobKit/ComfyUIWorkflowTemplate.swift
@@ -32,10 +35,6 @@ files:
   - Sources/tob/Commands/Show.swift
   - Sources/tob/Onboard.swift
   - Sources/tob/Surface.swift
-  - Sources/TobKit/RunePTY.swift
-  - Sources/TobKit/RuneResult.swift
-  - Sources/TobKit/RuneParsers.swift
-  - Sources/TobKit/RuneSession.swift
   - Sources/TobKit/RuneHarness.swift
   - Sources/TobKit/ProjectScan.swift
   - Sources/TobKit/TobKit.swift
