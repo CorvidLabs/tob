@@ -332,6 +332,32 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("FLINT"), "roster renders on a fresh machine: \(output)")
     }
 
+    /// Sweep fix 2026-12-05: a verb-led agent form (`tob agent party`,
+    /// `tob agent council`, `tob agent status`) refuses with a plain message
+    /// and a non-zero exit instead of silently rendering the roster (TOB-6);
+    /// `tob agent party` was once documented and must not fall through.
+    func testAgentVerbLedUnknownFormsRefuseInsteadOfRenderingTheRoster() async throws {
+        for verb in ["party", "council", "status", "send", "stop", "do"] {
+            do {
+                _ = try await withEnv([:]) {
+                    try await runAgentStatusCaptureNoNormalize([verb])
+                }
+                XCTFail("tob agent \(verb) should refuse, not render the roster")
+            } catch {
+                // The refusal throws; the message is checked by the caller of
+                // the binary. Here the non-fallthrough is the contract.
+            }
+        }
+    }
+
+    private func runAgentStatusCaptureNoNormalize(_ arguments: [String]) async throws -> String {
+        let command = try Agent.parseAsRoot(arguments)
+        if var asyncCommand = command as? AsyncParsableCommand {
+            return try await captureStdout { try await asyncCommand.run() }
+        }
+        return ""
+    }
+
     /// F5 (agent-safety-2): the panel runs the same hash-chain verify
     /// `tob ledger verify` runs; the marker says hash chain verified when it
     /// passes and unverified when it does not.

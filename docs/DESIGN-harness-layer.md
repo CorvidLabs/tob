@@ -7,9 +7,12 @@ human_review: approved  # Leif, pi chat, 2026-11-24: 'I approve'
   (seats-harness change, PR tob#37): `Sources/TobKit/Harness.swift` (six-op trait,
   TurnHandle, typed outcomes), `HerdrHarness.swift` (hc 0.1.22 backend), `Seat.swift`
   (explicit-only resolution), `tob harness` / `tob seat` CLI. Cross-process outcome
-  persistence and the PlainPTY / rune backends remain deferred (adopted sequencing).
+  persistence shipped in the same slices; the **Swift rune backend shipped 2026-12-04
+  (#74)** — `RuneHarness` drives an in-process PTY session (`RuneSession`, send-and-settle,
+  screen render), selectable by seat (`harness = "rune"` or `"rune-shell"`) in both
+  `tob agent <seat> …` and `tob harness run`. PlainPTY remains the only deferred backend.
   Design fix round applied 2026-11-24: durable turn handle via `send`, detached supervisor
-  ownership, protocol versioning, DEFERRED PlainPTY and Swift rune embed.
+  ownership, protocol versioning, DEFERRED PlainPTY and Swift rune embed (since shipped).
 - **Companion:** [`DESIGN-rune-swift-port.md`](./DESIGN-rune-swift-port.md) — the rune side of the
   second backend named here.
 - **Alignment source:** [`tob/docs/ARCHITECTURE.md`](./ARCHITECTURE.md) at
@@ -33,13 +36,13 @@ flowchart TB
     end
     subgraph providers["AI provider layer (#34)"]
         P1["oMLX (local, default)"]
-        P2["Ollama / llama.cpp"]
+        P2["llama.cpp (OpenAI-compatible)"]
         P3["Cloud APIs (key-ref only)"]
     end
     subgraph harness["Harness layer (#35)"]
         T["Harness trait<br/>spawn · send · read · wait · ls · kill"]
         HB["herdr backend<br/>(default here)"]
-        RB["rune-shell backend<br/>(Ruby rune binary)"]
+        RB["rune backend<br/>(Swift port, #74)"]
     end
 ```
 
@@ -180,11 +183,10 @@ The trait is implemented by shelling out to the `hc` (Herdr Core) CLI through th
 Findings that shape the mapping:
 
 - The substrate already exists: `HcClient` is a thin shell-out wrapper, so the trait's typed
-  operations map onto `hc run/read/ls/kill/send/wait`. **One prerequisite fix is new plumbing, and
-  it is measured:** `Shell.run` waits for process exit before reading the pipes and hangs at
-  roughly 64–70 KB of child output (60 KB returns, 70 KB hangs; `tob hc read --lines N` past 64 KB
-  hangs today with no timeout). The herdr backend requires streaming pipe reads (read while the
-  child runs) with an explicit timeout before any trait method is trusted (Fable, measured).
+  operations map onto `hc run/read/ls/kill/send/wait`. **The one measured prerequisite is fixed:**
+  `Shell.run` originally waited for process exit before reading the pipes and hung at roughly
+  64–70 KB of child output (Fable, measured); the shipped implementation drains both pipes
+  concurrently while the child runs (`Sources/TobKit/Shell.swift`), so the bound no longer exists.
 - `hc`'s CLI surface is already richer than the trait in places (`keys`, `interrupt`, `attach`,
   `put`, `exec`, `file`, `events`, `templates`, `server`, `update`, `machine`, `connect`, `schema`). The
   trait is the stable front door and deliberately does not mirror all of those; the ones the conductor
@@ -192,11 +194,11 @@ Findings that shape the mapping:
 - `--bg` exists precisely for the "spawn and come back" shape the trait's `spawn`/`ls`/`kill` cover;
   without it `hc run` waits like a shell, which is the synchronous shape a `wait` would answer inline.
 
-**Prerequisite (F11, measured, adopted):** `Shell.run` waits for the child to exit before reading
-pipe output, so reads past roughly 64 KB of child output hang; `tob hc read --lines <N>` past 64 KB
-hangs today with no timeout. The fix round therefore specifies streaming pipe reads before exit plus
-a timeout; until that lands, outputs through this path must stay under the measured bound or be read
-by a streaming implementation.
+**Prerequisite (F11, measured, adopted, and shipped):** `Shell.run` originally waited for the child
+to exit before reading pipe output, hanging past roughly 64 KB of child output. The fix round
+specified streaming pipe reads before exit plus a timeout; the shipped `Shell.run` drains both
+pipes concurrently while the child runs, and `tob hc read --lines <N>` no longer hangs on large
+transcripts.
 
 ### 3.2 Rune backends — `rune-shell` now, native embed deferred
 

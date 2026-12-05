@@ -32,12 +32,12 @@ flowchart TB
     subgraph harness["Harness layer (#35)"]
         T["Harness trait<br/>spawn · send · read · wait · ls · kill"]
         HB["herdr backend<br/>(default here)"]
-        RB["rune-shell backend<br/>(Ruby rune binary)"]
+        RB["rune backend<br/>(Swift port, #74)"]
     end
 
     subgraph backends["Real machines"]
         HC["herdr-core<br/>visible terminals"]
-        RS["rune (Ruby)<br/>send-and-settle · screen render"]
+        RS["rune session engine (Swift)<br/>send-and-settle · screen render"]
         OMLX["oMLX server<br/>127.0.0.1:8000"]
     end
 
@@ -65,7 +65,7 @@ flowchart LR
     subgraph tobcmds["tob agent commands"]
         AS["tob agent status"]
         Q["tob quest sub"]
-        PA["parties (planned)"]
+        PA["tob party / tob council"]
         RK["rook matches (future)"]
     end
 
@@ -73,10 +73,9 @@ flowchart LR
 
     subgraph impls["backends"]
         direction TB
-        HERDR["HerdrHarness<br/>(shell-out to hc)"]
-        RUNE["RuneShellHarness<br/>(shell-out to Ruby rune)"]
-        RUNEE["RuneHarness (Swift embed, later)"]
-        PTY["PlainPTY (later)"]
+        HERDR["HerdrHarness<br/>(hc agent loop)"]
+        RUNE["RuneHarness<br/>(Swift port, shipped #74)<br/>in-process PTY session"]
+        PTY["PlainPTY (planned)"]
     end
 
     AS --> T
@@ -91,13 +90,13 @@ flowchart LR
 
 ### Why rune matters for the public story
 
-| Need | herdr | rune-shell (Ruby binary; Swift embed later) |
+| Need | herdr | rune (Swift port, shipped #74) |
 |---|---|---|
 | Visible terminals for humans | ✅ its strength | ❌ |
 | Agent drives an agent, synchronously | turn-based reads | ✅ send-and-settle |
-| Clean transcripts (no repaint noise) | raw stream | ✅ `--screen` (361 KB → 1.1 KB measured) |
+| Clean transcripts (no repaint noise) | raw stream | ✅ screen render (361 KB → 1.1 KB measured) |
 | Human attach / take over | ✅ live terminal | ✅ attach + Ctrl-] |
-| Install without herdr | ❌ requires hc | ✅ rune-shell (Ruby rune binary); Swift embed later |
+| Install without herdr | ❌ requires hc | ✅ no external binary |
 
 ## Character layer (#33, quest q-10)
 
@@ -145,7 +144,7 @@ flowchart LR
     SEL["selection:<br/>seat-bound profiles only<br/>(no env override, no global use)"]
     subgraph ai["AI endpoints"]
         OMLX["oMLX local"]
-        OLL["Ollama / llama.cpp"]
+        OLL["llama.cpp (OpenAI-compatible)"]
         CLD["cloud (OpenAI-compatible)"]
     end
     FEAT["feature detection:<br/>ComfyUI · Kokoro · oMLX orchestra<br/>present = on, absent = graceful skip"]
@@ -215,13 +214,13 @@ flowchart TB
     OM -.->|models| TOB
 ```
 
-## Status (2026-11-24)
+## Status (2026-12-05)
 
 | Piece | State |
 |---|---|
-| Character layer (#33) | design in flight — worker w-q10-character |
-| Provider layer (#34) | design in flight — worker w-q11-providers |
-| Harness trait + rune port (#35) | design queued — quest q-13, task prepared |
+| Character layer (#33) | character panel v0 shipped (roster + scorecard sheets); ledger + live-state column later |
+| Provider layer (#34) | slice 1 shipped (#81, #83): ProviderRegistry + `tob providers list\|test`; seat machinery and template rebinding deferred |
+| Harness trait + rune port (#35) | shipped (#74): the six-op trait, HerdrHarness, and the Swift rune backend (`tob agent` + `tob harness run`); PlainPTY planned |
 | Portfolio plan (site#646) | audit in flight — worker w-q12-portfolio |
 | rook | spike part 1 shipped; part 2 queued |
-| Focus today | **tob**: character + provider designs reviewed and merged; harness design next. rook and site: plan and document only |
+| Focus today | **tob**: provider profiles shipped and released (0.5.1); next: the front-door rule (tob owns agent driving and queuing; no direct backend calls — Leif, 2026-12-05) |
