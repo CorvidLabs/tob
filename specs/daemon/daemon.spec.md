@@ -29,18 +29,6 @@ the human owns every gate.
 
 ## Public API
 
-### Exported Functions
-
-| Function | Parameters | Returns | Description |
-|----------|-----------|---------|-------------|
-| `DaemonConfig.load` | `env` | `DaemonConfig` (throws) | Parse `[daemon]` + `[[daemon.jobs]]` from the seats file; refuse plainly on any problem |
-| `DaemonScheduler.dueJobs` | `now`, `calendar`, `jobs`, `lastRuns` | `[DaemonJob]` | Pure due/missed-slot decisions (REQ-daemon-5) |
-| `DaemonLock.acquire` | `url`, `now` | `DaemonLock` (throws) | Atomic single-instance acquisition (REQ-daemon-3) |
-| `DaemonState.loadClassified` | `url` | `Load` (.missing/.loaded/.corrupt) | Never treats a corrupt state as empty |
-| `DaemonCore.validationProblems` | `config`, `env` | `[String]` | Every job and seat validated before anything spawns (REQ-daemon-2) |
-| `DaemonCore.runDue` | config, env, harness, URLs, `now` | `[DaemonJobResult]` (throws) | One lock-held due-check; backs `--once` and the resident tick |
-| `DaemonCore.statusTable` | config, stateURL | `String` | The `status` table |
-
 ### Exported Types
 
 | Type | Description |
@@ -48,12 +36,74 @@ the human owns every gate.
 | `DaemonJob` | One scheduled job: name, seat, `daily@HH:MM` schedule, cwd, task |
 | `DaemonConfig` | The `[daemon]` section plus its jobs; state directory and tick |
 | `DaemonScheduler` | Pure due/missed-run decisions |
-| `DaemonState` / `DaemonRunRecord` | Durable per-job run state (ISO-8601, atomic save) |
+| `DaemonState` | Durable per-job run state (ISO-8601, atomic save) |
+| `DaemonRunRecord` | One recorded run: time and outcome |
 | `DaemonLock` | PID-checked lock: atomic acquire, tick refresh, own-PID release |
 | `DaemonJobResult` | One run's record: outcome, fixed reason class, bounded state-only detail |
-| `DaemonRunner<H: Harness>` | Generic driver: resolve seat → spawn → wait → record → log |
+| `DaemonRunner` | Generic driver (`DaemonRunner<H>` where `H: Harness`): resolve seat → spawn → wait → record → log |
 | `DaemonCore` | The command's testable heart: paths, validation, runDue, status |
 | `DaemonError` | Plain, actionable refusals (missing config, invalid job/section, lock) |
+
+### Exported Functions
+
+| Function | Parameters | Returns | Description |
+|----------|-----------|---------|-------------|
+| `missingConfig` | path | `DaemonError` case | The seats file is missing or unreadable |
+| `invalidJob` | name, reason | `DaemonError` case | A job failed validation |
+| `invalidSection` | reason | `DaemonError` case | The `[daemon]`/`[[daemon.jobs]]` section is malformed |
+| `lockHeld` | path, pid | `DaemonError` case | Another live daemon holds the lock (pid nil when unreadable) |
+| `lockUnusable` | path | `DaemonError` case | The lock file cannot be created or inspected |
+| `description` | — | `String` | Human-readable plain refusal text |
+| `name` | — | `String` | Unique job name |
+| `seat` | — | `String` | Seat the job drives |
+| `schedule` | — | `String` | `daily@HH:MM` local-time schedule |
+| `cwd` | — | `String` | Working directory the seat runs in |
+| `task` | — | `String` | Task prompt handed to the seat |
+| `scheduleTime` | — | `(hour, minute)?` | Parsed schedule time, nil when malformed |
+| `validate` | — | `String?` | Plain refusal reason, or nil when the job is valid |
+| `jobs` | — | `[DaemonJob]` | The configured `[[daemon.jobs]]` jobs |
+| `stateDirectory` | — | `String?` | Optional override for the state directory |
+| `tickSeconds` | — | `Int` | Resident tick interval in seconds |
+| `defaultTickSeconds` | — | `Int` | Default tick: 30 |
+| `minimumTickSeconds` | — | `Int` | Smallest accepted tick: 5 |
+| `configFileURL` | env | `URL` | The seats-file path the config is read from |
+| `load` | env | `DaemonConfig` (throws) | Parse `[daemon]` + `[[daemon.jobs]]` from the seats file; refuse plainly on any problem |
+| `dueJobs` | now, calendar, jobs, lastRuns | `[DaemonJob]` | Pure due/missed-slot decisions (REQ-daemon-5) |
+| `at` | — | `Date` | When the run was recorded (ISO-8601) |
+| `outcome` | — | `String` | Fixed outcome class |
+| `lastRuns` | — | `[String: Date]` | Job name → last scheduled fire |
+| `lastOutcomes` | — | `[String: DaemonRunRecord]` | Job name → last run record |
+| `Load` | — | `enum` | Classification of a state read |
+| `missing` | — | `Load` case | No state file yet |
+| `loaded` | — | `Load` case | A decoded state |
+| `corrupt` | — | `Load` case | Unreadable state — never treated as empty |
+| `loadClassified` | url | `Load` | Read and classify the state file |
+| `save` | url | `Void` (throws) | Atomic write of the state file |
+| `staleAfterSeconds` | — | `TimeInterval` | Age after which a lock is stale (24h) |
+| `url` | — | `URL` | Lock file URL |
+| `acquire` | url, now | `DaemonLock` (throws) | Atomic single-instance acquisition (REQ-daemon-3) |
+| `refresh` | now | `Void` | Refresh the holder's timestamp each tick |
+| `release` | — | `Void` | Remove the lock only while it still names the releasing process |
+| `job` | — | `String` | Job name of the result |
+| `reason` | — | `String?` | Fixed reason class, nil on success |
+| `detail` | — | `String?` | Bounded, single-line, state-only detail (never logged) |
+| `logLine` | now | `String` | The one log line: timestamp, job, seat, schedule, outcome |
+| `config` | — | `DaemonConfig` | The daemon config |
+| `harness` | — | `H` | The harness used to spawn seats |
+| `stateURL` | — | `URL` | Daemon state file URL |
+| `logURL` | — | `URL?` | Daemon log file URL |
+| `jobTimeout` | — | `TimeInterval` | Per-job wait timeout |
+| `env` | — | `[String: String]` | Environment for spawned seats |
+| `runOnce` | now, calendar | `[DaemonJobResult]` (throws) | One due-check-and-run pass over all jobs |
+| `stateDirectoryURL` | env, config | `URL` | Resolved state directory (default `~/.local/state/tob`) |
+| `stateFileURL` | env, config | `URL` | `daemon-state.json` URL |
+| `lockFileURL` | env, config | `URL` | `daemon.lock` URL |
+| `logFileURL` | env, config | `URL` | `daemon.log` URL |
+| `validationProblems` | config, env | `[String]` | Every job and seat validated before anything spawns (REQ-daemon-2) |
+| `runDue` | config, env, harness, urls, now | `[DaemonJobResult]` (throws) | One lock-held due-check; backs `--once` and the resident tick |
+| `statusTable` | config, stateURL | `String` | The `status` table |
+| `plain` | error | `String` | Plain message for any error |
+| `init` | varies | memberwise | Value initializers for the config, job, state, lock, result and runner types |
 
 ## Invariants
 
