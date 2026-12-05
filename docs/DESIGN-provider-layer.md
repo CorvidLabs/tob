@@ -124,7 +124,9 @@ api_key_ref = "tob.127.0.0.1:8000/omlx"   # Keychain item (origin-namespaced §3
 ### 3.2 Validation rules (design)
 
 - Refuse unknown top-level or per-model keys; failures are loud and exit non-zero (TOB-6).
-- Refuse duplicate profile names.
+- Refuse duplicate profile names, and refuse a profile whose `name` field
+  disagrees with its TOML table key (`[providers.omlx]` must carry
+  `name = "omlx"`) — one identity per profile (qwen38, council 2026-12-04).
 - Refuse a profile whose `api_key_ref` names no Keychain item at resolve/test time (not at add
   time); the failure is a plain message naming the ref, not a silent skip (TOB-2, TOB-6). A
   **keyless profile** (no `api_key_ref` at all) is valid and passes resolution with "no auth" —
@@ -299,7 +301,7 @@ was promised.
 
 | Feature | Precondition probe | Skip behaviour (current, to be preserved) |
 |---|---|---|
-| oMLX | design: `GET /health` on the server root (`http://<host>:<port>/health`; `/v1/health` returns 404 — measured) then the OpenAI-compatible `GET <base>/models` probe with the resolved key (for `tob providers test <name>`) | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
+| oMLX | design: `GET /health` on the server root (`http://<host>:<port>/health`; `/v1/health` returns 404 — measured) then the OpenAI-compatible `GET <base>/models` probe with the resolved key — **the `/health` pre-probe is oMLX-only; generic profiles go straight to `/models`** (council 2026-12-04) | `oMLX is not reachable at <url> (start it with: omlx start)`; exit 1 |
 | ComfyUI | `GET /system_stats` | `ComfyUI isn't running at <url>; start it in the comfyui terminal`; exit 1 |
 | Kokoro | venv + helper script + weights exist | plain `🔊 …` message; design adds an explicit non-zero exit where output was requested (TOB-6) |
 
@@ -502,17 +504,74 @@ path (A4), the seat noun with explicit provider binding (F2+F3, citing the amend
 and the generic `/models` probe, off-argv keys and 401 masked-key caution (F12). No product code
 changed.
 
-## 12. First implementation slice (Fable r7, 2026-11-27)
+## 12. First implementation slice (Fable r7, 2026-11-27; council round 2026-12-04)
 
 The first implementation change is 0.3.2-sized and ships exactly:
 
-- `ProviderRegistry` — read + validate `providers.toml`, resolve per §4
-  (seat binding → built-in `omlx` default; no global selection, F3), with the
-  origin-bound key contract of §3.3.
-- `tob providers list` — profiles with resolved base URLs and model counts.
-- `tob providers test <name>` — the generic probe of §6 (`GET <base>/models` with
-  the resolved key; the oMLX `/health` pre-probe keeps its graceful-skip message).
+- `ProviderRegistry` — read + validate `providers.toml` and resolve **by
+  explicit profile name only** (`resolve(name:)`); the §4 seat-binding
+  fallback (seat binding → built-in `omlx` default) is NOT in this slice —
+  there is no seat runtime consumer yet (Fable r7 §5.1 machinery is a later
+  slice), and pulling it in now would drag the harness in with it (grok,
+  council 2026-12-04, blocking 1).
+- `tob providers list` — profiles with base URLs, key refs (never the keys)
+  and model counts. **`list` never touches the Keychain and never resolves
+  keys** — it is read-only over the config file (qwen38, council 2026-12-04).
+  A missing or unparseable `providers.toml` is a loud plain-message refusal
+  (TOB-6), except that the absence of the file with the built-in `omlx`
+  profile expected by `test omlx` is itself the loud refusal: there is **no
+  silent built-in fallback** — if `providers.toml` is missing, unparseable,
+  or lacks the named profile, resolve fails with a plain message naming what
+  is missing (grok should 6, glm53 should 3, council 2026-12-04).
+- `tob providers test <name>` — the generic probe of §6: `GET <base>/models`
+  with the resolved key (or **no `Authorization` header for a keyless
+  profile** — some keyless servers reject an empty Bearer; glm53, council
+  2026-12-04). The oMLX `/health` pre-probe runs **only for the built-in
+  `omlx` profile** — running it for every profile fails Ollama, llama.cpp and
+  cloud endpoints, which have no `/health` on the server root (grok, council
+  2026-12-04, blocking 2). "Ok" means: every probe request returned 2xx **and
+  the `/models` response lists every model id in the profile's `models` map**
+  (availability, not just reachability); exit 0 ok / 1 unreachable,
+  unauthenticated, or a model id missing.
 
-Deferred: `providers add`, any global selection surface (F3 stands), cloud worked
-examples beyond the default profile, the §10 open questions. Tests use a
-URLProtocol-level fake — no live server, no mock server process.
+**Probe hard rules (all council 2026-12-04):**
+
+- **Timeout:** both the pre-probe and the `/models` request carry a 5-second
+  connect+read timeout (the ComfyUI probe precedent, `TC-image-comfyui-status-live-shape`);
+  `tob never hangs` is a spec, not a goal (grok blocking 2, glm53 should 1,
+  qwen38 should 3).
+- **Cross-origin redirects are refused** (grok, council 2026-12-04, blocking
+  4): URLSession follows redirects by default and would replay the Bearer
+  token on the redirect target — a credential must never reach a host other
+  than the origin it was issued for (§3.3). The probe's URL session refuses
+  any cross-origin redirect (same scheme+host+port) and reports the refusal
+  as a plain failure.
+- **A 401 body is never logged or printed** (§6 already pins this; the probe
+  reports "unauthenticated" without echoing the body).
+
+**Additive cutover statement (grok should 5, qwen38 should 2):** in this
+slice `providers.toml` is **additive** — the shared `~/.pi/agent/models.json`
+registry remains authoritative for existing seats (pi and `hc run --template`
+resolve `omlx/...` models through it today), `tob omlx status` keeps
+`Omlx.swift` + `OMLX_API_KEY` + the main-key `/admin` surface unchanged, and
+**no Herdr template is rebound** in this slice. Seat rebinding, session-scoped
+models.json generation, and template rebinding are later slices.
+
+**Explicitly deferred (name them so §5/§5.1/§6 niceties are not implemented
+by accident — grok should 7, qwen38 should 1, glm53 should 2):**
+`providers add`, `providers key`, the one-time legacy `omlx-agents`
+copy-on-resolve (resolve fails loud when the namespaced Keychain item is
+missing — the copy moves to a later slice with `providers key`), ComfyUI and
+Kokoro rows of §6, context-window variants, session-scoped models.json
+generation, the Pi-agent-dir symlink question, cloud worked examples beyond
+the default profile, and the §10 open questions. Schema seam note (glm53 nit
+4, qwen38 should 4): headers, query params and per-model endpoint overrides
+are deferred additively — §3.2's unknown-key refusal means adding them later
+is a schema-version change, and that is accepted and written down here.
+
+Tests use a URLProtocol-level fake — no live server, no mock server process.
+The fake injects the key resolver too (the secret seam §10 open question
+stays deferred): a real `security` shell-out is not URLProtocol-visible
+(grok blocking 3), so `ProviderRegistry` takes an injectable key resolver
+defaulting to the Keychain one, and tests inject a stub. The test never
+prints a key (§6 401 rule).
