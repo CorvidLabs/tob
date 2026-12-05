@@ -6,33 +6,34 @@ on:
   pull_request:
     branches: [ main ]
 
-# One run per ref: a new push to the same PR cancels the superseded run.
+# One run per ref: a new push to the same PR cancels the superseded run
+# instead of queueing behind it (the self-hosted Mac runner serializes).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# REQ-ci-1: no stranger-authored code ever executes on a self-hosted runner.
-# Two phases (REQ-ci-1): pre-switch (private repo) pull_request jobs MAY run
-# self-hosted; post-switch (public, the flip lands in the same change as the
-# visibility switch) every pull_request-triggered job selects an ephemeral
-# GitHub-hosted runner — a fork PR supplies its own workflow file (runs-on
-# included), so the split is enforced by the runner labels, NOT by in-file
-# guards a PR could strip. Self-hosted runs only push-to-main and tags: code
-# Leif authored or merged after review. Third-party actions are pinned to full
-# commit SHAs everywhere. Dependencies resolve over HTTPS (Package.swift, Leif's
-# 2026-11-27 decision), so hosted runners need no SSH key. NOTE: a fork PR can
-# still edit these lines — the day-one gate is the repo setting "Require
-# approval for all external contributors" (repo settings change, Leif's call)
-# plus the rule: never approve a workflow-diff PR without reading the diff.
+# REQ-ci-1: no stranger-authored code ever executes on a runner we trust.
+# Post-switch (public): every job — pull_request, push and tags — selects an
+# ephemeral GitHub-hosted runner (macos-15 or later). A fork PR supplies its
+# own workflow file (runs-on included), so the guarantee is enforced by the
+# runner labels and the repo setting "Require approval for all external
+# contributors" (enabled at the visibility switch), plus the rule: never
+# approve a workflow-diff PR without reading the diff. Third-party actions are
+# pinned to full commit SHAs everywhere. Dependencies resolve over HTTPS
+# (Package.swift, Leif's 2026-11-27 decision), so hosted runners need no SSH
+# key.
 jobs:
   # Runs first. The build needs it, so a pull request with an open SpecSync
   # change or an open Chough session does not build until both are archived.
   archive:
     name: Archive
-    # PUBLIC REPO: pull_request jobs run on ephemeral GitHub-hosted runners
-    # (REQ-ci-1 post-switch phase). Hosted macOS minutes are free for public
-    # repos; the day-one gate is "Require approval for all external
-    # contributors" (repo settings).
+    # PRE-SWITCH: private repo, collaborators only, Actions budget caps hosted
+    # macOS ("The job was not started because an Actions budget is preventing
+    # further use") — so pull_request jobs run self-hosted until the visibility
+    # switch. THE VISIBILITY SWITCH MUST LAND THIS FLIP IN THE SAME CHANGE:
+    # macos-15 for archive/build here, chough-labels.yml label, release.yml.
+    # Post-switch the hole is real only for fork PRs, and the day-one gate is
+    # "Require approval for all external contributors" (repo settings).
     runs-on: macos-15
     timeout-minutes: 5
     steps:
