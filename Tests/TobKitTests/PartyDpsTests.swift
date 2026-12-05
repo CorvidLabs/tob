@@ -162,10 +162,13 @@ final class PartyDpsTests: XCTestCase {
     /// through TobKit().hcBinary (TOB_HC → PATH → ~/.local/bin/hc), never the
     /// bare "hc" that drops the fallback.
     func testAgentSamplerDefaultResolvesHcThroughTheHcBinaryFallback() throws {
+        // Equality with the canonical resolver (not hasSuffix "hc", which the
+        // old bare-"hc" default also satisfied): the old default returned the
+        // literal "hc" while hcBinary resolves TOB_HC → PATH → ~/.local/bin/hc.
         let sampler = AgentSampler()
-        XCTAssertTrue(sampler.client.executable.hasSuffix("hc"), "default client resolves an hc path, got \(sampler.client.executable)")
+        XCTAssertEqual(sampler.client.executable, TobKit().hcBinary, "default client resolves through the canonical hcBinary")
         let sampler2 = AgentSampler { _ in Shell.Result(exitCode: 0, standardOutput: "", standardError: "") }
-        XCTAssertTrue(sampler2.client.executable.hasSuffix("hc"), "take-injected client still resolves hc through hcBinary")
+        XCTAssertEqual(sampler2.client.executable, TobKit().hcBinary, "take-injected client still resolves through hcBinary")
     }
 
     /// Regression (live sweep 2026-11-26): `hc ls` emits `state:"live"` +
