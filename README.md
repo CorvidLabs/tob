@@ -130,6 +130,7 @@ against the five-minute budget.
 | Agent terminals | Herdr Core (`hc` on your PATH — local app, not on GitHub yet) | `tob hc ls` |
 | Image generation | the Python backend in `tools/image-gen.py` (models download on first use) | `tob image list-models` |
 | Image → 3D | a local [ComfyUI](docs/COMFYUI.md) server on `:8188` | `tob image 3d <file>` |
+| Daemon | Herdr Core (`hc` on your PATH — local app, not on GitHub yet) | `tob daemon status` |
 | Voice | macOS `say` (built in); Kokoro-82M for `generate` | `tob voice speak "hi"` |
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
@@ -291,7 +292,7 @@ Guarantees: one instance at a time (`~/.local/state/tob/daemon.lock`,
 PID-checked, 24h stale reclaim); a daily job whose time passed while the
 daemon was down runs exactly once on the next start; every job and its seat
 is validated before anything is spawned (one plain message per problem);
-one log line per run — timestamp, job, seat, outcome — never task text,
+one log line per run — timestamp, job, seat, schedule, outcome, fixed reason class — never task text,
 cwd, or secrets; a per-job wait timeout so a hung seat cannot block the loop.
 State and log live in `~/.local/state/tob/` (`daemon-state.json`,
 `daemon.log`), overridable via `[daemon] state_directory`. Config values are
