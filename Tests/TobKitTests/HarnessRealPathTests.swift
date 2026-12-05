@@ -191,8 +191,13 @@ final class HarnessRealPathTests: XCTestCase {
             root: FileManager.default.temporaryDirectory
                 .appendingPathComponent("tob-harness-store-unobserved-\(UUID().uuidString)", isDirectory: true)
         )
+        // The wait path consults the hc client before the store, so this is a
+        // real-hc test: skip honestly where hc is absent.
+        guard let hcExecutable = Self.resolveHc() else {
+            throw XCTSkip("hc not found (set TOB_HC or put hc on PATH); the real-hc gate is enforced on machines with hc")
+        }
         let harness = HerdrHarness(
-            client: HcClient(executable: Self.resolveHc() ?? "/usr/bin/hc"),
+            client: HcClient(executable: hcExecutable),
             environment: ProcessInfo.processInfo.environment,
             sessionStore: store
         )
