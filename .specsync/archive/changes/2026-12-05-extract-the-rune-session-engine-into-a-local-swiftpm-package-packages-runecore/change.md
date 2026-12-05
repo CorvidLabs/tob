@@ -1,6 +1,6 @@
 ---
 id: extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore
-state: verifying
+state: archived
 type: refactor
 base_commit: f66da3ded59a86b1011b1f70cebe0b522090085b
 ---

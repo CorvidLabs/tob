@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+  "implementation_commit": "cc63a40b44e6873f1a7c46f7be523b22477bd081",
+  "implementation_tree": "e3de5bc27e06fd6d03c9422fd64a78744ee594eb",
+  "contract_digest": "af6c222224dbe5f5820da2b959ad5f246bcd13051a9a1277c23c92c2a5919878",
+  "workspace_digest": "4a60ebd37e683755da711bde55032285e903bed46edf3d7f025e9e418320a7cf",
+  "closing_digest": "5f3a9243b25c064b9330fa50b287746bc9c71f89d61725e72ca39919a3d26f68",
+  "review_digest": "6790a7edd90aa07342d03e959048d1332685f225d0ab53e19b80cb7cf2570a53",
+  "finalization_digest": "2996c13cfe2225bc96bbcc792297ccde9fdc57cb3fdfade07ceb0b6f0cd2fa35",
+  "timestamp": 1796493400
+}

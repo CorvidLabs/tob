@@ -7,11 +7,11 @@
   "title": "Extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
   "description": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
   "kind": "refactor",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "f66da3ded59a86b1011b1f70cebe0b522090085b",
   "created_at": 1796489464,
-  "updated_at": 1796493390,
+  "updated_at": 1796493400,
   "affected_specs": [
     "core"
   ],

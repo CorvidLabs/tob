@@ -109,6 +109,13 @@
         "where": "pi chat (pi harness session t14z), structured-question selections, 2026-12-05 ~09:50 UTC ('Local package in-repo (Recommended)' + 'Session engine only (Recommended)'), under his earlier 'all of it now fan out'",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796493400,
+      "digest": "5f3a9243b25c064b9330fa50b287746bc9c71f89d61725e72ca39919a3d26f68",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],
