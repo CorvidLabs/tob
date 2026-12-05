@@ -5,6 +5,7 @@ status: draft
 files:
   - Sources/TobKit/Daemon.swift
   - Sources/tob/Commands/Daemon.swift
+  - Tests/TobKitTests/DaemonTests.swift
 
 db_tables: []
 depends_on: []
