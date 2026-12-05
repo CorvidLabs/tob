@@ -190,13 +190,17 @@ do_stop() {
     # tagged pids (a hosted runner's python3 is not always a single process),
     # so kill the direct child AND every pid the scan still reports carrying
     # the selftest tag, then re-scan until it is clean or the window closes.
-    pkill -P "$selftest_pid" 2>/dev/null || true
-    kill "$selftest_pid" 2>/dev/null || true
+    # SIGKILL (the interpreter may be mid-import and slow to honor TERM) and
+    # sweep the whole process group: the CLT python3 stub forks Python.app, so
+    # the tagged chain can be several pids deep.
+    kill -TERM "-$selftest_pid" 2>/dev/null || true
+    pkill -9 -P "$selftest_pid" 2>/dev/null || true
+    kill -9 "$selftest_pid" 2>/dev/null || true
     local selftest_left tries=0
-    while [ "$tries" -lt 20 ]; do
+    while [ "$tries" -lt 40 ]; do
       selftest_left="$(taggedPids)"
       [ -z "$selftest_left" ] && break
-      for pid in $selftest_left; do kill "$pid" 2>/dev/null || true; done
+      for pid in $selftest_left; do kill -9 "$pid" 2>/dev/null || true; done
       sleep 0.1
       tries=$((tries + 1))
     done
