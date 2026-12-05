@@ -36,7 +36,7 @@ struct Agent: AsyncParsableCommand {
         // "party" is included because the README once documented it and the
         // docs now point at `tob council party`; an unknown verb must never
         // silently render the roster (TOB-6).
-        if let seatName, ["send", "stop", "do", "party", "council", "status"].contains(seatName) {
+        if let seatName, ["send", "stop", "do", "party"].contains(seatName) {
             FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
             FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
             throw ExitCode(1)

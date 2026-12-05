@@ -798,7 +798,7 @@ live session (the trait's `ls`). A name with no seat is a plain error (TOB-6).
 ### 9.3 Party as council
 
 **Shipped today (party-cast-1 + agent-safety-1): the advisor poll.**
-`tob council party <party> "<message>"` (also `tob agent council party`) fans the message out
+`tob council party <party> "<message>"` fans the message out
 to the party's advisor seats in turn under **one shared deadline** (`--deadline`, default 600 s):
 spawn-if-needed consuming the launch handle before each send, one send per advisor, verdict
 files plus a disagreement line, honest error/timeout outcomes, and a non-zero exit when the
