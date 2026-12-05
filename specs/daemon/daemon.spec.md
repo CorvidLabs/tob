@@ -1,7 +1,7 @@
 ---
 module: daemon
 version: 1
-status: active
+status: draft
 files:
   - Sources/TobKit/Daemon.swift
   - Sources/tob/Commands/Daemon.swift

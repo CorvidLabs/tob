@@ -9,7 +9,7 @@ artifact: research
   (spawn/send/read/wait/ls/kill over `hc`), seat config loader for
   `[seats.<name>]`, quest handoff model (`tob quest loop` prints but never
   drives — the daemon is the driving counterpart).
-- Host precedent tonight: `~/Development/notion-intake/notion-delta-job.sh`
+- Host precedent tonight: `<redacted:home-path>/notion-delta-job.sh`
   (launchd wrapper: lock, hc check, delta, spawn, wait) — the behaviour to
   absorb into config + runner.
 - macOS supervision: launchd `KeepAlive` + `StartCalendarInterval` both work

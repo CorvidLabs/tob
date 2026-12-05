@@ -12,8 +12,8 @@ tob daemon (foreground, launchd KeepAlive)
        │          [[daemon.jobs]] { name, seat, schedule="daily@HH:MM", cwd, task }
        ├─ DaemonScheduler (pure): (now, lastRuns) -> due jobs (incl. missed-run catch-up)
        ├─ Harness trait (HerdrHarness in production, stub in tests): spawn + wait
-       ├─ lock: ~/.local/state/tob/daemon.lock (PID, 24h stale reclaim)
-       └─ state: ~/.local/state/tob/daemon-state.json (last run per job)
+       ├─ lock: <redacted:home-path>/tob/daemon.lock (PID, 24h stale reclaim)
+       └─ state: <redacted:home-path>/tob/daemon-state.json (last run per job)
 ```
 
 Boundaries: the daemon knows nothing about Notion or any domain — jobs are
