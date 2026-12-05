@@ -1,0 +1,30 @@
+# .chough/cases/core.providers-slice1.cases.toml — provider registry slice 1
+# (REQ-core-50, module core). The URLProtocol-fake suite is the focused set.
+
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-providers-slice1-suite"
+title = "Provider registry slice 1: parse/validate/resolve + council-pinned probe"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-4", "TOB-6"]
+requirements = ["REQ-core-50"]
+paths = ["Sources/TobKit/ProviderRegistry.swift", "Sources/tob/Commands/Providers.swift", "Tests/TobKitTests/ProviderRegistryTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["No live server needed — URLProtocol fakes cover the wire rules"]
+steps = ["Run the ProviderRegistryTests suite"]
+expected = [
+  "23 cases pass, 0 failures",
+  "cross-origin redirect refused; same-origin followed",
+  "keyless profile sends no Authorization header",
+  "401 body never echoed into the summary",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "ProviderRegistryTests"]
+expect_output = ["0 failures"]

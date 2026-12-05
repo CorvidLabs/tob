@@ -13,6 +13,8 @@ files:
   - Sources/TobKit/RuneParsersDetect.swift
   - Sources/TobKit/RuneTables.swift
   - Sources/TobKit/RuneSessionPending.swift
+  - Sources/TobKit/ProviderRegistry.swift
+  - Sources/tob/Commands/Providers.swift
   - Sources/TobKit/ComfyUIWorkflowTemplate.swift
   - Sources/TobKit/ComfyUIWorkflowBuilders.swift
   - Sources/TobKit/ComfyUIImage.swift
