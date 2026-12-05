@@ -343,6 +343,8 @@ What party-cast-1 + agent-safety-1 landed, against the design docs they implemen
 | [docs/OMLX.md](docs/OMLX.md) | Running oMLX: service, keys, cache, logs |
 | [docs/MODELS.md](docs/MODELS.md) | Model inventory and measured context windows |
 | [docs/AGENTS.md](docs/AGENTS.md) | Agents and the orchestra: templates, reviews, orchestration |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Ground rules, the specsync lifecycle, PR expectations |
+| [SECURITY.md](SECURITY.md) | Reporting vulnerabilities privately; what matters in tob |
 | [docs/DEVELOPERS.md](docs/DEVELOPERS.md) | Building, testing, project layout, dependencies, CI |
 | [docs/LESSONS.md](docs/LESSONS.md) | Dated lessons from running local agents |
 | [agents/INDEX.md](agents/INDEX.md) | Each local model's profile, blog and knowledge |
