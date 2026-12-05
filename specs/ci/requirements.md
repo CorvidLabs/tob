@@ -6,7 +6,7 @@ spec: ci.spec.md
 
 Requirements for the repository's GitHub Actions workflows and release installer.
 
-## REQ-ci-1
+### REQ-ci-1
 
 No stranger-authored code ever executes on a self-hosted runner. While the
 repository is private (collaborators only, no stranger PRs possible),
