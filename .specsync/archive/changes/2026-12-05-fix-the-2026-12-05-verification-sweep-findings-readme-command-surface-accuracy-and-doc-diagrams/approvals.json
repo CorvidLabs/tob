@@ -102,6 +102,13 @@
         "where": "pi chat (pi harness session t14z), structured-question selection, 2026-12-05 ~08:45 UTC, answering the checker's scope question on PR #86",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796486095,
+      "digest": "2c7094f09b904161275cb1d4f895cc2312ee3248746b11d1e0e1b9b64bb75679",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

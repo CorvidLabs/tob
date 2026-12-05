@@ -1,6 +1,6 @@
 ---
 id: fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams
-state: verifying
+state: archived
 type: bug_fix
 base_commit: f66da3ded59a86b1011b1f70cebe0b522090085b
 ---
