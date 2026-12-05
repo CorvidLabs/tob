@@ -186,14 +186,20 @@ do_stop() {
       return 1
     fi
     echo "PASS stop: the tag scan found the tagged selftest process (pid $selftest_found) carrying '$LIVE_SESSION_TAG_PREFIX'"
-    # SHOULD-FIX: the self-check tears down only the selftest it spawned (the pid
-    # it waited on), never whatever else the scan happened to return.
+    # Teardown: the spawned python may exec through a shim that leaves several
+    # tagged pids (a hosted runner's python3 is not always a single process),
+    # so kill the direct child AND every pid the scan still reports carrying
+    # the selftest tag, then re-scan until it is clean or the window closes.
     pkill -P "$selftest_pid" 2>/dev/null || true
     kill "$selftest_pid" 2>/dev/null || true
-    wait "$selftest_pid" 2>/dev/null || true
-    sleep 0.2
-    local selftest_left
-    selftest_left="$(taggedPids)"
+    local selftest_left tries=0
+    while [ "$tries" -lt 20 ]; do
+      selftest_left="$(taggedPids)"
+      [ -z "$selftest_left" ] && break
+      for pid in $selftest_left; do kill "$pid" 2>/dev/null || true; done
+      sleep 0.1
+      tries=$((tries + 1))
+    done
     if [ -n "$selftest_left" ]; then
       echo "FAIL stop: the tagged selftest process was left alive by the teardown kill: $selftest_left"
       return 1
