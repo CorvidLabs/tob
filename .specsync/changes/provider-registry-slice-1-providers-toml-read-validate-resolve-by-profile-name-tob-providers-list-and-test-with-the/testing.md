@@ -9,3 +9,9 @@ artifact: testing
   redirect refused / timeout / keyless no-auth.
 - Live: `tob providers test omlx` green; dead port fails ≤5s.
 - lint exit 0 (new files under 800); swift test twice; both live legs.
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-core-50 | URLProtocol-fake suite 23/0 (parse/validate/resolve, probe rules incl. redirect-guard and keyless no-auth); swift test 507/0 twice; lint exit 0; live: providers list renders, test omlx green (ok, 1 model available), dead port fails fast with a plain message; the /health pre-probe bug was wire-captured and fixed to request root/health. |

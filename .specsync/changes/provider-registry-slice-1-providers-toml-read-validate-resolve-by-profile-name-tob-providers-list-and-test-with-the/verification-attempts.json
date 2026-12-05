@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796427868,
+      "commit": "8ff451fd8e5238784adbed0190c0a5e70a9f7e1c",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 5 open tasks in `.specsync/changes/provider-registry-slice-1-providers-toml-read-validate-resolve-by-profile-name-tob-providers-list-and-test-with-the/tasks.md` (line 8: \"ProviderRegistry.swift (parse, validate, resolve, injectable key resolver).\"; line 9: \"Probe engine (5s timeout, redirect refusal, omlx-only pre-probe, ok predicate).\"; line 10: \"'tob providers list' + 'test' verbs wired.\"; line 11: \"URLProtocol-fake tests + live omlx check + dead-port no-hang check.\"; line 12: \"lint clean; swift test twice; live legs; ship; PR.\") and mark each one `[x]`, then re-run `specsync change check provider-registry-slice-1-providers-toml-read-validate-resolve-by-profile-name-tob-providers-list-and-test-with-the --commit`"
+    }
+  ]
+}

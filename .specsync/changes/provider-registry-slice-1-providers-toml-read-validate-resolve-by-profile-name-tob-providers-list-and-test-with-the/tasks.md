@@ -5,8 +5,8 @@ artifact: tasks
 
 # Tasks
 
-- [ ] ProviderRegistry.swift (parse, validate, resolve, injectable key resolver).
-- [ ] Probe engine (5s timeout, redirect refusal, omlx-only pre-probe, ok predicate).
-- [ ] `tob providers list` + `test` verbs wired.
-- [ ] URLProtocol-fake tests + live omlx check + dead-port no-hang check.
-- [ ] lint clean; swift test twice; live legs; ship; PR.
+- [x] ProviderRegistry.swift (parse, validate, resolve, injectable key resolver).
+- [x] Probe engine (5s timeout, redirect refusal, omlx-only pre-probe, ok predicate).
+- [x] `tob providers list` + `test` verbs wired.
+- [x] URLProtocol-fake tests (23 cases, 0 failures) + live omlx check (green) + dead-port no-hang check (fails fast).
+- [x] lint exit 0 (no breaches); swift test 507/0 twice; rune leg 8 PASS lines; herdr leg 7/7; ship and PR follow the review.
