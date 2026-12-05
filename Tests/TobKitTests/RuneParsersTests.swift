@@ -6,6 +6,7 @@ import Darwin
 import Glibc
 #endif
 @testable import TobKit
+@testable import RuneCore
 
 /**
  Stage-2 port tests for the `rune` parsers module (screen renderer, table /

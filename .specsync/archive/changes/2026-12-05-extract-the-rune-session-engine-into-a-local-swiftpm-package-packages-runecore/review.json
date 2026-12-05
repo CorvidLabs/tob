@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "cc63a40b44e6873f1a7c46f7be523b22477bd081",
+  "contract_digest": "af6c222224dbe5f5820da2b959ad5f246bcd13051a9a1277c23c92c2a5919878",
+  "execution_digest": "3cfdf42a5d08b330f1806298f20e9c531774dfc6b60b119518d5aafbd973e309",
+  "workspace_digest": "4a60ebd37e683755da711bde55032285e903bed46edf3d7f025e9e418320a7cf",
+  "timestamp": 1796493392,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Local package in-repo (Recommended)",
+    "where": "pi chat (pi harness session t14z), structured-question selections, 2026-12-05 ~09:50 UTC, under his earlier 'all of it now fan out'",
+    "recorded_by": "pi-t14z"
+  }
+}
