@@ -360,6 +360,41 @@ final class ProviderRegistryTests: XCTestCase {
     }
 
 
+    func testInlineTableModelRowsParse() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models]
+        "GLM-5.3-Flash-oQ4e-mtp" = { context_window = 262144, max_tokens = 65536 }
+        "flint-oQ4e" = { context_window = 262144, max_tokens = 65536 }
+        """, in: dir)
+        let registry = try ProviderRegistry.load(url: url)
+        let omlx = registry.profiles[0]
+        XCTAssertEqual(omlx.models.count, 2)
+        XCTAssertEqual(omlx.models["GLM-5.3-Flash-oQ4e-mtp"]?.contextWindow, 262144)
+        XCTAssertEqual(omlx.models["flint-oQ4e"]?.maxTokens, 65536)
+    }
+
+    func testInlineTableModelRowUnknownKeyRefuses() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models]
+        "m" = { context_window = 8, max_tokens = 4, extra = 1 }
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+            XCTAssertTrue(String(describing: error).contains("unknown model key extra"), String(describing: error))
+        }
+    }
+
     func testDuplicateProfileRefuses() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

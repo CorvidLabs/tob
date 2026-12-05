@@ -113,7 +113,7 @@ public struct ProviderRegistry: Sendable, Equatable {
 
         let lines = content.components(separatedBy: .newlines)
         func flushModel() throws {
-            if let profile = currentProfile, let model = currentModel {
+            if let profile = currentProfile, let model = currentModel, !model.isEmpty {
                 let cw = pendingModel["context_window"]
                 let mt = pendingModel["max_tokens"]
                 if cw == nil || mt == nil {
@@ -152,6 +152,13 @@ public struct ProviderRegistry: Sendable, Equatable {
                         currentProfile = profileKey
                         currentModel = modelID
                         if names[profileKey] == nil { order.append(profileKey); names[profileKey] = profileKey }
+                    } else if rest == ".models" || rest.hasSuffix(".models") && !rest.hasSuffix(".models.\"") {
+                        // Bare [providers.<key>.models] container: models follow as
+                        // inline tables `"id" = { context_window = n, max_tokens = n }`.
+                        let profileKey = String(rest.dropLast(".models".count))
+                        currentProfile = profileKey
+                        currentModel = ""
+                        if names[profileKey] == nil { order.append(profileKey); names[profileKey] = profileKey }
                     } else if rest.contains("\"") || !rest.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) {
                         throw ProviderRegistryError.invalidLine(lineNo, "malformed table header: \(line)")
                     } else {
@@ -184,7 +191,36 @@ public struct ProviderRegistry: Sendable, Equatable {
                     value = inner
                 }
             }
-            if let model = currentModel {
+            if currentModel == "" {
+                // Inline-table model row: "id" = { context_window = n, max_tokens = n }
+                guard key.hasPrefix("\"") && key.hasSuffix("\"") else {
+                    throw ProviderRegistryError.invalidLine(lineNo, "model id must be a quoted string under [providers.\(currentProfile ?? "").models], got \(key)")
+                }
+                let id = String(key.dropFirst().dropLast())
+                guard value.hasPrefix("{") && value.hasSuffix("}") else {
+                    throw ProviderRegistryError.invalidLine(lineNo, "model \(id) must be an inline table { context_window = n, max_tokens = n }")
+                }
+                var cw: Int?, mt: Int?
+                for pair in value.dropFirst().dropLast().split(separator: ",") {
+                    let kv = pair.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+                    guard kv.count == 2 else {
+                        throw ProviderRegistryError.invalidLine(lineNo, "model \(id) has a malformed pair: \(pair)")
+                    }
+                    guard let n = Int(kv[1]) else {
+                        throw ProviderRegistryError.invalidLine(lineNo, "model \(id) key \(kv[0]) must be an integer, got \(kv[1])")
+                    }
+                    switch kv[0] {
+                    case "context_window": cw = n
+                    case "max_tokens": mt = n
+                    default:
+                        throw ProviderRegistryError.invalidLine(lineNo, "unknown model key \(kv[0]) in \(id) — known keys: context_window, max_tokens (TOB-6)")
+                    }
+                }
+                if cw == nil || mt == nil {
+                    throw ProviderRegistryError.invalidProfile(currentProfile ?? "", "model \(id) is missing \(cw == nil && mt == nil ? "context_window, max_tokens" : (cw == nil ? "context_window" : "max_tokens"))")
+                }
+                models[currentProfile!, default: [:]][id] = ProviderModel(contextWindow: cw!, maxTokens: mt!)
+            } else if let model = currentModel {
                 guard key == "context_window" || key == "max_tokens" else {
                     throw ProviderRegistryError.invalidLine(lineNo, "unknown model key \(key) under [providers.\(currentProfile ?? "").models.\"\(model)\"] — known keys: context_window, max_tokens (TOB-6)")
                 }
