@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "783d0d73d25996be8120b60d3b2805445381827a",
+      "contract_digest": "6daefc14ba22206b9ab2671cd8fa8a18165d874fad2ab42702f012fe85d50644",
+      "execution_digest": "9a6262f90cccd277225ad1182db85c7d06b3ed07c50250f07de32a63afc3c39d",
+      "workspace_digest": "bf68f2edf2245bc089cc79028d87263f7c7f86e42d11dd1e776ce1129284c2e9",
+      "timestamp": 1796486088,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "all of it now fan out",
+        "where": "pi chat (pi harness session t14z), 2026-12-05 ~09:00 UTC, directing the sweep-fixes batch (scope pre-approved: 'Approve scope + TobKit.swift (Recommended)')",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ]
+}
