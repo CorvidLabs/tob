@@ -79,10 +79,18 @@ tob env                   # print this machine's tooling summary
 
 ## Quickstart: `tob onboard` in five minutes
 
-One command takes a fresh Apple Silicon Mac with a local model server to a
-working seated party in under five minutes: the doctor checks, the seats
-template write, the first real quest through the real backend, the witnessed XP
-row, and the ledger verify.
+**Prerequisites:** an [oMLX](docs/OMLX.md) server reachable at
+`http://127.0.0.1:8000` (any OpenAI-compatible local server works for the
+provider check; the seated defaults assume oMLX model ids), and a local agent
+CLI installed as `hc` ([herdr-core](https://github.com/CorvidLabs/herdr-core),
+not distributed with tob). The seats `tob onboard` writes reference oMLX model
+ids (`flint-oQ4e`, `Qwen3.8-27B-oQ6e-mtp`, `GLM-5.3-Flash-oQ4e-mtp`) with
+harness `herdr` — edit `~/.config/tob/tob.toml` to match your own models and
+harness. `tob quest` and `tob vault` work without any of this.
+
+One command then takes that Mac to a working seated party in under five
+minutes: the doctor checks, the seats template write, the first real quest
+through the real backend, the witnessed XP row, and the ledger verify.
 
 ```sh
 tob onboard            # doctor → seats write → first quest → witnessed XP row → ledger verify
@@ -183,7 +191,7 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob projects` | List known local projects with kind and tags |
 | `tob status` | Workspace dashboard across projects with chough/specsync records |
 | `tob doctor` | `chough status` + `specsync check` in one report |
-| `tob onboard` | **generated-at** — help/usage/error hints are generated from the registered command surface (`Sources/tob/Surface.swift`), regenerated from the parser tree, so the documented surface cannot drift from behavior; one command from doctor checks → seats write → first witnessed quest → ledger verify, ending with a printed summary (proven, artifact locations, elapsed vs the 5-minute budget) |
+| `tob onboard` | One command from doctor checks → seats write → first witnessed quest → ledger verify, ending with a printed summary (proven, artifact locations, elapsed vs the 5-minute budget). The help/usage/error surface itself is generated from the registered command tree (`Sources/tob/Surface.swift`), so the documented commands cannot drift from the binary. Needs a reachable oMLX server and a local agent CLI (`hc`); the quickstart below covers both. |
 | `tob vault <init\|add\|new\|find\|read\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
 | `tob context [show\|remember\|recall\|list-domains]` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done\|block>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
@@ -302,9 +310,9 @@ default (the Herdr-absent default; no default-backend hard failure) and drives t
 seat through a local shell session.
 
 The conductor-side wait is bounded by `--timeout` on the driving verbs
-(`tob agent <seat> send … --timeout <seconds>`, `tob agent <seat> do quest … --timeout <seconds>`), default 120 s when `--timeout` is omitted; a requested
+(`tob agent <seat> send … --timeout <seconds>`, `tob agent <seat> do quest … --timeout <seconds>`), default 600 s when `--timeout` is omitted; a requested
 `--timeout` is honored as-is (passed through at the requested value, with no
-upper clamp; the 120 s is the default, not a ceiling).
+upper clamp; the 600 s is the default, not a ceiling). (The rune backend's own per-send wait, `RuneSession.defaultTimeoutMs` = 120 000 ms, is a separate, backend-level bound.)
 
 ## Pi integration
 

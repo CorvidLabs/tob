@@ -24,9 +24,12 @@ days and a follow-up as the assessment progresses.
 tob is a local-first agent toolkit that reads and writes real credentials:
 
 - **Provider API keys** (`tob providers`) — resolved from environment
-  variables and the macOS Keychain; tob never prints a resolved key, never
-  writes one to disk outside the Keychain, and never sends one anywhere but
-  the provider's base URL.
+  variables and the macOS Keychain; tob never prints a resolved key and never
+  sends one anywhere but the provider's base URL. Listing a profile shows the
+  key's *reference* (the Keychain item name), not the key. Error paths may
+  surface a server's response body — for a local oMLX/ComfyUI server that is
+  your own machine's output; for a remote provider it is that provider's
+  error text, never your key.
 - **PTY sessions** (`tob agent`, `tob harness`, `tob council`) — tob drives
   local CLI agents through real terminals. The rune and herdr backends spawn
   processes on your machine; template and seat configuration is trusted input
