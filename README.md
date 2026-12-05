@@ -1,19 +1,42 @@
-# 🐦 tob — the local agent/CLI toolkit
+# 🐦 tob — the local-first agent toolkit
 
-`tob` is one Swift binary for your Mac: an agent vault, durable per-domain
-memory, quests, local image generation and text-to-speech, and agent
-orchestration when the rest of the CorvidLabs stack is present.
+`tob` is one Swift binary for your Mac: seated local-model agents with witnessed
+XP, quests, durable per-domain memory, local image generation and
+text-to-speech, and provider profiles for any OpenAI-compatible endpoint —
+oMLX, Ollama, llama.cpp, or one explicitly configured cloud host.
 
 Built for people who run AI agents locally and want one tool that keeps the
 notes, the tasks, and the media generation on their own machine — nothing
 phones home, and nothing here needs a paid API.
 
+## Why tob exists (kaizen)
+
+CorvidLabs runs on kaizen — small, honest, continuous improvements that
+compound. tob is that philosophy made executable:
+
+- **Every file is under its ceiling.** An 800-line file limit and a
+  cyclomatic-15 function limit are enforced by CI, and the breach allowlist is
+  empty — any regression fails the build. Big files get split by responsibility
+  before they rot.
+- **Every claim is witnessed.** Agent XP comes from a hash-chained ledger of
+  real verdicts; "a worker said done" is never proof — diffs are read and
+  checks re-run.
+- **Every failure speaks.** Plain messages that say what to do next (TOB-6);
+  nothing fails silently, nothing hangs past its probe timeout, and a secret
+  never reaches output (TOB-4).
+- **Records outlive sessions.** SpecSync keeps contracts, implementation and
+  verification evidence in sync; chough keeps intent, decisions and gates
+  resumable. A stranger can pick up any piece of work from the records alone.
+
+The stranger test is the bar: someone who has never seen this machine should
+be able to install tob, seat a party of local models, and verify every claim
+in this README from the repository's own records.
+
 **Works standalone:** `tob quest`, `tob vault`, `tob context`, `tob voice
 speak`, `tob env`, `tob projects`, `tob log`. **Needs the rest of the stack**
 (and says so in a plain message when it's missing): image generation wants a
-local ComfyUI or diffusers install, agent orchestration wants
-[Herdr Core](https://github.com/CorvidLabs) and the
-[corvid](https://github.com/CorvidLabs/chough) workflow binaries, the
+local ComfyUI or diffusers install, agent orchestration wants Herdr Core and
+the [chough](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
 **Version 0.5.1.** See [CHANGELOG.md](CHANGELOG.md).
