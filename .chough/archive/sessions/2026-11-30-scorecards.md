@@ -8,7 +8,7 @@ stage_status: archived
 iteration: 1
 criteria: [TOB-10]
 no_native_change: "scorecard backfill was data-only (docs/evidence/*.jsonl extracts, no production code), as the objective states; the work shipped in commit 6df2330 and lives on the records-characters-1 branch / PR #69"
-closed: 2026-12-02
+closed: 2026-12-05
 outcome: done
 ---
 # Backfill graded evidence scorecards for qwen38 and glm53 from the real graded bake-off review rounds (docs/evidence/qwen38-scores.jsonl, glm53-scores.jsonl, redacted extracts of onboarding-2026-11-21/scores.jsonl) so their character panels show real skill bars instead of empty ones; no code changes, data-only, Leif approved in chat 2026-11-29.
@@ -57,7 +57,7 @@ None.
   - revision: d8c8fe12a463b2b37ff491636963578573a2cfd9
   - by: unknown agent (hc t14z)
 
-Closed 2026-12-02: done.
+Closed 2026-12-05: done.
 
 ## Receipts
 
