@@ -1,0 +1,52 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796506050,
+      "digest": "fd02f81c3883b2fd4d14b0944453404920032cdf591c3511c3877051ded71b82",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the",
+        "title": "Retire the stale pre-switch acceptance criteria and wording so REQ-ci-1 and the workflow comments ship true at the visibility flip: REQ-ci-1's acceptance criteria re-pointed at the post-switch state (hosted-only runners, fork-PR approval as the day-one gate), PRE/POST-SWITCH comments removed from release.yml and chough-labels.yml, the ci.yml toolchain note corrected, and docs/DEVELOPERS.md's CI section describing hosted runners",
+        "description": "Retire the stale pre-switch acceptance criteria and wording so REQ-ci-1 and the workflow comments ship true at the visibility flip: REQ-ci-1's acceptance criteria re-pointed at the post-switch state (hosted-only runners, fork-PR approval as the day-one gate), PRE/POST-SWITCH comments removed from release.yml and chough-labels.yml, the ci.yml toolchain note corrected, and docs/DEVELOPERS.md's CI section describing hosted runners",
+        "kind": "operations",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/chough-labels.yml",
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "docs/DEVELOPERS.md",
+          "specs/ci"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "All four workflows select only ephemeral hosted runners (macos-15); no workflow references a self-hosted runner or carries PRE-SWITCH/POST-SWITCH flip instructions; REQ-ci-1's acceptance criteria describe the shipped post-switch state; docs/DEVELOPERS.md describes hosted CI and the fork-approval gate; no pull_request_target or workflow_run anywhere; third-party actions pinned to 40-hex SHAs; persist-credentials false; release checksum verified by install.sh."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "a8fc819ab9092db9e76f48b62b990fbc370ec59ebc6429186eeb9de745ec8d25"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "dc9d7b3f5bd6e3f4d1d3fb0884656b382e39f054d841ef85d77a6af6666b0af2"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "ok yes",
+        "where": "pi chat (pi harness session t14z), 2026-12-05 ~19:30 UTC, approving the pre-flip batch (SECURITY/CONTRIBUTING docs, hosted-runner fixes, runner isolation, tracker cleanup)",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ],
+  "reopenings": []
+}
