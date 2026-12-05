@@ -27,13 +27,10 @@ jobs:
   # change or an open Chough session does not build until both are archived.
   archive:
     name: Archive
-    # PRE-SWITCH: private repo, collaborators only, Actions budget caps hosted
-    # macOS ("The job was not started because an Actions budget is preventing
-    # further use") — so pull_request jobs run self-hosted until the visibility
-    # switch. THE VISIBILITY SWITCH MUST LAND THIS FLIP IN THE SAME CHANGE:
-    # macos-15 for archive/build here, chough-labels.yml label, release.yml.
-    # Post-switch the hole is real only for fork PRs, and the day-one gate is
-    # "Require approval for all external contributors" (repo settings).
+    # Hosted on purpose: after the flip the budget concern is gone and the
+    # day-one gate for fork PRs is "Require approval for all external
+    # contributors" (repo settings). macos-15 here, chough-labels.yml label,
+    # release.yml.
     runs-on: macos-15
     timeout-minutes: 5
     steps:
