@@ -38,12 +38,19 @@ let package = Package(
         .package(url: "https://github.com/0xLeif/Plugin.git", exact: "3.0.0"),
         .package(url: "https://github.com/apple/swift-log.git", exact: "1.17.2"),
         .package(url: "https://github.com/0xLeif/Cache.git", exact: "2.1.3"),
-        .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2")
+        .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
+        // The rune session engine lives in-repo as a local package (Leif,
+        // 2026-12-05: "separate out into reusable packages internally"). This
+        // is not a fetched path dependency — it ships inside this repo, so the
+        // 2026-11-21 "never local path deps" rule (about fetched externals)
+        // does not apply.
+        .package(path: "Packages/RuneCore")
     ],
     targets: [
         .target(
             name: "TobKit",
             dependencies: [
+                .product(name: "RuneCore", package: "RuneCore"),
                 .product(name: "AppState", package: "AppState"),
                 .product(name: "Scribe", package: "Scribe"),
                 .product(name: "Plugin", package: "Plugin"),

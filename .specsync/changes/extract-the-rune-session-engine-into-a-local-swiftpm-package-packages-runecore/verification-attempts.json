@@ -46,6 +46,24 @@
       "requirement_ids": [
         "REQ-core-51"
       ]
+    },
+    {
+      "timestamp": 1796492157,
+      "commit": "f0dc7073094940c6bf250b4ea9bb519746bafb4b",
+      "contract_digest": "a67d47e516847e77622929a29f85d5d8dd93a32075e60d5192451e1bb29bb36e",
+      "execution_digest": "5efed90d0d53f52de545f27505b2e7a66ee8420e5850a05ca3787b690d1ef4bf",
+      "workspace_digest": "d7d0b1b8f09173afa4e096edd82c4a99cef3e3aa3d2fbc0f346b4edb112d0f24",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec omlx --spec package --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-51"
+      ]
     }
   ]
 }
