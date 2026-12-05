@@ -120,7 +120,7 @@ against the five-minute budget.
 | Agent terminals | Herdr Core (`hc` on your PATH — local app, not on GitHub yet) | `tob hc ls` |
 | Image generation | the Python backend in `tools/image-gen.py` (models download on first use) | `tob image list-models` |
 | Image → 3D | a local [ComfyUI](docs/COMFYUI.md) server on `:8188` | `tob image 3d <file>` |
-| Daemon | Herdr Core (`hc` on your PATH — local app, not on GitHub yet) | `tob daemon status` |
+| Daemon | a configured seat (any harness; today that means Herdr Core, `hc` on your PATH — local app, not on GitHub yet) | `tob daemon status` |
 | Voice | macOS `say` (built in); Kokoro-82M for `generate` | `tob voice speak "hi"` |
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
