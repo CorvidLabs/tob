@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796506056,
+      "commit": "a15d1c87178adf91d87cbe443708873da9811055",
+      "contract_digest": "fd02f81c3883b2fd4d14b0944453404920032cdf591c3511c3877051ded71b82",
+      "execution_digest": "2cfccc7c4aa6989da81811beb40e42698f4bbb71216a66df091ab441abe11d98",
+      "workspace_digest": "2c221be267b34082ad4c16658045eb5e9981551ef2c7b7debeb22f01d2cc43aa",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    },
+    {
+      "timestamp": 1796506057,
+      "commit": "9c6fad08368629db299bc893f24e29b3a547dec2",
+      "contract_digest": "fd02f81c3883b2fd4d14b0944453404920032cdf591c3511c3877051ded71b82",
+      "execution_digest": "2cfccc7c4aa6989da81811beb40e42698f4bbb71216a66df091ab441abe11d98",
+      "workspace_digest": "22177825223513aa8c05804c0a8cbee381ea4e2403966c43a4e0ea606737a941",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    },
+    {
+      "timestamp": 1796506057,
+      "commit": "852b0dab85df593a1d45fdf7ff34d3ba292fa9fa",
+      "contract_digest": "fd02f81c3883b2fd4d14b0944453404920032cdf591c3511c3877051ded71b82",
+      "execution_digest": "2cfccc7c4aa6989da81811beb40e42698f4bbb71216a66df091ab441abe11d98",
+      "workspace_digest": "22177825223513aa8c05804c0a8cbee381ea4e2403966c43a4e0ea606737a941",
+      "acceptance_input_digest": "f70a32d03fc7816b8848411014b31d06754b9426406de099ec405a720f5d6176",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": ".github/workflows/chough-labels.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "79ce35001ed60133d7e10e5e6e74d565667c443bd5a1945287c39d4bee4f9247",
+            "entry_digest": "e66e67026dcca0fac3d3f91bf365c8848dac5828b2c36e9c8ab199a40865e793",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".github/workflows/ci.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "bfd71aa67e85aef81f7ceca4c2e884cd953ef0bbd188a9896359d32bf5b24523",
+            "entry_digest": "1d07e074436c8499a570565f75b0c8e5356a3bffe072df5becf152087983f9e2",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".github/workflows/release.yml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "067db4dc4e04e6a1e1f3fcf1d743d58bbbd15550a0ad17c6a298c239573da734",
+            "entry_digest": "46ea415cb8c4fcf1c3bade66b271176b498e601e8ca8ca9ed8e8b5bb4db26009",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DEVELOPERS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8ccc7b52a3526afd5eb6ddb08d739b00d93f30a1dae4b17132b0f11c55faf91b",
+            "entry_digest": "f5e18af61bc7dfd94462e8353a8c0bc162cf802e719a4c598a5502a86fc9b425",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/ci",
+            "kind": "non_file",
+            "mode": 0,
+            "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "entry_digest": "3eb8fb3302fdf63717f8d07cf51b1a51379f18b3e468d63868d7ae62e347586e",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/ci/ci.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "87d740fa0903561a9adaea7b3dbbdf16d4e2d0fe3f79fea3a81c900e974fa1bb",
+            "entry_digest": "e7408bac1635c49e3ccb3be3773d44e5c4deb1486942b8cc65f1f03620dac408",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/ci-two-phase-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "95fe7e02aa3e5cfd4e87a10f96624e514fa01189062325051c83317700f38ef4",
+            "entry_digest": "fa3723203983c9f8526f3f0c516d12b40c411039a43507f081ad22e422188e36",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/fix-ci-req-canonical-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b60015448b49484fa7d0da78a4841650db29372f1c4bfca7d80383b177ecd943",
+            "entry_digest": "f4a3d6cc328237126171fa2109d9a198af62d409d1b24c35c4c88d8f1b14959b",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/public-readiness-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "67ff7fb93da082c7eb2cbe044522f176e034fd44d2bc453309c6c1d3032d07a7",
+            "entry_digest": "84092f49e93ed52ba65c6f3462fca637613ba32a7223f0d036e62614ecefe44e",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "4e5c19dbd3d7a2a00cb810f0459d526a0e6678841fbf6000ea09f14ff50aa73e",
+            "entry_digest": "e55d3a89ddc88e6f07c5a9087c6ea986397ddf5b7db518772d0b626b5af184e5",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "d931220589d784ba5936f6e192dd441d6f7c7094938558792cd34b8c7a268b34",
+            "entry_digest": "4c488e0425ad1d7736bfcaea0f5bec8ef4e434fb4e4e266312b8afa91096297a",
+            "owners": [
+              "ci"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    }
+  ]
+}

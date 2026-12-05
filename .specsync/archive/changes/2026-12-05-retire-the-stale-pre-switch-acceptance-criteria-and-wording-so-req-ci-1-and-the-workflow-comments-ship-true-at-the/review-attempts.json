@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "852b0dab85df593a1d45fdf7ff34d3ba292fa9fa",
+      "contract_digest": "fd02f81c3883b2fd4d14b0944453404920032cdf591c3511c3877051ded71b82",
+      "execution_digest": "2cfccc7c4aa6989da81811beb40e42698f4bbb71216a66df091ab441abe11d98",
+      "workspace_digest": "22177825223513aa8c05804c0a8cbee381ea4e2403966c43a4e0ea606737a941",
+      "timestamp": 1796506063,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "ok yes",
+        "where": "pi chat (pi harness session t14z), 2026-12-05 ~19:30 UTC, under his standing pre-flip batch approval",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ]
+}

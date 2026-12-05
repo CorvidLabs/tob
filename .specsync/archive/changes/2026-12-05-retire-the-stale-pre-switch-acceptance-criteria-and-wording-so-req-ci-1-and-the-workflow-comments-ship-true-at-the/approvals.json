@@ -46,6 +46,13 @@
         "where": "pi chat (pi harness session t14z), 2026-12-05 ~19:30 UTC, approving the pre-flip batch (SECURITY/CONTRIBUTING docs, hosted-runner fixes, runner isolation, tracker cleanup)",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796506069,
+      "digest": "3c44ff7c267b78a4383e660b5fcd76867bafe54277ede50d8b696c902616c1e8",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

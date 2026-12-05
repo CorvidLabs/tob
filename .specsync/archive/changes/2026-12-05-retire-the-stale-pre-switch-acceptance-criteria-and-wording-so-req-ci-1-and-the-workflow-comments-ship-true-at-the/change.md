@@ -1,6 +1,6 @@
 ---
 id: retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the
-state: verifying
+state: archived
 type: operations
 base_commit: a15d1c87178adf91d87cbe443708873da9811055
 ---
