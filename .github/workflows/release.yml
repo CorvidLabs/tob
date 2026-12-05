@@ -1,9 +1,8 @@
 # Release: build tob in release mode and attach a tar.gz + SHA-256 checksum
-# as release assets. PRE-SWITCH (private repo): self-hosted is acceptable —
-# only collaborators can push tags. POST-SWITCH (public): move to macos-15 —
-# tags on self-hosted would let a trojanized tag publish compromised binaries
-# from the Mac; the flip lands with the visibility switch (tob#52). Public
-# repos get free macOS minutes.
+# as release assets. Runs on an ephemeral hosted runner (macos-15) — release
+# builds never touch a self-hosted machine: a trojanized tag must not be able
+# to publish compromised binaries from the Mac. Public repos get free macOS
+# minutes.
 name: Release
 
 on:

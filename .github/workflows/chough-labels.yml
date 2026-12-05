@@ -12,11 +12,9 @@ permissions:
 
 jobs:
   label:
-    # REQ-ci-1 PRE-SWITCH: self-hosted is acceptable while private (no fork PRs
-    # can exist); POST-SWITCH move to macos-15 — a fork PR supplies its own
-    # workflow file, and the fork guard below is belt-and-braces only (fork PRs
-    # have a read-only token and cannot set labels anyway). Flip rides with the
-    # visibility switch (tob#52).
+    # REQ-ci-1: hosted only — a fork PR supplies its own workflow file, and the
+    # fork guard below is belt-and-braces only (fork PRs have a read-only token
+    # and cannot set labels anyway).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: macos-15
     steps:
