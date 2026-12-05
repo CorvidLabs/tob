@@ -100,16 +100,15 @@ final class OnboardLiveTests: XCTestCase {
 
     func testLiveOnboardFlowAgainstTheLiveServerSkipsWhenUnreachable() async throws {
         if try await liveServerReachable() { return }
-        XCTSkip(
+        throw XCTSkip(
             "live oMLX server at \(Self.liveBaseURL) unreachable — skipping the live onboard run (honest skip, never fails CI on environment)")
     }
 
     func testLiveOnboardFlowAgainstTheLiveServerIsGreenAndUnderBudget() async throws {
         let liveReachable = try await liveServerReachable()
         if !liveReachable {
-            XCTSkip(
+            throw XCTSkip(
                 "live oMLX server at \(Self.liveBaseURL) unreachable — skipping the live onboard run (honest skip, never fails CI on environment)")
-            return
         }
 
         // The keychain follows HOME: under the sandboxed HOME the omlx key is
@@ -158,9 +157,25 @@ final class OnboardLiveTests: XCTestCase {
                 // The live server answered the reachability probe but not the flow's
                 // doctor fetch from inside the test host: an environment-level
                 // failure, so the live run skips honestly rather than failing CI.
-                XCTSkip(
+                throw XCTSkip(
                     "the live oMLX server at \(Self.liveBaseURL) was not fetchable from the test host — skipping the live onboard run (honest skip, never fails CI on environment)")
-                return
+            }
+            if result.stoppedOn == .quest, (result.outcomes.first { $0.step == .quest }?.detail ?? "").contains("(permission)") {
+                // The local hc seat is waiting on its own permission dialog — a
+                // state of this machine, not of tob. The quest step already
+                // spawned the seat (it is sitting on its dialog), so stop the
+                // sessions this run spawned BEFORE skipping, exactly like the
+                // teardown below — an orphaned herdr-core child freezes later
+                // xctest output on CI.
+                let kit = TobKit()
+                let herdr = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
+                if let live = try? herdr.ls() {
+                    for ref in live where (ref.name.map { $0.hasPrefix("tob-") && !preexistingSessions.contains($0) }) == true {
+                        _ = try? herdr.kill(ref.address)
+                    }
+                }
+                throw XCTSkip(
+                    "the local hc seat is blocked on its permission dialog — skipping the live onboard run (honest skip, never fails CI on environment)")
             }
             XCTAssertNil(result.stoppedOn, "the live onboard flow must complete: \(OnboardFlow.render(result))")
             XCTAssertLessThan(elapsed, OnboardFlow.budgetSeconds, "the live onboard flow must stay under the 5-minute budget")
