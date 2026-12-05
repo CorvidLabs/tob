@@ -1,0 +1,52 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796427859,
+      "digest": "a3478946215975f9b21a1e5c776bb5db2f9462d84c58cb9e8df35933e2db8c8e",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "provider-registry-slice-1-providers-toml-read-validate-resolve-by-profile-name-tob-providers-list-and-test-with-the",
+        "title": "Provider registry slice 1: providers.toml read+validate+resolve by profile name, tob providers list and test with the council-pinned probe rules (5s timeout, cross-origin redirect refusal, omlx-only health pre-probe, keyless no-auth), injectable key resolver, URLProtocol-fake tests",
+        "description": "provider registry slice 1: providers.toml read+validate+resolve by profile name, tob providers list and test with the council-pinned probe rules (5s timeout, cross-origin redirect refusal, omlx-only health pre-probe, keyless no-auth), injectable key resolver, URLProtocol-fake tests",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/ProviderRegistry.swift",
+          "Sources/tob/Commands/Providers.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/ProviderRegistryTests.swift",
+          "docs/DESIGN-provider-layer.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "list prints profiles/refs/counts with stable --json and exit 0; test omlx exits 0 live and fails a dead port in <=5s with a plain message; all validation refusals loud and non-zero; keyless probes without Authorization; URLProtocol-fake tests cover ok/unreachable/unauth/missing-model/redirect-refused/timeout/keyless; swift test 0 failures twice; both live legs green; lint clean."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "constraints": "Additive slice per DESIGN §12 as amended: Pi registry and templates untouched; resolve by explicit name only; no providers add/key; TOB-6 plain failures; Swift-first; new files under the 800-line ceiling.",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "d1da12a8680dc7894945e13dbe4fbb683cc86fd8393719c31639787de6aad7c5"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796431490,
+      "digest": "631c7c201ab8653728b76382f7c97702207441028f0f4dbca5d70c01d447a589",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

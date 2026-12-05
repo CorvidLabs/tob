@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "provider-registry-slice-1-providers-toml-read-validate-resolve-by-profile-name-tob-providers-list-and-test-with-the",
+  "implementation_commit": "cf486eeae5db5345b5d80db2d4865a9351b805d2",
+  "implementation_tree": "afabb4da20797f05e93b19a41f68b85dc3f55639",
+  "contract_digest": "a3478946215975f9b21a1e5c776bb5db2f9462d84c58cb9e8df35933e2db8c8e",
+  "workspace_digest": "fc423d44814d4a45788e322cf5c5929681cda78009226cc01e06e709cf61bc09",
+  "closing_digest": "631c7c201ab8653728b76382f7c97702207441028f0f4dbca5d70c01d447a589",
+  "review_digest": "b4131cd600b8dd3bfbf60524e2fd0394c72db39ab92073bf35e528680dff3112",
+  "finalization_digest": "88b67ff924a8707741766cbfbe7cc38ab388945a88e5f7ac240c6b8a49ec5efd",
+  "timestamp": 1796431490
+}
