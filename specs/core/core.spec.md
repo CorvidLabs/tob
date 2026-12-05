@@ -4,6 +4,14 @@ version: 1
 status: draft
 files:
   - Sources/tob/Tob.swift
+  - Sources/TobKit/RunePTY.swift
+  - Sources/TobKit/RuneResult.swift
+  - Sources/TobKit/RuneSession.swift
+  - Sources/TobKit/RuneSessionPending.swift
+  - Sources/TobKit/RuneParsersText.swift
+  - Sources/TobKit/RuneParsersDetect.swift
+  - Sources/TobKit/RuneScreen.swift
+  - Sources/TobKit/RuneTables.swift
   - Packages/RuneCore/Sources/RuneCore/RunePTY.swift
   - Packages/RuneCore/Sources/RuneCore/RuneResult.swift
   - Packages/RuneCore/Sources/RuneCore/RuneSession.swift
