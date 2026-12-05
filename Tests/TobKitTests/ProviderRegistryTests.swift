@@ -360,6 +360,121 @@ final class ProviderRegistryTests: XCTestCase {
     }
 
 
+    func testInlineTableModelRowsParse() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models]
+        "GLM-5.3-Flash-oQ4e-mtp" = { context_window = 262144, max_tokens = 65536 }
+        "flint-oQ4e" = { context_window = 262144, max_tokens = 65536 }
+        """, in: dir)
+        let registry = try ProviderRegistry.load(url: url)
+        let omlx = registry.profiles[0]
+        XCTAssertEqual(omlx.models.count, 2)
+        XCTAssertEqual(omlx.models["GLM-5.3-Flash-oQ4e-mtp"]?.contextWindow, 262144)
+        XCTAssertEqual(omlx.models["flint-oQ4e"]?.maxTokens, 65536)
+    }
+
+    func testInlineTableModelRowUnknownKeyRefuses() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models]
+        "m" = { context_window = 8, max_tokens = 4, extra = 1 }
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+            XCTAssertTrue(String(describing: error).contains("unknown model key extra"), String(describing: error))
+        }
+    }
+
+    func testInlineTableDuplicateModelRefuses() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // inline/inline:
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models]
+        "m" = { context_window = 8, max_tokens = 4 }
+        "m" = { context_window = 9, max_tokens = 9 }
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+            XCTAssertTrue(String(describing: error).contains("duplicate model m"), String(describing: error))
+        }
+        // inline + subtable sharing an id:
+        let url2 = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models]
+        "m" = { context_window = 8, max_tokens = 4 }
+
+        [providers.omlx.models."m"]
+        context_window = 16
+        max_tokens = 8
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url2)) { error in
+            XCTAssertTrue(String(describing: error).contains("duplicate model table"), String(describing: error))
+        }
+    }
+
+    func testInlineTableRowMissingFieldRefuses() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models]
+        "m" = { context_window = 8 }
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+            XCTAssertTrue(String(describing: error).contains("missing max_tokens"), String(describing: error))
+        }
+    }
+
+    func testInlineTableRepeatedKeyRefuses() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = try writeConfig("""
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:8000/v1"
+
+        [providers.omlx.models]
+        "m" = { context_window = 1, context_window = 2, max_tokens = 3 }
+        """, in: dir)
+        XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+            XCTAssertTrue(String(describing: error).contains("repeats key context_window"), String(describing: error))
+        }
+    }
+
+    func testBareModelsHeaderProfileKeyValidated() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for header in ["[providers..models]", "[providers.a.b.models]", "[providers.\"x\".models]"] {
+            let url = try writeConfig("""
+            \(header)
+            "m" = { context_window = 8, max_tokens = 4 }
+            """, in: dir)
+            XCTAssertThrowsError(try ProviderRegistry.load(url: url)) { error in
+                XCTAssertTrue(String(describing: error).contains("malformed table header"), "\(header): \(error)")
+            }
+        }
+    }
+
     func testDuplicateProfileRefuses() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
