@@ -1,6 +1,6 @@
 ---
 id: provider-registry-slice-1-providers-toml-read-validate-resolve-by-profile-name-tob-providers-list-and-test-with-the
-state: verifying
+state: archived
 type: feature
 base_commit: 5814850937bdb39369918ab6301757d0adea6274
 ---
