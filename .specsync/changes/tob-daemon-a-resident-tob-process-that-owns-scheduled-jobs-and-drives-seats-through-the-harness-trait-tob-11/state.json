@@ -10,20 +10,22 @@
   "state": "draft",
   "base_commit": "f66da3ded59a86b1011b1f70cebe0b522090085b",
   "created_at": 1796444951,
-  "updated_at": 1796445041,
+  "updated_at": 1796506917,
   "affected_specs": [
     "daemon",
     "core"
   ],
   "affected_paths": [
-    "INTENT.md",
-    "hi/tob.md",
     "Sources/TobKit/Daemon.swift",
-    "Sources/TobKit/Harness.swift",
     "Sources/tob/Commands/Daemon.swift",
-    "Sources/tob/Tob.swift",
     "Tests/TobKitTests/DaemonTests.swift",
-    "specs/daemon"
+    "specs/daemon/daemon.spec.md",
+    "changelog.d/2026-12-05-tob-daemon.md",
+    ".chough/cases/daemon.jobs.cases.toml",
+    "README.md",
+    "INTENT.md",
+    "Sources/tob/Tob.swift",
+    "hi/tob.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
