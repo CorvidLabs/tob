@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11",
+  "slug": "tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11",
+  "title": "Tob daemon: a resident tob process that owns scheduled jobs and drives seats through the harness trait (TOB-11)",
+  "description": "tob daemon: a resident tob process that owns scheduled jobs and drives seats through the harness trait (TOB-11)",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "f66da3ded59a86b1011b1f70cebe0b522090085b",
+  "created_at": 1796444951,
+  "updated_at": 1796445041,
+  "affected_specs": [
+    "daemon",
+    "core"
+  ],
+  "affected_paths": [
+    "INTENT.md",
+    "hi/tob.md",
+    "Sources/TobKit/Daemon.swift",
+    "Sources/TobKit/Harness.swift",
+    "Sources/tob/Commands/Daemon.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/DaemonTests.swift",
+    "specs/daemon"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob daemon runs in the foreground as a resident process: it reads job definitions from tob.toml, spawns the bound seat with the job's task prompt through the harness trait at its scheduled time, waits for completion, and appends one log line per run; a missing config, unknown seat, or failed job exits non-zero with a plain message (TOB-2/TOB-6); no secret is ever printed (TOB-4); a second concurrent daemon refuses to start"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}
