@@ -169,8 +169,7 @@ final class PartyDpsTests: XCTestCase {
         do {
             samples = try await sampler.liveSamples()
         } catch {
-            XCTSkip("hc is not available in this environment")
-            return
+            throw XCTSkip("hc is not available in this environment")
         }
         // Seats can flip working->done between `ls` and `read`; the invariant
         // is that every returned sample is well-formed and any parsed tok/s

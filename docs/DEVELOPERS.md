@@ -112,8 +112,10 @@ Sources/
     Omlx.swift          (oMLX status client: server, memory, models, usage, SSD cache)
   tob/
     Tob.swift           (argument-parser CLI: the command tree and handlers)
+Packages/
+  RuneCore/             (local SwiftPM package: the rune session engine — PTY, sessions, parsers, screen, tables)
 Tests/
-  Tests/                (XCTest: command handlers, oMLX parsing, vault/quest/HC — 248 tests)
+  TobKitTests/          (XCTest: command handlers, oMLX parsing, vault/quest/HC — 522 tests)
 tools/
   image-gen.py          (Python/diffusers image generation backend)
   voice-kokoro.py       (Kokoro-82M speech)
