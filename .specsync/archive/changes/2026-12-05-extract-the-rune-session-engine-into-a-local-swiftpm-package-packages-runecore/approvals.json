@@ -1,0 +1,148 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796489518,
+      "digest": "a67d47e516847e77622929a29f85d5d8dd93a32075e60d5192451e1bb29bb36e",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "title": "Extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "description": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "kind": "refactor",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Package.swift",
+          "Packages/RuneCore",
+          "Sources/TobKit",
+          "Tests/TobKitTests",
+          "specs/core"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Packages/RuneCore builds as its own SwiftPM target (swift-tools 6.0, Foundation/Darwin only, no TobKit dependency); the eight session-engine files move byte-identical; TobKit consumes the local path package and RuneHarness stays in TobKit importing RuneCore; swift test full suite 0 failures; standalone package build green; lint clean; the core spec's files list re-pointed by the delta (including dropping the stale Sources/TobKit/RuneParsers.swift entry); specsync check green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "cfdc629378ad44ba490e36f007c2437bb77a1556971885998dd22c6a9f79e970"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Local package in-repo (Recommended)",
+        "where": "pi chat (pi harness session t14z), structured-question selections, 2026-12-05 ~09:50 UTC ('Local package in-repo (Recommended)' + 'Session engine only (Recommended)'), under his earlier 'all of it now fan out'",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796493366,
+      "digest": "af6c222224dbe5f5820da2b959ad5f246bcd13051a9a1277c23c92c2a5919878",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "title": "Extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "description": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "kind": "refactor",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Package.swift",
+          "Packages/RuneCore/Package.swift",
+          "Packages/RuneCore/Sources/RuneCore/RunePTY.swift",
+          "Packages/RuneCore/Sources/RuneCore/RuneParsersDetect.swift",
+          "Packages/RuneCore/Sources/RuneCore/RuneParsersText.swift",
+          "Packages/RuneCore/Sources/RuneCore/RuneResult.swift",
+          "Packages/RuneCore/Sources/RuneCore/RuneScreen.swift",
+          "Packages/RuneCore/Sources/RuneCore/RuneSession.swift",
+          "Packages/RuneCore/Sources/RuneCore/RuneSessionPending.swift",
+          "Packages/RuneCore/Sources/RuneCore/RuneTables.swift",
+          "Sources/TobKit/RuneHarness.swift",
+          "Sources/TobKit/RunePTY.swift",
+          "Sources/TobKit/RuneParsersDetect.swift",
+          "Sources/TobKit/RuneParsersText.swift",
+          "Sources/TobKit/RuneResult.swift",
+          "Sources/TobKit/RuneScreen.swift",
+          "Sources/TobKit/RuneSession.swift",
+          "Sources/TobKit/RuneSessionPending.swift",
+          "Sources/TobKit/RuneTables.swift",
+          "Tests/TobKitTests/RunePTYTests.swift",
+          "Tests/TobKitTests/RuneParsersTests.swift",
+          "Tests/TobKitTests/RuneSessionTests.swift",
+          "specs/core/core.spec.md",
+          "specs/core/history/extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore.md",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Packages/RuneCore builds as its own SwiftPM target (swift-tools 6.0, Foundation/Darwin only, no TobKit dependency); the eight session-engine files move byte-identical; TobKit consumes the local path package and RuneHarness stays in TobKit importing RuneCore; swift test full suite 0 failures; standalone package build green; lint clean; the core spec's files list re-pointed by the delta (including dropping the stale Sources/TobKit/RuneParsers.swift entry); specsync check green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "cfdc629378ad44ba490e36f007c2437bb77a1556971885998dd22c6a9f79e970"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Local package in-repo (Recommended)",
+        "where": "pi chat (pi harness session t14z), structured-question selections, 2026-12-05 ~09:50 UTC ('Local package in-repo (Recommended)' + 'Session engine only (Recommended)'), under his earlier 'all of it now fan out'",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796493400,
+      "digest": "5f3a9243b25c064b9330fa50b287746bc9c71f89d61725e72ca39919a3d26f68",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+      "actor": "0xLeif",
+      "reason": "narrow affected_paths to the files the change actually touches (the original scope named whole directories, which pulled in untouched module-owned files)",
+      "timestamp": 1796493363,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-51",
+          "content": "The rune session engine SHALL live in its own local SwiftPM package,\n`Packages/RuneCore` (one library target, swift-tools 6.0, depending only on\nFoundation/Darwin), holding the PTY runner, the session and pending-turn\nstate, the text and prompt-detect parsers, the screen renderer, the tables,\nand the result types, moved byte-identical from Sources/TobKit. The TobKit\ntarget SHALL consume the package by path (`.package(path:)`) and `RuneHarness`\nSHALL stay in TobKit — it is the Harness-trait adapter that reads tob's seats\nand templates configuration, symmetric with `HerdrHarness`. The extraction\nSHALL change no public symbol, no behavior, and no CLI surface. (Leif,\n2026-12-05: \"make all of the internal rune stuff in Tob into like its own\nseparate package ... reusable packages internally\".)\n\nAcceptance Criteria:\n- `swift build --package-path Packages/RuneCore` succeeds standalone.\n- Full `swift test`: 0 failures (521-test baseline or better).\n- `python3 tools/lint_limits.py` exits 0.\n- `tob agent`/`tob harness` rune invocations are byte-identical to the\n  pre-extraction binary's behavior.\n- The core spec's files list names the moved files at their new paths and no\n  longer lists the old Sources/TobKit rune session paths (the stale\n  `Sources/TobKit/RuneParsers.swift` entry from before #80's split is dropped)."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    }
+  ]
+}

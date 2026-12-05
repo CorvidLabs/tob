@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import RuneCore
 
 /**
  * The `rune` backend for the conductor-facing `Harness` trait — the Swift port
