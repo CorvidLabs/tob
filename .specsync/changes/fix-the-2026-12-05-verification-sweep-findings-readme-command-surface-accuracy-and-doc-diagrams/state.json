@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+  "slug": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+  "title": "Fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+  "description": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+  "kind": "bug_fix",
+  "state": "verifying",
+  "canonical_applied": true,
+  "base_commit": "f66da3ded59a86b1011b1f70cebe0b522090085b",
+  "created_at": 1796483721,
+  "updated_at": 1796483773,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "README.md",
+    "docs/ARCHITECTURE.md",
+    "docs/DESIGN-harness-layer.md",
+    "docs/DESIGN-party-layer.md",
+    "docs/COUNCIL-FINDINGS.md",
+    "Sources/tob/Commands/Agent.swift",
+    "Sources/tob/Tob.swift",
+    "Sources/TobKit/PartyDps.swift",
+    "Tests/TobKitTests"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "README matches the real command surface (council party, vault sync never pushes, name-first agent status flags, providers rows, --timeout 600, ledger ci-sync, Qwen4-35B-A3B names, clean onboard row, consistent rune backend, no orphan rows). ARCHITECTURE.md diagrams show the Swift RuneHarness (no Ruby shell-out, no 'later'); stack and status table match shipped code; trailing newline restored. DESIGN-party-layer 9.3 describes the shipped advisor poll; planned nodes marked; marketplace verbs tagged as extensions; cast steps annotated. Code: tob agent <unknown-verb> refuses instead of rendering the roster; tob env prints the live roster; AgentSampler defaults resolve hc through TobKit.hcBinary. swift test 0 failures."
+  ],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
