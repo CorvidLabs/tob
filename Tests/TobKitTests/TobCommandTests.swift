@@ -45,9 +45,9 @@ final class TobCommandTests: XCTestCase {
     /// The CLI version literal and the TobKit version must both be the pinned
     /// release and must match (the 0.3.0 finding: they drifted to 0.3.0 / 0.2.0).
     func testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease() {
-        XCTAssertEqual(Tob.configuration.version, "0.5.0", "the `tob --version` literal must be 0.5.0")
-        XCTAssertEqual(TobKit().version, "0.5.0", "TobKit.version must be 0.5.0")
-        XCTAssertEqual(TobKit.version, "0.5.0", "the shared static constant must be 0.5.0")
+        XCTAssertEqual(Tob.configuration.version, "0.5.1", "the `tob --version` literal must be 0.5.0")
+        XCTAssertEqual(TobKit().version, "0.5.1", "TobKit.version must be 0.5.0")
+        XCTAssertEqual(TobKit.version, "0.5.1", "the shared static constant must be 0.5.0")
         XCTAssertEqual(Tob.configuration.version, TobKit().version, "the CLI and the TobKit instance version must agree")
         XCTAssertEqual(TobKit().version, TobKit.version, "the instance property must read the shared constant")
     }
