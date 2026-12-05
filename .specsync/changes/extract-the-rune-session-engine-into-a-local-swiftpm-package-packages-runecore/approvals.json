@@ -1,0 +1,50 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796489518,
+      "digest": "a67d47e516847e77622929a29f85d5d8dd93a32075e60d5192451e1bb29bb36e",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "title": "Extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "description": "extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore",
+        "kind": "refactor",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Package.swift",
+          "Packages/RuneCore",
+          "Sources/TobKit",
+          "Tests/TobKitTests",
+          "specs/core"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Packages/RuneCore builds as its own SwiftPM target (swift-tools 6.0, Foundation/Darwin only, no TobKit dependency); the eight session-engine files move byte-identical; TobKit consumes the local path package and RuneHarness stays in TobKit importing RuneCore; swift test full suite 0 failures; standalone package build green; lint clean; the core spec's files list re-pointed by the delta (including dropping the stale Sources/TobKit/RuneParsers.swift entry); specsync check green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "cfdc629378ad44ba490e36f007c2437bb77a1556971885998dd22c6a9f79e970"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Local package in-repo (Recommended)",
+        "where": "pi chat (pi harness session t14z), structured-question selections, 2026-12-05 ~09:50 UTC ('Local package in-repo (Recommended)' + 'Session engine only (Recommended)'), under his earlier 'all of it now fan out'",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ],
+  "reopenings": []
+}
