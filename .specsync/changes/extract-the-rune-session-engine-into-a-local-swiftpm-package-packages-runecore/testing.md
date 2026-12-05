@@ -13,4 +13,4 @@ artifact: testing
 
 | Requirement | Evidence | Result |
 |---|---|---|
-| REQ-core-51 | swift test full suite at the delivered head; standalone package build; lint_limits.py; rune-invocation behavior unchanged (tob harness run --help backends herdr, rune) | recorded at build/test stage |
+| REQ-core-51 | swift test full suite at the delivered head; standalone package build; lint_limits.py; rune-invocation behavior unchanged (tob harness run --help backends herdr, rune) | swift test 518 tests, 1 failure = OnboardLiveTests live-server test, confirmed failing on main pre-extraction (environmental); Packages/RuneCore standalone build complete; lint clean; tob harness run --help exit 0 | pass |
