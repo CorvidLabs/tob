@@ -11,3 +11,15 @@ dependency — then align testing.md and the README install section.
 
 Slice boundaries: no visibility flip, no history rewrite, no PR #99 touch, no
 hand edits to requirements.md (the amendment goes through this change's delta).
+
+## Ruling on the Constraints prose (2026-12-06)
+
+qwen38-reviewer's ship review blocked on the module Constraints section
+(specs/package/requirements.md:75-84): it still said "No local-path
+dependencies, ever" and cited REQ-pkg-3, contradicting the amended
+REQ-package-3. The delta grammar cannot reach Constraints prose in
+requirements.md (SPEC SECTION targets the module .spec.md file; verified
+against spec-sync's source and by experiment). Leif ruled option A: a one-time
+hand edit of the Constraints prose as part of this change, recorded here. The
+edit renames the REQ citations and scopes the no-local-path rule to external
+dependencies, matching the amended requirement.

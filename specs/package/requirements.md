@@ -74,13 +74,16 @@ Acceptance Criteria:
 
 ## Constraints
 
-- **HTTPS for GitHub dependencies.** Every dependency repo is public, so all
-  dependency URLs are `https://github.com/…` (REQ-pkg-3, Leif 2026-11-27) and a
-  build needs no GitHub SSH key; CI carries no `insteadOf` mapping.
+- **HTTPS for external GitHub dependencies.** Every external dependency repo is
+  public, so all external dependency URLs are `https://github.com/…`
+  (REQ-package-3, Leif 2026-11-27) and a build needs no GitHub SSH key; CI
+  carries no `insteadOf` mapping.
 - **Reproducible builds.** Exact tags + committed lock file mean the same source
-  resolves the same dependency bits everywhere (REQ-pkg-3, REQ-pkg-4).
-- **No local-path dependencies, ever.** Even for a temporary local experiment, the
-  committed manifest must not gain a `.package(path:)` entry (REQ-pkg-3).
+  resolves the same dependency bits everywhere (REQ-package-3, REQ-pkg-4).
+- **No local-path external dependencies.** Even for a temporary local experiment,
+  the committed manifest must not gain a `.package(path:)` entry for an external
+  dependency; the in-repo path package `Packages/RuneCore` is tob's own source
+  (REQ-package-3, Leif's 2026-12-06 ruling A).
 - **macOS 15+ floor.** The package may use any API available on macOS 15; no conditional
   compilation for older OSes is required.
 
