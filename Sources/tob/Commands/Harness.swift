@@ -53,17 +53,19 @@ struct Hc: AsyncParsableCommand {
 /** 
  Drive agent harnesses through the conductor-facing `Harness` trait.
 
- The `herdr` backend shells out to Herdr Core (`hc`); this is the herdr-only
- backend slice (docs/DESIGN-harness-layer.md §3.1, REQ-core-24).
+ The `herdr` backend shells out to Herdr Core (`hc`) and is the default when
+ Herdr Core is installed; `rune` is the fallback backend and an explicit
+ choice on the seat (docs/DESIGN-harness-layer.md §3.1, REQ-core-24).
  */
 struct Harness: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "harness",
-        abstract: "Drive agent harnesses through the conductor-facing harness trait (Herdr Core backend here).",
+        abstract: "Drive agent harnesses through the conductor-facing harness trait; backends are herdr (default when installed) and rune (fallback and explicit choice).",
         discussion: """
         The conductor-facing trait (`Harness`) has six operations — spawn, send,
-        read, wait, ls, kill — implemented here by the `herdr` backend, which
-        shells out to Herdr Core (`hc`).
+        read, wait, ls, kill — with two backends: `herdr`, which shells out to
+        Herdr Core (`hc`) and is the default when Herdr Core is installed, and
+        `rune`, the fallback backend and an explicit choice on the seat.
         """,
         subcommands: [
             HarnessRun.self

@@ -57,7 +57,7 @@ Acceptance Criteria:
 list of known roots (`~/Development/AppState`, `~/Development/augur`,
 `~/Development/CorvidLabs/chough`, `~/Development/CorvidLabs/plugin-swift6`,
 `~/Development/CorvidLabs/scribe-swift6`, `~/Development/CorvidLabs/starling`,
-`~/Development/_tob`, `~/Private/notes`); the `-r/--root` option changes the printed header
+`~/Development/_tob`, `~/vault`); the `-r/--root` option changes the printed header
 root but the checked list stays the fixed one. Each found project is printed with its name,
 kind (`obsidian-vault` for `_notes`, `rust` if `Cargo.toml` exists, `swift-package` if
 `Package.swift` exists, else `other`), its path, and tags for `SPM`, `chough` (`.chough/`),

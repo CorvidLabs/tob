@@ -16,7 +16,7 @@
 //
 // Plus direct read/write of:
 //   - Human Intent (HI) markdown criterion files  (*/hi/)
-//   - Obsidian vault notes                       (~/Private/notes)
+//   - Obsidian vault notes                       (~/vault)
 import PackageDescription
 
 let package = Package(
@@ -29,10 +29,11 @@ let package = Package(
         .executable(name: "tob", targets: ["tob"])
     ],
     dependencies: [
-        // Leif's packages and their transitive deps, all by SSH URL (Leif, 2026-11-21:
+        // Leif's packages and their transitive deps, all by HTTPS URL (Leif, 2026-11-21:
         // never local path deps), each pinned to an exact tag (Leif: tagged versions only).
         // swift-log (via Scribe) and Cache (via AppState) are listed here so SwiftPM fetches
-        // them over SSH too, at the same exact tag; CI also maps HTTPS to SSH.
+        // them over HTTPS too, at the same exact tag; every repo is public, so a build needs
+        // no GitHub SSH key and CI does no insteadOf rewriting.
         .package(url: "https://github.com/0xLeif/AppState.git", exact: "3.1.0"),
         .package(url: "https://github.com/0xLeif/Scribe.git", exact: "3.1.0"),
         .package(url: "https://github.com/0xLeif/Plugin.git", exact: "3.0.0"),
