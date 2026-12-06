@@ -321,7 +321,9 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             switch waitResult.status {
             case "done": return .done
             case "working", "idle", "blocked": return .unobserved
-            default: return .done
+            case "error": return .error("the turn reported error (message-ended wait, status error)")
+            case nil: return .done
+            default: return .unobserved
             }
         }
         if waitResult.ended == false { return .error("timed out waiting for turn \(turn.map(String.init) ?? "?")") }

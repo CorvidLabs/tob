@@ -86,10 +86,12 @@ public enum PiSessionUsageSampler {
         "-" + (path.hasSuffix("/") ? path : path + "/").replacingOccurrences(of: "/", with: "-") + "-"
     }
 
-    /// The newest session record in the cwd's slug directory that was started
-    /// at or after `after`. A run given its own scratch cwd has exactly the
-    /// sessions it started there, so "newest since the run began" is the run's
-    /// session. Returns nil when there is none — never a guess.
+    /// The newest session record in the cwd's slug directory whose last write
+    /// is at or after `after`. A run given its own scratch cwd has exactly the
+    /// sessions it started there, and each record keeps being written until
+    /// the run's turn settles, so "newest record whose last write is inside
+    /// the run window" is the run's session. Returns nil when there is
+    /// none — never a guess.
     public static func newestSessionFile(
         cwd: URL,
         after: Date,

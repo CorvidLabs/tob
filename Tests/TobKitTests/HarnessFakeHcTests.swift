@@ -59,6 +59,8 @@ final class HarnessFakeHcTests: XCTestCase {
               printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":null,"turn":3}\n'
             elif [ "$FAKE_HC_MODE" = "message-working" ]; then
               printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":"working","turn":3}\n'
+            elif [ "$FAKE_HC_MODE" = "message-error" ]; then
+              printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":"error","turn":3}\n'
             elif [ "$FAKE_HC_MODE" = "missing" ]; then
               printf '{"error":{"kind":"not_found","message":"no terminal","hint":"see hc ls --all"}}' >&2
               exit 3
@@ -183,6 +185,29 @@ final class HarnessFakeHcTests: XCTestCase {
         // And it must not persist: a later wait on the same turn re-asks hc.
         let replay = try harness.wait(launchHandle, timeout: 5)
         XCTAssertEqual(replay, .unobserved, "the unobserved answer is not replayed from the store; the store must not hold it")
+    }
+
+    /// A message-ended wait whose program errored is an error outcome, never a
+    /// done (glm53 review finding A: unrecognized status must not fall through
+    /// to done).
+    func testFakeHcWaitMessageWithErrorStatusIsAnError() throws {
+        fakeHcMode = "message-error"
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: fakeHcMode, refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-5",
+            task: "/bin/sh -c 'read line'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen38-reviewer")
+        )
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        guard case .error = outcome else {
+            return XCTFail("a message-ended wait with status error must be an error outcome, got \(outcome)")
+        }
     }
 
     /// The send wait is bounded by the conductor-side timeout handed to the
