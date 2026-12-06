@@ -2,7 +2,7 @@
 id: retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the
 state: archived
 type: operations
-base_commit: a15d1c87178adf91d87cbe443708873da9811055
+base_commit: 0442acefa0f449f6b02192aad8caab936beca23a
 ---
 
 # Retire the stale pre-switch acceptance criteria and wording so REQ-ci-1 and the workflow comments ship true at the visibility flip: REQ-ci-1's acceptance criteria re-pointed at the post-switch state (hosted-only runners, fork-PR approval as the day-one gate), PRE/POST-SWITCH comments removed from release.yml and chough-labels.yml, the ci.yml toolchain note corrected, and docs/DEVELOPERS.md's CI section describing hosted runners
