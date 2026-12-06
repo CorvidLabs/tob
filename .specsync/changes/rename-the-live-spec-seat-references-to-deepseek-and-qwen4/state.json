@@ -11,7 +11,7 @@
   "canonical_applied": true,
   "base_commit": "2bb11465dc6f4c198a350d57a1298237a107f91a",
   "created_at": 1796573828,
-  "updated_at": 1796574417,
+  "updated_at": 1796575109,
   "affected_specs": [
     "core",
     "dashboard"
@@ -19,7 +19,12 @@
   "affected_paths": [
     "specs/core/requirements.md",
     "specs/dashboard/requirements.md",
-    "specs/dashboard/testing.md"
+    "specs/dashboard/testing.md",
+    "specs/core/core.spec.md",
+    "specs/core/context.md",
+    "specs/core/tasks.md",
+    "specs/dashboard/context.md",
+    "specs/dashboard/tasks.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
