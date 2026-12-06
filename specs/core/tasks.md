@@ -4,7 +4,7 @@ spec: core.spec.md
 
 ## Tasks
 
-- [ ] Add implementation, validation, or release tasks that belong to this spec.
+- [x] Ship the DeepSeek/Qwen4/Glm seat renames across the live requirement blocks (2026-12-06, PR #99).
 
 ## Gaps
 

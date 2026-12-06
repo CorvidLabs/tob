@@ -72,6 +72,100 @@
         "REQ-core-18",
         "REQ-dashboard-2"
       ]
+    },
+    {
+      "timestamp": 1796574338,
+      "commit": "9e51c0a4ee51b2a87598c3ce9b607b0154f81285",
+      "contract_digest": "0dfb351078d8770fc6d38b364a41b52ab5f672fa99b4814439340ff6bb48ad00",
+      "execution_digest": "a5c95002fae7c3d4774a7fc40226b9451bd571cbed6cc31a722e9bdea8d12e26",
+      "workspace_digest": "4094678667c1c2e0bb03397b16a0f36ae729f6bc4a03f9352557cb987c9ec912",
+      "passed": false,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": false,
+          "exit_code": 1,
+          "output": "requirement ID `REQ-dash-3` appears 2 times in specs/dashboard/requirements.md"
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18"
+      ]
+    },
+    {
+      "timestamp": 1796574346,
+      "commit": "9e51c0a4ee51b2a87598c3ce9b607b0154f81285",
+      "contract_digest": "0dfb351078d8770fc6d38b364a41b52ab5f672fa99b4814439340ff6bb48ad00",
+      "execution_digest": "a5c95002fae7c3d4774a7fc40226b9451bd571cbed6cc31a722e9bdea8d12e26",
+      "workspace_digest": "4094678667c1c2e0bb03397b16a0f36ae729f6bc4a03f9352557cb987c9ec912",
+      "passed": false,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": false,
+          "exit_code": 1,
+          "output": "requirement ID `REQ-dash-3` appears 2 times in specs/dashboard/requirements.md"
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18"
+      ]
+    },
+    {
+      "timestamp": 1796574363,
+      "commit": "9e51c0a4ee51b2a87598c3ce9b607b0154f81285",
+      "contract_digest": "0dfb351078d8770fc6d38b364a41b52ab5f672fa99b4814439340ff6bb48ad00",
+      "execution_digest": "a5c95002fae7c3d4774a7fc40226b9451bd571cbed6cc31a722e9bdea8d12e26",
+      "workspace_digest": "03d9d1e5048076712859cc0fcaab6f2fbd582efe4422c2d401b994ee4eab275d",
+      "passed": false,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": false,
+          "exit_code": 1,
+          "output": "requirement ID `REQ-dash-3` appears 2 times in specs/dashboard/requirements.md"
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18"
+      ]
+    },
+    {
+      "timestamp": 1796574384,
+      "commit": "9e51c0a4ee51b2a87598c3ce9b607b0154f81285",
+      "contract_digest": "0dfb351078d8770fc6d38b364a41b52ab5f672fa99b4814439340ff6bb48ad00",
+      "execution_digest": "a5c95002fae7c3d4774a7fc40226b9451bd571cbed6cc31a722e9bdea8d12e26",
+      "workspace_digest": "ac28c3f9af6b606b0fecbe49b18ed4813323b2b674d9f9201ae74d7f6fd65a43",
+      "passed": false,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": false,
+          "exit_code": 1,
+          "output": "requirement ID `REQ-dash-3` appears 2 times in specs/dashboard/requirements.md"
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18"
+      ]
+    },
+    {
+      "timestamp": 1796574414,
+      "commit": "9e51c0a4ee51b2a87598c3ce9b607b0154f81285",
+      "contract_digest": "0dfb351078d8770fc6d38b364a41b52ab5f672fa99b4814439340ff6bb48ad00",
+      "execution_digest": "a5c95002fae7c3d4774a7fc40226b9451bd571cbed6cc31a722e9bdea8d12e26",
+      "workspace_digest": "fa1470acc90f4295d2beee35d992dbff3d65f5749f06056c31811b5fd60908db",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18"
+      ]
     }
   ]
 }

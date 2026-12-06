@@ -181,17 +181,10 @@ One rebuild SHALL collect, in a single `DashboardCollector.collect` pass:
 - **History** — one point per rebuild (memory GiB, active requests), trimmed to the last
   3 hours and at most 180 points.
 
-Acceptance criteria:
-- Every source is optional: a missing file, tool, or service yields an empty section,
-  never a failed build (each read is a `try?`/`?? []` guard).
-- The page builds and renders correctly with an empty snapshot (pinned by
-  `testFullPageRendersFromAnEmptySnapshot`).
-
-### REQ-dash-3 — Download speed and state logic
-
 Acceptance Criteria:
 - Every source is optional: a missing file, tool, or service yields an empty section,
   never a failed build (each read is a `try?`/`?? []` guard).
 - The page builds and renders correctly with an empty snapshot (pinned by
   `testFullPageRendersFromAnEmptySnapshot`).
+
 

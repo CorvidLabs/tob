@@ -4,7 +4,7 @@ spec: dashboard.spec.md
 
 ## Tasks
 
-- [ ] Add implementation, validation, or release tasks that belong to this spec.
+- [x] Team model mapping renamed to the DeepSeek roster (REQ-dashboard-5), collection filter GLM/Qwen/DeepSeek (REQ-dashboard-2), 2026-12-06, PR #99.
 
 ## Gaps
 

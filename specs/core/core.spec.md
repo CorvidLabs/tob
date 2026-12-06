@@ -64,7 +64,14 @@ depends_on: []
 
 ## Purpose
 
-Document this module's responsibility, inputs, outputs, and ownership boundaries.
+Core owns the tob command surface that is not another module's contract: the
+verbs registered in `Sources/tob/Tob.swift` (env, projects, quest, guide,
+status, doctor, hc, agent, harness, ledger, vault entry points) and the
+TobKit helpers behind them. Inputs are CLI arguments, the seats config, and
+local files; outputs are plain, non-interactive stdout with non-zero exits on
+failure (TOB-2, TOB-6). Ownership boundaries: each other module (omlx,
+dashboard, image, pi, quest, vault, package, daemon, ci) describes its own
+commands; this spec describes the shared core only.
 
 ## Public API
 
@@ -80,20 +87,32 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## Invariants
 
-1. Define an invariant that must remain true for supported inputs.
+1. No core command prompts interactively; agents run them from a shell (TOB-2).
+2. No core command prints a secret; key material never reaches stdout, logs, or written files (TOB-4).
+3. Failures exit non-zero with a plain message naming what to do next (TOB-6).
+4. Quest record writes are atomic (temp file, rename) and multi-record operations hold an exclusive lock under `TOB_QUESTS`.
 
 ## Behavioral Examples
 
-### Scenario: Core behavior
+### Scenario: A shell agent runs a quest command
 
-- **Given** precondition
-- **When** action
-- **Then** result
+- **Given** a quest record under `TOB_QUESTS`
+- **When** `tob quest sub <id> "goal" --worker deepseek` runs
+- **Then** the subquest is stored with worker `deepseek`, exit 0, and no other quest file changes
+
+### Scenario: A failing invocation
+
+- **Given** an unknown quest id
+- **When** `tob quest handoff nope` runs
+- **Then** it exits non-zero with a plain message naming the unknown id
 
 ## Error Cases
 
 | Condition | Behavior |
 |-----------|----------|
+| Unknown subcommand or id | Non-zero exit with a plain message (TOB-6) |
+| Empty quest goal | Non-zero exit, no record created |
+| Missing config file | Plain refusal naming the missing path |
 
 ## Dependencies
 
@@ -118,3 +137,4 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 | Date | Author | Change |
 |------|--------|--------|
+| 2026-12-06 | pi-t14z | Seat references renamed to DeepSeek/Qwen4 in REQ-core-2/9/18 (PR #99). |
