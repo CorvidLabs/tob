@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796586854,
+      "commit": "25a93cdf4b246c6848ee3e3a202981ed48a51280",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 5 open tasks in `.specsync/changes/party-conductor-launches-through-the-harness-backend/tasks.md` (line 3: \"Draft the delta against specs/core (new requirement for the conductor\"; line 5: \"Build stage: implement the conductor launch through 'tob harness run',\"; line 8: \"Run one identical task on each harness; record party tok/s.\"; line 9: \"Full swift test green; live path exercised with real sessions.\"; line 10: \"qwen38-reviewer reviews the diff.\") and mark each one `[x]`, then re-run `specsync change check party-conductor-launches-through-the-harness-backend`"
+    },
+    {
+      "timestamp": 1796587289,
+      "commit": "25a93cdf4b246c6848ee3e3a202981ed48a51280",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 1 open task in `.specsync/changes/party-conductor-launches-through-the-harness-backend/tasks.md` (line 10: \"qwen38-reviewer reviews the diff.\") and mark it `[x]`, then re-run `specsync change check party-conductor-launches-through-the-harness-backend`"
+    }
+  ]
+}
