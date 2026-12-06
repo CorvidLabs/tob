@@ -332,6 +332,55 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("FLINT"), "roster renders on a fresh machine: \(output)")
     }
 
+    /// Sweep fix 2026-12-05 (checker round 3): a verb-led agent form that
+    /// falls through to the roster view refuses with ExitCode(1) instead of
+    /// silently rendering the roster (TOB-6). `tob agent party` was once
+    /// documented and must never fall through; `tob agent council` points at
+    /// `tob council party`. send/stop/do are REGISTERED subcommands (they
+    /// parse-error before Agent.run), so they are not asserted here. Bare
+    /// `tob agent status` KEEPS working: it renders the roster (REQ-core-31/36).
+    func testAgentVerbLedUnknownFormsRefuseInsteadOfRenderingTheRoster() async throws {
+        for verb in ["party", "council"] {
+            do {
+                _ = try await withEnv([:]) {
+                    try await runAgentStatusCaptureNoNormalize([verb])
+                }
+                XCTFail("tob agent \(verb) should refuse, not render the roster")
+            } catch let e as ExitCode {
+                XCTAssertEqual(e, ExitCode(1), "tob agent \(verb) refuses with exit 1")
+            } catch {
+                XCTFail("expected the ExitCode(1) refusal for \(verb), got \(error)")
+            }
+        }
+    }
+
+    /// The positive guard: bare `tob agent status` renders the roster and does
+    /// not throw (REQ-core-31/36) — pins the regression the earlier head had.
+    func testBareAgentStatusStillRendersTheRosterAndExitsZero() async throws {
+        let emptyHome = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tob-fresh-home-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: emptyHome, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: emptyHome) }
+        let output = try await withEnv([
+            "HOME": emptyHome.path,
+            "TOB_SEATS": try flintSeatsConfig(),
+            "TOB_LEDGER": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("missing-ledger").path,
+            "TOB_CHARACTERS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("characters").path,
+            "TOB_QUESTS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("quests").path,
+        ]) {
+            try await runAgentStatusCaptureNoNormalize(["status"])
+        }
+        XCTAssertTrue(output.contains("FLINT"), "bare tob agent status renders the roster: \(output)")
+    }
+
+    private func runAgentStatusCaptureNoNormalize(_ arguments: [String]) async throws -> String {
+        let command = try Agent.parseAsRoot(arguments)
+        if var asyncCommand = command as? AsyncParsableCommand {
+            return try await captureStdout { try await asyncCommand.run() }
+        }
+        return ""
+    }
+
     /// F5 (agent-safety-2): the panel runs the same hash-chain verify
     /// `tob ledger verify` runs; the marker says hash chain verified when it
     /// passes and unverified when it does not.
