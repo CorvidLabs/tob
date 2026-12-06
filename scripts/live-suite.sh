@@ -125,7 +125,10 @@ do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DE
 # carrying TOB_SCAN_PAT= (the scan pipeline's own environment would otherwise
 # match itself).
 taggedPids() {
-  local pat="$LIVE_SESSION_TAG_PREFIX"
+  # Optional $1 scopes the scan to one suffix of the run tag (the selftest
+  # uses "selftest") so the teardown sweep can never reap a real leaked seat;
+  # no argument scans the whole run's tag for the all-gone assertion.
+  local pat="${LIVE_SESSION_TAG_PREFIX}${1:-}"
   ps -Eww -e -o pid=,command= | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 && index($0, "TOB_SCAN_PAT=") == 0 { print $1 }' || true
 }
 
@@ -170,58 +173,46 @@ do_stop() {
     # that really carries the tag before it can honestly assert the run's stops
     # left none behind. Spawn a selftest process that carries the tag, wait for
     # the scan to find it, kill it, and assert the scan no longer sees it.
-    # Prefer a real interpreter over the CLT python3 stub (a hosted runner's
-    # /usr/bin/python3 refuses without xcode-select and forks Python.app late,
-    # which raced the teardown). If no interpreter works, say so honestly and
-    # run the all-gone assertion without the negative self-check.
-    local selftest_bin=""
-    for candidate in /usr/local/bin/python3 /opt/homebrew/bin/python3 python3 /usr/bin/python3; do
-      if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys' 2>/dev/null; then
-        selftest_bin="$candidate"
-        break
-      fi
+    # The negative self-check: the scan must SEE a process that really carries
+    # the tag before it can honestly assert the run's stops left none behind.
+    # The selftest is /bin/sleep exec'd with the tag as its argv0 (a single
+    # exec, no interpreter stub, the tag guaranteed in the ps command line).
+    /bin/bash -c "exec -a ${LIVE_SESSION_TAG_PREFIX}selftest /bin/sleep 60" &
+    local selftest_pid=$!
+    local selftest_found="" selftest_wait=0
+    while [ "$selftest_wait" -lt 100 ]; do
+      selftest_found="$(taggedPids selftest)"
+      if [ -n "$selftest_found" ]; then break; fi
+      sleep 0.1
+      selftest_wait=$((selftest_wait + 1))
     done
-    if [ -z "$selftest_bin" ]; then
-      echo "WARN stop: no working python3 for the tag-scan self-check; running the all-gone assertion without it"
-    else
-      env TOB_SESSION_TAG="${LIVE_SESSION_TAG_PREFIX}selftest" "$selftest_bin" -c 'import time; time.sleep(60)' &
-      local selftest_pid=$!
-      # The negative self-check: the scan must SEE a tagged process before it
-      # can honestly assert the run's stops left none behind. On a busy runner
-      # the interpreter can take a couple of seconds to appear in ps.
-      local selftest_found="" selftest_wait=0
-      while [ "$selftest_wait" -lt 100 ]; do
-        selftest_found="$(taggedPids)"
-        if [ -n "$selftest_found" ]; then break; fi
-        sleep 0.1
-        selftest_wait=$((selftest_wait + 1))
-      done
-      if [ -z "$selftest_found" ]; then
-        echo "FAIL stop: the tag scan did not find the tagged selftest process carrying '$LIVE_SESSION_TAG_PREFIX' within the wait window; refusing the all-gone assertion"
-        kill -9 "$selftest_pid" 2>/dev/null || true
-        return 1
-      fi
-      if ! printf '%s\n' "$selftest_found" | grep -qw "$selftest_pid"; then
-        echo "FAIL stop: the tag scan found '$selftest_found' but the spawned selftest pid is $selftest_pid; refusing the self-check"
-        kill -9 "$selftest_pid" 2>/dev/null || true
-        return 1
-      fi
-      echo "PASS stop: the tag scan found the tagged selftest process (pid $selftest_found) carrying '$LIVE_SESSION_TAG_PREFIX'"
-      # Teardown: SIGKILL the direct child and sweep every pid the scan still
-      # reports carrying the tag, until the scan is clean (4 s window).
+    if [ -z "$selftest_found" ]; then
+      echo "FAIL stop: the tag scan did not find the tagged selftest process carrying '${LIVE_SESSION_TAG_PREFIX}selftest' within the wait window; refusing the all-gone assertion"
       kill -9 "$selftest_pid" 2>/dev/null || true
-      local selftest_left tries=0
-      while [ "$tries" -lt 40 ]; do
-        selftest_left="$(taggedPids)"
-        [ -z "$selftest_left" ] && break
-        for pid in $selftest_left; do kill -9 "$pid" 2>/dev/null || true; done
-        sleep 0.1
-        tries=$((tries + 1))
-      done
-      if [ -n "$selftest_left" ]; then
-        echo "FAIL stop: the tagged selftest process was left alive by the teardown kill: $selftest_left"
-        return 1
-      fi
+      return 1
+    fi
+    if ! printf '%s\n' "$selftest_found" | grep -qw "$selftest_pid"; then
+      echo "FAIL stop: the tag scan found '$selftest_found' but the spawned selftest pid is $selftest_pid; refusing the self-check"
+      kill -9 "$selftest_pid" 2>/dev/null || true
+      return 1
+    fi
+    echo "PASS stop: the tag scan found the tagged selftest process (pid $selftest_found) carrying '${LIVE_SESSION_TAG_PREFIX}selftest'"
+    # Teardown: SIGKILL the selftest and sweep every pid the SELFTEST-SCOPED
+    # scan still reports, until it is clean (4 s window). The sweep is scoped
+    # to the selftest suffix, so it can never reap a real leaked seat — the
+    # unscoped all-gone assertion below stays honest.
+    kill -9 "$selftest_pid" 2>/dev/null || true
+    local selftest_left tries=0
+    while [ "$tries" -lt 40 ]; do
+      selftest_left="$(taggedPids selftest)"
+      [ -z "$selftest_left" ] && break
+      for pid in $selftest_left; do kill -9 "$pid" 2>/dev/null || true; done
+      sleep 0.1
+      tries=$((tries + 1))
+    done
+    if [ -n "$selftest_left" ]; then
+      echo "FAIL stop: the tagged selftest process was left alive by the teardown kill: $selftest_left"
+      return 1
     fi
     tagged="$(taggedPids || true)"
     if [ -n "$tagged" ]; then
