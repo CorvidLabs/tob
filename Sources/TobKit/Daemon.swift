@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /**
@@ -591,6 +592,13 @@ public enum DaemonCore {
 
     public static func logFileURL(env: [String: String] = ProcessInfo.processInfo.environment, config: DaemonConfig?) -> URL {
         stateDirectoryURL(env: env, config: config).appendingPathComponent("daemon.log", isDirectory: false)
+    }
+
+    /// The daemon-owned rune sessions seam's socket path (REQ-daemon-1):
+    /// `<state-dir>/daemon-rune.sock` — the configured `[daemon]
+    /// state_directory`, else `~/.local/state/tob` under the resolved home.
+    public static func runeSocketURL(env: [String: String] = ProcessInfo.processInfo.environment, config: DaemonConfig?) -> URL {
+        stateDirectoryURL(env: env, config: config).appendingPathComponent("daemon-rune.sock", isDirectory: false)
     }
 
     /// REQ-daemon-2: every job validated, and every seat it names resolvable,

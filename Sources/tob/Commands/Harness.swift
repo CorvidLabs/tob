@@ -108,60 +108,56 @@ struct HarnessRun: AsyncParsableCommand {
         }
 
         let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        // The launch runs through the shared `tob harness run` launch seam
+        // (`AgentCommandHarness.launchThroughHarnessRun`): the seat's `harness`
+        // binding decides the backend, the launch is the Harness trait's spawn
+        // plus the launch-turn wait, and the outcome is the backend's honest
+        // answer. The conductor's party/quest/send legs launch through the same
+        // seam — no conductor path shells out to `hc run` directly; the herdr
+        // backend's own `hc` stays inside HerdrHarness (REQ-core-52).
+        let sessionName = resolved.template ?? resolved.name
+        let launched: (sessionID: String, outcome: Outcome)
         switch resolved.harness {
         case "herdr":
             let harness = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)
-            let (sessionID, turn) = try harness.spawn(
-                name: resolved.template ?? resolved.name,
+            launched = try AgentCommandHarness.launchThroughHarnessRun(
+                harness: harness,
+                seat: resolved,
                 task: task,
                 cwd: cwdURL,
-                options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+                timeout: timeout,
+                sessionName: sessionName
             )
-            let outcome = try harness.wait(turn, timeout: timeout)
-            switch outcome {
-            case .done:
-                print("\(sessionID) done")
-            case .blocked:
-                print("\(sessionID) blocked")
-                throw ExitCode(9)
-            case .error(let reason):
-                print("harness run: \(sessionID) error: \(reason)")
-                throw ExitCode(1)
-            case .message(let text):
-                print("\(sessionID) message: \(text)")
-            case .noTurn:
-                print("\(sessionID) no turn")
-            case .unobserved:
-                print("\(sessionID) unobserved")
-            }
         case "rune", "rune-shell":
             let harness = RuneHarness()
-            let (sessionID, turn) = try harness.spawn(
-                name: resolved.template ?? resolved.name,
+            launched = try AgentCommandHarness.launchThroughHarnessRun(
+                harness: harness,
+                seat: resolved,
                 task: task,
                 cwd: cwdURL,
-                options: HarnessSpawnOptions(background: true, timeout: timeout, template: resolved.template)
+                timeout: timeout,
+                sessionName: sessionName
             )
-            let outcome = try harness.wait(turn, timeout: timeout)
-            switch outcome {
-            case .done:
-                print("\(sessionID) done")
-            case .blocked:
-                print("\(sessionID) blocked")
-                throw ExitCode(9)
-            case .error(let reason):
-                print("harness run: \(sessionID) error: \(reason)")
-                throw ExitCode(1)
-            case .message(let text):
-                print("\(sessionID) message: \(text)")
-            case .noTurn:
-                print("\(sessionID) no turn")
-            case .unobserved:
-                print("\(sessionID) unobserved")
-            }
         default:
             FileHandle.standardError.write(Data("harness run: seat \(resolved.name) binds harness \(resolved.harness), which is not implemented yet (herdr, rune)\n".utf8))
             throw ExitCode(1)
+        }
+        let sessionID = launched.sessionID
+        switch launched.outcome {
+        case .done:
+            print("\(sessionID) done")
+        case .blocked:
+            print("\(sessionID) blocked")
+            throw ExitCode(9)
+        case .error(let reason):
+            print("harness run: \(sessionID) error: \(reason)")
+            throw ExitCode(1)
+        case .message(let text):
+            print("\(sessionID) message: \(text)")
+        case .noTurn:
+            print("\(sessionID) no turn")
+        case .unobserved:
+            print("\(sessionID) unobserved")
         }
     }
 }

@@ -62,12 +62,55 @@ struct Agent: AsyncParsableCommand {
 struct Party: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "party",
-        abstract: "Parties: cast a party and write the pinned party file.",
-        subcommands: [PartyCast.self]
+        abstract: "Parties: cast a party, switch its backend, and write the pinned party file.",
+        subcommands: [PartyCast.self, PartyHarnessSwitch.self]
     )
 
     mutating func run() async throws {
         // no-op parent; subcommands drive it
+    }
+}
+
+/// `tob party harness <party> herdr|rune` — the one command that switches the
+/// whole party between the herdr and rune backends and prints which backend is
+/// live, by name (party-harness-driving, REQ-core-52). A mixed party refuses
+/// plainly, naming the seats and their conflicting bindings.
+struct PartyHarnessSwitch: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "harness",
+        abstract: "Switch the whole party between the herdr and rune backends; prints which backend is live."
+    )
+
+    @Argument(help: "Party name.")
+    var party: String
+
+    @Argument(help: "The backend to switch the whole party to: herdr or rune.")
+    var backend: String
+
+    mutating func run() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let result: PartyHarnessSwitching.SwitchResult
+        do {
+            result = try PartyHarnessSwitching.switchParty(
+                name: party,
+                to: backend,
+                partiesRoot: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]),
+                seatsFile: SeatsConfig.seatsFileURL(env: env["TOB_SEATS"], home: SeatsConfig.configHome(in: env)),
+                environment: env
+            )
+        } catch let error as PartyError {
+            FileHandle.standardError.write(Data("party harness: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("party harness: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        let seatList = result.seats.joined(separator: ", ")
+        if result.switched {
+            print("party \(result.party): switched — live backend \(result.backend) (seats: \(seatList))")
+        } else {
+            print("party \(result.party): live backend \(result.backend) (seats: \(seatList)) — already on \(result.backend)")
+        }
     }
 }
 
@@ -455,31 +498,56 @@ struct AgentParty: AsyncParsableCommand {
         let round: CouncilFanout.CouncilRoundOutcome
         switch backend {
         case "rune":
-            // The all-rune party: one RuneHarness serves the round (runCouncil is
-            // generic over the Harness trait, so a single backend instance serves
-            // the round; the backend resolves the seat's agent runtime from the
-            // seat's template).
-            let harness = try AgentCommandHarness.makeRuneBackendHarness(for: advisors[0].seat)
-            // ONE FIX (ci-freeze-diagnostic): the round's rune sessions belong to
-            // this process — the RuneHarness is process-local and rune sessions
-            // are in-process to the owning process (no cross-process persistence,
-            // so a later tob process cannot see or stop them) — and the owning
-            // process tears its rune sessions down before it exits, so after the
-            // round the owning process tears the round's sessions down too: the
-            // round runs through the owning-process teardown helper, which wraps
-            // the round with a defer that kills each advisor's spawn-name session
-            // (best effort, honest, never masking the round's result; the defer
-            // covers the round's throw path as well).
-            round = try await AgentCommandHarness.runRuneCouncilOwningTeardown(harness: harness, advisors: advisors) {
-                try await CouncilFanout.runCouncil(
-                    harness: harness,
+            // Daemon-owned rune sessions (REQ-daemon-1 / REQ-core-52, Leif's
+            // scope approval): when the tob daemon is resident, the round's
+            // rune sessions are launched through the daemon — the daemon holds
+            // the RuneHarness and the PTY children — so they survive this
+            // conductor process and a later tob command reads or stops them by
+            // asking the daemon. No owning-process teardown: the sessions
+            // belong to the daemon, not to this process. When the daemon is
+            // absent the round keeps today's process-local backend with
+            // owning-process teardown — said once on stderr so the fallback is
+            // honest.
+            // Load the daemon config so the conductor probes the SAME socket path the
+        // daemon binds (a custom [daemon] state_directory must not silently
+        // downgrade the round to process-local rune sessions).
+        let runeSocket = DaemonCore.runeSocketURL(env: env, config: try? DaemonConfig.load(env: env))
+            if DaemonRuneTransport.isAvailable(socketURL: runeSocket) {
+                let proxy = DaemonRuneProxy(socketURL: runeSocket)
+                // A re-cast round must not leak the previous round's children
+                // inside the daemon: best effort, stop each advisor's
+                // spawn-name session before the launch (an unknown session is
+                // the daemon's honest refusal, ignored here).
+                for advisor in advisors {
+                    try? proxy.kill(AgentCommandHarness.spawnName(for: advisor.seat))
+                }
+                round = try await CouncilFanout.runCouncil(
+                    harness: proxy,
                     advisors: advisors,
-                    message: roundMessage,
-                    roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: roundDeadlineOverride)),
+                    message: message,
+                    roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: deadline)),
                     verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory),
-                    roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: roundDeadlineOverride),
-                    memory: roundMemory
+                    roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: deadline),
+                    memory: memory
                 )
+                print("council \(party): the round's rune sessions are daemon-owned (tob daemon) — read one: tob daemon rune read <session>; stop one: tob daemon rune stop <session>")
+            } else {
+                FileHandle.standardError.write(Data("agent party: the tob daemon is absent — the round's rune sessions run process-local and will not survive this process (start the daemon with: tob daemon run)\n".utf8))
+                // The all-rune party without the daemon keeps today's
+                // process-local shape: one RuneHarness serves the round (the
+                // owning process tears its rune sessions down before it exits).
+                let harness = try AgentCommandHarness.makeRuneBackendHarness(for: advisors[0].seat)
+                round = try await AgentCommandHarness.runRuneCouncilOwningTeardown(harness: harness, advisors: advisors) {
+                    try await CouncilFanout.runCouncil(
+                        harness: harness,
+                        advisors: advisors,
+                        message: roundMessage,
+                        roundDeadline: Date().addingTimeInterval(CouncilFanout.roundDeadlineSeconds(for: roundDeadlineOverride)),
+                        verdictsRoot: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory),
+                        roundDeadlineSeconds: CouncilFanout.roundDeadlineSeconds(for: roundDeadlineOverride),
+                        memory: roundMemory
+                    )
+                }
             }
         case "herdr":
             // The all-herdr party keeps today's HerdrHarness.
