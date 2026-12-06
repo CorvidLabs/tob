@@ -48,11 +48,15 @@ final class HarnessRealPathTests: XCTestCase {
     override func setUpWithError() throws {
         guard let hc = Self.resolveHc() else {
             if ProcessInfo.processInfo.environment["CI"] != nil {
-                XCTFail("hc not found in CI (set TOB_HC or PATH); AC3's real-path tests must run there")
+                struct HcMissingInCI: Error, CustomStringConvertible {
+                    var description: String {
+                        "hc not found in CI (set TOB_HC or PATH); AC3's real-path tests must run there"
+                    }
+                }
+                throw HcMissingInCI()
             } else {
                 throw XCTSkip("hc not found (set TOB_HC or put hc on PATH)")
             }
-            return
         }
         let env = ProcessInfo.processInfo.environment
         var isolated = env

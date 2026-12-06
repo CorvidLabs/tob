@@ -229,15 +229,15 @@ the *content* the template carries.
 
 ```mermaid
 flowchart TB
-    subgraph shipped["Shipped in the tob binary (portable)"]
+    subgraph shipped["Shipped in the tob binary (portable) — as of 2026-12-05"]
+        SHAPE["Formation shapes: solo/three/five/advisors + canonical roles (Party.swift)"]
+        CHARACTER["Character: name, voice, XP, level, skills — voice only, never a rule (shipped, character panel)"]
+    end
+    subgraph designed["Designed, not shipped"]
         RULE["Rule: house rules — one authority, included by reference"]
         ROLE["Role: model-independent job spec (duties, deliverable, hard reqs, soft prefs)"]
-        SHAPE["Formation shapes: known party shapes over roles and edges, no models"]
         CATALOG["Known-model catalog: ids, families, base quirks"]
-    end
-    subgraph store["tob user store (per-machine)"]
         PROFILE["Model profile: context, rate, concurrency, memory, measured strengths, quirks"]
-        CHARACTER["Character: name, voice, XP, level, skills — voice only, never a rule"]
         BUDGET["Concurrency budget: a measured machine fact"]
     end
     subgraph repo["Repo (committed)"]
@@ -245,7 +245,7 @@ flowchart TB
         PARTY[".tob/party.toml: project party — composes characters + context; never a seat, harness or provider (§6 step 7)"]
     end
     RECIPE["Party recipe: seats, counts, review edges, constraints — constraints on edges, not models"]
-    CAST["tob party cast: inventory, filter, score, fit, budget, assign (most-constrained seat first, backtracking)"]
+    CAST["tob party cast — shipped: bind each shape role to the first configured seat declaring the role, refuse loudly otherwise; binding digests re-validated before spawn. Designed (not shipped): inventory, measured-profile scoring, memory fit, budget, most-constrained-first with backtracking"]
     RADD["Rule overlay: accumulated rule additions — guild + global + project, tighten-only"]
     TPL["Rendered template (at spawn): role + rules + quirks + rule overlay + voice — generated, never hand-edited"]
     SEAT["Seat (provider doc §5.1): runtime + model + provider + harness — four distinct fields; the template is task-side content"]
@@ -517,13 +517,15 @@ DONE (recent)
   q-10   quest   done 2026-11-24
 ```
 
-The marketplace loop, end to end:
+The marketplace loop, end to end (designed — `tob quest board`, `claim`, `unclaim` and the
+stale-claim sweep are 1.0 extensions; `tob quest` today has new/side/sub/list/handoff/loop/
+log/done/sub-done/block only):
 
 ```mermaid
 flowchart LR
-    B["tob quest board / board --here: open quests + side quests, scope tags, claims, status, reward class"] --> F["Filter: where I am (scope tags) + what I am good at (skill evidence vs the quest's role needs and risk class)"]
+    B["tob quest board / board --here (1.0 extension): open quests + side quests, scope tags, claims, status, reward class"] --> F["Filter: where I am (scope tags) + what I am good at (skill evidence vs the quest's role needs and risk class)"]
     F --> P["Pick a quest that fits the formation — a party, or a single character for a side quest"]
-    P --> C["Claim: tob quest claim — exclusive per quest unless parallel seats declared; recorded on the quest record"]
+    P --> C["Claim: tob quest claim (1.0 extension) — exclusive per quest unless parallel seats declared; recorded on the quest record"]
     C --> K["Cast seats within the concurrency budget (or: a single character, no cast)"]
     K --> E["Execute; progress through the existing paths: log, sub-done, handoff, morning report"]
     E --> D["Done: tob quest done — or block with a reason; stale claims return to the board"]
@@ -793,7 +795,22 @@ session outlives the one-shot CLI call that started it; a later `tob agent <name
 reconnects to the recorded turns. `<name>` resolves character → cast seat (the party file) →
 live session (the trait's `ls`). A name with no seat is a plain error (TOB-6).
 
-### 9.3 Party as council — `tob agent party <party> "<message>"`
+### 9.3 Party as council
+
+**Shipped today (party-cast-1 + agent-safety-1): the advisor poll.**
+`tob council party <party> "<message>"` fans the message out
+to the party's advisor seats in turn under **one shared deadline** (`--deadline`, default 600 s):
+spawn-if-needed consuming the launch handle before each send, one send per advisor, verdict
+files plus a disagreement line, honest error/timeout outcomes, and a non-zero exit when the
+round produces no verdict. **It has no quest board, no lead turn and no decision** — an
+advisor poll, not a council (Sources/tob/Commands/Agent.swift, Sources/TobKit/Council.swift).
+Leif's recorded decision (party-cast-1): the council with lead turns waits for the quest board.
+
+**Designed below, not shipped:** the full council — lead speaks last, dispatch plan — is the
+§9.3 design that lands with the quest board (§5.3–5.5). The subsections that follow describe
+that designed protocol; until the board ships, the advisor poll is the §9.3 stand-in.
+
+#### The designed council — `tob council party <party> "<message>"`
 
 Convene the party. The council reads the **quest board** first — the open quests and side
 quests in the party's area (§5.3–5.5) — and the round decides which quest, or side quest,
@@ -852,7 +869,7 @@ fits the formation. The protocol, specified:
 
 ```mermaid
 flowchart LR
-    M["tob agent party (party) (message)"] --> S["Spawn members not running; consume the launch handle (wait the launch turn) before the first send"]
+    M["tob council party (party) (message) — designed (the shipped advisor poll stops after the member exchanges; no lead turn, no dispatch)"] --> S["Spawn members not running; consume the launch handle (wait the launch turn) before the first send"]
     S --> R["Reviewers flag risks — one exchange each, bounded by the shared conductor's deadline"]
     R --> W["Workers claim tasks — one exchange each"]
     W --> P{"Lead speaks last: synthesizes risks + claims into the dispatch plan (the lead writes no product code)"}
@@ -862,9 +879,9 @@ flowchart LR
     D --> X["Execution; progress through the existing report paths"]
 ```
 
-### 9.4 "start quest" onto the board
+### 9.4 "start quest" onto the board (designed — the board, claim and unclaim verbs are 1.0 extensions; `tob quest` today has no board/claim/unclaim)
 
-`tob agent party <party> start quest <id>` maps onto the quest board (§5):
+`tob council party <party> start quest <id>` maps onto the quest board (§5):
 
 1. **Cast within the budget.** The party casts its own seats for this quest (§6). A cast that
    does not fit the concurrency budget refuses loudly with what is missing; nothing spawns over
