@@ -1,0 +1,49 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796537927,
+      "digest": "b5318cd99acb99ddd584e51413cbc45fcc02a1ab59b5451cd4d82db85b9d0bd8",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+        "title": "Onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+        "description": "onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/tob/Onboard.swift",
+          "Tests/TobKitTests/OnboardTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "writing the onboard providers template to a temp home loads through the strict ProviderRegistry and every template seat resolves; the template carries base_url and api_key_ref; the existing-providers never-overwrite rule still holds"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "8c208b44216c5ca00e8a1d112546dfd04b84926775ec6c3c072eacdaa6067ef6"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-25": "280da81d34b003276b2b1ad4ff2e157b8af29d697250398f831ea98eec0482cd"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes, approve it",
+        "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answer approving the seat-env fix batch (PR #96), which this template fix completes per the reviewer's directive",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ],
+  "reopenings": []
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+  "slug": "onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+  "title": "Onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+  "description": "onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+  "kind": "bug_fix",
+  "state": "verifying",
+  "canonical_applied": true,
+  "base_commit": "0d51954f1530d78c72b73fff65166a0e35976e1e",
+  "created_at": 1796537889,
+  "updated_at": 1796537931,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/tob/Onboard.swift",
+    "Tests/TobKitTests/OnboardTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "writing the onboard providers template to a temp home loads through the strict ProviderRegistry and every template seat resolves; the template carries base_url and api_key_ref; the existing-providers never-overwrite rule still holds"
+  ],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks",
+    "requirements",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}
