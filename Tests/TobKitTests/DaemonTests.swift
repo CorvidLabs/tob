@@ -602,4 +602,103 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(table.contains("daily@10:00"))
         XCTAssertTrue(table.contains("done"))
     }
+
+    // MARK: - real command entry (REQ-daemon-4)
+
+    private var realTobBinary: URL? {
+        var url = Bundle(for: DaemonTests.self).bundleURL
+        url.deleteLastPathComponent()
+        let binary = url.appendingPathComponent("tob")
+        return FileManager.default.isExecutableFile(atPath: binary.path) ? binary : nil
+    }
+
+    private func runRealCommand(_ arguments: [String], environment: [String: String]) throws -> (status: Int32, stdout: String, stderr: String) {
+        guard let binary = realTobBinary else {
+            fatalError("the built tob binary is not next to the xctest bundle")
+        }
+        let task = Process()
+        task.executableURL = binary
+        task.arguments = arguments
+        task.environment = environment
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        task.standardOutput = outPipe
+        task.standardError = errPipe
+        try task.run()
+        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        task.waitUntilExit()
+        let status = task.terminationStatus
+        let stdout = String(data: outData, encoding: .utf8) ?? ""
+        let stderr = String(data: errData, encoding: .utf8) ?? ""
+        return (status, stdout, stderr)
+    }
+
+    func testRealCommandOnceStatusAndMissingConfig() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // the real path (the real command under test) resolves the toml under
+        // <real home>/.config/tob/tob.toml and the state under
+        // <real home>/.local/state/tob (the real home comes from the
+        // environment's HOME).
+        let realHome = dir
+        let tomlDir = realHome.appendingPathComponent(".config/tob", isDirectory: true)
+        try FileManager.default.createDirectory(at: tomlDir, withIntermediateDirectories: true)
+        let toml = tomlDir.appendingPathComponent("tob.toml")
+        let tomlContent = """
+        [seats.librarian]
+        harness = "herdr"
+        template = "vault-librarian"
+        runtime = "pi"
+        model = "omlx/m"
+        provider = "test"
+
+        [daemon]
+        tick_seconds = 30
+
+        [[daemon.jobs]]
+        name = "j"
+        seat = "librarian"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "t"
+        """
+        try tomlContent.write(to: toml, atomically: true, encoding: .utf8)
+        let providers = tomlDir.appendingPathComponent("providers.toml")
+        let providersContent = "[providers.test]\n"
+        try providersContent.write(to: providers, atomically: true, encoding: .utf8)
+        // pre-seeded state: one job "j" with a last run and outcome "done"
+        let stateDir = realHome.appendingPathComponent(".local/state/tob", isDirectory: true)
+        try FileManager.default.createDirectory(at: stateDir, withIntermediateDirectories: true)
+        let stateURL = stateDir.appendingPathComponent("daemon-state.json")
+        var state = DaemonState()
+        let now = Date()
+        state.lastRuns["j"] = now
+        state.lastOutcomes["j"] = DaemonRunRecord(at: now, outcome: "done")
+        try state.save(url: stateURL)
+
+        // environment for the real command: a clean environment (the real
+        // path under test must not see other toml search paths from the
+        // test process environment).
+        var env: [String: String] = ["HOME": realHome.path]
+
+        // case 1: the real command with --once must exit 0
+        let (status1, _, stderr1) = try runRealCommand(["daemon", "--once"], environment: env)
+        XCTAssertEqual(status1, 0, "the real command with --once must exit 0; stderr: \(stderr1)")
+        // case 2: the real command with status must exit 0 and print the status table
+        let (status2, stdout2, stderr2) = try runRealCommand(["daemon", "status"], environment: env)
+        XCTAssertEqual(status2, 0, "the real command with status must exit 0; stderr: \(stderr2)")
+        let config = DaemonConfig(jobs: [DaemonJob(name: "j", seat: "librarian", schedule: "daily@10:00", cwd: "", task: "t")])
+        let expected = try DaemonCore.statusTable(config: config, stateURL: stateURL)
+        let trimmed = stdout2.trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertEqual(trimmed, expected, "the status output must be the status table; got: \(stdout2)")
+        // case 3: a missing config must exit 1 with one plain message
+        var envNo = env
+        envNo["HOME"] = (dir.appendingPathComponent("nohome", isDirectory: true).path)
+        let (status3, _, stderr3) = try runRealCommand(["daemon", "status"], environment: envNo)
+        XCTAssertEqual(status3, 1, "a missing config must exit 1; status: \(status3), stderr: \(stderr3)")
+        let nonEmpty = stderr3.trimmingCharacters(in: .whitespacesAndNewlines)
+        let count = nonEmpty.components(separatedBy: "\n").count
+        XCTAssertEqual(count, 1, "a missing config must print exactly one plain message; got \(count) lines: \(nonEmpty)")
+    }
 }
