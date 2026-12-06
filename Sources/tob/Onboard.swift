@@ -303,6 +303,15 @@ struct Onboard: AsyncParsableCommand {
     do {
       let parent = url.deletingLastPathComponent()
       try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+      // The roster seats name provider "omlx": a fresh install needs the
+      // providers table or every seat refuses as unknown-provider. Write the
+      // minimal registry only when none exists — never overwrite one.
+      let providersURL = configHomeValue.appendingPathComponent(
+        "providers.toml", isDirectory: false)
+      if !FileManager.default.fileExists(atPath: providersURL.path) {
+        try Self.providersTemplate.write(
+          to: providersURL, atomically: true, encoding: .utf8)
+      }
       try Self.seatsTemplate.write(to: url, atomically: true, encoding: .utf8)
       let seats = try SeatsConfig.seats(
         inHome: configHomeValue, env: seatsEnv)
@@ -408,6 +417,13 @@ struct Onboard: AsyncParsableCommand {
 
   /// The seats template the onboard run writes for a fresh Mac (the one-seats
   /// file format `SeatsConfig` reads: `[seats.<name>]` tables).
+  static let providersTemplate: String = """
+    # Tob provider registry written by `tob onboard`. Profiles resolve by name
+    # from the seats config. No secrets live here: the key is a Keychain ref.
+    [providers.omlx]
+    name = "omlx"
+    """
+
   static let seatsTemplate: String = """
     # Tob seats written by `tob onboard` (REQ-core-43): the fresh-Mac roster.
     # The lead and the advisors all run the herdr harness against the local oMLX server.

@@ -116,6 +116,29 @@ final class OnboardTests: XCTestCase {
     XCTAssertTrue(
       seats.contains { $0.name == "flint" },
       "the template must seat the worker: \(seats.map { $0.name })")
+    // The roster names provider omlx; the seats step must also write the
+    // providers registry so the fresh roster actually resolves (never
+    // overwriting an existing providers.toml).
+    for seat in seats {
+      let resolved = try SeatConfig.resolve(name: seat.name, inHome: temp, env: nil)
+      XCTAssertEqual(resolved.provider, seat.provider)
+    }
+    XCTAssertTrue(
+      FileManager.default.fileExists(atPath: temp.appendingPathComponent("providers.toml").path),
+      "a fresh install needs the providers registry to resolve its roster")
+  }
+
+  func testOnboardSeatsNeverOverwritesAnExistingProvidersRegistry() async throws {
+    let temp = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-providers-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: temp) }
+    try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+    try "[providers.omlx]\nname = \"omlx-custom\"\n".write(
+      to: temp.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+    _ = try await Onboard.seatsOutcome(yes: true, configHome: temp, environment: nil)
+    let written = try String(
+      contentsOf: temp.appendingPathComponent("providers.toml"), encoding: .utf8)
+    XCTAssertTrue(written.contains("omlx-custom"), "an existing registry must never be overwritten")
   }
 
   // MARK: - the command, the way it is really called
