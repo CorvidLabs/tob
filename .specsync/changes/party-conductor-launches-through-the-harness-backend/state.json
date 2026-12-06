@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "party-conductor-launches-through-the-harness-backend",
+  "slug": "party-conductor-launches-through-the-harness-backend",
+  "title": "Party-conductor-launches-through-the-harness-backend",
+  "description": "party-conductor-launches-through-the-harness-backend",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "4a67c8c90f0566c639a02eab0cbe05334c098d87",
+  "created_at": 1796579816,
+  "updated_at": 1796579816,
+  "affected_specs": [],
+  "affected_paths": [],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {}
+}
