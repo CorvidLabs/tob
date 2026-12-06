@@ -82,7 +82,7 @@ struct QuestSub: AsyncParsableCommand {
     @Argument(help: "The subquest goal.")
     var goal: String
 
-    @Option(name: .long, help: "Worker for the subquest: qwen | flint | none (default: none).")
+    @Option(name: .long, help: "Worker for the subquest: qwen | deepseek | none (default: none).")
     var worker: String = "none"
 
     mutating func run() throws {

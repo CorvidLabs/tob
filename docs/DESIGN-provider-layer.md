@@ -202,7 +202,7 @@ origin its explicitly bound profile names, with that profile's key.
 |---|---|---|---|---|
 | Lead / orchestrator | `glm53-orchestrator` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
 | Second reviewer (other family) | `glm53-reviewer` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
-| Primary reviewer / everyday chat / checker | `qwen38-reviewer`, `qwen38-checker` | `omlx/Qwen3.8-27B-oQ6e-mtp` | `omlx` | `Qwen3.8-27B-oQ6e-mtp` |
+| Primary reviewer / everyday chat / checker | `qwen38-reviewer`, `qwen38-checker` | `omlx/Qwen4-35B-A3B-oQ6e-mtp` | `omlx` | `Qwen4-35B-A3B-oQ6e-mtp` |
 | Worker | `deepseek-worker` | `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` | `omlx` | `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` |
 | Deep reviewer | `deepseek-reviewer` | `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` | `omlx` | `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` |
 | Writer / agent-docs | `qwen38-writer` | `omlx/Qwen4-35B-A3B-oQ6e-mtp` | `omlx` | `Qwen4-35B-A3B-oQ6e-mtp` |
@@ -424,7 +424,7 @@ api_key_ref = "tob.127.0.0.1:8000/omlx"   # origin-namespaced (§3.2)
   name (Fable delta round 2).
 - No literal keys anywhere in the repo, docs or config.
 - Orchestra seats map: `glm53-orchestrator` / `glm53-reviewer` → `omlx` / `GLM-5.3-Flash-oQ4e-mtp`;
-  `qwen38-checker` / `qwen38-reviewer` → `omlx` / `Qwen3.8-27B-oQ6e-mtp`; `deepseek-worker` /
+  `qwen38-checker` / `qwen38-reviewer` → `omlx` / `Qwen4-35B-A3B-oQ6e-mtp`; `deepseek-worker` /
   `deepseek-reviewer` → `omlx` / `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX`.
 - `tob omlx status` already implements the oMLX client surface; the omlx profile's client reuses the `OmlxClient` implementation — but the status surface stays OUT of provider resolution: it is a human machine-status tool that keeps the `$OMLX_API_KEY` / Keychain `omlx` (main key) surface and its `/admin/api/usage` call; it is not a model-facing client, and agents are not expected to run it.
 

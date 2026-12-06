@@ -135,8 +135,8 @@ final class OnboardLiveTests: XCTestCase {
             let quest = try Quest.newQuest(
                 root: quests, goal: "live onboard smoke: greet the seated party", kind: .quest)
             // The quest step drives a quest with an assigned worker subquest —
-            // the seats template's worker is flint.
-            _ = try Quest.addSubquest(root: quests, questId: quest.id, goal: "greet the seated party", worker: "flint")
+            // the seats template's worker is deepseek.
+            _ = try Quest.addSubquest(root: quests, questId: quest.id, goal: "greet the seated party", worker: "deepseek")
             // Snapshot the seats this run could spawn BEFORE the flow: only
             // sessions that are NEW after the walk get stopped — a pre-existing
             // tob-flint (a real worker or another run's seat) is not ours to kill.

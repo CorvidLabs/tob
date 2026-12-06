@@ -22,10 +22,10 @@ at the files in the front matter.
 
 | Seat | Model (family) | Template | Boundaries |
 |---|---|---|---|
-| Primary reviewer, Pi default, everyday chat | `omlx/Qwen3.8-27B-oQ6e-mtp` (Alibaba) | `qwen38-reviewer` | Never the only review. |
-| Second reviewer (another family) | `omlx/Inkling-2-Mini-oQ4e-mtp` (Thinking Machines) | `inkling2-reviewer` | A different family from the primary. |
-| Deep reviewer | `omlx/flint-oQ4e` (Recursive) | `flint-reviewer` | Only code Flint did not write. If Flint wrote the diff, stop and say so. |
-| Checker (before human gates) | `omlx/Qwen3.8-27B-oQ6e-mtp` (Alibaba) | `qwen38-checker` | Runs before every human gate; checks the records, not the code style. |
+| Primary reviewer, Pi default, everyday chat | `omlx/Qwen4-35B-A3B-oQ6e-mtp` (Alibaba) | `qwen38-reviewer` | Never the only review. |
+| Second reviewer (another family) | `omlx/GLM-5.3-Flash-oQ4e-mtp` (Zhipu) | `glm53-reviewer` | A different family from the primary. |
+| Deep reviewer | `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` (DeepSeek) | `deepseek-reviewer` | Only code DeepSeek did not write. If DeepSeek wrote the diff, stop and say so. |
+| Checker (before human gates) | `omlx/Qwen4-35B-A3B-oQ6e-mtp` (Alibaba) | `qwen38-checker` | Runs before every human gate; checks the records, not the code style. |
 
 Sources: MODEL-FACTS "Seats and limits" table; the 2026-11-20 decision note
 (final seats); the templates in `herdr-templates/` of this repository.
@@ -38,15 +38,15 @@ Sources: MODEL-FACTS "Seats and limits" table; the 2026-11-20 decision note
   because Leif does it (ROUND-1-PLAN.md).
 - For Qwen the rule is older: the 2026-11-20 orchestra note says of the Qwen
   seat "Never the only review".
-- `flint-reviewer` is excluded from Flint's own code by its template.
+- `deepseek-reviewer` is excluded from DeepSeek's own code by its template.
 - The rule has evidence, not just intent: in the 2026-11-20 known-answer test,
   Qwen (Alibaba) and Inkling (Thinking Machines) found different misses and
   together covered all six R1 items (GRADES.md).
 
 ## How a review runs
 
-The three reviewer templates (`qwen38-reviewer`, `inkling2-reviewer`,
-`flint-reviewer`) share one discipline:
+The three reviewer templates (`qwen38-reviewer`, `glm53-reviewer`,
+`deepseek-reviewer`) share one discipline:
 
 - **Read-only.** Do not edit files, commit, push, or start agents. Do not run
   `hc`.

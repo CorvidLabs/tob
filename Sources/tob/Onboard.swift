@@ -431,10 +431,10 @@ struct Onboard: AsyncParsableCommand {
   static let seatsTemplate: String = """
     # Tob seats written by `tob onboard` (REQ-core-43): the fresh-Mac roster.
     # The lead and the advisors all run the herdr harness against the local oMLX server.
-    [seats.flint]
-    template = "flint-worker"
+    [seats.deepseek]
+    template = "deepseek-worker"
     harness = "herdr"
-    model = "omlx/flint-oQ4e"
+    model = "omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX"
     provider = "omlx"
     runtime = "pi"
     role = "worker"
@@ -442,7 +442,7 @@ struct Onboard: AsyncParsableCommand {
     [seats.qwen38]
     template = "qwen38-reviewer"
     harness = "herdr"
-    model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+    model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
     provider = "omlx"
     runtime = "pi"
     role = "reviewer"

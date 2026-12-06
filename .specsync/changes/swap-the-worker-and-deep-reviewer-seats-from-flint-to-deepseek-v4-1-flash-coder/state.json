@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder",
+  "slug": "swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder",
+  "title": "Swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder",
+  "description": "swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "2f1480468f93312636786900cfff2b9fe97b993b",
+  "created_at": 1796567733,
+  "updated_at": 1796567741,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/tob/Onboard.swift",
+    "Sources/tob/Tob.swift",
+    "Sources/tob/Commands/Harness.swift",
+    "Sources/TobKit/TobKit.swift",
+    "Sources/TobKit/Dashboard.swift",
+    "specs/core/requirements.md",
+    "docs/OMLX.md",
+    "docs/ORCHESTRATION.md",
+    "docs/DESIGN-provider-layer.md",
+    "docs/AGENTS.md",
+    "docs/MODELS.md",
+    "docs/REVIEWING.md",
+    "README.md",
+    "herdr-templates"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "a fresh tob onboard writes a roster whose worker seat is deepseek (template deepseek-worker, model omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX) and whose reviewer seat resolves Qwen4; no shipped code, template or current-seat doc row directs a user to flint-worker, flint-reviewer, flint-writer or omlx/flint-oQ4e; the onboard templates still load through the strict ProviderRegistry and every roster seat resolves"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

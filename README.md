@@ -85,7 +85,7 @@ tob env                   # print this machine's tooling summary
 provider check; the seated defaults assume oMLX model ids), and a local agent
 CLI installed as `hc` (herdr-core — a private CorvidLabs repo, not distributed
 with tob; not needed for the standalone verbs below). The seats `tob onboard` writes reference oMLX model
-ids (`flint-oQ4e`, `Qwen3.8-27B-oQ6e-mtp`, `GLM-5.3-Flash-oQ4e-mtp`) with
+ids (`DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX`, `Qwen4-35B-A3B-oQ6e-mtp`, `GLM-5.3-Flash-oQ4e-mtp`) with
 harness `herdr` — edit `~/.config/tob/tob.toml` to match your own models and
 harness. `tob quest` and `tob vault` work without any of this.
 
@@ -152,17 +152,17 @@ against the five-minute budget.
   migration hint, never silently ignored.
 
 ```toml
-[seats.flint]
+[seats.deepseek]
 harness = "herdr"
-template = "flint-worker"
-model = "omlx/flint-oQ4e"
+template = "deepseek-worker"
+model = "omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX"
 provider = "omlx"
 role = "worker"
 
 [seats.qwen38]
 harness = "herdr"
 template = "qwen38-reviewer"
-model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
 provider = "omlx"
 ```
 
@@ -188,10 +188,10 @@ tob image 3d input.png --restyle "a shaded 3D-toy render of a baby bird"
 tob voice speak "hello world"
 
 tob omlx status --json    # local model server: memory, usage, live requests
-tob agent flint status --json    # party DPS: combined generation tok/s of live seats + per-character averages (agent status flags are name-first)
+tob agent deepseek status --json    # party DPS: combined generation tok/s of live seats + per-character averages (agent status flags are name-first)
 tob dashboard open        # the live HTML status page
 tob guide                 # copy-pasteable reference for chough/specsync/hi/models
-tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
+tob hc run --bg --name w-1 --cwd <checkout> deepseek-worker "<task>"
 ```
 
 ### Command reference
@@ -243,7 +243,7 @@ replacement.
 An agent character earns 2xp per witnessed correct tob usage:
 
 ```
-tob --as flint quest log q-20 "..."   # one witnessed usage row for flint
+tob --as deepseek quest log q-20 "..."   # one witnessed usage row for deepseek
 TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
 ```
 
@@ -349,7 +349,7 @@ A seat binds the backend through its `harness` field in the seats config
 (`~/.config/tob/tob.toml`):
 
 ```toml
-[seats.flint-worker]
+[seats.deepseek-worker]
 harness = "rune"   # or "rune-shell"
 ```
 

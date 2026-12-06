@@ -14,14 +14,14 @@ families (Leif's pick, 2026-11-21):
 |---|---|---|---|
 | **Orchestrator** | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-orchestrator` | Runs a Chough change: records, gates, delegation. Never writes product code. |
 | **Second reviewer** | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-reviewer` | An independent second review from another family. Only while no other GLM work runs. |
-| **Primary reviewer / default chat** | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer` | Read-only review of a diff; Pi's everyday chat model. |
-| **Checker** | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-checker` | Read-only check of records and diff before every human gate. |
-| **Worker** | `omlx/flint-oQ4e` | `flint-worker` | Code and tests for one scoped task. Never edits requirement text SpecSync manages. |
-| **Deep reviewer** | `omlx/flint-oQ4e` | `flint-reviewer` | Deep review of code Flint did **not** write. |
+| **Primary reviewer / default chat** | `omlx/Qwen4-35B-A3B-oQ6e-mtp` | `qwen38-reviewer` | Read-only review of a diff; Pi's everyday chat model. |
+| **Checker** | `omlx/Qwen4-35B-A3B-oQ6e-mtp` | `qwen38-checker` | Read-only check of records and diff before every human gate. |
+| **Worker** | `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` | `deepseek-worker` | Code and tests for one scoped task. Never edits requirement text SpecSync manages. |
+| **Deep reviewer** | `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` | `deepseek-reviewer` | Deep review of code DeepSeek did **not** write. |
 
-Council = one model per family: GLM-5.3-Flash (Zhipu), Qwen3.8 27B (Alibaba),
-Flint (Recursive). Retired: Inkling-2-Mini/Small, Ollama, Nemotron, Gemma —
-do not launch them. Inventory, measured context windows and thinking/effort:
+Council = one model per family: GLM-5.3-Flash (Zhipu), Qwen4 35B A3B (Alibaba),
+DeepSeek V4.1 Flash Coder (DeepSeek). Retired: Inkling-2-Mini/Small, Ollama,
+Nemotron, Gemma, both Flint builds — do not launch them. Inventory, measured context windows and thinking/effort:
 [MODELS.md](MODELS.md).
 
 ## Spawning agents (Herdr Core)
@@ -29,7 +29,7 @@ do not launch them. Inventory, measured context windows and thinking/effort:
 Agents run in visible terminals through Herdr Core (`hc`). From `tob`:
 
 ```sh
-tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker "<task>"
+tob hc run --bg --name w-<issue> --cwd <checkout> deepseek-worker "<task>"
 tob hc read w-<issue>       # read a worker's transcript
 tob hc ls                   # list live sessions
 ```

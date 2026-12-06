@@ -114,7 +114,7 @@ final class OnboardTests: XCTestCase {
     let seats = try SeatsConfig.seats(inHome: temp, env: nil)
     XCTAssertFalse(seats.isEmpty)
     XCTAssertTrue(
-      seats.contains { $0.name == "flint" },
+      seats.contains { $0.name == "deepseek" },
       "the template must seat the worker: \(seats.map { $0.name })")
     // The roster names provider omlx; the seats step must also write the
     // providers registry so the fresh roster actually resolves (never

@@ -10,7 +10,7 @@ final class DashboardTests: XCTestCase {
         XCTAssertEqual(dashboardModelKey(for: agent("rs1-glm53")), "glm")
         XCTAssertEqual(dashboardModelKey(for: agent("chk2-starling-55")), "qwen")
         XCTAssertEqual(dashboardModelKey(for: agent("rv55-qwen38")), "qwen")
-        XCTAssertEqual(dashboardModelKey(for: agent("w-pi-tob")), "flint")
+        XCTAssertEqual(dashboardModelKey(for: agent("w-pi-tob")), "deepseek")
         XCTAssertNil(dashboardModelKey(for: agent("dashboard", "sh")))
     }
 

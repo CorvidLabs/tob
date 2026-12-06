@@ -15,7 +15,7 @@ import Glibc
  *
  * - `<id>/quest.md` — id, goal, status (`waiting|running|done|blocked`), optional `blocked_reason`
  * - `<id>/handoff.md` — a short resume note; `log` appends dated lines to it
- * - `<id>/subquests/<sub>.md` — id, goal, worker (`qwen|flint|none`), status, terminal, result, optional `blocked_reason`
+ * - `<id>/subquests/<sub>.md` — id, goal, worker (`qwen|deepseek|none`), status, terminal, result, optional `blocked_reason`
  *
  * A quest may have many subquests at once; the handoff lists every subquest that
  * is not done. This is a pointer record, not a second ledger: it keeps the quest's
@@ -236,7 +236,7 @@ public struct Quest: Sendable, Equatable {
         }
     }
 
-    /// `tob quest sub <quest-id> <goal> [--worker qwen|flint|none]`: add a subquest to a quest.
+    /// `tob quest sub <quest-id> <goal> [--worker qwen|deepseek|none]`: add a subquest to a quest.
     /// Works on a side quest too; a side quest still never changes another quest.
     public static func addSubquest(root: URL, questId: String, goal: String, worker: String) throws -> Subquest {
         try withQuestLock(root) {

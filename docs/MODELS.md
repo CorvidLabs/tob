@@ -27,11 +27,11 @@ The current oMLX team:
 
 | Seat | Model | Template | Role |
 |---|---|---|---|
-| Orchestrator and second reviewer | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-orchestrator`, `glm53-reviewer` | Runs the Chough process, delegates code to Flint and review to Qwen3.8; `qwen38-checker` before every human gate. `glm53-reviewer` is the second, other-family review, run only while no other GLM work runs: oMLX serves GLM best one request at a time. |
-| Primary worker / deep reviewer | `omlx/flint-oQ4e` | `flint-worker`, `flint-reviewer` | Worker implements one scoped coding task with a test, in its own clone. Deep reviewer only on a diff Flint did not write; does not approve anything. |
-| Primary reviewer / everyday chat / checker | `omlx/Qwen3.8-27B-oQ6e-mtp` | `qwen38-reviewer`, `qwen38-checker` | Primary reviewer; pair with `glm53-reviewer` from another family. An empty final message is a failed review. Checker: before every human gate. |
+| Orchestrator and second reviewer | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `glm53-orchestrator`, `glm53-reviewer` | Runs the Chough process, delegates code to DeepSeek and review to Qwen4; `qwen38-checker` before every human gate. `glm53-reviewer` is the second, other-family review, run only while no other GLM work runs: oMLX serves GLM best one request at a time. |
+| Primary worker / deep reviewer | `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` | `deepseek-worker`, `deepseek-reviewer` | Worker implements one scoped coding task with a test, in its own clone. Deep reviewer only on a diff DeepSeek did not write; does not approve anything. |
+| Primary reviewer / everyday chat / checker | `omlx/Qwen4-35B-A3B-oQ6e-mtp` | `qwen38-reviewer`, `qwen38-checker` | Primary reviewer; pair with `glm53-reviewer` from another family. An empty final message is a failed review. Checker: before every human gate. |
 
-Council: one model per family: GLM-5.3-Flash, Qwen3.8 27B and Flint. Inkling-2-Mini and Inkling-2-Small are retired (2026-11-21).
+Council: one model per family: GLM-5.3-Flash, Qwen4 35B A3B and DeepSeek V4.1 Flash Coder. Inkling-2-Mini, Inkling-2-Small and both Flint builds are retired.
 
 Ollama and Nemotron are retired. Do not launch `ollama/` models or `nemotron-*` templates.
 
@@ -42,8 +42,8 @@ Ollama and Nemotron are retired as of 2026-11-20. No Herdr template runs Claude.
 | Retired | Why retired |
 |---|---|
 | `nemotron-super-128k`, `nemotron-3.5-super` | Nemotron retired; the orchestrator is now `omlx/GLM-5.3-Flash-oQ4e-mtp` (`glm53-orchestrator`). |
-| `qwen3.8-128k` | Same Qwen family as the seated `omlx/Qwen3.8-27B-oQ6e-mtp`; redundant. |
-| `flint-128k` | Same Flint family as the seated `omlx/flint-oQ4e`; redundant. |
+| `qwen3.8-128k` | Same Qwen family as the seated `omlx/Qwen4-35B-A3B-oQ6e-mtp`; redundant. |
+| `flint-128k` | Same Flint family as the formerly seated `omlx/flint-oQ4e` (removed 2026-12-06); redundant. |
 
 Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 32k),
 `glm-4.7-flash` (thinking often returned an empty answer), `glm4:9b` (illegal Swift),
@@ -55,11 +55,11 @@ Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 
 - **Role:** runs the Chough process, delegates code to the worker and review to the primary reviewer; `qwen38-checker` before every human gate.
 - **Constraint:** must not run `specsync change approve` or `chough checkpoint --close-gate`. Stops for Leif. An empty final message is a failed review. GLM-5.3-Flash runs at 57 tok/s and is best with one request at a time; `qwen38-checker` before every human gate; it must never approve, write product code, or close a gate.
 
-### `omlx/flint-oQ4e` — worker and deep reviewer
-- **Role:** `hc run --bg --name w-<issue> --cwd <dir> flint-worker "<task>"`. `flint-reviewer` only for a diff Flint did not write.
-- **Constraint:** skips Chough paperwork unless the prompt contains the rules. Does not approve anything.
+### `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` — worker and deep reviewer
+- **Role:** `hc run --bg --name w-<issue> --cwd <dir> deepseek-worker "<task>"`. `deepseek-reviewer` only for a diff DeepSeek did not write.
+- **Constraint:** skips Chough paperwork unless the prompt contains the rules. Does not approve anything. ~50 tok/s live (2026-12-06).
 
-### `omlx/Qwen3.8-27B-oQ6e-mtp` — primary review, everyday chat, checker
+### `omlx/Qwen4-35B-A3B-oQ6e-mtp` — primary review, everyday chat, checker
 - **Role:** primary reviewer for complex work and everyday chat; `qwen38-checker` before every human gate.
 - **Constraint:** pair with `glm53-reviewer` from another family; an empty final message is a failed review.
 
@@ -73,8 +73,8 @@ Any seated model can shell out to `chough`, `specsync`, and `hi` as the real bin
 
 | Seat | Template |
 |---|---|
-| Worker | `flint-worker` |
-| Deep review | `flint-reviewer` |
+| Worker | `deepseek-worker` |
+| Deep review | `deepseek-reviewer` |
 | Orchestrator | `glm53-orchestrator` |
 | Primary review | `qwen38-reviewer` |
 | Checker | `qwen38-checker` |
@@ -104,11 +104,11 @@ Token speeds are measured in the oMLX-vs-Ollama bakeoff at
 ## 8. Herdr templates
 
 Live templates are `~/.config/herdr-core/templates/`. The repo copies are
-`herdr-templates/`. Seated templates: `flint-worker`, `flint-reviewer`,
+`herdr-templates/`. Seated templates: `deepseek-worker`, `deepseek-reviewer`,
 `glm53-orchestrator`, `glm53-reviewer`, `qwen38-reviewer`, `qwen38-checker`.
 
 ```sh
-tob hc run --bg --name w-issue --cwd . flint-worker "add the feature"
+tob hc run --bg --name w-issue --cwd . deepseek-worker "add the feature"
 ```
 
 Ollama and Nemotron templates (`nemotron-orchestrator`, `nemotron-reviewer`) are
