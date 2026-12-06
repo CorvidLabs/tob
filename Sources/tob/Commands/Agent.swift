@@ -23,7 +23,7 @@ struct Agent: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "agent",
         abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
-        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentCouncil.self]
+        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self]
     )
 
     /// No subcommand dispatched: the optional seat positional above consumed
@@ -33,8 +33,14 @@ struct Agent: AsyncParsableCommand {
     mutating func run() async throws {
         // Verb-first driving forms are refused: the documented shape is
         // name-first (`tob agent <name> status | send | stop | do quest`).
-        if let seatName, ["send", "stop", "do"].contains(seatName) {
-            FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
+        // "party" is included because the README once documented it and the
+        // docs now point at `tob council party`; an unknown verb must never
+        // silently render the roster (TOB-6).
+        if let seatName, ["party", "council"].contains(seatName) {
+            let hint = seatName == "council"
+                ? "agent: unknown command 'council' — the advisor poll is `tob council party <party> <message>` (not nested under agent)\n"
+                : "agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n"
+            FileHandle.standardError.write(Data(hint.utf8))
             FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
             throw ExitCode(1)
         }

@@ -1,0 +1,115 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796483772,
+      "digest": "f576a9487eb16d895df0f890622b139cc18c4049a263a0f8c75268005f440abf",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+        "title": "Fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+        "description": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/tob/Commands/Agent.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests",
+          "docs/ARCHITECTURE.md",
+          "docs/COUNCIL-FINDINGS.md",
+          "docs/DESIGN-harness-layer.md",
+          "docs/DESIGN-party-layer.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "README matches the real command surface (council party, vault sync never pushes, name-first agent status flags, providers rows, --timeout 600, ledger ci-sync, Qwen4-35B-A3B names, clean onboard row, consistent rune backend, no orphan rows). ARCHITECTURE.md diagrams show the Swift RuneHarness (no Ruby shell-out, no 'later'); stack and status table match shipped code; trailing newline restored. DESIGN-party-layer 9.3 describes the shipped advisor poll; planned nodes marked; marketplace verbs tagged as extensions; cast steps annotated. Code: tob agent <unknown-verb> refuses instead of rendering the roster; tob env prints the live roster; AgentSampler defaults resolve hc through TobKit.hcBinary. swift test 0 failures."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "a3e8e8bac3e44de481ada01ab10a5ad0b16c5e303bcd187ba2db9361f63a4817"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-2": "eb813d2b307d373903341c748524bbda34961b7b4ad2150f299473899c74b0cc"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes continue",
+        "where": "pi chat (pi harness session t14z), 2026-12-05 ~04:35 UTC, answering 'Want me to start the fixes batch now, or pause here?'",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796484852,
+      "digest": "6daefc14ba22206b9ab2671cd8fa8a18165d874fad2ab42702f012fe85d50644",
+      "note": "answer to: 'The checker voided my recorded approval. Approve the scope yourself now?'; option text: Approve the sweep-fixes scope WITH Sources/TobKit.swift as a declared path",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+        "title": "Fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+        "description": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Commands/Agent.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests",
+          "docs/ARCHITECTURE.md",
+          "docs/COUNCIL-FINDINGS.md",
+          "docs/DESIGN-harness-layer.md",
+          "docs/DESIGN-party-layer.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "README matches the real command surface (council party, vault sync never pushes, name-first agent status flags, providers rows, --timeout 600, ledger ci-sync, Qwen4-35B-A3B names, clean onboard row, consistent rune backend, no orphan rows). ARCHITECTURE.md diagrams show the Swift RuneHarness (no Ruby shell-out, no 'later'); stack and status table match shipped code; trailing newline restored. DESIGN-party-layer 9.3 describes the shipped advisor poll; planned nodes marked; marketplace verbs tagged as extensions; cast steps annotated. Code: tob agent <unknown-verb> refuses instead of rendering the roster; tob env prints the live roster; AgentSampler defaults resolve hc through TobKit.hcBinary. swift test 0 failures."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "a3e8e8bac3e44de481ada01ab10a5ad0b16c5e303bcd187ba2db9361f63a4817"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-2": "eb813d2b307d373903341c748524bbda34961b7b4ad2150f299473899c74b0cc"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve scope + TobKit.swift (Recommended)",
+        "where": "pi chat (pi harness session t14z), structured-question selection, 2026-12-05 ~08:45 UTC, answering the checker's scope question on PR #86",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796486095,
+      "digest": "2c7094f09b904161275cb1d4f895cc2312ee3248746b11d1e0e1b9b64bb75679",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

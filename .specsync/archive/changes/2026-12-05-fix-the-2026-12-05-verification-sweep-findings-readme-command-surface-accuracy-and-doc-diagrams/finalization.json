@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams",
+  "implementation_commit": "f8910a7bb8223ed3ccf50f8a291d290f86643f83",
+  "implementation_tree": "5c8b3e01eec6a6b4c9944cabf641f8a015db39fc",
+  "contract_digest": "6daefc14ba22206b9ab2671cd8fa8a18165d874fad2ab42702f012fe85d50644",
+  "workspace_digest": "bf68f2edf2245bc089cc79028d87263f7c7f86e42d11dd1e776ce1129284c2e9",
+  "closing_digest": "2c7094f09b904161275cb1d4f895cc2312ee3248746b11d1e0e1b9b64bb75679",
+  "review_digest": "febde86e5486d8a2d4832393d6b28385ee7e00adf82dbf346c3bf1e5b7847eeb",
+  "finalization_digest": "a0ec2bace7e951895553e687bff6ccfcea646079739eb2e58a52436ed2fb960e",
+  "timestamp": 1796486095
+}
