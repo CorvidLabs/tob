@@ -166,11 +166,7 @@ do_stop() {
     # owning process reaps before it exits), so the re-query could not observe a
     # leak. The tag outlives the owning process, so a scan for it is the honest
     # leak signal the stop step asserts: none may remain after the stops.
-    # Negative self-check (ci-freeze-diagnostic): the scan must SEE a process
-    # that really carries the tag before it can honestly assert the run's stops
-    # left none behind. Spawn a selftest process that carries the tag, wait for
-    # the scan to find it, kill it, and assert the scan no longer sees it.
-    # The negative self-check: the scan must SEE a process that really carries
+    # Negative self-check: the scan must SEE a process that really carries
     # the tag before it can honestly assert the run's stops left none behind.
     # The selftest is /bin/sleep exec'd with the tag as its argv0 (a single
     # exec, no interpreter stub, the tag guaranteed in the ps command line).
