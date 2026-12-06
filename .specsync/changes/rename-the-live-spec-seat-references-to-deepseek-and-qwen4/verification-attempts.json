@@ -52,6 +52,26 @@
         "REQ-core-9",
         "REQ-dashboard-2"
       ]
+    },
+    {
+      "timestamp": 1796574320,
+      "commit": "b3fc4a07a92b292d87ae32439e5347e13e5d2108",
+      "contract_digest": "0dfb351078d8770fc6d38b364a41b52ab5f672fa99b4814439340ff6bb48ad00",
+      "execution_digest": "9747ed471cd9648b39ba52b31e810640dff797049acac023c00f6d876b1ebfea",
+      "workspace_digest": "0b3d82b496ded9383963ef6e608ae9b235daf708f3dc1ce359d8bd7f336a28f6",
+      "passed": false,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": false,
+          "exit_code": 1,
+          "output": "requirement ID `REQ-dash-3` appears 2 times in specs/dashboard/requirements.md"
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18",
+        "REQ-dashboard-2"
+      ]
     }
   ]
 }

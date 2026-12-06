@@ -1,21 +1,20 @@
 {
-  "timestamp": 1796573938,
-  "commit": "b6d2ca01c14f31dad279616787c8f1ff180a689b",
-  "contract_digest": "62ce12bd9317085c82af9f96d80540a0f39c439e4f76ef22800eb7156078f783",
-  "execution_digest": "28dbef9279cba992c71223059931f049e4ac9b0854553950e7c10713e941313b",
-  "workspace_digest": "abf0262e9559f640defce7bbafd17eb6db0bef9f79ac7e3c80df505e3815f47b",
-  "passed": true,
+  "timestamp": 1796574320,
+  "commit": "b3fc4a07a92b292d87ae32439e5347e13e5d2108",
+  "contract_digest": "0dfb351078d8770fc6d38b364a41b52ab5f672fa99b4814439340ff6bb48ad00",
+  "execution_digest": "9747ed471cd9648b39ba52b31e810640dff797049acac023c00f6d876b1ebfea",
+  "workspace_digest": "0b3d82b496ded9383963ef6e608ae9b235daf708f3dc1ce359d8bd7f336a28f6",
+  "passed": false,
   "commands": [
     {
       "command": "specsync check --spec core --spec dashboard",
-      "success": true,
-      "exit_code": 0
+      "success": false,
+      "exit_code": 1,
+      "output": "requirement ID `REQ-dash-3` appears 2 times in specs/dashboard/requirements.md"
     }
   ],
   "requirement_ids": [
     "REQ-core-18",
-    "REQ-core-2",
-    "REQ-core-9",
     "REQ-dashboard-2"
   ]
 }

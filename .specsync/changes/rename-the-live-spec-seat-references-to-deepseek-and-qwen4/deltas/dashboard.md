@@ -1,4 +1,4 @@
-## Added
+## Modified
 
 ### REQUIREMENT REQ-dashboard-2
 
@@ -23,9 +23,28 @@ One rebuild SHALL collect, in a single `DashboardCollector.collect` pass:
 - **Ratings** — `~/local-ai-bakeoff/onboarding-2026-11-21/SCORECARD.md`, table rows for
   the team models only (GLM, Qwen, DeepSeek) across the fixed areas (Tool calls, Chough,
   SpecSync, Code, Swift, Review accuracy, Writing accuracy).
+- **Notes** — `notes.json` in the data dir (`now`, `next`, `done` lists).
+- **GitHub** — for `0xLeif/tob`: open PRs (`gh pr list`), the two most recent workflow
+  runs (`gh run list -L 2`), and the open-issue count (`gh issue list`); cached in state
+  for 240 s so the 60-s rebuild does not re-query GitHub every minute.
+- **ComfyUI** — up/down from `http://127.0.0.1:8188/system_stats` (3-s timeout).
+- **Disk** — free space on the home volume.
+- **History** — one point per rebuild (memory GiB, active requests), trimmed to the last
+  3 hours and at most 180 points.
+
+Acceptance criteria:
+- Every source is optional: a missing file, tool, or service yields an empty section,
+  never a failed build (each read is a `try?`/`?? []` guard).
+- The page builds and renders correctly with an empty snapshot (pinned by
+  `testFullPageRendersFromAnEmptySnapshot`).
+
+### REQ-dash-3 — Download speed and state logic
 
 Acceptance Criteria:
-- The scorecard parser keeps rows whose name contains GLM, Qwen or DeepSeek and drops the rest, as `testParseScorecardKeepsTeamModelsOnly` pins.
+- Every source is optional: a missing file, tool, or service yields an empty section,
+  never a failed build (each read is a `try?`/`?? []` guard).
+- The page builds and renders correctly with an empty snapshot (pinned by
+  `testFullPageRendersFromAnEmptySnapshot`).
 
 ## Removed
 
