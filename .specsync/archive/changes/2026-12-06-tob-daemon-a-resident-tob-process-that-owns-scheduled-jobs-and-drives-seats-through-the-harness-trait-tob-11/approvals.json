@@ -53,6 +53,13 @@
         "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answer approving the tob daemon SpecSync definition",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796535510,
+      "digest": "d1db3b1c99aa12f7dfea855eb9caab3baa8402d287aa9cdf5db5be2845a044b9",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

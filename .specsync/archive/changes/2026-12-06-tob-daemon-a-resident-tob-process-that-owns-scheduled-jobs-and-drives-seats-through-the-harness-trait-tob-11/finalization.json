@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11",
+  "implementation_commit": "b8daa9eb5426dfa7df099b4d3b081c79d9918849",
+  "implementation_tree": "70643663a3aeb967caadb95acadd80b66a5be740",
+  "contract_digest": "cd3033d589671eca2c3efb7ccf5539751c72a9527605995c457bbece9a7a6336",
+  "workspace_digest": "d3ec9d46431b93f5133a9cc67a62a015cfa4832b8c3d86a22fe45ca62e95ca81",
+  "closing_digest": "d1db3b1c99aa12f7dfea855eb9caab3baa8402d287aa9cdf5db5be2845a044b9",
+  "review_digest": "82c4f2c06de3145ca8e4dd1f6c44a226358a8b80ee3c0f3476f06f35aca5c1d6",
+  "finalization_digest": "0590f5f697ceb1e8e8b93253d44c057ed7a32c6a050698caf71084d7f99cd16d",
+  "timestamp": 1796535510
+}
