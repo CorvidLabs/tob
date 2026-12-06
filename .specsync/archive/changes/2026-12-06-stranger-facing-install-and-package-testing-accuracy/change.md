@@ -1,6 +1,6 @@
 ---
 id: stranger-facing-install-and-package-testing-accuracy
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 4a67c8c90f0566c639a02eab0cbe05334c098d87
 ---

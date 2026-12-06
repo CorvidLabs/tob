@@ -250,6 +250,131 @@
         "REQ-package-2",
         "REQ-package-3"
       ]
+    },
+    {
+      "timestamp": 1796578999,
+      "commit": "14778a93ca58261427162c647204085bffad7a2b",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "24932dbcf2fb67bbcb29810f835982593b6ab93d14796339931015bb0261b12f",
+      "workspace_digest": "6716d729cc570077a2686efeed213d11cf3410092cc9dcfc34aefa3cbb181fb8",
+      "acceptance_input_digest": "4b161aa7933a5d90d11befc166a8402a9967e0bbede196c0624988c899e7c119",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "README.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "bb181e89e5ce679f4fcd81312895cdbcb254389d1ed1cbc6e51cfe2b8eeffc9d",
+            "entry_digest": "9874b50e8a22d1c1d6fd63308fa4744da40c7930db7f9526d997111edccbaa34",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/package/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5689648fb4e892e5edc0410c467cd3d2e0e7a1318aca27c23ef9c8c5ca8b2e32",
+            "entry_digest": "77af3a493378c4e4b06a5c4fb335afe0b8554a44d480558b93cc98f83db5778f",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/release-0-3-1-prep.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+            "entry_digest": "5ba8d6e9f0dbdfe605576829cba563d7eb9c4ed54e16253ad08cee9c5d0def8b",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "50ef639df82fdea55f1951b89e1fecec5c6fa4669f1193366b2d8f2d0c74f81f",
+            "entry_digest": "020bbb31bf413625e092e8bc7f93a93e48686f9e895599799e2c086d281c4b23",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/release-0-4-1-version-pins-agree.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "545aa100690fa6886ac452ef0a6d3180f80dd2ae0cd753ac31f08c40ecbe3866",
+            "entry_digest": "7ae1cf0b2c89061a3132ec12baa0d1861eb4af408dc8bae8c603000dfa147f3f",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/stranger-facing-install-and-package-testing-accuracy.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "bd294934911696c35ea27842e90583327d9975c8f68acb93b969d8457986edbc",
+            "entry_digest": "27faebafb34b801c7a29f42b2c6486aed47bbd32aa71efee0bb8271bf54b33b9",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/package.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "249d58df02840ff6f97fff8e39bb22e84eb37c2f5114e888e5c7b34d191060da",
+            "entry_digest": "63c8dc6213be5aeff62147f533602f0e0647cd8aab2eaf5ddd8af20925889e93",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "3db9d606833fd776e95c0aad4dcc295691e0f1880e43b01c825caf273cbe55b9",
+            "entry_digest": "e69380c8c90e4dde508c95984899a2beb66ab1a0008363a5399954ac5130cc55",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "41761a864c5494542d04258a9a47cb027fca1cfddb1223474690e53fdba970f3",
+            "entry_digest": "dd53561b04324c774e95f9e8c54a1846bbf301f1bd702a9fd53df2f65826ebca",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f867905ea4628593215e45a123bcd3dd1e0975f515fa5297b3abc0ca9b641981",
+            "entry_digest": "27db3f2dca3c1a51ef13a2a25a267be1e2e231a7ddfccebb950bda944b83a3d6",
+            "owners": [
+              "package"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
     }
   ]
 }
