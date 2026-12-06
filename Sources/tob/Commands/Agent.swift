@@ -62,12 +62,55 @@ struct Agent: AsyncParsableCommand {
 struct Party: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "party",
-        abstract: "Parties: cast a party and write the pinned party file.",
-        subcommands: [PartyCast.self]
+        abstract: "Parties: cast a party, switch its backend, and write the pinned party file.",
+        subcommands: [PartyCast.self, PartyHarnessSwitch.self]
     )
 
     mutating func run() async throws {
         // no-op parent; subcommands drive it
+    }
+}
+
+/// `tob party harness <party> herdr|rune` — the one command that switches the
+/// whole party between the herdr and rune backends and prints which backend is
+/// live, by name (party-harness-driving, REQ-core-52). A mixed party refuses
+/// plainly, naming the seats and their conflicting bindings.
+struct PartyHarnessSwitch: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "harness",
+        abstract: "Switch the whole party between the herdr and rune backends; prints which backend is live."
+    )
+
+    @Argument(help: "Party name.")
+    var party: String
+
+    @Argument(help: "The backend to switch the whole party to: herdr or rune.")
+    var backend: String
+
+    mutating func run() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let result: PartyHarnessSwitching.SwitchResult
+        do {
+            result = try PartyHarnessSwitching.switchParty(
+                name: party,
+                to: backend,
+                partiesRoot: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]),
+                seatsFile: SeatsConfig.seatsFileURL(env: env["TOB_SEATS"], home: SeatsConfig.configHome(in: env)),
+                environment: env
+            )
+        } catch let error as PartyError {
+            FileHandle.standardError.write(Data("party harness: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("party harness: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        let seatList = result.seats.joined(separator: ", ")
+        if result.switched {
+            print("party \(result.party): switched — live backend \(result.backend) (seats: \(seatList))")
+        } else {
+            print("party \(result.party): live backend \(result.backend) (seats: \(seatList)) — already on \(result.backend)")
+        }
     }
 }
 
