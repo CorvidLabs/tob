@@ -128,6 +128,27 @@ final class OnboardTests: XCTestCase {
       "a fresh install needs the providers registry to resolve its roster")
   }
 
+  func testOnboardTemplatesResolveThroughProviderRegistryLoad() async throws {
+    let temp = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-load-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: temp) }
+    try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+    try Onboard.providersTemplate.write(
+      to: temp.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+    try Onboard.seatsTemplate.write(
+      to: temp.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+    // The strict registry loader must accept the template, and the roster
+    // seats must resolve through it (the fresh-install contract).
+    let registry = try ProviderRegistry.load(url: temp.appendingPathComponent("providers.toml"))
+    XCTAssertTrue(registry.profiles.contains { $0.name == "omlx" })
+    let seats = try SeatsConfig.seats(inHome: temp, env: nil)
+    XCTAssertFalse(seats.isEmpty)
+    for seat in seats {
+      let resolved = try SeatConfig.resolve(name: seat.name, inHome: temp, env: nil)
+      XCTAssertEqual(resolved.provider, seat.provider)
+    }
+  }
+
   func testOnboardSeatsNeverOverwritesAnExistingProvidersRegistry() async throws {
     let temp = FileManager.default.temporaryDirectory
       .appendingPathComponent("tob-onboard-providers-\(UUID().uuidString)", isDirectory: true)

@@ -415,15 +415,19 @@ struct Onboard: AsyncParsableCommand {
     }
   }
 
-  /// The seats template the onboard run writes for a fresh Mac (the one-seats
-  /// file format `SeatsConfig` reads: `[seats.<name>]` tables).
+  /// The providers template the onboard run writes for a fresh Mac: the
+  /// minimal registry its roster's provider name resolves against.
   static let providersTemplate: String = """
     # Tob provider registry written by `tob onboard`. Profiles resolve by name
     # from the seats config. No secrets live here: the key is a Keychain ref.
     [providers.omlx]
     name = "omlx"
+    base_url = "http://127.0.0.1:8000/v1"
+    api_key_ref = "tob.127.0.0.1:8000/omlx"
     """
 
+  /// The seats template the onboard run writes for a fresh Mac (the one-seats
+  /// file format `SeatsConfig` reads: `[seats.<name>]` tables).
   static let seatsTemplate: String = """
     # Tob seats written by `tob onboard` (REQ-core-43): the fresh-Mac roster.
     # The lead and the advisors all run the herdr harness against the local oMLX server.
