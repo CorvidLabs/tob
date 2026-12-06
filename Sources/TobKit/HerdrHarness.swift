@@ -243,11 +243,16 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             }
             throw error
         }
-        queue.sync { () -> Void in
-            if turnOutcomes[turn.session] == nil { turnOutcomes[turn.session] = [:] }
-            turnOutcomes[turn.session]?[turn.turn!] = outcome
+        // An unobserved answer is not an observed outcome: persisting it would
+        // shadow every later wait on this turn (the recorded answer replays
+        // without asking hc again). Only observed outcomes persist.
+        if outcome != .unobserved {
+            queue.sync { () -> Void in
+                if turnOutcomes[turn.session] == nil { turnOutcomes[turn.session] = [:] }
+                turnOutcomes[turn.session]?[turn.turn!] = outcome
+            }
+            try sessionStore.saveTurn(session: turn.session, turn: turn.turn!, outcome: outcome)
         }
-        try sessionStore.saveTurn(session: turn.session, turn: turn.turn!, outcome: outcome)
         return outcome
     }
 
@@ -305,11 +310,20 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
     }
 
     static func outcome(from waitResult: HarnessWaitResult, turn: Int?) -> Outcome {
-        // A message to the caller ends the wait without `ended`: the agent
-        // delivered its report — the turn's reply — so this is a settle, not a
-        // timeout (caught live in the 2026-12-06 harness bench, where a worker
-        // that finished with its report message was misreported as a timeout).
-        if waitResult.ended == false, waitResult.reason == "message" { return .done }
+        // A message to the caller ends the wait without `ended`. It is the
+        // turn's settle only when the program's status says done; a mid-turn
+        // message (progress note, question — status working) is an
+        // interruption, not a settle: the honest answer is unobserved, never a
+        // persisted done (qwen4 review of the 2026-12-06 bench change). A wait
+        // result with no status field keeps the observed bench behaviour, where
+        // the worker's final report message ended the wait.
+        if waitResult.ended == false, waitResult.reason == "message" {
+            switch waitResult.status {
+            case "done": return .done
+            case "working", "idle", "blocked": return .unobserved
+            default: return .done
+            }
+        }
         if waitResult.ended == false { return .error("timed out waiting for turn \(turn.map(String.init) ?? "?")") }
         if let reason = waitResult.reason {
             switch reason {

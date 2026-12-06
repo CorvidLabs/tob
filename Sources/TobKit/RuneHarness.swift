@@ -223,7 +223,10 @@ public final class RuneHarness: Harness, @unchecked Sendable {
                 // quiet one settle window), bounded, then deliver the task.
                 let isRuntime: Bool = queue.sync { agentRuntimeSessions.contains(turn.session) }
                 if isRuntime {
-                    try Self.awaitBootQuiet(sessionObject, boundSeconds: Self.bootQuietBoundSeconds)
+                    try Self.awaitBootQuiet(
+                        sessionObject,
+                        boundSeconds: Self.bootQuietBoundSeconds(forWaitTimeout: timeout)
+                    )
                 }
                 let reply = try sessionObject.send(
                     text: task,
@@ -282,6 +285,10 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         queue.sync { () -> Void in
             stoppedSessions.insert(session)
             sessions[session] = nil
+            // A reused session id must not inherit the old child's runtime
+            // flag: the next launch on this name re-decides it (qwen4 review
+            // of the 2026-12-06 bench change).
+            agentRuntimeSessions.remove(session)
         }
     }
 
@@ -326,18 +333,28 @@ public final class RuneHarness: Harness, @unchecked Sendable {
 
     /// The bound on waiting for an agent runtime's boot quiet before the
     /// launch task is delivered: past it the task is sent anyway (a runtime
-    /// that never prints would otherwise hang the launch forever).
-    static let bootQuietBoundSeconds: Double = 30
+    /// that never prints would otherwise hang the launch forever). The bound
+    /// is budgeted against the caller's own wait timeout, never added to it.
+    static func bootQuietBoundSeconds(forWaitTimeout timeout: TimeInterval?) -> Double {
+        let ceiling = Double(RuneHarness.bootQuietBoundCeilingSeconds)
+        guard let timeout, timeout > 0 else { return ceiling }
+        return min(ceiling, max(1, timeout / 2))
+    }
+
+    static let bootQuietBoundCeilingSeconds: Double = 30
 
     /// Wait until the runtime's PTY has produced output and stayed quiet one
     /// settle window (the TUI is up and idle), the child exited, or the bound
-    /// expired — whichever comes first.
+    /// expired — whichever comes first. The session's PTY is pumped here:
+    /// between `start()` and the first send nothing else reads it, so without
+    /// pumping, boot output is invisible and the wait can never see quiet.
     static func awaitBootQuiet(_ session: RuneSession, boundSeconds: Double) throws {
         let deadline = Date().addingTimeInterval(boundSeconds)
         while Date() < deadline {
+            _ = session.pump()
             if session.childFinished { return }
             if let idle = session.idleMs, session.transcriptBytes > 0, idle >= RuneSession.defaultSettleMs { return }
-            Thread.sleep(forTimeInterval: 0.1)
+            Thread.sleep(forTimeInterval: 0.05)
         }
     }
 

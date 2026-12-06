@@ -1,7 +1,7 @@
 # Harness bench — Herdr vs Rune (fair run)
 
 Change: fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file
-Date: 2026-12-06 · Tree: /Users/tob/Development/_tob at 1ef38e27 (+ change records, sampler and harness fixes)
+Date: 2026-12-06 · Tree: /Users/tob/Development/_tob, branch party-harness-driving, base e345ee08 → bench commit 8ab06a2e (+ review rework)
 
 ## Method (fixed before either run)
 
@@ -11,8 +11,8 @@ Date: 2026-12-06 · Tree: /Users/tob/Development/_tob at 1ef38e27 (+ change reco
   (identical file checksums), same timeout (420 s).
 - One seat at a time from a temporary seats file (`TOB_SEATS`), Herdr first,
   stopped, then Rune. The real `~/.config/tob/tob.toml` was not touched
-  (verified byte-identical; the bench seats files are
-  `/tmp/tob-bench-2026-12-06/seats-{herdr,rune}.toml`).
+  (md5 e2ae4b3e2db5f0f852e3b78be945b294 before and after; the bench seats
+  files are `/tmp/tob-bench-2026-12-06/seats-{herdr,rune}.toml`).
 - Driver, identical for both:
   `TOB_SEATS=<temp> tob harness run bench-seat "<task>" --cwd <scratch> --timeout 420`.
 - Quiet check before each launch: no other pi session had produced tokens in
@@ -31,55 +31,60 @@ Date: 2026-12-06 · Tree: /Users/tob/Development/_tob at 1ef38e27 (+ change reco
   `~/.pi/agent/sessions/<cwd-slug>/<ts>_<uuid>.jsonl`, and every assistant
   message carries `usage.output`, `usage.reasoning` and `durationMs`. The
   per-session generation rate is sum(output+reasoning) / sum(durationMs) over
-  that session's own messages — session-owned, never the machine-wide counter.
-  Implemented as `PiSessionUsageSampler` (Sources/TobKit/PiSessionUsage.swift),
-  unit-tested (Tests/TobKitTests/PiSessionUsageTests.swift, 7 tests), and used
-  for BOTH backends, so the two rows measure the same thing.
-- Wall-clock elapsed and done/not-done are recorded separately from the rate.
+  ALL of that session's assistant messages — session-owned, never the
+  machine-wide counter.
+- Scope note (qwen4 review, finding 4): `PiSessionUsageSampler`
+  (Sources/TobKit/PiSessionUsage.swift, 7 unit tests on the real JSONL shape)
+  ships in this change as the measured, tested rate definition; its production
+  tob-surface call site is the unified `tob agent status` view in the NEXT
+  change (piece 2, persistence + unified status). The numbers below are the
+  sampler's computation run over each run's complete record.
 
 ## Harness fixes the bench forced before the runs were honest
 
 1. **Herdr false timeout on the agent's report message.** `hc wait` ends with
-   `ended:false, reason:"message"` when the seat delivers its final report; the
-   old `HerdrHarness.outcome` mapped every `ended:false` to a timeout error. A
-   shakedown herdr run that finished correctly (artifact written, hc reported
-   done) was misreported `error: timed out waiting for turn 0` at 18 s. Fixed:
-   `reason == "message"` is the turn's settle (done), with a fake-hc unit test
-   (`HarnessFakeHcTests.testFakeHcWaitEndedByTheAgentMessageSettlesDone`).
+   `ended:false, reason:"message"` when the seat delivers its report; the old
+   `HerdrHarness.outcome` mapped every `ended:false` to a timeout error. Fixed
+   with status-aware mapping after the qwen4 review: `status:"done"` (or no
+   status field) is the settle; a message while still working is an
+   interruption — `.unobserved`, and never persisted (a later wait re-asks hc).
+   Tests: `testFakeHcWaitEndedByTheAgentMessageSettlesDone`,
+   `testFakeHcWaitMessageWhileStillWorkingIsNotAPersistedDone`.
 2. **Rune false done on a booting runtime.** `RuneHarness` delivered the launch
    task into a freshly spawned agent runtime immediately; pi's TUI boot output
    went quiet one settle window (800 ms) and the launch settled `done` in 1.3 s
-   before pi had processed anything — the child then died with the tob process
-   and no work happened (no session file, no artifact). Fixed: for agent-runtime
-   launches (template/runtime argv), the launch-task delivery now waits for
-   boot quiet — output present and quiet one settle window — bounded at 30 s,
-   then delivers the task. Shell-command launches are unchanged. Real-PTY test:
-   `RuneHarnessTests.testRealPtyAgentRuntimeLaunchWaitsForBootQuietBeforeDeliveringTheTask`.
+   before pi had processed anything. Fixed: agent-runtime launches wait for
+   boot quiet before delivering the task. The qwen4 review then caught that the
+   first version of that wait could never see quiet (nothing pumped the PTY
+   between `start()` and `send()`, so every launch burned the full 30 s bound —
+   the proof was the new test passing in 31.6 s for a ~3 s boot). Final fix:
+   `RuneSession.pump()` reads the PTY during the wait, boot quiet is detected
+   in ~3.5 s (pinned by an elapsed assertion < 15 s), and the bound is budgeted
+   against the caller's wait timeout, never added to it. Shell-command
+   launches are unchanged.
 
-## Results (the clean runs)
+## Results (the clean runs, rates recomputed over each complete record)
 
-| Backend | Done | Elapsed wall (command) | Session gen tok/s | Malformed tool calls |
+| Backend | Done | Elapsed wall (command) | Session gen tok/s | Errored tool results |
 |---|---|---|---|---|
-| herdr | yes (`t1r3 done`; artifact correct, `total: 5`) | 22.4 s | 205.0 | none |
-| rune | yes (`qwen38-worker done`; artifact correct, `total: 5`) | 39.2 s | 147.6 | none |
+| herdr | yes (`t1r3 done`; artifact correct, `total: 5`) | 23.9 s | **150.7** (4856 tokens / 32.2 s gen, 9 messages) | 1 (a failing `grep` the agent retried — not a malformed call) |
+| rune | yes (`qwen38-worker done`; artifact correct, `total: 5`) | 38.7 s | **147.6** (1009 tokens / 6.8 s gen, 3 messages) | 0 |
 
 - Rate provenance for both rows: that run's own pi session JSONL
   (`~/.pi/agent/sessions/--private-tmp-tob-bench-2026-12-06-run-<backend>--/…jsonl`) —
   never the oMLX machine-wide counter.
-  - herdr: 8 assistant messages, 4409 generated tokens (output+reasoning),
-    21.5 s of message generation time → 205.0 tok/s.
-  - rune: 3 assistant messages, 1009 generated tokens, 6.8 s generation time →
-    147.6 tok/s.
-- Wall vs rate: the rune row's extra wall time is boot + boot-quiet + typing +
-  settle overhead (session first→last assistant message: herdr 20.3 s, rune
-  5.6 s), not generation speed.
+- **Correction (qwen4 review, finding 3):** the originally reported herdr
+  205.0 tok/s was sampled before the run's final report message had flushed;
+  over the complete record the rate is 150.7. Corrected, the bench is a
+  **near tie — 150.7 vs 147.6** — not a 39% herdr edge.
+- **Wall caveat (qwen4 review, finding 1):** the rune wall figure includes
+  ~30 s of dead boot wait (the first boot-quiet version could not detect quiet
+  and always burned its bound). Post-fix, rune's launch overhead is ~3.5 s of
+  boot quiet; bench 2 (median of 3 per backend) will measure the fixed path.
 - Variance caveat: run-to-run rates on this model swing widely (an earlier
-  herdr shakedown run of the identical task measured 92.7 tok/s; the rune
-  shakedown could not complete at all before fix 2). One clean run per backend
-  is what the protocol asked for; treat the two rates as indicative, not
-  precise — the honest headline is that both backends completed the identical
-  task with no malformed tool calls, and per-session rates are now measurable
-  for both.
+  herdr shakedown run of the identical task measured 92.7 tok/s mid-flight).
+  Treat the two rates as indicative; bench 2's medians are the decision
+  numbers.
 
 ## Run log (real commands and outputs)
 
@@ -88,20 +93,33 @@ Date: 2026-12-06 · Tree: /Users/tob/Development/_tob at 1ef38e27 (+ change reco
 - Herdr shakedown run (before fix 1): command returned
   `harness run: t1r2 error: timed out waiting for turn 0` at 18.1 s while the
   seat actually finished (bench-result.md written; the final report message
-  arrived from t1r2 immediately after). Session record: 8 messages, 2729
-  tokens, 29.4 s gen → 92.7 tok/s. Superseded by the clean run after fix 1.
+  arrived from t1r2 immediately after). Superseded by the clean run after fix 1.
 - Herdr clean run: `t1r3 done`, start 1796594049507 → end 1796594073369
-  (22.4 s). Seat stopped: `tob hc kill t1r3` → `finished killed`; `hc ls`
+  (23.9 s wall). Seat stopped: `tob hc kill t1r3` → `finished killed`; `hc ls`
   shows no bench terminal.
 - Rune shakedown run (before fix 2): `qwen38-worker done` in 1.3 s — the false
   boot settle described above; no artifact, no session file. Superseded.
-- Rune clean run (after fix 2): `qwen38-worker done`, start 1796594882440 →
-  end 1796594921162 (39.2 s). The process-local session ended with the command
+- Rune clean run (after fix 2, pre-review fix): `qwen38-worker done`, start
+  1796594882440 → end 1796594921162 (38.7 s wall, including the dead boot wait
+  finding 1 later removed). The process-local session ended with the command
   (rune teardown at exit); no live pi process on the run-rune cwd afterwards;
   the session's JSONL record persists and is the rate source.
 
+## Review round (qwen4, dispatched through a rune seat, 2026-12-06)
+
+`chough cases check` exit 0; `specsync check --strict` exit 1 on 69
+pre-existing warnings (none in files this change touches; plain
+`specsync check` exits 0); verdict REQUEST CHANGES with findings 1–4 above.
+Rework: all four addressed in this revision — boot wait pumps the PTY (pinned
+by the elapsed assertion), herdr message mapping is status-aware and never
+persists an unobserved answer, the report's herdr rate corrected to the
+complete-record value, and the sampler's call-site scope recorded above (plus
+minors: `agentRuntimeSessions` cleared on kill, boot bound budgeted against
+the caller timeout, wall arithmetic corrected, trailing newlines). The second
+reviewer (glm53) and the ship gate follow this revision.
+
 ## Verdict
 
-Both backends completed the identical task honestly and are now measurable per
-session. The switch decision is Leif's; this report stops here and does not
-change any real seat.
+Both backends completed the identical task honestly; corrected rates are a
+near tie. The switch decision is Leif's, on bench 2's medians after pieces 2–3
+ship. This report does not change any real seat.

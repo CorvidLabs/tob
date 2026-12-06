@@ -136,7 +136,13 @@ final class RuneHarnessTests: XCTestCase {
             options: HarnessSpawnOptions(background: true, runtime: [scriptURL.path])
         )
         XCTAssertEqual(sessionID, "rune-harness-boot")
+        let startedAt = Date()
         let outcome = try harness.wait(launchHandle, timeout: 60)
+        // The boot wait must detect quiet as soon as the runtime's boot output
+        // settles (~3 s here), not burn its bound: a 30 s-plus elapsed means
+        // the wait never saw the boot (qwen4 review of the bench change).
+        let elapsed = Date().timeIntervalSince(startedAt)
+        XCTAssertLessThan(elapsed, 15, "boot quiet must be detected from the pumped PTY, not by burning the bound (took \(elapsed)s)")
         XCTAssertEqual(outcome, .done, "the launch task delivered after boot quiet settles done: \(outcome)")
         let answer = try String(contentsOfFile: answerFile.path, encoding: .utf8)
         XCTAssertTrue(answer.contains("RUNTIME-ANSWER:the launch task text"), "the runtime read the typed task after its boot, not during it: \(answer)")

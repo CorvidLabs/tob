@@ -20,5 +20,20 @@ artifact: testing
   message settle is done, not a timeout) and
   `RuneHarnessTests.testRealPtyAgentRuntimeLaunchWaitsForBootQuietBeforeDeliveringTheTask`
   (the rune launch task is delivered after boot quiet, real PTY).
-- Full suite: `swift test` — 577 tests, 0 failures, 1 skipped (2026-12-06).
+- Full suite: `swift test` — 578 tests, 0 failures, 1 skipped (2026-12-06, post-review rework).
 - `specsync check` exits 0 at ship.
+
+## qwen4 review round (REQUEST CHANGES → reworked)
+
+The first review (dispatched through a rune seat) found: the boot wait could
+never see quiet (nothing pumped the PTY — every launch burned its 30 s bound),
+the herdr message settle persisted a done even for a mid-turn interruption,
+the report's herdr rate was sampled before the final message flushed (205.0 →
+150.7 over the complete record), and the sampler had no production call site.
+Rework: `RuneSession.pump()` + elapsed assertion (boot quiet in ~3.5 s,
+`testRealPtyAgentRuntimeLaunchWaitsForBootQuietBeforeDeliveringTheTask` now
+asserts < 15 s), status-aware herdr mapping with a
+never-persisted-unobserved test, report corrected, and the sampler's
+tob-surface wiring explicitly scoped to the next change (piece 2, unified
+`tob agent status`); the bench report's numbers are the sampler's computation
+over each complete record.

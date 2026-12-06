@@ -57,6 +57,8 @@ final class HarnessFakeHcTests: XCTestCase {
               printf '{"children":[],"ended":false,"exit_code":null,"reason":"working","status":"working","turn":3}\n'
             elif [ "$FAKE_HC_MODE" = "message" ]; then
               printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":null,"turn":3}\n'
+            elif [ "$FAKE_HC_MODE" = "message-working" ]; then
+              printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":"working","turn":3}\n'
             elif [ "$FAKE_HC_MODE" = "missing" ]; then
               printf '{"error":{"kind":"not_found","message":"no terminal","hint":"see hc ls --all"}}' >&2
               exit 3
@@ -157,6 +159,30 @@ final class HarnessFakeHcTests: XCTestCase {
 
         let outcome = try harness.wait(launchHandle, timeout: 5)
         XCTAssertEqual(outcome, .done, "the agent's report message ends the wait as the turn's settle, not a timeout")
+    }
+
+    /// A message-ended wait whose program is still working (a mid-turn note,
+    /// status working) is an interruption, not a settle: unobserved, and never
+    /// persisted as a done (qwen4 review of the bench change).
+    func testFakeHcWaitMessageWhileStillWorkingIsNotAPersistedDone() throws {
+        fakeHcMode = "message-working"
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: fakeHcMode, refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-4",
+            task: "/bin/sh -c 'read line'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen38-reviewer")
+        )
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(outcome, .unobserved, "a mid-turn message is not the turn's settle")
+        // And it must not persist: a later wait on the same turn re-asks hc.
+        let replay = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(replay, .unobserved, "the unobserved answer is not replayed from the store; the store must not hold it")
     }
 
     /// The send wait is bounded by the conductor-side timeout handed to the
