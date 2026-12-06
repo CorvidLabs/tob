@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+  "slug": "rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+  "title": "Rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+  "description": "rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+  "kind": "bug_fix",
+  "state": "verifying",
+  "canonical_applied": true,
+  "base_commit": "2bb11465dc6f4c198a350d57a1298237a107f91a",
+  "created_at": 1796573828,
+  "updated_at": 1796573937,
+  "affected_specs": [
+    "core",
+    "dashboard"
+  ],
+  "affected_paths": [
+    "specs/core/requirements.md",
+    "specs/dashboard/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "the live requirement blocks for tob status orchestra, tob guide models templates, quest worker vocabulary, and dashboard scorecard team filter name the current seats (DeepSeek worker, Qwen4 reviewer, GLM) matching the shipped code; the historical scorecard evidence fixtures stay as records"
+  ],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

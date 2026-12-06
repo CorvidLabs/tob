@@ -1,0 +1,54 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796573928,
+      "digest": "62ce12bd9317085c82af9f96d80540a0f39c439e4f76ef22800eb7156078f783",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+        "title": "Rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+        "description": "rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core",
+          "dashboard"
+        ],
+        "affected_paths": [
+          "specs/core/requirements.md",
+          "specs/dashboard/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the live requirement blocks for tob status orchestra, tob guide models templates, quest worker vocabulary, and dashboard scorecard team filter name the current seats (DeepSeek worker, Qwen4 reviewer, GLM) matching the shipped code; the historical scorecard evidence fixtures stay as records"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "428b0389a8ad0a3d3826815678f8d278994bed9f44b6d64a223d4e664ea5beb6",
+        "dashboard": "486311b1e3de54161e265c0b36d088f685c820459765f3dbb3faa362df9305f5"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-18": "f6eeb1d580f6e60a37425262a27d45773d74ae8c5bea77631a4486b3fd89ba27",
+        "core: REQUIREMENT REQ-core-2": "be40231be3d7f6bd3dda1b8a3ff8c148174f9bd1ac9a7cd28a9f70cdadfb86e9",
+        "core: REQUIREMENT REQ-core-9": "62ba7f6778088ff30af69a7d557dbcaffff80a576e0be9da6561facd116c2583",
+        "dashboard: REQUIREMENT REQ-dash-2": "ab3c9c9dff1bc64f2d47f621b62a1b0e7a5e53d9f3c668da31440ccf36f26b52"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "Yes",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'Yes' confirming the accept decision for the DeepSeek seat swap (PR #99), which the round-5 review tied to this spec-rename follow-up",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ],
+  "reopenings": []
+}
