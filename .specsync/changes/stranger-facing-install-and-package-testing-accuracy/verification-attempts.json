@@ -193,6 +193,25 @@
         "REQ-package-2",
         "REQ-package-3"
       ]
+    },
+    {
+      "timestamp": 1796578647,
+      "commit": "356bfcc9a19f356d0a6fdb443763ffcfa3e8adf7",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "83a3c7393d6857695daaf279196fa42059fb4d83677db95e8bd3fc6bac50a77e",
+      "workspace_digest": "7dd73a0d55dc5487a20f6970b8ff367a2b921c09070e17c03826223fc06b5030",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
     }
   ]
 }
