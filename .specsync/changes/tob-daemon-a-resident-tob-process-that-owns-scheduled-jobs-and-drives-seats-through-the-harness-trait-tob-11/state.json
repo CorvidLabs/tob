@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11",
   "slug": "tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11",
   "title": "Tob daemon: a resident tob process that owns scheduled jobs and drives seats through the harness trait (TOB-11)",
   "description": "tob daemon: a resident tob process that owns scheduled jobs and drives seats through the harness trait (TOB-11)",
   "kind": "feature",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "f66da3ded59a86b1011b1f70cebe0b522090085b",
   "created_at": 1796444951,
-  "updated_at": 1796506917,
+  "updated_at": 1796523679,
   "affected_specs": [
     "daemon",
     "core"
