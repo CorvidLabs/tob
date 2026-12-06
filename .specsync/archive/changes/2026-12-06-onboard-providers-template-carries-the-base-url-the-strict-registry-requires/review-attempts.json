@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "a4beab8d2168d7858667362a5d51d5162c68647e",
+      "contract_digest": "b5318cd99acb99ddd584e51413cbc45fcc02a1ab59b5451cd4d82db85b9d0bd8",
+      "execution_digest": "b45b185a11b26250c17c493cbfca06eb0ff1f341cc90c5fafa1b1ab474f5a011",
+      "workspace_digest": "8143808c2ec4445f53993d3f185190bae9925f67c86427144998a5638c492d55",
+      "timestamp": 1796537937,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes, approve it",
+        "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answer approving the seat-env fix batch (PR #96), which this template fix completes per the reviewer's directive",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 id: onboard-providers-template-carries-the-base-url-the-strict-registry-requires
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 0d51954f1530d78c72b73fff65166a0e35976e1e
 ---

@@ -7,11 +7,11 @@
   "title": "Onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
   "description": "onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
   "kind": "bug_fix",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "0d51954f1530d78c72b73fff65166a0e35976e1e",
   "created_at": 1796537889,
-  "updated_at": 1796537933,
+  "updated_at": 1796537949,
   "affected_specs": [
     "core"
   ],
