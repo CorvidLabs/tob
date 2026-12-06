@@ -16,7 +16,7 @@ There is no dedicated test file for the package manifest itself; its contract is
 Automated coverage of the module's REQ ids (`REQ-pkg-1`, `REQ-package-2`, `REQ-package-3`, `REQ-pkg-4`, `REQ-package-5`):
 
 - REQ-pkg-1 — covered by the `swift build` task (Swift 6 / StrictConcurrency / macOS 15).
-- REQ-package-2 — covered by the `swift build` task (products and targets).
+- REQ-package-2 — the build proves the graph resolves; the dependency-list criterion (exactly the five external products plus the in-repo RuneCore path package) is evidenced by manifest review of `Package.swift`.
 - REQ-package-3 — covered by the `swift build` task plus the CI HTTPS checkout/build steps (REQ-package-3).
 - REQ-pkg-4 — covered by `swift package resolve` and the CI build.
 - REQ-package-5 — covered by the CI "Run `tob env`" smoke.
@@ -35,6 +35,6 @@ Short concrete flows, tied to the REQ ids:
 
 Explicit list of REQ ids with no automated or manual QA coverage yet:
 
-- None — every `REQ-pkg-1`, `REQ-package-2`, `REQ-package-3`, `REQ-pkg-4` and `REQ-package-5` is evidenced by an automated check (`swift build` via the `fledge run build` task, `swift package resolve`, CI) and by the manual flows in `## Manual QA` above.
+- REQ-package-2's dependency-list criterion is evidenced by manifest review (no automated test pins the exact list yet); every other id is evidenced by an automated check (`swift build` via the `fledge run build` task, `swift package resolve`, CI) and by the manual flows in `## Manual QA` above.
 
 Honest residual gap (not an uncovered REQ, an uncovered layer): there is no dedicated automated test file for the package manifest itself, so the package REQ pins are only enforced indirectly through build/resolve/CI runs rather than through a unit test.

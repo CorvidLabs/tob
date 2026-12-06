@@ -18,7 +18,7 @@ Acceptance Criteria:
 - No target depends on a product not listed above; the executable never links the
   external packages directly (everything goes through `TobKit`). Satisfies TOB-7
   (Swift package is the build unit for the whole CLI).
-- TobKit's dependency list is exactly the six external products plus `RuneCore`; `TobKitTests` depends on `TobKit` and `tob`; `tob` depends on `TobKit` only (pinned by a manifest-read test or by review of `Package.swift`).
+- TobKit's dependency list is exactly the five external products (`AppState`, `Scribe`, `Plugin`, `Logging`, `ArgumentParser`) plus `RuneCore`; `TobKitTests` depends on `TobKit` and `tob`; `tob` depends on `TobKit` only (pinned by a manifest-read test or by review of `Package.swift`).
 
 ### REQUIREMENT REQ-package-3
 
