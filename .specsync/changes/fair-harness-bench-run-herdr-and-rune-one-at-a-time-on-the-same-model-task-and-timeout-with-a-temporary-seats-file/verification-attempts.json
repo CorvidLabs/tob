@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796595412,
+      "commit": "e345ee08155cfedf831132302c5bfacbd6a93050",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 5 open tasks in `.specsync/changes/fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file/tasks.md` (line 8: \"T1 — Determine whether a rune session exposes a per-session token rate\"; line 11: \"T2 — Author the temporary seats file (one bench seat, Qwen4 35B) and the\"; line 13: \"T3 — Herdr run: launch, record done/elapsed/tok-s/malformed, stop, verify\"; line 15: \"T4 — Rune run: identical task/timeout, record the same fields from the\"; line 17: \"T5 — Write the bench report file with both rows and rate provenance;\") and mark each one `[x]`, then re-run `specsync change check fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file`"
+    },
+    {
+      "timestamp": 1796595426,
+      "commit": "e345ee08155cfedf831132302c5bfacbd6a93050",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-53; add a row for it to the `## Requirement evidence` table in .specsync/changes/fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file/testing.md"
+    },
+    {
+      "timestamp": 1796595438,
+      "commit": "e345ee08155cfedf831132302c5bfacbd6a93050",
+      "contract_digest": "0ecc527a8ac716b7adf7dbc1648f314d9706e9292bb94640a7eaedbe654a2284",
+      "execution_digest": "19681739893a340a40278df8e9847f70b97466e7a25ad7f3a38cf63207ffc697",
+      "workspace_digest": "fadec7fd9fa8c4589a461ce090b86d9e2ff6f1351e127c809dea9ccef2308b36",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-53"
+      ]
+    }
+  ]
+}

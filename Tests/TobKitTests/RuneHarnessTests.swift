@@ -102,6 +102,49 @@ final class RuneHarnessTests: XCTestCase {
         try harness.kill(defaultSessionID)
     }
 
+    /// The agent-runtime boot wait: a runtime whose TUI prints a boot banner,
+    /// goes quiet, and only then reads its input gets the task AFTER boot quiet —
+    /// not typed into a booting child (the 2026-12-06 bench's false done). The
+    /// fake runtime prints, sleeps past the settle window, then answers, which
+    /// under the old immediate delivery would have settled on the banner's quiet.
+    func testRealPtyAgentRuntimeLaunchWaitsForBootQuietBeforeDeliveringTheTask() throws {
+        let harness = RuneHarness()
+        let answerFile = FileManager.default.temporaryDirectory.appendingPathComponent("tob-rune-boot-\(UUID().uuidString)", isDirectory: false)
+        // A fake agent runtime: boot banner, a quiet pause longer than the
+        // settle window, then read the typed task and answer through the file.
+        let script = """
+        #!/bin/sh
+        printf 'runtime booting…\\n'
+        sleep 2
+        printf 'runtime ready\\n'
+        IFS= read -r line
+        printf 'RUNTIME-ANSWER:%s\\n' "$line" | tee \(answerFile.path)
+        sleep 300
+        """
+        let scriptURL = FileManager.default.temporaryDirectory.appendingPathComponent("tob-rune-fake-runtime-\(UUID().uuidString).sh")
+        try script.write(to: scriptURL, atomically: true, encoding: .utf8)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["0755", scriptURL.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-boot",
+            task: "the launch task text",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true, runtime: [scriptURL.path])
+        )
+        XCTAssertEqual(sessionID, "rune-harness-boot")
+        let outcome = try harness.wait(launchHandle, timeout: 60)
+        XCTAssertEqual(outcome, .done, "the launch task delivered after boot quiet settles done: \(outcome)")
+        let answer = try String(contentsOfFile: answerFile.path, encoding: .utf8)
+        XCTAssertTrue(answer.contains("RUNTIME-ANSWER:the launch task text"), "the runtime read the typed task after its boot, not during it: \(answer)")
+        try harness.kill(sessionID)
+        try? FileManager.default.removeItem(at: answerFile)
+        try? FileManager.default.removeItem(at: scriptURL)
+    }
+
     /// ONE FIX (ci-freeze-diagnostic): the tagged session's exec env is built in
     /// the parent and handed to the child through execve — the parent never
     /// writes the tag onto its own environment (the old setenv-in-parent was the

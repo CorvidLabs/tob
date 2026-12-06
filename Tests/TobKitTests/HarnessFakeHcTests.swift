@@ -55,6 +55,8 @@ final class HarnessFakeHcTests: XCTestCase {
           wait)
             if [ "$FAKE_HC_MODE" = "hang" ]; then
               printf '{"children":[],"ended":false,"exit_code":null,"reason":"working","status":"working","turn":3}\n'
+            elif [ "$FAKE_HC_MODE" = "message" ]; then
+              printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":null,"turn":3}\n'
             elif [ "$FAKE_HC_MODE" = "missing" ]; then
               printf '{"error":{"kind":"not_found","message":"no terminal","hint":"see hc ls --all"}}' >&2
               exit 3
@@ -132,6 +134,29 @@ final class HarnessFakeHcTests: XCTestCase {
 
         let outcome = try harness.wait(launchHandle, timeout: 5)
         XCTAssertEqual(outcome, .error("timed out waiting for turn 3"), "an unsettled backend turn is the honest timeout error")
+    }
+
+    /// A wait the agent's report message ended (`ended:false, reason:message`)
+    /// is the turn's settle — done, not a timeout (caught live in the
+    /// 2026-12-06 harness bench).
+    func testFakeHcWaitEndedByTheAgentMessageSettlesDone() throws {
+        fakeHcMode = "message"
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: fakeHcMode, refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-3",
+            task: "/bin/sh -c 'read line'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen38-reviewer")
+        )
+        XCTAssertEqual(sessionID, "t9f", "the fake hc names the canned session")
+
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(outcome, .done, "the agent's report message ends the wait as the turn's settle, not a timeout")
     }
 
     /// The send wait is bounded by the conductor-side timeout handed to the

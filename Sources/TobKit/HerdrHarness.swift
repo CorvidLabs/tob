@@ -305,6 +305,11 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
     }
 
     static func outcome(from waitResult: HarnessWaitResult, turn: Int?) -> Outcome {
+        // A message to the caller ends the wait without `ended`: the agent
+        // delivered its report — the turn's reply — so this is a settle, not a
+        // timeout (caught live in the 2026-12-06 harness bench, where a worker
+        // that finished with its report message was misreported as a timeout).
+        if waitResult.ended == false, waitResult.reason == "message" { return .done }
         if waitResult.ended == false { return .error("timed out waiting for turn \(turn.map(String.init) ?? "?")") }
         if let reason = waitResult.reason {
             switch reason {
