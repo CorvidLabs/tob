@@ -65,7 +65,7 @@ Date: 2026-12-06 · Tree: /Users/tob/Development/_tob, branch party-harness-driv
 
 ## Results (the clean runs, rates recomputed over each complete record)
 
-| Backend | Done | Elapsed wall (command) | Session gen tok/s | Errored tool results |
+| Backend | Done | Wall | Session gen tok/s | Errored tool results |
 |---|---|---|---|---|
 | herdr | yes (`t1r3 done`; artifact correct, `total: 5`) | 23.9 s | **150.7** (4856 tokens / 32.2 s gen, 9 messages) | 1 (a failing `grep` the agent retried — not a malformed call) |
 | rune | yes (`qwen38-worker done`; artifact correct, `total: 5`) | 38.7 s | **147.6** (1009 tokens / 6.8 s gen, 3 messages) | 0 |
@@ -81,6 +81,24 @@ Date: 2026-12-06 · Tree: /Users/tob/Development/_tob, branch party-harness-driv
   ~30 s of dead boot wait (the first boot-quiet version could not detect quiet
   and always burned its bound). Post-fix, rune's launch overhead is ~3.5 s of
   boot quiet; bench 2 (median of 3 per backend) will measure the fixed path.
+- **Delivery caveat (qwen38-checker, B2):** the two backends did not receive
+  the same delivered prompt. Herdr's launch goes through the Herdr template
+  dispatch, which prepends the qwen38-worker body (house rules, report-back
+  instructions — a 4,482-char envelope around the identical task text); the
+  rune launch resolved only the template's command line and typed the bare
+  463-char task, so the rune seat ran WITHOUT its template persona. The task
+  body was identical; the delivered prompt was not, and herdr's extra tokens
+  include work the envelope asked for (verification greps, a report-back
+  message). This is a real rune-harness gap — template-body delivery on rune —
+  and it is ticket B's scope; bench 2 will drive both backends with the same
+  delivered prompt and only then are the rows comparable.
+- **Wall measurement caveat (qwen38-checker, B3):** herdr's 23.9 s is command
+  wall, but the wait settled ~10.6 s before that session's last assistant
+  message (34.5 s) via the message-ended mapping this change later made
+  status-aware; rune's 38.7 s covers its true settle. The wall columns are not
+  measured the same way; the session-rate columns are the comparable numbers,
+  and even those carry the B2 envelope skew (herdr's extra envelope work).
+  Bench 2 measures both walls to true settle.
 - Variance caveat: run-to-run rates on this model swing widely (an earlier
   herdr shakedown run of the identical task measured 92.7 tok/s mid-flight).
   Treat the two rates as indicative; bench 2's medians are the decision
@@ -120,6 +138,9 @@ reviewer (glm53) and the ship gate follow this revision.
 
 ## Verdict
 
-Both backends completed the identical task honestly; corrected rates are a
-near tie. The switch decision is Leif's, on bench 2's medians after pieces 2–3
+Both backends completed the identical task body; corrected session rates are
+a near tie (150.7 vs 147.6) but the delivered prompts differed (checker B2)
+and the walls are not same-measured (B3), so this bench is indicative only —
+bench 2, on the fixed harness with identical delivered prompts, is the
+decision bench. The switch decision is Leif's, on bench 2's medians after pieces 2–3
 ship. This report does not change any real seat.

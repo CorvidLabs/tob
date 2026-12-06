@@ -14,11 +14,11 @@ artifact: tasks
       one seat `bench-seat`, template qwen38-worker, model omlx/Qwen4-35B-A3B-oQ6e-mtp);
       identical task and scratch dirs (identical checksums); quiet check before
       each launch; the real tob.toml untouched (md5 e2ae4b3e2db5f0f852e3b78be945b294).
-- [x] T3 — Herdr run: done (`t1r3 done`), 22.4 s wall, 205.0 tok/s session rate,
+- [x] T3 — Herdr run: done (`t1r3 done`), 23.9 s command wall (turn's last message at +34.5 s — see the report's wall caveat), 150.7 tok/s complete-record rate,
       no malformed tool calls; seat stopped (`tob hc kill t1r3`), verified gone.
       Two harness fixes were forced first (herdr message-settle false timeout;
       see the report).
-- [x] T4 — Rune run: done (`qwen38-worker done`), 39.2 s wall, 147.6 tok/s
+- [x] T4 — Rune run: done (`qwen38-worker done`), 38.7 s wall (including the dead boot wait finding 1 later removed), 147.6 tok/s
       session rate, no malformed tool calls. Required the rune boot-quiet fix
       (the first attempt was a false done at 1.3 s with no work done).
 - [x] T5 — Report written: docs/evidence/harness-bench-2026-12-06.md (both rows,
