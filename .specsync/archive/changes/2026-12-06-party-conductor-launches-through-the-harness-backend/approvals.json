@@ -125,6 +125,13 @@
         "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'yes' approving the completed party-conductor diff for push/PR after the qwen38-reviewer pass — covering the build-stage scope additions: Sources/TobKit/DaemonRune.swift (lint-ceiling split, added to daemon.spec.md files) and the specs/daemon paths declaring the daemon delta (REQ-daemon-1) already inside his approved scope",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796590525,
+      "digest": "f34c68bc06d3296a5e775ed0d0024a4d068bf984244c7dd44ff0f7858c56cf8a",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

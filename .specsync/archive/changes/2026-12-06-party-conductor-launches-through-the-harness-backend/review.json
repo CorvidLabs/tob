@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "party-conductor-launches-through-the-harness-backend",
+  "reviewer": "qwen38-reviewer",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "98cb4bf611bce7fa1559b36b2bd7f808d3b49aa4",
+  "contract_digest": "8890fe4a5605cf72b3d3ac12c3e1a9d2db77e726aa9e5c98ec9bcd1753bec24b",
+  "execution_digest": "3d913ad762e63452caefdfdf03113c38e454327b0b7bb5225fa1516a5221edd2",
+  "workspace_digest": "73ef239005cb2cab8ded5785579ea9b497fbb3b7d1948989cec0b50b89a28ec8",
+  "timestamp": 1796590513
+}

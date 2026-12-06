@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "party-conductor-launches-through-the-harness-backend",
+  "slug": "party-conductor-launches-through-the-harness-backend",
+  "title": "Party-conductor-launches-through-the-harness-backend",
+  "description": "party-conductor-launches-through-the-harness-backend",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "4a67c8c90f0566c639a02eab0cbe05334c098d87",
+  "created_at": 1796579816,
+  "updated_at": 1796590527,
+  "affected_specs": [
+    "core",
+    "daemon"
+  ],
+  "affected_paths": [
+    "Sources/tob/Commands/Agent.swift",
+    "Sources/tob/Commands/Harness.swift",
+    "Sources/tob/Commands/Daemon.swift",
+    "Sources/TobKit/AgentCommandHarness.swift",
+    "Sources/TobKit/Party.swift",
+    "Sources/TobKit/PartyDps.swift",
+    "Sources/TobKit/RuneHarness.swift",
+    "Sources/TobKit/HarnessSessionStore.swift",
+    "Sources/TobKit/Daemon.swift",
+    "specs/core/requirements.md",
+    "specs/core/context.md",
+    "specs/core/tasks.md",
+    "Tests/TobKitTests/",
+    "Sources/TobKit/DaemonRune.swift",
+    "specs/daemon/requirements.md",
+    "specs/daemon/context.md",
+    "specs/daemon/tasks.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "The conductor's party launch starts every seat through tob harness run semantics: the seat's harness binding (herdr or rune) is the backend that launches it; no hc run call remains in the conductor's launch path (Sources/tob/Commands/Agent.swift party/quest/send legs route through the Harness trait backends).",
+    "One command switches the whole party between herdr and rune and prints which backend is live, by name, after the switch; a mixed-party request is refused with a plain message naming the seats and their conflicting bindings.",
+    "Rune sessions the conductor starts are owned by the tob daemon: the daemon holds the RuneHarness and its HarnessSessionStore, so a rune session started for a party launch survives the tob process that requested it, and a later tob process can read (bounded transcript) and stop (kill) that session through the store.",
+    "One identical task is run on each backend (herdr, then rune) and the party report records per-seat tok/s and combined party tok/s from the same sampler tob agent status uses (PartyDps AgentSample/PartyStatusReport path), one report per backend.",
+    "No menu bar work, no repository visibility change, and no edits to the stranger-accuracy or deepseek-seat-swap branches are part of this change; the full swift test suite stays green."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "party-conductor-launches-through-the-harness-backend",
+  "implementation_commit": "98cb4bf611bce7fa1559b36b2bd7f808d3b49aa4",
+  "implementation_tree": "b4cee74af2de733180940c9c553e1bb6acfcc000",
+  "contract_digest": "8890fe4a5605cf72b3d3ac12c3e1a9d2db77e726aa9e5c98ec9bcd1753bec24b",
+  "workspace_digest": "73ef239005cb2cab8ded5785579ea9b497fbb3b7d1948989cec0b50b89a28ec8",
+  "closing_digest": "f34c68bc06d3296a5e775ed0d0024a4d068bf984244c7dd44ff0f7858c56cf8a",
+  "review_digest": "bfe64a49a103a7a662dc14346cde1ff6493150184df87d403714678b57c9e04b",
+  "finalization_digest": "e47b12cd992a0975d562c56112c75a8699d11842ce217937252042bb910ea99b",
+  "timestamp": 1796590525
+}
