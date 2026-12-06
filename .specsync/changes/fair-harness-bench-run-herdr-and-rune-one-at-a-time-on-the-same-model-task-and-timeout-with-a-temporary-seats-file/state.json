@@ -11,7 +11,7 @@
   "canonical_applied": true,
   "base_commit": "e345ee08155cfedf831132302c5bfacbd6a93050",
   "created_at": 1796592786,
-  "updated_at": 1796599631,
+  "updated_at": 1796600143,
   "affected_specs": [
     "core"
   ],
@@ -25,6 +25,7 @@
     "Tests/TobKitTests/RuneHarnessTests.swift",
     "docs/evidence/harness-bench-2026-12-06-runs",
     "docs/evidence/harness-bench-2026-12-06.md",
+    "docs/evidence/records",
     "specs/core/history/fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file.md",
     "specs/core/requirements.md",
     "specs/core/core.spec.md"

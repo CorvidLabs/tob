@@ -156,6 +156,53 @@
         "core": "92a2e313572ceb845c2cd0b07337d39e9fce57121658f8f71b91336d08577eaf"
       },
       "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796600137,
+      "digest": "5fa27a1cbee76a4e70aded1069ab5f0a5b1aff15ead92f5533adcc61f955a285",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file",
+        "title": "Fair harness bench: run Herdr and Rune one at a time on the same model, task and timeout with a temporary seats file; record per-session tok/s, done/elapsed, malformed tool calls; fix the rune tok/s sampler if the session has no per-session rate; report both results and stop before any default switch",
+        "description": "Fair harness bench: run Herdr and Rune one at a time on the same model, task and timeout with a temporary seats file; record per-session tok/s, done/elapsed, malformed tool calls; fix the rune tok/s sampler if the session has no per-session rate; report both results and stop before any default switch",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Packages/RuneCore/Sources/RuneCore/RuneSession.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/PiSessionUsage.swift",
+          "Sources/TobKit/RuneHarness.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/PiSessionUsageTests.swift",
+          "Tests/TobKitTests/RuneHarnessTests.swift",
+          "docs/evidence/harness-bench-2026-12-06-runs",
+          "docs/evidence/harness-bench-2026-12-06.md",
+          "docs/evidence/records",
+          "specs/core/core.spec.md",
+          "specs/core/history/fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file.md",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Bench report exists with one row per backend (herdr, rune): done or not, elapsed seconds, tok/s measured from that session itself (not the oMLX machine-wide counter), and whether any malformed tool call occurred. Same model, same task, same timeout, one seat at a time, temporary seats file, the real seats config untouched. If the rune session has no per-session rate, the sampler is fixed first and the report says so."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "92a2e313572ceb845c2cd0b07337d39e9fce57121658f8f71b91336d08577eaf"
+      },
+      "approved_delta_bases": {}
     }
   ],
   "reopenings": [],
@@ -195,6 +242,30 @@
       "cancelled_approvals": 3,
       "cancelled_review_attempts": 0,
       "canonical_applied": false,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-53",
+          "content": "The harness bench SHALL run the same model, the same task and the same timeout\non each backend (herdr, then rune), one seat at a time from a temporary seats\nfile, and SHALL record per backend: done or not, elapsed seconds, tok/s taken\nfrom that session itself, and whether any malformed tool call occurred. Rune\ntok/s SHALL NOT come from oMLX's machine-wide counters or daily averages; if a\nrune session exposes no per-session rate, the sampler SHALL be fixed so it\ndoes before any comparison is reported. The real seats configuration SHALL NOT\nbe modified by the bench, and the bench report SHALL state where each rate\ncame from.\n\nAcceptance Criteria:\n- Both runs use one temporary seats file each with exactly one bench seat, the\n  same model and task text, and the same timeout value.\n- The report has one row per backend with done/elapsed/tok-s/malformed, and\n  names the provenance of each tok/s (session-owned counter, not oMLX usage).\n- If the rune session had no per-session rate at bench time, a sampler fix\n  with a unit test exists in this change and the report says so.\n- The real seats config is byte-identical before and after the bench.\n- The report ends the change: no default switch happens inside it."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "change_id": "fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file",
+      "actor": "leif",
+      "reason": "scope renewal addendum approved by Leif in pi chat 2026-12-06 ('Renew with real paths'): the committed citation evidence docs/evidence/records/2026-12-06-leif-scope-renewal-ship-gate.md joins affected_paths so the round-3 checker's missing-words finding is backed by a committed record",
+      "timestamp": 1796600135,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 4,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
       "applied_items": [
         {
           "module": "core",
