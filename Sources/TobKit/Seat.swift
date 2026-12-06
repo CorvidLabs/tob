@@ -27,9 +27,12 @@ public enum SeatConfig {
     public static let homeDirectory: URL = SeatsConfig.homeDirectory
 
     /// Resolve one seat by explicit binding only; refuse unknown / incomplete /
-    /// unknown-harness / unknown-provider seats with plain errors.
-    public static func resolve(name: String, inHome home: URL = homeDirectory) throws -> Seat {
-        try SeatsConfig.resolve(name: name, inHome: home, env: nil)
+    /// unknown-harness / unknown-provider seats with plain errors. The seats
+    /// FILE override (TOB_SEATS) is passed by the caller that owns the process
+    /// environment; no other environment variable may change a resolved seat's
+    /// binding (TOB-5 as amended, REQ-core-25).
+    public static func resolve(name: String, inHome home: URL = homeDirectory, env: String? = nil) throws -> Seat {
+        try SeatsConfig.resolve(name: name, inHome: home, env: env)
     }
 
     /// Every seat declared in the roster, in config order.
