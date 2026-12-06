@@ -130,6 +130,7 @@ against the five-minute budget.
 | Agent terminals | Herdr Core (`hc` on your PATH — local app, not on GitHub yet) | `tob hc ls` |
 | Image generation | the Python backend in `tools/image-gen.py` (models download on first use) | `tob image list-models` |
 | Image → 3D | a local [ComfyUI](docs/COMFYUI.md) server on `:8188` | `tob image 3d <file>` |
+| Daemon | a configured seat (any harness; today that means Herdr Core, `hc` on your PATH — local app, not on GitHub yet) | `tob daemon status` |
 | Voice | macOS `say` (built in); Kokoro-82M for `generate` | `tob voice speak "hi"` |
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
@@ -263,6 +264,42 @@ TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
 
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded
 > by `tob` — run them directly.
+
+## Daemon
+
+`tob daemon` is the resident process that owns scheduled jobs (TOB-11). Jobs
+are config in the seats file (`~/.config/tob/tob.toml`), not scripts:
+
+```toml
+[daemon]
+tick_seconds = 30
+
+[[daemon.jobs]]
+name = "notion-delta"
+seat = "vault-librarian"
+schedule = "daily@10:00"
+cwd = "~/work/notes-intake"
+task = "file the deltas; never trash"
+```
+
+- `tob daemon` — resident loop; drives each job's seat through the harness
+  trait at its `daily@HH:MM` time (local).
+- `tob daemon --once` — evaluate due jobs once and exit (non-zero if a job
+  failed).
+- `tob daemon status` — the job table with each job's last run and outcome.
+
+Guarantees: one instance at a time (`~/.local/state/tob/daemon.lock`,
+PID-checked, 24h stale reclaim); a daily job whose time passed while the
+daemon was down runs exactly once on the next start; every job and its seat
+is validated before anything is spawned (one plain message per problem);
+one log line per run — timestamp, job, seat, schedule, outcome, fixed reason class — never task text,
+cwd, or secrets; a per-job wait timeout so a hung seat cannot block the loop.
+State and log live in `~/.local/state/tob/` (`daemon-state.json`,
+`daemon.log`), overridable via `[daemon] state_directory`. Config values are
+taken literally: surrounding quotes are stripped, but inline comments (`#`)
+and escaped quotes inside values are not interpreted — keep values simple.
+The resident process reads its config at start; restart it to pick up job
+changes.
 
 ## Image generation
 

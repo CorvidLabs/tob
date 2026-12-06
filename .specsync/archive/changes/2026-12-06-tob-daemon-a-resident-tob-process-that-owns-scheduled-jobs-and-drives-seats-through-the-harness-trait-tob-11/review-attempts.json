@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "b8daa9eb5426dfa7df099b4d3b081c79d9918849",
+      "contract_digest": "cd3033d589671eca2c3efb7ccf5539751c72a9527605995c457bbece9a7a6336",
+      "execution_digest": "550feaa71d65b21a01342dad09577bc6c561ada51eabffa558a0d7ec8edba544",
+      "workspace_digest": "d3ec9d46431b93f5133a9cc67a62a015cfa4832b8c3d86a22fe45ca62e95ca81",
+      "timestamp": 1796535500,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes, approve definition",
+        "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answers approving the daemon definition and its lifecycle completion",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ]
+}
