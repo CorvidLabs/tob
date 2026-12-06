@@ -15,7 +15,7 @@ seats through the existing harness trait, so jobs are config, not scripts.
 Facts established tonight:
 - Herdr Core (`hc`) is the harness backend; `HerdrHarness` already implements
   spawn/send/read/wait/ls/kill.
-- Seats are declared in `~/.config/tob/tob.toml` under `[seats.<name>]`.
+- Seats are declared in the user's home seats file `.config/tob/tob.toml`, under `[seats.<name>]`.
 - The first consumer is the Notion library delta job: daily at 10:00, seat
   `vault-librarian`, cwd `<redacted:home-path>`, task text naming
   delta.json and the no-trash rule.
