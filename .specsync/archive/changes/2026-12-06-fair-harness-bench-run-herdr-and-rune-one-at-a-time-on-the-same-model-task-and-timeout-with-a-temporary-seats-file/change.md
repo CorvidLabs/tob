@@ -1,6 +1,6 @@
 ---
 id: fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file
-state: verifying
+state: archived
 type: feature
 base_commit: e345ee08155cfedf831132302c5bfacbd6a93050
 ---

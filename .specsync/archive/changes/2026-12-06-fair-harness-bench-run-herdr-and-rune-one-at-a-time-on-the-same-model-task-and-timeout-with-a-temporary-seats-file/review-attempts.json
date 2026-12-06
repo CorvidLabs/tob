@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file",
+      "reviewer": "leif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "3a79cb942c7e0148ead6aea84ee657ea96f8b980",
+      "contract_digest": "5fa27a1cbee76a4e70aded1069ab5f0a5b1aff15ead92f5533adcc61f955a285",
+      "execution_digest": "397ae2aef9cdf52808ae0767f2ef3a63a36df5b47fda227134f5382201e4c0c8",
+      "workspace_digest": "cf51e3e978596d76bb73e719b988a7b0317109360ca4b85bdbdf803dc5ed7629",
+      "timestamp": 1796600155,
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "Yes, ship it (Recommended)",
+        "where": "pi chat, ship-gate question via ask_user_question, 2026-12-06",
+        "recorded_by": "pi (this chat session, Qwen4-35B assistant)"
+      }
+    }
+  ]
+}
