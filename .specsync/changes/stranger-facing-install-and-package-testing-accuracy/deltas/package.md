@@ -45,3 +45,34 @@ Acceptance Criteria:
 Superseded by `REQ-package-3` (renamed to the module-prefixed ID) in this change,
 amended per Leif's 2026-12-06 ruling A: the SHALL covers external dependencies;
 the in-repo path package `Packages/RuneCore` is part of tob's own source.
+
+
+## Added
+
+### REQUIREMENT REQ-package-2
+
+The package SHALL define exactly these products and targets:
+
+- product `TobKit` (library) ← target `TobKit`;
+- product `tob` (executable) ← target `tob`, which depends on `TobKit` only;
+- test target `TobKitTests`, depending on `TobKit` and `tob`.
+
+TobKit's declared dependencies SHALL be exactly: `AppState`, `Scribe`, `Plugin`
+(Leif's packages), `Logging` (from `swift-log`), and `ArgumentParser` (from
+`swift-argument-parser`) — plus the in-repo `RuneCore` path package
+(`Packages/RuneCore`, part of tob's own source; Leif's 2026-12-06 ruling A).
+
+Acceptance criteria:
+- `swift build` produces both the `tob` executable and the `TobKit` library.
+- No target depends on a product not listed above; the executable never links the
+  external packages directly (everything goes through `TobKit`). Satisfies TOB-7
+  (Swift package is the build unit for the whole CLI).
+- TobKit's dependency list is exactly the six external products plus `RuneCore`; `TobKitTests` depends on `TobKit` and `tob`; `tob` depends on `TobKit` only (pinned by a manifest-read test or by review of `Package.swift`).
+
+## Removed
+
+### REQUIREMENT REQ-pkg-2
+
+Superseded by `REQ-package-2` (renamed to the module-prefixed ID) in this change,
+amended per Leif's 2026-12-06 ruling A: TobKit's dependency list includes the
+in-repo `RuneCore` path package; `TobKitTests` depends on `TobKit` and `tob`.

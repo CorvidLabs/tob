@@ -8,4 +8,4 @@
 
 The module Constraints prose was aligned under Leif's option-A ruling
 (2026-12-06): no local-path external dependencies; REQ citations renamed.
-Commands: swift test (suite), specsync check.
+Commands: swift test (suite) — 552 executed, 1 skipped, 0 failures at the stranger-accuracy head (chough evidence, this change); specsync check — exit 0, 100% LOC coverage.

@@ -17,7 +17,7 @@ stranger-facing-install-and-package-testing-accuracy
 
 ## Acceptance Criteria
 
-- the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is not hand-edited
+- the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is edited only through the delta plus the one-time Constraints-prose hand edit Leif's option-A ruling permits (recorded in context.md)
 
 ## No-spec Rationale
 

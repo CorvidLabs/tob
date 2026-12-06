@@ -4,3 +4,4 @@
 - [x] README install section: private-today truth.
 - [x] testing.md: manual QA + coverage line match the manifest.
 - [x] qwen38-reviewer reviews the diff.
+- [x] Constraints prose aligned under Leif's option-A ruling (one-time hand edit, recorded in context.md).
