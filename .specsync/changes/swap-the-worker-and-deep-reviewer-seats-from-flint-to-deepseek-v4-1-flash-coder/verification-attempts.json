@@ -86,6 +86,25 @@
         "REQ-core-43",
         "REQ-dashboard-5"
       ]
+    },
+    {
+      "timestamp": 1796570724,
+      "commit": "a30afe35e9460a1a4066c732668f618183a53619",
+      "contract_digest": "5effb3f7e65db50cd647111ac246d527cff093487d955366902d79b7069bf6b1",
+      "execution_digest": "d41f77db740baf848dab2580b2f4a97e88eda5443573f746881c53d94f296cd5",
+      "workspace_digest": "ecf20c9bbce96369507bb41d9d5afabadec468eaec6e11380165c15d952ebbdf",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-43",
+        "REQ-dashboard-5"
+      ]
     }
   ]
 }
