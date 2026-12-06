@@ -19,6 +19,11 @@ problem (TOB-2, TOB-6). Seats reference provider profiles by name only; no key
 material is read in this slice (TOB-4).
 
 Acceptance Criteria:
+- A seats file outside the config home named by the override resolves a seat whose provider table lives in the config home's providers.toml (regression: the old code reused the override path as the providers path and refused unknown-provider).
+- An unknown provider name in a resolved seat exits non-zero with a plain message.
+- `tob onboard` writes a minimal providers.toml when none exists and never overwrites one; every seat of the fresh roster resolves.
+
+Acceptance Criteria:
 - `tob seat list` prints configured seats or a plain empty-state line.
 - A seat naming an unknown harness exits non-zero with a plain message.
 - No environment variable other than the seats-file override changes a resolved

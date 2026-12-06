@@ -14,6 +14,7 @@ artifact: tasks
 - [x] Test the resolve path: the override reaches the resolver, the providers
       file still comes from home, an unknown provider still refuses.
 - [x] Amend REQ-core-25 in `deltas/core.md`.
-- [ ] Record the definition approval, then the scoped review. Blocked: the
-      interview and the change check refuse on the orphaned workflow-v2
-      baseline cutoff, and no human approval has been recorded for this change.
+- [x] Record the definition approval (Leif, pi chat 2026-12-06, recorded by
+      t14z) after the workflow-v2 baseline cutoff was re-pointed at the
+      rewritten lineage (c717cae); the interview and the change check run
+      green on the repaired lineage.

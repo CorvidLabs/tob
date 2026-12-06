@@ -1,4 +1,52 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796533990,
+      "digest": "28f28080ca20b86491b67b9bb56ca75394126d841e5e896173adb65c266398ba",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "harness-run-honors-the-tob-seats-seats-file-override-and-the-providers-file-resolves-from-home",
+        "title": "Harness run honors the TOB_SEATS seats-file override and the providers file resolves from home",
+        "description": "harness run honors the TOB_SEATS seats-file override and the providers file resolves from home",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/SeatsConfig.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Sources/tob/Onboard.swift",
+          "Tests/TobKitTests/HarnessRealPathTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "seats-file override resolves through the config home providers table; unknown providers refuse; onboard writes and never overwrites providers.toml"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "b8b92356c3edadc7020fd3097ed0d90e39f911ea9d6118e0ce3be4a6853fb649"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-25": "7064abca153b264fe074dd830fa6ae2c51f7c8871cd3047662e3a601526d7f65"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes, approve it",
+        "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answer approving the seat-env SpecSync definition",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ],
   "reopenings": []
 }
