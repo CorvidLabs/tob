@@ -95,9 +95,10 @@ struct HarnessRun: AsyncParsableCommand {
     mutating func run() async throws {
         let kit = TobKit()
         let home = SeatConfig.homeDirectory
+        let env = ProcessInfo.processInfo.environment
         let resolved: Seat
         do {
-            resolved = try SeatConfig.resolve(name: seat, inHome: home)
+            resolved = try SeatConfig.resolve(name: seat, inHome: home, env: env["TOB_SEATS"])
         } catch let error as SeatError {
             FileHandle.standardError.write(Data("harness run: seat \(seat) refused: \(error)\n".utf8))
             throw ExitCode(1)
@@ -224,7 +225,7 @@ struct SeatShow: AsyncParsableCommand {
         let home = SeatConfig.homeDirectory
         let seat: Seat
         do {
-            seat = try SeatConfig.resolve(name: name, inHome: home)
+            seat = try SeatConfig.resolve(name: name, inHome: home, env: ProcessInfo.processInfo.environment["TOB_SEATS"])
         } catch let error as SeatError {
             FileHandle.standardError.write(Data("seat show: \(error)\n".utf8))
             throw ExitCode(1)

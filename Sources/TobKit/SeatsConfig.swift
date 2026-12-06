@@ -206,7 +206,11 @@ public enum SeatsConfig {
             throw SeatsError.incompleteSeat(name)
         }
         guard knownHarnesses().contains(harness) else { throw SeatsError.unknownHarness(harness) }
-        let providers = try providers(inHome: home, env: env)
+        // The providers file override is its own setting, not the seats-file
+        // override: reusing `env` here made a TOB_SEATS-pointed file double as
+        // the providers path and every seat resolve as unknown-provider.
+        let providersEnv = ProcessInfo.processInfo.environment["TOB_PROVIDERS"]
+        let providers = try providers(inHome: home, env: providersEnv)
         guard providers["providers/\(provider)"] != nil else { throw SeatsError.unknownProvider(provider) }
         return SeatsSeat(
             name: name,
