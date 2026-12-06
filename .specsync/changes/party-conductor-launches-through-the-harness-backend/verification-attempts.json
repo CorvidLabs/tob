@@ -97,6 +97,25 @@
         "REQ-core-52",
         "REQ-daemon-1"
       ]
+    },
+    {
+      "timestamp": 1796590511,
+      "commit": "22c1326d9cc42f34fb5cfdab6cd5e2c3d29c07ca",
+      "contract_digest": "8890fe4a5605cf72b3d3ac12c3e1a9d2db77e726aa9e5c98ec9bcd1753bec24b",
+      "execution_digest": "3d913ad762e63452caefdfdf03113c38e454327b0b7bb5225fa1516a5221edd2",
+      "workspace_digest": "73ef239005cb2cab8ded5785579ea9b497fbb3b7d1948989cec0b50b89a28ec8",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-52",
+        "REQ-daemon-1"
+      ]
     }
   ]
 }
