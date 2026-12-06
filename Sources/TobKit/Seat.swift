@@ -30,7 +30,7 @@ public enum SeatConfig {
     /// unknown-harness / unknown-provider seats with plain errors. The seats
     /// FILE override (TOB_SEATS) is passed by the caller that owns the process
     /// environment; no other environment variable may change a resolved seat's
-    /// binding (TOB-5 as amended, REQ-core-25).
+    /// binding (TOB-5, REQ-core-25).
     public static func resolve(name: String, inHome home: URL = homeDirectory, env: String? = nil) throws -> Seat {
         try SeatsConfig.resolve(name: name, inHome: home, env: env)
     }
