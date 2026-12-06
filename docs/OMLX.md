@@ -49,18 +49,17 @@ curl -s http://127.0.0.1:8000/health
 
 ## The `~/.omlx/ready` links
 
-`~/.omlx/ready/` holds symlinks to verified models only, and oMLX's `--model-dir`
-points there. `ls -la ~/.omlx/ready/` on 2026-11-21 shows:
+`~/.omlx/ready/` holds the verified models oMLX serves (symlinks into
+`~/.omlx/models/` or moved model directories), and oMLX's `--model-dir`
+points there. `ls -la ~/.omlx/ready/` on 2026-12-06 shows:
 
 ```
-flint-oQ4e -> ../models/flint-oQ4e
+DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX -> ../models/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX
 GLM-5.3-Flash-oQ4e-mtp -> ../models/GLM-5.3-Flash-oQ4e-mtp
-Inkling-2-Mini-oQ4e-mtp -> ../models/Inkling-2-Mini-oQ4e-mtp
-Qwen3.8-27B-oQ6e-mtp -> ../models/Qwen3.8-27B-oQ6e-mtp
+Qwen4-35B-A3B-oQ6e-mtp -> ../models/Qwen4-35B-A3B-oQ6e-mtp
 ```
 
-Downloads live in `~/.omlx/models/` (plus `flint-int4`, which is kept for a
-TensorFold trial and does **not** load in oMLX — see below). A model is served only
+Downloads live in `~/.omlx/models/`. A model is served only
 by being symlinked into `~/.omlx/ready/`.
 
 ## Adding a model
@@ -81,9 +80,10 @@ Known pitfalls, from the 2026-11-20 migration note:
 - The custom kernels need the Xcode **Metal Toolchain** component
   (`xcodebuild -downloadComponent MetalToolchain`, 839 MB, no sudo). `xcrun -f metal`
   finds a stub even without it — test with `xcrun metal --version`.
-- `RecursiveSI/flint-int4` does **not** load in oMLX:
-  `Expected shape (150144, 256) but received shape (150144, 2048) for …embed_tokens.weight`.
-  Its embeddings are unquantized, but oMLX's VLM loader treats them as 4-bit.
+- Historical note: `RecursiveSI/flint-int4` did **not** load in oMLX
+  (`Expected shape (150144, 256) but received shape (150144, 2048) for …embed_tokens.weight`);
+  its embeddings were unquantized, but oMLX's VLM loader treated them as 4-bit. Both Flint
+  builds were removed from this machine on 2026-12-06.
 
 ## API keys: a main key and an agents' sub key
 
@@ -204,8 +204,9 @@ shipped behavior:
 | Model (Pi id) | Seat |
 |---|---|
 | `omlx/GLM-5.3-Flash-oQ4e-mtp` | Orchestrator (`glm53-orchestrator`) and second reviewer (`glm53-reviewer`) |
-| `omlx/Qwen3.8-27B-oQ6e-mtp` | Primary reviewer / everyday chat (`qwen38-reviewer`); checker (`qwen38-checker`) |
-| `omlx/flint-oQ4e` | Worker (`flint-worker`); deep reviewer (`flint-reviewer`) |
+| `omlx/Qwen4-35B-A3B-oQ6e-mtp` | Primary reviewer / everyday chat (`qwen38-reviewer`); checker (`qwen38-checker`) |
+| `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` | Worker (`deepseek-worker`); deep reviewer (`deepseek-reviewer`) |
 
-Ollama, Nemotron, Gemma, Inkling-2-Mini and Inkling-2-Small are retired
-(2026-11-21, three-model team: GLM, Qwen, Flint).
+Ollama, Nemotron, Gemma, Inkling-2-Mini, Inkling-2-Small and both Flint builds
+are retired (2026-12-06, Leif's order to replace Flint with DeepSeek V4.1 Flash
+Coder; three-model team: GLM, Qwen4, DeepSeek).
