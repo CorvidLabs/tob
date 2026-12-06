@@ -1,9 +1,9 @@
 {
-  "timestamp": 1796575110,
-  "commit": "d02667c0e11351c91f812a110278221163dc78e1",
-  "contract_digest": "09a647857683d783b218b2567ed3e02538fd903985bd27d63b5aa369f7c675f6",
-  "execution_digest": "feb32893db60216b1989ab36950a16d0c1d2194e06e245d5054cde6c4970866a",
-  "workspace_digest": "5f0bb2c564d5037754ac746608c3c4f310d7e57bce51884adfc648ef8b1e9f5a",
+  "timestamp": 1796575492,
+  "commit": "72c97a712976ee8f4480cad9de3d4f465ddbcf03",
+  "contract_digest": "139457e4a76467dee95927a8d2ee335893e7b3741ac3fa366731699cbdff7977",
+  "execution_digest": "a2f0603d8e13a574301af43e928e767a921e4b5b675e395b0394f1901a6b1904",
+  "workspace_digest": "cbc975fc50acb8eda2382a7a54ec2ead49d9923cb753ba469fe2c394cad715d3",
   "passed": true,
   "commands": [
     {
@@ -15,6 +15,8 @@
   "requirement_ids": [
     "REQ-core-18",
     "REQ-core-2",
-    "REQ-core-9"
+    "REQ-core-9",
+    "REQ-dashboard-2",
+    "REQ-dashboard-5"
   ]
 }

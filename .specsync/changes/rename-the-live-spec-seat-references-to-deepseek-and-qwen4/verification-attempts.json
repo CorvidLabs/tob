@@ -224,6 +224,38 @@
         "REQ-core-2",
         "REQ-core-9"
       ]
+    },
+    {
+      "timestamp": 1796575487,
+      "commit": "72c97a712976ee8f4480cad9de3d4f465ddbcf03",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-dashboard-5; add a row for it to the `## Requirement evidence` table in .specsync/changes/rename-the-live-spec-seat-references-to-deepseek-and-qwen4/testing.md"
+    },
+    {
+      "timestamp": 1796575492,
+      "commit": "72c97a712976ee8f4480cad9de3d4f465ddbcf03",
+      "contract_digest": "139457e4a76467dee95927a8d2ee335893e7b3741ac3fa366731699cbdff7977",
+      "execution_digest": "a2f0603d8e13a574301af43e928e767a921e4b5b675e395b0394f1901a6b1904",
+      "workspace_digest": "cbc975fc50acb8eda2382a7a54ec2ead49d9923cb753ba469fe2c394cad715d3",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18",
+        "REQ-core-2",
+        "REQ-core-9",
+        "REQ-dashboard-2",
+        "REQ-dashboard-5"
+      ]
     }
   ]
 }
