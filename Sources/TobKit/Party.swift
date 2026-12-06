@@ -163,7 +163,8 @@ public enum PartyHarnessSwitching {
         }
         if let bindingIndex = ((headerIndex + 1)..<tableEnd).first(where: { index in
             let line = lines[index].trimmingCharacters(in: .whitespacesAndNewlines)
-            return line.hasPrefix("harness") && line.contains("=")
+            let key = line.split(separator: "=", maxSplits: 1).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+            return key == "harness"
         }) {
             lines[bindingIndex] = "harness = \"\(backend)\""
         } else {

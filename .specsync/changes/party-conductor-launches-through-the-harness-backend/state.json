@@ -29,7 +29,10 @@
     "specs/core/context.md",
     "specs/core/tasks.md",
     "Tests/TobKitTests/",
-    "Sources/TobKit/DaemonRune.swift"
+    "Sources/TobKit/DaemonRune.swift",
+    "specs/daemon/requirements.md",
+    "specs/daemon/context.md",
+    "specs/daemon/tasks.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
