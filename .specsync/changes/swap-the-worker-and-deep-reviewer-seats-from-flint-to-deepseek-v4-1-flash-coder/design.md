@@ -5,4 +5,9 @@ artifact: design
 
 # Design
 
-<!-- TODO: complete this artifact or remove it from selected_artifacts before approval. -->
+One swap, mechanical: the seatsTemplate constants (Onboard.swift) gain a
+deepseek worker seat and the Qwen4 model id; every shipped example and roster
+that named flint-worker, flint-reviewer or flint-oQ4e renames to the DeepSeek
+equivalents; the flint template files leave both template directories. No new
+abstractions; the delta only updates REQ-core-43's roster sentence and adds
+the swap's acceptance criteria.

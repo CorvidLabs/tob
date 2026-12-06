@@ -5,9 +5,14 @@ artifact: context
 
 # Context
 
-<!-- What led here: the problem, and how it was noticed. -->
+Leif's order (2026-12-06): replace and remove Flint. Both Flint builds are
+unloaded and deleted from oMLX; DeepSeek V4.1 Flash Coder is loaded and proved
+itself on two live worker tasks (verified by diff and tests, cross-family
+review pass). The shipped seats template, help text, dashboard roster and
+current-seat docs still name Flint, so a fresh `tob onboard` would write a
+seat pointing at a removed model. This change moves the shipped surface to
+DeepSeek and Qwen4 and retires the flint templates.
 
-<!-- What a session picking this up mid-flight needs to know: constraints,
-     prior attempts, anything already ruled out. -->
-
-<!-- TODO: complete this artifact or remove it from selected_artifacts before approval. -->
+Constraints: historical and evidence records (bakeoffs, scores, review
+front-matter) stay as records; the delta modifies only REQ-core-43; the quest
+worker vocabulary gains deepseek (qwen stays).
