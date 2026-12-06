@@ -415,18 +415,24 @@ struct Onboard: AsyncParsableCommand {
     template = "flint-worker"
     harness = "herdr"
     model = "omlx/flint-oQ4e"
+    provider = "omlx"
+    runtime = "pi"
     role = "worker"
 
     [seats.qwen38]
     template = "qwen38-reviewer"
     harness = "herdr"
     model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+    provider = "omlx"
+    runtime = "pi"
     role = "reviewer"
 
     [seats.glm53]
     template = "glm53-orchestrator"
     harness = "herdr"
     model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
+    provider = "omlx"
+    runtime = "pi"
     role = "orchestrator"
     """
 }
