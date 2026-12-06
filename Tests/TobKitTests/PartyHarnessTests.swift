@@ -532,4 +532,56 @@ final class PartyHarnessTests: XCTestCase {
     // MARK: - stream capture helpers live in TobCommandTests (the command-level
     // tests for `tob party harness` run there, where the command modules are
     // imported alongside the capture helper).
+
+    // MARK: - review hardening (corvid-agent PR #101 blockers)
+
+/// The conductor must probe the SAME socket path the daemon binds: a custom
+/// `[daemon] state_directory` must not silently downgrade a round to
+/// process-local rune sessions (REQ-core-52 / REQ-daemon-1).
+func testConductorSocketURLMatchesDaemonBindWithCustomStateDirectory() throws {
+    let dir = "/tmp/tph-\(UUID().uuidString.prefix(8))"
+    try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let configURL = URL(fileURLWithPath: dir).appendingPathComponent("tob.toml")
+    try """
+    [daemon]
+    state_directory = \"\(dir)/daemon-state\"
+
+    [[daemon.jobs]]
+    name = "probe"
+    seat = "worker"
+    schedule = "daily@03:00"
+    cwd = "\(dir)"
+    task = "noop"
+    """.write(to: configURL, atomically: true, encoding: .utf8)
+    let env = ["TOB_SEATS": configURL.path]
+    let config = try DaemonConfig.load(env: env)
+    let conductorURL = DaemonCore.runeSocketURL(env: env, config: config)
+    XCTAssertEqual((conductorURL.path as NSString).standardizingPath,
+                   (URL(fileURLWithPath: dir).appendingPathComponent("daemon-state/daemon-rune.sock").path as NSString).standardizingPath,
+                   "the conductor probes the socket inside the configured state_directory")
+    // The nil-config probe (the old bug) points somewhere else:
+    let nilProbe = DaemonCore.runeSocketURL(env: env, config: nil)
+    XCTAssertNotEqual(nilProbe.path, conductorURL.path,
+                      "config-less probing is what broke daemon ownership under a custom state_directory")
+}
+
+/// The rune socket executes commands as the daemon's user: after start() the
+/// socket file must be owner-only (0600), and the state directory 0700.
+func testRuneSocketStartSetsOwnerOnlyModes() throws {
+    let dir = "/tmp/tph-\(UUID().uuidString.prefix(8))"
+    try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    // The sticky /tmp mask bleeds through on macOS; the server itself refuses
+    // a writable state directory, so give this one owner-only modes first.
+    chmod(dir, 0o700)
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let socketURL = URL(fileURLWithPath: dir).appendingPathComponent("daemon-rune.sock")
+    let server = DaemonRuneSessions(backend: PartyHarnessStubBackend(), socketURL: socketURL)
+    try server.start()
+    defer { server.stop() }
+    let dirPerms = (try FileManager.default.attributesOfItem(atPath: dir))[.posixPermissions] as? Int ?? 0
+    XCTAssertEqual(dirPerms & 0o077, 0, "the state directory must not be group- or world-accessible")
+    let sockPerms = (try FileManager.default.attributesOfItem(atPath: socketURL.path))[.posixPermissions] as? Int ?? 0
+    XCTAssertEqual(sockPerms & 0o077, 0, "the socket file must be owner-only (0600 after start)")
+}
 }

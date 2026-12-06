@@ -357,7 +357,15 @@ where Backend.SessionID == String, Backend.TurnHandle == HarnessTurn, Backend.Tr
     public func start() throws {
         try stateQueue.sync {
             guard !serving else { return }
-            try FileManager.default.createDirectory(at: socketURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+let dirURL = socketURL.deletingLastPathComponent()
+            let dirAttrs: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
+            try FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true, attributes: dirAttrs)
+            // Refuse to serve from a state directory another local user could
+            // write into: the socket executes commands as this user.
+            let perms = (try FileManager.default.attributesOfItem(atPath: dirURL.path))[.posixPermissions] as? Int ?? 0
+            guard perms & 0o022 == 0 else {
+                throw DaemonRuneError.requestFailed("daemon state directory \(dirURL.path) is group- or world-writable (mode \(String(perms, radix: 8))) — refusing to bind the rune socket there")
+            }
             unlink(socketURL.path)
             let fd = socket(AF_UNIX, SOCK_STREAM, 0)
             guard fd >= 0 else {
@@ -375,6 +383,8 @@ where Backend.SessionID == String, Backend.TurnHandle == HarnessTurn, Backend.Tr
                 close(fd)
                 throw DaemonRuneError.requestFailed("binding the daemon rune socket failed: \(String(cString: strerror(err))) (\(socketURL.path))")
             }
+            // Only this user may talk to the socket: it executes commands.
+            chmod(socketURL.path, 0o600)
             guard listen(fd, 16) == 0 else {
                 let err = errno
                 close(fd)
@@ -431,6 +441,12 @@ where Backend.SessionID == String, Backend.TurnHandle == HarnessTurn, Backend.Tr
 
     private func serve(connectionFD: Int32) {
         defer { close(connectionFD) }
+        // Peer check: the socket executes commands as the daemon's user, so a
+        // connection from any other local user is closed unread.
+        var peerUID: uid_t = 0, peerGID: gid_t = 0
+        if getpeereid(connectionFD, &peerUID, &peerGID) == 0, peerUID != getuid() {
+            return
+        }
         var buffer = Data()
         var scratch = [UInt8](repeating: 0, count: 1 << 20)
         while true {

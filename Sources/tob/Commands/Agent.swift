@@ -508,7 +508,10 @@ struct AgentParty: AsyncParsableCommand {
             // absent the round keeps today's process-local backend with
             // owning-process teardown — said once on stderr so the fallback is
             // honest.
-            let runeSocket = DaemonCore.runeSocketURL(env: env, config: nil)
+            // Load the daemon config so the conductor probes the SAME socket path the
+        // daemon binds (a custom [daemon] state_directory must not silently
+        // downgrade the round to process-local rune sessions).
+        let runeSocket = DaemonCore.runeSocketURL(env: env, config: try? DaemonConfig.load(env: env))
             if DaemonRuneTransport.isAvailable(socketURL: runeSocket) {
                 let proxy = DaemonRuneProxy(socketURL: runeSocket)
                 // A re-cast round must not leak the previous round's children
