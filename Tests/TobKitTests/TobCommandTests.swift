@@ -380,7 +380,7 @@ final class TobCommandTests: XCTestCase {
         XCTAssertEqual(LedgerCISync.parseOriginRepo("https://github.com/CorvidLabs/tob"), "CorvidLabs/tob")
         XCTAssertEqual(LedgerCISync.parseOriginRepo("git@github.com:CorvidLabs/tob.git"), "CorvidLabs/tob")
         XCTAssertEqual(LedgerCISync.parseOriginRepo("git@github.com:CorvidLabs/tob"), "CorvidLabs/tob")
-        XCTAssertEqual(LedgerCISync.parseOriginRepo("~/Development/_tob"), "Development/_tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("/Users/tester/Development/_tob"), "Development/_tob")
         XCTAssertNil(LedgerCISync.parseOriginRepo("tob"))
     }
 
