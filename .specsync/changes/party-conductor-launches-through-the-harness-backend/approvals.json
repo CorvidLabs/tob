@@ -1,4 +1,66 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796580534,
+      "digest": "3f053bf7e14db79e15c73c469b18ea9fb337a9d7d16acd3d5819a13b33bc03d5",
+      "note": "Approved by leif at the Chough gate \"Scope approval: build the party-conductor change per the plan in 7cd6ecfc — conductor launches through tob harness run (conductor never calls hc run; HerdrHarness keeps hc), daemon process owns the live rune session (later tob commands ask the daemon; the session-store file is the record), one command switches the party herdr/rune and prints which is live, one identical task per backend with party tok/s from the PartyDps sampler; only new test file Tests/TobKitTests/PartyHarnessTests.swift; core added to affected_specs; no menu bar, no visibility change, no edits to PR #100 or #99\": \"Yes. Scope approved for the list in 7cd6ecfc, with these bindings: The conductor does not call hc run. The herdr backend still may. Do not remove hc from HerdrHarness. The tob daemon process owns the live rune session. A later tob command reads and stops it by asking the daemon. The session-store file is the record, not the living session. The only new test file is Tests/TobKitTests/PartyHarnessTests.swift. Add core to affected_specs. No menu bar, no visibility change, no edits on #100 or #99.\" (pi chat (pi harness session t14z), 2026-12-06, this conversation). Relayed and recorded by pi-t14z at 2026-12-06T18:08:53Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "party-conductor-launches-through-the-harness-backend",
+        "title": "Party-conductor-launches-through-the-harness-backend",
+        "description": "party-conductor-launches-through-the-harness-backend",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "daemon"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/Daemon.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/TobKit/RuneHarness.swift",
+          "Sources/tob/Commands/Agent.swift",
+          "Sources/tob/Commands/Daemon.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Tests/TobKitTests/",
+          "specs/core/context.md",
+          "specs/core/requirements.md",
+          "specs/core/tasks.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "No menu bar work, no repository visibility change, and no edits to the stranger-accuracy or deepseek-seat-swap branches are part of this change; the full swift test suite stays green.",
+          "One command switches the whole party between herdr and rune and prints which backend is live, by name, after the switch; a mixed-party request is refused with a plain message naming the seats and their conflicting bindings.",
+          "One identical task is run on each backend (herdr, then rune) and the party report records per-seat tok/s and combined party tok/s from the same sampler tob agent status uses (PartyDps AgentSample/PartyStatusReport path), one report per backend.",
+          "Rune sessions the conductor starts are owned by the tob daemon: the daemon holds the RuneHarness and its HarnessSessionStore, so a rune session started for a party launch survives the tob process that requested it, and a later tob process can read (bounded transcript) and stop (kill) that session through the store.",
+          "The conductor's party launch starts every seat through tob harness run semantics: the seat's harness binding (herdr or rune) is the backend that launches it; no hc run call remains in the conductor's launch path (Sources/tob/Commands/Agent.swift party/quest/send legs route through the Harness trait backends)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "edd20c2903cdd2ecf6a8380b3d67d668f25d49c44516e6b8d525293367453097",
+        "daemon": "74e29c89310f29ea0dfedab7af55cc88828512b8b3b6b00919a28834a7231ec0"
+      },
+      "approved_delta_bases": {
+        "daemon: REQUIREMENT REQ-daemon-1": "6b245899b6be64b99d949bf3798f37fa25e08473c655211ec538de7ac449c61d"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes. Scope approved for the list in 7cd6ecfc, with these bindings: The conductor does not call hc run. The herdr backend still may. Do not remove hc from HerdrHarness. The tob daemon process owns the live rune session. A later tob command reads and stops it by asking the daemon. The session-store file is the record, not the living session. The only new test file is Tests/TobKitTests/PartyHarnessTests.swift. Add core to affected_specs. No menu bar, no visibility change, no edits on #100 or #99.",
+        "where": "pi chat (pi harness session t14z), 2026-12-06, this conversation",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ],
   "reopenings": []
 }

@@ -2,7 +2,7 @@
 
 ## Added
 
-### REQUIREMENT REQ-core-48
+### REQUIREMENT REQ-core-52
 
 The party conductor SHALL launch seats through `tob harness run`, so the
 seat's `harness` binding is the backend that starts the seat; the conductor's

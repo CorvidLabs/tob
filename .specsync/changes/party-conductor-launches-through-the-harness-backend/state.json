@@ -1,17 +1,20 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "party-conductor-launches-through-the-harness-backend",
   "slug": "party-conductor-launches-through-the-harness-backend",
   "title": "Party-conductor-launches-through-the-harness-backend",
   "description": "party-conductor-launches-through-the-harness-backend",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "4a67c8c90f0566c639a02eab0cbe05334c098d87",
   "created_at": 1796579816,
-  "updated_at": 1796579816,
-  "affected_specs": [],
+  "updated_at": 1796580534,
+  "affected_specs": [
+    "core",
+    "daemon"
+  ],
   "affected_paths": [
     "Sources/tob/Commands/Agent.swift",
     "Sources/tob/Commands/Harness.swift",
@@ -42,8 +45,13 @@
     "plan",
     "tasks",
     "testing",
-    "docs"
+    "docs",
+    "research",
+    "design"
   ],
   "dependencies": [],
-  "answers": {}
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
 }
