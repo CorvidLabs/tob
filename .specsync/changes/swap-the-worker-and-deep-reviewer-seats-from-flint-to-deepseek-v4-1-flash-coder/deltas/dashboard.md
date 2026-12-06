@@ -21,3 +21,11 @@ Acceptance Criteria:
 ## Modified
 
 - (none)
+
+## Removed
+
+### REQUIREMENT REQ-dash-5
+
+Superseded by `REQ-dashboard-5` (renamed to the module-prefixed ID) in this
+change; its team mapping and name-mapping rules live on there with the
+DeepSeek/Qwen4/GLM roster and the updated `testModelKeyFromAgentName` pins.

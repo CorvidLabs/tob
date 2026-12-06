@@ -332,7 +332,7 @@ to 53–77%. See [docs/COMFYUI.md](docs/COMFYUI.md).
 ## The model orchestra
 
 Locally-hosted oMLX models on this Mac at `http://127.0.0.1:8000/v1`: three
-models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, Flint), each with a
+models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, DeepSeek V4.1 Flash Coder), each with a
 256K window, running as orchestrator, reviewers, checker and worker seats.
 `tob guide models` and `tob omlx status` print the current team; the inventory
 and measured context windows are in [docs/MODELS.md](docs/MODELS.md), and the

@@ -441,7 +441,7 @@ evidence, the XP history — the global character record fills in the rest.
 [party.corvid-three]
 shape = "three"    # a shipped formation shape
 # global characters by name (never cloned):
-seats = { lead = "corvid-lead", reviewer = "qwen-reviewer", worker = "flint-worker" }
+seats = { lead = "corvid-lead", reviewer = "qwen-reviewer", worker = "deepseek-worker" }
 context = "Chough-managed repo: run chough next before the first edit; never edit specs."
 ```
 
@@ -695,8 +695,8 @@ measured limit, docs/AGENTS.md):
 $ tob party cast --shape three
 seat      role              model                          character   edge
 lead      orchestrator      omlx/GLM-5.3-Flash-oQ4e-mtp    corvid-lead —
-reviewer  primary-reviewer  omlx/Qwen3.8-27B-oQ6e-mtp      qwen        reviewer→worker: level 1 (different family)
-worker    worker            omlx/flint-oQ4e                flint       —
+reviewer  primary-reviewer  omlx/Qwen4-35B-A3B-oQ6e-mtp    qwen        reviewer→worker: level 1 (different family)
+worker    worker            omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX deepseek   —
 wrote ~/.local/share/tob/parties/main-three.toml (pinned; 3 seats within the measured budget ≈4, docs/AGENTS.md)
 ```
 

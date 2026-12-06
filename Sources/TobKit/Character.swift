@@ -26,7 +26,7 @@ public enum CharacterError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .unknownPanel(let name):
-            return "unknown character panel: \(name) (known panels: glm53, qwen38, flint)"
+            return "unknown character panel: \(name) (known panels: glm53, qwen38, deepseek)"
         case .missingScorecard(let path):
             return "scorecard not found: \(path) (pass --scorecard <path>)"
         case .unreadableScorecard(let path):

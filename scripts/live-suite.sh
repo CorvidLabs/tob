@@ -62,13 +62,13 @@ cat > "${TOB_SEATS}" <<EOF
 [seats.${LIVE_SEAT_LEAD}]
 template = "tob-live-smoke"
 harness = "${LIVE_BACKEND}"
-model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
 role = "lead"
 
 [seats.${LIVE_SEAT_ADVISOR_A}]
 template = "tob-live-smoke"
 harness = "${LIVE_BACKEND}"
-model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
 role = "advisor"
 
 [seats.${LIVE_SEAT_ADVISOR_B}]

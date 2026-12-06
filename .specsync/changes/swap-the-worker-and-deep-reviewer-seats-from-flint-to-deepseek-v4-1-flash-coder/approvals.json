@@ -116,6 +116,65 @@
         "where": "pi chat (pi harness session t14z), 2026-12-06, Leif's model-party order replacing Flint with DeepSeek V4.1 Flash Coder; this change executes that swap on tob's shipped surface",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796568893,
+      "digest": "5effb3f7e65db50cd647111ac246d527cff093487d955366902d79b7069bf6b1",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder",
+        "title": "Swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder",
+        "description": "swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "dashboard"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/Dashboard.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Sources/tob/Onboard.swift",
+          "Sources/tob/Tob.swift",
+          "docs/AGENTS.md",
+          "docs/DESIGN-provider-layer.md",
+          "docs/MODELS.md",
+          "docs/OMLX.md",
+          "docs/ORCHESTRATION.md",
+          "docs/REVIEWING.md",
+          "herdr-templates",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "a fresh tob onboard writes a roster whose worker seat is deepseek (template deepseek-worker, model omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX) and whose reviewer seat resolves Qwen4; no shipped code, template or current-seat doc row directs a user to flint-worker, flint-reviewer, flint-writer or omlx/flint-oQ4e; the onboard templates still load through the strict ProviderRegistry and every roster seat resolves"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "1c4c75a5581cf917cd4622dbeb20bcdc3bb0dd0b6876538b31cbeae91a75f09b",
+        "dashboard": "ac699d44e7aa03b10f9eb5dd7d9f78093c503339579c593493a9fa641b1b9852"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-43": "d707c9f78edd4cd702bcfc6aacbd8a62e5aa5f9845d53e493e0e9e11e1a8bbb7",
+        "dashboard: REQUIREMENT REQ-dash-5": "4cc4ef3539f4f45071cc5cdfb6b6b1d4bc8189aff4972f6acd7c3dc92c327db2"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I NEED to replace and remove Flint.",
+        "where": "pi chat (pi harness session t14z), 2026-12-06, Leif's model-party order replacing Flint with DeepSeek V4.1 Flash Coder; this change executes that swap on tob's shipped surface",
+        "recorded_by": "pi-t14z"
+      }
     }
   ],
   "reopenings": []

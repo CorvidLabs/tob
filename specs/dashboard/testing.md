@@ -9,7 +9,7 @@ spec: dashboard.spec.md
 The real automated tests that exist today for the dashboard module:
 
 - `Tests/TobKitTests/DashboardTests.swift` — `DashboardTests` (run with `swift test`, also in CI `.github/workflows/ci.yml`):
-  - `testModelKeyFromAgentName` — terminal-name → team-model mapping; `orch-starling-55` → glm, `chk2-starling-55` → qwen, `w-pi-tob` → flint, non-pi → nil (REQ-dash-5).
+  - `testModelKeyFromAgentName` — terminal-name → team-model mapping; `orch-starling-55` → glm, `chk2-starling-55` → qwen, `w-pi-tob` → deepseek, non-pi → nil (REQ-dashboard-5).
   - `testDownloadRateAndETA` — speed/ETA math; nil previous → no speed; shrinking folder → no speed (REQ-dash-3).
   - `testDownloadStatusReadsOnlyTheLastRun` — status judged from the lines after the last `START` (REQ-dash-2, REQ-dash-3).
   - `testRateWindowKeepsFifteenMinutesAndUsesTheOldestAsBaseline` — 15-minute window, oldest sample as baseline, burst averaging (REQ-dash-3).
@@ -28,7 +28,7 @@ Automated coverage of the module's REQ ids (`REQ-dash-1` … `REQ-dash-7`):
 - REQ-dash-2 — partially covered: the pure helpers are pinned (`testTaskConfigLoadsAndExpandsHome`, `testParseScorecardKeepsTeamModelsOnly`, `testParseRecallKeepsFirstUncachedRun`, `testHistoryKeepsThreeHoursAndAtMost180Points`), but the collectors (`DashboardCollector.collect`, `agents()`, `downloads()`, `piTask()`, `github()`, `comfyUp()`) have no automated test.
 - REQ-dash-3 — covered by `testDownloadRateAndETA`, `testDownloadStatusReadsOnlyTheLastRun`, `testRateWindowKeepsFifteenMinutesAndUsesTheOldestAsBaseline`.
 - REQ-dash-4 — covered by `testFullPageRendersFromAnEmptySnapshot`, `testRendererPiecesNeverRelyOnColorAlone`, `testDownloadPercentIsCappedAndDoneIsFull`.
-- REQ-dash-5 — covered by `testModelKeyFromAgentName`.
+- REQ-dashboard-5 — covered by `testModelKeyFromAgentName` (renamed from REQ-dash-5).
 - REQ-dash-6 — **not covered** (the rebuild-when-stale + open behaviour has no automated test).
 - REQ-dash-7 — **not covered** (LaunchAgent install/uninstall has no automated test).
 

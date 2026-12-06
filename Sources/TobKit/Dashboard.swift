@@ -221,7 +221,7 @@ public func dashboardParseScorecard(_ text: String, areas: [String]) -> [Dashboa
     let header = cells(lines[0])
     return lines.dropFirst(2).compactMap { line in
         let c = cells(line)
-        guard let name = c.first, ["GLM", "Qwen", "Flint"].contains(where: { name.contains($0) }) else { return nil }
+        guard let name = c.first, ["GLM", "Qwen", "DeepSeek"].contains(where: { name.contains($0) }) else { return nil }
         let values: [Int?] = areas.map { area in
             guard let i = header.firstIndex(of: area), i < c.count else { return nil }
             return Int(c[i].components(separatedBy: "%").first ?? "")
