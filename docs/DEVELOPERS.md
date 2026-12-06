@@ -87,7 +87,7 @@ CLIs (dashboard).
 Package.swift
 README.md, CHANGELOG.md
 fledge.toml                    (build, install, doctor, bench tasks)
-.github/workflows/ci.yml       (Archive gate on GitHub's runner; build on the self-hosted Mac)
+.github/workflows/ci.yml       (Archive gate + build, both on ephemeral hosted runners)
 Sources/
   TobKit/
     TobKit.swift        (machine info, paths, binary locations)
@@ -136,13 +136,13 @@ docs/                   (these docs, images/, research notes)
    build.
 2. **build** — `swift build` + `swift test`.
 
-Both jobs run on this Mac's self-hosted runner (Swift 6.4.2, Xcode 27.2) —
-no cloud Actions minutes. `.github/workflows/release.yml` also runs there on
-`v*` tags: release build, packaged as `tob-<arch>-apple-darwin.tar.gz`, and
-attached to the GitHub release for `scripts/install.sh`.
-
-Register the self-hosted runner in the repo settings (Actions → Runners) with
-the `self-hosted` label.
+Both jobs run on ephemeral GitHub-hosted runners (`macos-15`) — no
+self-hosted machine ever executes CI code (REQ-ci-1). Fork PRs additionally
+require maintainer approval before any workflow runs (a repo setting enabled
+at the visibility flip). `.github/workflows/release.yml` runs on a hosted
+runner too, on `v*` tags: release build, packaged as
+`tob-<arch>-apple-darwin.tar.gz`, and attached to the GitHub release for
+`scripts/install.sh`.
 
 ## House rules
 

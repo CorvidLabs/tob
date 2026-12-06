@@ -2,7 +2,147 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
 <title>Project journal</title>
 <id>urn:chough:journal</id>
-<updated>1970-01-01T00:00:00Z</updated>
+<updated>2026-12-06T01:40:55Z</updated>
 <author><name>Chough</name></author>
 <link rel="self" href="feed.xml"/>
+  <entry>
+<title>Hosted-runner flip: the working record</title>
+<id>urn:chough:journal:2026-12-06-hosted-runner-flip-the-working-record</id>
+<updated>2026-12-06T01:40:55Z</updated>
+<link href="2026-12-06-hosted-runner-flip-the-working-record.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>Extract the rune session engine into a local SwiftPM package</title>
+<id>urn:chough:journal:2026-12-06-extract-the-rune-session-engine-into-a-local-swiftpm-package</id>
+<updated>2026-12-06T01:40:14Z</updated>
+<link href="2026-12-06-extract-the-rune-session-engine-into-a-local-swiftpm-package.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Fix the 2026-12-05 verification-sweep findings</title>
+<id>urn:chough:journal:2026-12-05-fix-the-2026-12-05-verification-sweep-findings</id>
+<updated>2026-12-05T15:55:04Z</updated>
+<link href="2026-12-05-fix-the-2026-12-05-verification-sweep-findings.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>Implement REQ-core-50 provider registry slice 1</title>
+<id>urn:chough:journal:2026-12-05-implement-req-core-50-provider-registry-slice-1</id>
+<updated>2026-12-05T00:44:27Z</updated>
+<link href="2026-12-05-implement-req-core-50-provider-registry-slice-1.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Describe the current objective before beginning work</title>
+<id>urn:chough:journal:2026-12-04-describe-the-current-objective-before-beginning-work-d16b14</id>
+<updated>2026-12-04T21:25:04Z</updated>
+<link href="2026-12-04-describe-the-current-objective-before-beginning-work-d16b14.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Describe the current objective before beginning work</title>
+<id>urn:chough:journal:2026-12-04-describe-the-current-objective-before-beginning-work-46807b</id>
+<updated>2026-12-04T20:00:30Z</updated>
+<link href="2026-12-04-describe-the-current-objective-before-beginning-work-46807b.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Describe the current objective before beginning work</title>
+<id>urn:chough:journal:2026-12-04-describe-the-current-objective-before-beginning-work-a707c2</id>
+<updated>2026-12-04T19:13:07Z</updated>
+<link href="2026-12-04-describe-the-current-objective-before-beginning-work-a707c2.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Describe the current objective before beginning work</title>
+<id>urn:chough:journal:2026-12-04-describe-the-current-objective-before-beginning-work</id>
+<updated>2026-12-04T16:24:33Z</updated>
+<link href="2026-12-04-describe-the-current-objective-before-beginning-work.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Describe the current objective before beginning work</title>
+<id>urn:chough:journal:2026-12-03-describe-the-current-objective-before-beginning-work</id>
+<updated>2026-12-03T13:54:57Z</updated>
+<link href="2026-12-03-describe-the-current-objective-before-beginning-work.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>Implement the approved ci-sync-test-gated-author-and-cross-run-dedup…</title>
+<id>urn:chough:journal:2026-11-29-implement-the-approved-ci-sync-test-gated-author-and-cross-run</id>
+<updated>2026-11-29T17:57:42Z</updated>
+<link href="2026-11-29-implement-the-approved-ci-sync-test-gated-author-and-cross-run.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>agent-safety-2: the five post-merge findings</title>
+<id>urn:chough:journal:2026-11-28-agent-safety-2-the-five-post-merge-findings</id>
+<updated>2026-11-28T20:53:57Z</updated>
+<link href="2026-11-28-agent-safety-2-the-five-post-merge-findings.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>live-suite-1: one-command live end-to-end suite</title>
+<id>urn:chough:journal:2026-11-28-live-suite-1-one-command-live-end-to-end-suite</id>
+<updated>2026-11-28T20:53:57Z</updated>
+<link href="2026-11-28-live-suite-1-one-command-live-end-to-end-suite.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Implement agent-safety-1 change scope 3</title>
+<id>urn:chough:journal:2026-11-28-implement-agent-safety-1-change-scope-3</id>
+<updated>2026-11-28T16:33:14Z</updated>
+<link href="2026-11-28-implement-agent-safety-1-change-scope-3.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Describe the current objective before beginning work</title>
+<id>urn:chough:journal:2026-11-28-describe-the-current-objective-before-beginning-work</id>
+<updated>2026-11-28T13:52:25Z</updated>
+<link href="2026-11-28-describe-the-current-objective-before-beginning-work.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Describe the current objective before beginning work</title>
+<id>urn:chough:journal:2026-11-27-describe-the-current-objective-before-beginning-work</id>
+<updated>2026-11-27T14:40:16Z</updated>
+<link href="2026-11-27-describe-the-current-objective-before-beginning-work.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>q-5 spec ownership</title>
+<id>urn:chough:journal:2026-11-27-q-5-spec-ownership</id>
+<updated>2026-11-27T14:09:08Z</updated>
+<link href="2026-11-27-q-5-spec-ownership.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>Approval-record corrections: duplicate 0xLeif relays voided, narrowed-scope re-approval ratified</title>
+<id>urn:chough:journal:2026-11-27-approval-record-corrections</id>
+<updated>2026-11-27T04:00:00Z</updated>
+<link href="2026-11-27-approval-record-corrections.md"/>
+<category term="records"/>
+</entry>
+  <entry>
+<title>CI sequencing: hosted-runner flip rides with the visibility switch (Actions budget blocks hosted macOS on a private repo)</title>
+<id>urn:chough:journal:2026-11-27-public-readiness-ci-sequencing</id>
+<updated>2026-11-27T00:00:00Z</updated>
+<link href="2026-11-27-public-readiness-ci-sequencing.md"/>
+<category term=""/>
+</entry>
+  <entry>
+<title>Character layer depth slice</title>
+<id>urn:chough:journal:2026-11-26-character-layer-depth-slice</id>
+<updated>2026-11-26T18:11:18Z</updated>
+<link href="2026-11-26-character-layer-depth-slice.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>Party DPS meter for tob</title>
+<id>urn:chough:journal:2026-11-26-party-dps-meter-for-tob</id>
+<updated>2026-11-26T17:55:57Z</updated>
+<link href="2026-11-26-party-dps-meter-for-tob.md"/>
+<category term="shipped"/>
+</entry>
 </feed>

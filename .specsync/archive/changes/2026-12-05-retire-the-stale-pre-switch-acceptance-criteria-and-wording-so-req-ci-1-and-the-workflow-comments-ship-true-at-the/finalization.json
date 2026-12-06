@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the",
+  "implementation_commit": "7f2ef92d2a75fc880ffa42278817dceebc2d32e3",
+  "implementation_tree": "62053ea9a0438e387e3d047e9136a4b0079eaf17",
+  "contract_digest": "fd02f81c3883b2fd4d14b0944453404920032cdf591c3511c3877051ded71b82",
+  "workspace_digest": "22177825223513aa8c05804c0a8cbee381ea4e2403966c43a4e0ea606737a941",
+  "closing_digest": "3c44ff7c267b78a4383e660b5fcd76867bafe54277ede50d8b696c902616c1e8",
+  "review_digest": "42712cba120f71f32943aae9367516eb4668bdbf80118521fbc0ffa6127ce836",
+  "finalization_digest": "9c7786ae231fb66f0f761d32eb9c1cb0516bd5c0c8d6ca61aded564a503751e0",
+  "timestamp": 1796506069
+}

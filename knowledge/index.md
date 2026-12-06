@@ -24,7 +24,16 @@ changes. Changes archived before the journal began are in [.specsync/archive/cha
 
 Newest posts:
 
-- none yet
+- [Hosted-runner flip: the working record](journal/2026-12-06-hosted-runner-flip-the-working-record.md) (2026-12-06, shipped)
+- [Extract the rune session engine into a local SwiftPM package](journal/2026-12-06-extract-the-rune-session-engine-into-a-local-swiftpm-package.md) (2026-12-06, closed)
+- [Fix the 2026-12-05 verification-sweep findings](journal/2026-12-05-fix-the-2026-12-05-verification-sweep-findings.md) (2026-12-05, shipped)
+- [Implement REQ-core-50 provider registry slice 1](journal/2026-12-05-implement-req-core-50-provider-registry-slice-1.md) (2026-12-05, closed)
+- [Describe the current objective before beginning work](journal/2026-12-04-describe-the-current-objective-before-beginning-work-d16b14.md) (2026-12-04, closed)
+- [Describe the current objective before beginning work](journal/2026-12-04-describe-the-current-objective-before-beginning-work-46807b.md) (2026-12-04, closed)
+- [Describe the current objective before beginning work](journal/2026-12-04-describe-the-current-objective-before-beginning-work-a707c2.md) (2026-12-04, closed)
+- [Describe the current objective before beginning work](journal/2026-12-04-describe-the-current-objective-before-beginning-work.md) (2026-12-04, closed)
+- [Describe the current objective before beginning work](journal/2026-12-03-describe-the-current-objective-before-beginning-work.md) (2026-12-03, shipped)
+- [Implement the approved ci-sync-test-gated-author-and-cross-run-dedup…](journal/2026-11-29-implement-the-approved-ci-sync-test-gated-author-and-cross-run.md) (2026-11-29, closed)
 
 ## Where things live
 
@@ -32,14 +41,19 @@ Newest posts:
 - Contracts and requirements: [specs/](../specs/)
 - Archived native changes: [.specsync/archive/](../.specsync/archive/)
 - Chough's records: [.chough/README.md](../.chough/README.md)
+- Finished sessions: [.chough/archive/sessions/](../.chough/archive/sessions/)
 - Tasks: [fledge.toml](../fledge.toml)
 
 ## Open bugs
 
-- none
+2 open bugs, blocking first, then newest.
+
+- [2026-11-25-vault-case-bindings-use-the-cargo-test-adapter-in-a-swift](../.chough/bugs/2026-11-25-vault-case-bindings-use-the-cargo-test-adapter-in-a-swift.md) vault case bindings use the cargo-test adapter in a swift package (open)
+- [2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared](../.chough/bugs/2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared.md) leak guard flags the repo's own directory name in declared affected paths (open)
 
 ## Rules, skills and decisions
 
+- [hi/AGENTS.md](../hi/AGENTS.md)
 - [.agents/skills/chough-workflow/SKILL.md](../.agents/skills/chough-workflow/SKILL.md)
 - [specs/core/context.md](../specs/core/context.md)
 - [specs/dashboard/context.md](../specs/dashboard/context.md)
@@ -47,6 +61,7 @@ Newest posts:
 - [specs/omlx/context.md](../specs/omlx/context.md)
 - [specs/package/context.md](../specs/package/context.md)
 - [specs/pi/context.md](../specs/pi/context.md)
+- [specs/quest/context.md](../specs/quest/context.md)
 - [specs/vault/context.md](../specs/vault/context.md)
 - [.specsync/sdd.json](../.specsync/sdd.json)
 
@@ -54,12 +69,14 @@ Newest posts:
 
 Each module's lessons stay in its lesson source:
 
+- ci: `specs/ci/context.md` (not present), 0 lessons
 - core: [specs/core/context.md](../specs/core/context.md), 0 lessons
 - dashboard: [specs/dashboard/context.md](../specs/dashboard/context.md), 0 lessons
 - image: [specs/image/context.md](../specs/image/context.md), 0 lessons
 - omlx: [specs/omlx/context.md](../specs/omlx/context.md), 0 lessons
 - package: [specs/package/context.md](../specs/package/context.md), 0 lessons
 - pi: [specs/pi/context.md](../specs/pi/context.md), 0 lessons
+- quest: [specs/quest/context.md](../specs/quest/context.md), 0 lessons
 - vault: [specs/vault/context.md](../specs/vault/context.md), 0 lessons
 
 Lessons that span projects:
@@ -68,7 +85,9 @@ Lessons that span projects:
 
 Lesson bundles of the newest 3 archived changes:
 
-- none
+- [retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the](../.specsync/archive/changes/2026-12-05-retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the/lesson-bundle.md), Retire the stale pre-switch acceptance criteria and wording so REQ-ci-1 and the workflow comments ship true at the visibility flip: REQ-ci-1's acceptance criteria re-pointed at the post-switch state (hosted-only runners, fork-PR approval as the day-one gate), PRE/POST-SWITCH comments removed from release.yml and chough-labels.yml, the ci.yml toolchain note corrected, and docs/DEVELOPERS.md's CI section describing hosted runners
+- [extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore](../.specsync/archive/changes/2026-12-05-extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore/lesson-bundle.md), Extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore
+- [fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams](../.specsync/archive/changes/2026-12-05-fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams/lesson-bundle.md), Fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams
 
 ## Snapshots and briefs
 

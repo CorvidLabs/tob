@@ -114,19 +114,31 @@ do_do_quest() {
 }
 do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
 
-# The rune run-tag scan: every live process whose environment carries the run's
-# TOB_SESSION_TAG value (the spawned sessions' tagged children, and the selftest
-# the stop step's negative self-check spawns). `pgrep -f` could not see env-var-set
-# processes, so the scan reads the process list through ps -E (BSD: -E prints the
-# environment) and greps for the fixed tag prefix (ci-freeze-diagnostic).
+# The rune run-tag scan: every live process whose ps line carries the run's
+# tag prefix — the spawned rune sessions have it as their TOB_SESSION_TAG env
+# value (ps -E prints the environment; `pgrep -f` cannot see env vars) and the
+# stop step's negative-self-check sleeper has it as its argv0 (ps always shows
+# the command line). The pattern is the bare prefix so both forms match; the
+# awk skips any line carrying TOB_SCAN_PAT= (the scan pipeline's own
+# environment would otherwise match itself).
 taggedPids() {
-  local pat="TOB_SESSION_TAG=$LIVE_SESSION_TAG_PREFIX"
-  ps -Eww -e -o pid=,command= | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 { print $1 }' || true
+  # Optional $1 scopes the scan to one suffix of the run tag (the selftest
+  # uses "selftest") so the teardown sweep can never reap a real leaked seat;
+  # no argument scans the whole run's tag for the all-gone assertion.
+  local pat="${LIVE_SESSION_TAG_PREFIX}${1:-}"
+  ps -Eww -e -o pid=,command= | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 && index($0, "TOB_SCAN_PAT=") == 0 { print $1 }' || true
 }
 
 do_stop() {
   local before after tagged
-  before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  if [ "$LIVE_BACKEND" = "rune" ]; then
+    # The rune leg never consults hc (in-process sessions are invisible to it
+    # and a hosted runner may not even have hc); its honest "before" is the
+    # count of processes carrying the run's session tag.
+    before="$(taggedPids | wc -l | tr -d ' ')"
+  else
+    before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  fi
   # Every seat this run spawned must go: the poll convenes both advisors and
   # interactive harness sessions persist across turns, so stopping only the
   # lead would leave the advisors live and fail the all-gone assertion.
@@ -154,39 +166,43 @@ do_stop() {
     # owning process reaps before it exits), so the re-query could not observe a
     # leak. The tag outlives the owning process, so a scan for it is the honest
     # leak signal the stop step asserts: none may remain after the stops.
-    # Negative self-check (ci-freeze-diagnostic): the scan must SEE a process
-    # that really carries the tag before it can honestly assert the run's stops
-    # left none behind. Spawn a selftest process that carries the tag, wait for
-    # the scan to find it, kill it, and assert the scan no longer sees it.
-    env TOB_SESSION_TAG="${LIVE_SESSION_TAG_PREFIX}selftest" python3 -c 'import time; time.sleep(60)' &
+    # Negative self-check: the scan must SEE a process that really carries
+    # the tag before it can honestly assert the run's stops left none behind.
+    # The selftest is /bin/sleep exec'd with the tag as its argv0 (a single
+    # exec, no interpreter stub, the tag guaranteed in the ps command line).
+    /bin/bash -c "exec -a ${LIVE_SESSION_TAG_PREFIX}selftest /bin/sleep 60" &
     local selftest_pid=$!
-    local selftest_found=""
-    local selftest_wait=0
-    while [ "$selftest_wait" -lt 50 ]; do
-      selftest_found="$(taggedPids)"
+    local selftest_found="" selftest_wait=0
+    while [ "$selftest_wait" -lt 100 ]; do
+      selftest_found="$(taggedPids selftest)"
       if [ -n "$selftest_found" ]; then break; fi
       sleep 0.1
       selftest_wait=$((selftest_wait + 1))
     done
     if [ -z "$selftest_found" ]; then
-      echo "FAIL stop: the tag scan did not find the tagged selftest process carrying '$LIVE_SESSION_TAG_PREFIX' within the wait window; refusing the all-gone assertion"
-      kill "$selftest_pid" 2>/dev/null || true
+      echo "FAIL stop: the tag scan did not find the tagged selftest process carrying '${LIVE_SESSION_TAG_PREFIX}selftest' within the wait window; refusing the all-gone assertion"
+      kill -9 "$selftest_pid" 2>/dev/null || true
       return 1
     fi
     if ! printf '%s\n' "$selftest_found" | grep -qw "$selftest_pid"; then
       echo "FAIL stop: the tag scan found '$selftest_found' but the spawned selftest pid is $selftest_pid; refusing the self-check"
-      kill "$selftest_pid" 2>/dev/null || true
+      kill -9 "$selftest_pid" 2>/dev/null || true
       return 1
     fi
-    echo "PASS stop: the tag scan found the tagged selftest process (pid $selftest_found) carrying '$LIVE_SESSION_TAG_PREFIX'"
-    # SHOULD-FIX: the self-check tears down only the selftest it spawned (the pid
-    # it waited on), never whatever else the scan happened to return.
-    pkill -P "$selftest_pid" 2>/dev/null || true
-    kill "$selftest_pid" 2>/dev/null || true
-    wait "$selftest_pid" 2>/dev/null || true
-    sleep 0.2
-    local selftest_left
-    selftest_left="$(taggedPids)"
+    echo "PASS stop: the tag scan found the tagged selftest process (pid $selftest_found) carrying '${LIVE_SESSION_TAG_PREFIX}selftest'"
+    # Teardown: SIGKILL the selftest and sweep every pid the SELFTEST-SCOPED
+    # scan still reports, until it is clean (4 s window). The sweep is scoped
+    # to the selftest suffix, so it can never reap a real leaked seat — the
+    # unscoped all-gone assertion below stays honest.
+    kill -9 "$selftest_pid" 2>/dev/null || true
+    local selftest_left tries=0
+    while [ "$tries" -lt 40 ]; do
+      selftest_left="$(taggedPids selftest)"
+      [ -z "$selftest_left" ] && break
+      for pid in $selftest_left; do kill -9 "$pid" 2>/dev/null || true; done
+      sleep 0.1
+      tries=$((tries + 1))
+    done
     if [ -n "$selftest_left" ]; then
       echo "FAIL stop: the tagged selftest process was left alive by the teardown kill: $selftest_left"
       return 1
