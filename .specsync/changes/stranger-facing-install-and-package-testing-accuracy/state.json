@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "stranger-facing-install-and-package-testing-accuracy",
+  "slug": "stranger-facing-install-and-package-testing-accuracy",
+  "title": "Stranger-facing-install-and-package-testing-accuracy",
+  "description": "stranger-facing-install-and-package-testing-accuracy",
+  "kind": "bug_fix",
+  "state": "verifying",
+  "canonical_applied": true,
+  "base_commit": "4a67c8c90f0566c639a02eab0cbe05334c098d87",
+  "created_at": 1796575880,
+  "updated_at": 1796576193,
+  "affected_specs": [
+    "package"
+  ],
+  "affected_paths": [
+    "README.md",
+    "specs/package/testing.md",
+    "specs/package/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is not hand-edited"
+  ],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
