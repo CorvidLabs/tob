@@ -12,7 +12,8 @@ Date: 2026-12-06 · Tree: /Users/tob/Development/_tob, branch party-harness-driv
 - One seat at a time from a temporary seats file (`TOB_SEATS`), Herdr first,
   stopped, then Rune. The real `~/.config/tob/tob.toml` was not touched
   (md5 e2ae4b3e2db5f0f852e3b78be945b294 before and after; the bench seats
-  files are `/tmp/tob-bench-2026-12-06/seats-{herdr,rune}.toml`).
+  files, task text, markers, run dirs and this run's own pi session records
+  are committed under `docs/evidence/harness-bench-2026-12-06-runs/`).
 - Driver, identical for both:
   `TOB_SEATS=<temp> tob harness run bench-seat "<task>" --cwd <scratch> --timeout 420`.
 - Quiet check before each launch: no other pi session had produced tokens in
@@ -65,13 +66,13 @@ Date: 2026-12-06 · Tree: /Users/tob/Development/_tob, branch party-harness-driv
 
 ## Results (the clean runs, rates recomputed over each complete record)
 
-| Backend | Done | Wall | Session gen tok/s | Errored tool results |
+| Backend | Done | Wall (see caveat) | Session gen tok/s | Errored tool results |
 |---|---|---|---|---|
 | herdr | yes (`t1r3 done`; artifact correct, `total: 5`) | 23.9 s | **150.7** (4856 tokens / 32.2 s gen, 9 messages) | 1 (a failing `grep` the agent retried — not a malformed call) |
 | rune | yes (`qwen38-worker done`; artifact correct, `total: 5`) | 38.7 s | **147.6** (1009 tokens / 6.8 s gen, 3 messages) | 0 |
 
-- Rate provenance for both rows: that run's own pi session JSONL
-  (`~/.pi/agent/sessions/--private-tmp-tob-bench-2026-12-06-run-<backend>--/…jsonl`) —
+- Rate provenance for both rows: that run's own pi session JSONL, committed at
+  `docs/evidence/harness-bench-2026-12-06-runs/session-records/{herdr,rune}.jsonl` —
   never the oMLX machine-wide counter.
 - **Correction (qwen4 review, finding 3):** the originally reported herdr
   205.0 tok/s was sampled before the run's final report message had flushed;
@@ -144,3 +145,13 @@ and the walls are not same-measured (B3), so this bench is indicative only —
 bench 2, on the fixed harness with identical delivered prompts, is the
 decision bench. The switch decision is Leif's, on bench 2's medians after pieces 2–3
 ship. This report does not change any real seat.
+
+## Checker round 2 notes
+
+- Template resolution nit (for bench 2): the herdr envelope came from the
+  INSTALLED template (`~/.config/herdr-core/templates/qwen38-worker.md`,
+  4,326 chars), not the repo mirror `herdr-templates/qwen38-worker.md`
+  (3,787 chars) — the mirror is stale; bench 2 will name the resolved
+  templates home.
+- The scope declaration (affected_paths) never named the real product paths;
+  renewing it with real paths is Leif's decision, folded into the ship gate.

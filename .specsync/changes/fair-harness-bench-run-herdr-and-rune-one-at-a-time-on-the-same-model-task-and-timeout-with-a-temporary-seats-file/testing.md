@@ -20,7 +20,7 @@ artifact: testing
   message settle is done, not a timeout) and
   `RuneHarnessTests.testRealPtyAgentRuntimeLaunchWaitsForBootQuietBeforeDeliveringTheTask`
   (the rune launch task is delivered after boot quiet, real PTY).
-- Full suite: `swift test` — 578 tests, 0 failures, 1 skipped (2026-12-06, post-review rework).
+- Full suite: `swift test` — 579 tests, 0 failures, 1 skipped (2026-12-06, re-run at HEAD 3197f6a3+ after the glm53 finding A fix).
 - `specsync check` exits 0 at ship.
 
 ## qwen4 review round (REQUEST CHANGES → reworked)

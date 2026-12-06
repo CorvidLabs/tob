@@ -22,5 +22,5 @@ artifact: tasks
       session rate, no malformed tool calls. Required the rune boot-quiet fix
       (the first attempt was a false done at 1.3 s with no work done).
 - [x] T5 — Report written: docs/evidence/harness-bench-2026-12-06.md (both rows,
-      provenance, run log, variance caveat). `swift test` 577 green (1 skipped);
+      provenance, run log, variance caveat). `swift test` 579 green (1 skipped, re-run at HEAD);
       the switch decision is left to Leif.
