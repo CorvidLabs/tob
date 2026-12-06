@@ -43,7 +43,7 @@ dashboard wants a local oMLX server.
 
 ## Install
 
-Requirements: macOS 15 or later (Apple Silicon) with Swift 6.2 or newer (Package.swift's tools version) and `git`.
+Requirements: macOS 15 or later (Apple Silicon) with Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it) and `git`.
 
 ```sh
 git clone https://github.com/CorvidLabs/tob.git
@@ -92,8 +92,9 @@ harness. `tob quest` and `tob vault` work without any of this.
 With nothing but the binary, try the standalone verbs first — no oMLX, no hc:
 
 ```sh
-tob vault new inbox "first note"   # write a note into the agent vault
-tob vault find 'first note'        # full-text search it back
+tob vault init                     # create the agent vault (~/Vault, or $TOB_VAULT)
+tob vault new inbox "first note"   # write a note into agents/inbox
+tob vault find 'first note'        # regex search over agents/
 tob quest new "learn tob"          # open a quest — one goal, subquests beside it
 ```
 
