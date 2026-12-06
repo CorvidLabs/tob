@@ -12,8 +12,9 @@ fixes. The release history lives on the
 
 Use GitHub's private vulnerability reporting:
 [Security → Report a vulnerability](https://github.com/CorvidLabs/tob/security/advisories/new).
-If that is unavailable, email the maintainer directly (address in the git
-commit history) with `[security]` in the subject.
+That is the only report channel — a GitHub account is all you need, and the
+report stays private between you and the maintainers. Do not email maintainers
+directly; reports arrive through GitHub or not at all.
 
 Include: what you found, how to reproduce it, what you believe the impact is,
 and (optionally) a suggested fix. You will get an acknowledgement within a few

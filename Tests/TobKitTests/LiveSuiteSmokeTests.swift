@@ -183,7 +183,11 @@ exit 0
         // rune-backed seat through the live oMLX path instead of the Herdr
         // backend — reuse the one suite, add the leg.
         let (code, out, err) = try runSuite(liveBackend: "rune")
-        XCTAssertEqual(code, 0, "the rune leg must run the same smoke flow and exit 0; stderr: \(err)")
+        XCTAssertEqual(code, 0, """
+            the rune leg must run the same smoke flow and exit 0
+            stderr: \(err)
+            stdout: \(out)
+            """)
         for step in ["cast", "send", "do-quest", "poll", "stop", "status", "ledger-verify"] {
             XCTAssertTrue(out.contains("PASS \(step)"), "expected PASS \(step) in the rune-leg suite output; got: \(out)")
         }
