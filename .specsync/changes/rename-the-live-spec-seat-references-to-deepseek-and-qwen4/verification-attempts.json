@@ -204,6 +204,26 @@
         "REQ-core-2",
         "REQ-core-9"
       ]
+    },
+    {
+      "timestamp": 1796575110,
+      "commit": "d02667c0e11351c91f812a110278221163dc78e1",
+      "contract_digest": "09a647857683d783b218b2567ed3e02538fd903985bd27d63b5aa369f7c675f6",
+      "execution_digest": "feb32893db60216b1989ab36950a16d0c1d2194e06e245d5054cde6c4970866a",
+      "workspace_digest": "5f0bb2c564d5037754ac746608c3c4f310d7e57bce51884adfc648ef8b1e9f5a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18",
+        "REQ-core-2",
+        "REQ-core-9"
+      ]
     }
   ]
 }
