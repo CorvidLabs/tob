@@ -17,7 +17,7 @@ import Foundation
  *     name = "notion-delta"
  *     seat = "vault-librarian"
  *     schedule = "daily@10:00"
- *     cwd = "~/Development/notion-intake"
+ *     cwd = "~/Development/notes-intake"
  *     task = "file the deltas; never trash"
  *
  * The daemon holds a single-instance lock (`daemon.lock`, PID-checked, 24h

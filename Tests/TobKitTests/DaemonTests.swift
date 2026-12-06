@@ -536,6 +536,50 @@ final class DaemonTests: XCTestCase {
         XCTAssertFalse(problems[0].contains("job j: job j:"))
     }
 
+    func testSeatsFileOverrideResolvesProvidersFromTheConfigHome() throws {
+        // The daemon hint points people at TOB_SEATS; the override must reach
+        // the seat resolver while the providers table still comes from the
+        // config home (the old code reused the override as the providers path
+        // and refused every job).
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let seatsFile = dir.appendingPathComponent("roster.toml")
+        try """
+        [seats.librarian]
+        harness = "herdr"
+        template = "vault-librarian"
+        runtime = "pi"
+        model = "omlx/m"
+        provider = "test"
+
+        [daemon]
+        tick_seconds = 30
+
+        [[daemon.jobs]]
+        name = "notion-delta"
+        seat = "librarian"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "file the deltas"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+        try "[providers.test]\n".write(
+            to: dir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        let env = ["TOB_SEATS": seatsFile.path, "TOB_CONFIG_HOME": dir.path]
+        let config = try DaemonConfig.load(env: env)
+        XCTAssertEqual(config.jobs.count, 1)
+        XCTAssertTrue(
+            DaemonCore.validationProblems(config: config, env: env).isEmpty,
+            "a valid roster via the override must validate against the config home's providers")
+        let results = try DaemonCore.runDue(
+            config: config, env: env, harness: StubHarness(outcomes: [.done]),
+            stateURL: dir.appendingPathComponent("daemon-state.json"),
+            logURL: dir.appendingPathComponent("daemon.log"),
+            lockURL: dir.appendingPathComponent("daemon.lock"),
+            now: today(atHour: 10, minute: 5))
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(results.first?.outcome, "done")
+    }
+
     func testRunDueEndToEndWithStubHarness() throws {
         let dir = tempRoot
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
