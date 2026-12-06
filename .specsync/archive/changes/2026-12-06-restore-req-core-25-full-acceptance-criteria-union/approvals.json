@@ -1,0 +1,55 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796540141,
+      "digest": "6a83ba4194751bc50423589491e356427dd8644763d64999bbdb41e321b454aa",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "restore-req-core-25-full-acceptance-criteria-union",
+        "title": "Restore-req-core-25-full-acceptance-criteria-union",
+        "description": "restore-req-core-25-full-acceptance-criteria-union",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "REQ-core-25 keeps its full AC set: the seat-list/unknown-harness/env-binding lines from main plus the TOB_SEATS-override, unknown-provider and onboard-template lines from this PR's two shipped changes, merged and deduped"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "e4fb1ae898ff645fbdfc8825431a156e60d97ca0e0e2abd53bd37e28f45dad2a"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-25": "ea8aa1bac445c95d5a001740dcee3942d99ab7ce80c09a520f46dd4d5bdccda6"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes, approve it",
+        "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answer approving the seat-env fix batch (PR #96); this delta restores already-approved wording per corvid-agent's review directive, no new criteria",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796540162,
+      "digest": "a79927fc08b0f6daaf1e72acc3d59deef66a7aed320d83585b208cb736941227",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

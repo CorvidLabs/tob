@@ -303,6 +303,15 @@ struct Onboard: AsyncParsableCommand {
     do {
       let parent = url.deletingLastPathComponent()
       try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+      // The roster seats name provider "omlx": a fresh install needs the
+      // providers table or every seat refuses as unknown-provider. Write the
+      // minimal registry only when none exists — never overwrite one.
+      let providersURL = configHomeValue.appendingPathComponent(
+        "providers.toml", isDirectory: false)
+      if !FileManager.default.fileExists(atPath: providersURL.path) {
+        try Self.providersTemplate.write(
+          to: providersURL, atomically: true, encoding: .utf8)
+      }
       try Self.seatsTemplate.write(to: url, atomically: true, encoding: .utf8)
       let seats = try SeatsConfig.seats(
         inHome: configHomeValue, env: seatsEnv)
@@ -406,6 +415,17 @@ struct Onboard: AsyncParsableCommand {
     }
   }
 
+  /// The providers template the onboard run writes for a fresh Mac: the
+  /// minimal registry its roster's provider name resolves against.
+  static let providersTemplate: String = """
+    # Tob provider registry written by `tob onboard`. Profiles resolve by name
+    # from the seats config. No secrets live here: the key is a Keychain ref.
+    [providers.omlx]
+    name = "omlx"
+    base_url = "http://127.0.0.1:8000/v1"
+    api_key_ref = "tob.127.0.0.1:8000/omlx"
+    """
+
   /// The seats template the onboard run writes for a fresh Mac (the one-seats
   /// file format `SeatsConfig` reads: `[seats.<name>]` tables).
   static let seatsTemplate: String = """
@@ -415,18 +435,24 @@ struct Onboard: AsyncParsableCommand {
     template = "flint-worker"
     harness = "herdr"
     model = "omlx/flint-oQ4e"
+    provider = "omlx"
+    runtime = "pi"
     role = "worker"
 
     [seats.qwen38]
     template = "qwen38-reviewer"
     harness = "herdr"
     model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+    provider = "omlx"
+    runtime = "pi"
     role = "reviewer"
 
     [seats.glm53]
     template = "glm53-orchestrator"
     harness = "herdr"
     model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
+    provider = "omlx"
+    runtime = "pi"
     role = "orchestrator"
     """
 }

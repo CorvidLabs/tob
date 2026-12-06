@@ -206,7 +206,10 @@ public enum SeatsConfig {
             throw SeatsError.incompleteSeat(name)
         }
         guard knownHarnesses().contains(harness) else { throw SeatsError.unknownHarness(harness) }
-        let providers = try providers(inHome: home, env: env)
+        // Providers resolve from home (which follows TOB_CONFIG_HOME), never
+        // from the seats-file override: passing `env` here let a TOB_SEATS file
+        // double as the providers path and every seat resolve unknown-provider.
+        let providers = try providers(inHome: home, env: nil)
         guard providers["providers/\(provider)"] != nil else { throw SeatsError.unknownProvider(provider) }
         return SeatsSeat(
             name: name,

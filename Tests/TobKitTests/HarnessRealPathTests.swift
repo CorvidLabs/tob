@@ -416,4 +416,45 @@ final class HarnessRealPathTests: XCTestCase {
         XCTAssertEqual(seat.harness, "herdr")
         XCTAssertEqual(seat.provider, "omlx")
     }
+
+    /// The seats-file override reaches the resolver, and the providers file
+    /// still resolves from the config home: reusing the override as the
+    /// providers path made every seat of a `TOB_SEATS`-pointed roster refuse as
+    /// unknown-provider (REQ-core-25, TOB-5).
+    func testSeatResolveTakesTheSeatsFileOverrideNotTheProvidersPath() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-seat-override-\(UUID().uuidString)", isDirectory: true)
+        let override = home.appendingPathComponent("elsewhere/tob.toml", isDirectory: false)
+        try FileManager.default.createDirectory(at: override.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try """
+        [providers.omlx]
+        name = "omlx"
+        """.write(to: home.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        try """
+        [seats.flint-worker]
+        runtime = "pi"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        harness = "herdr"
+        """.write(to: override, atomically: true, encoding: .utf8)
+
+        let seat = try SeatConfig.resolve(name: "flint-worker", inHome: home, env: override.path)
+        XCTAssertEqual(seat.model, "omlx/flint-oQ4e", "the seat comes from the override file")
+        XCTAssertEqual(seat.provider, "omlx", "the provider resolves from the config home, not the override path")
+
+        try """
+        [seats.flint-worker]
+        runtime = "pi"
+        model = "omlx/flint-oQ4e"
+        provider = "nope"
+        harness = "herdr"
+        """.write(to: override, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try SeatConfig.resolve(name: "flint-worker", inHome: home, env: override.path)) { error in
+            guard case SeatsError.unknownProvider(let name) = error else {
+                return XCTFail("an unknown provider must refuse plainly, got \(error)")
+            }
+            XCTAssertEqual(name, "nope")
+        }
+    }
 }
