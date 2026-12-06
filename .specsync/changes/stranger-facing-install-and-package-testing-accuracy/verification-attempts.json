@@ -18,6 +18,24 @@
       "requirement_ids": [
         "REQ-package-3"
       ]
+    },
+    {
+      "timestamp": 1796576194,
+      "commit": "723fcf26624fe1e97c2b360458a6ad8b6e854c1e",
+      "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "execution_digest": "1c380910e4afce517b5e8e9b2275209379be68897b3a7c8eecebf934fd5951b6",
+      "workspace_digest": "845aa278ddb51764e5009fa1fc035bfab021b51af5b40e439e51b90bf184c26d",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-3"
+      ]
     }
   ]
 }
