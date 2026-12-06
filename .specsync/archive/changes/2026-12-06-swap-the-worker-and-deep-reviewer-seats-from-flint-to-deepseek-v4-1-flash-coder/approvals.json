@@ -175,6 +175,13 @@
         "where": "pi chat (pi harness session t14z), 2026-12-06, Leif's model-party order replacing Flint with DeepSeek V4.1 Flash Coder; this change executes that swap on tob's shipped surface",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796573370,
+      "digest": "1cb3822365b844a4d487e01267fea2362952b0b66f46ceb6e95cba4280117d5a",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

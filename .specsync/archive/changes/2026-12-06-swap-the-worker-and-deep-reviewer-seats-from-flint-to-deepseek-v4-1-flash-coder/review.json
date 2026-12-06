@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "c0d947fe2e191c7cad69dc2e854f4b964c5e522a",
+  "contract_digest": "5effb3f7e65db50cd647111ac246d527cff093487d955366902d79b7069bf6b1",
+  "execution_digest": "d41f77db740baf848dab2580b2f4a97e88eda5443573f746881c53d94f296cd5",
+  "workspace_digest": "ecf20c9bbce96369507bb41d9d5afabadec468eaec6e11380165c15d952ebbdf",
+  "timestamp": 1796573363,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Yes",
+    "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'Yes' confirming the accept decision for the DeepSeek seat swap (PR #99)",
+    "recorded_by": "pi-t14z"
+  }
+}

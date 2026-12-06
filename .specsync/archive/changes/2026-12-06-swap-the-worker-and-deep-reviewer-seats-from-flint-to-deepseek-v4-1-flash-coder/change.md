@@ -1,6 +1,6 @@
 ---
 id: swap-the-worker-and-deep-reviewer-seats-from-flint-to-deepseek-v4-1-flash-coder
-state: verifying
+state: archived
 type: feature
 base_commit: 2f1480468f93312636786900cfff2b9fe97b993b
 ---
