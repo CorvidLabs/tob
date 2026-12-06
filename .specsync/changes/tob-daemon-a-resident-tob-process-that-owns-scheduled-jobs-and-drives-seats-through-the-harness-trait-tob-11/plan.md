@@ -12,10 +12,10 @@ artifact: plan
    state, decide which jobs are due, incl. missed-run catch-up), and a
    `Daemon` runner that takes the `Harness` trait plus a log/state sink, so
    tests drive the real runner with a stub harness. Lock file
-   `~/.local/state/tob/daemon.lock` with PID; stale lock (>24h) is reclaimed.
+   `.local/state/tob/daemon.lock` under the user's home with PID; stale lock (>24h) is reclaimed.
 2. `tob/Commands/Daemon.swift`: `tob daemon` (default run loop, 30s tick),
    `--once`, `status` (job table + last run from
-   `~/.local/state/tob/daemon-state.json`). Wired into `Tob.swift`.
+   `.local/state/tob/daemon-state.json` under the user's home). Wired into `Tob.swift`.
 3. Seat resolution reuses the existing seat/config loader; a job naming an
    unknown seat fails loudly before any spawn.
 4. `specs/daemon/daemon.spec.md` files list filled with the new sources;
