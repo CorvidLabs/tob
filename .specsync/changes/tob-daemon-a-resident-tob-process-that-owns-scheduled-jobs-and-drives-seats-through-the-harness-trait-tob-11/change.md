@@ -1,6 +1,6 @@
 ---
 id: tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11
-state: draft
+state: verifying
 type: feature
 base_commit: f66da3ded59a86b1011b1f70cebe0b522090085b
 ---

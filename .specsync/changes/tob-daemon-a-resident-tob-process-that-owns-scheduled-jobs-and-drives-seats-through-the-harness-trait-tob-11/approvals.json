@@ -1,4 +1,59 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796523648,
+      "digest": "cd3033d589671eca2c3efb7ccf5539751c72a9527605995c457bbece9a7a6336",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11",
+        "title": "Tob daemon: a resident tob process that owns scheduled jobs and drives seats through the harness trait (TOB-11)",
+        "description": "tob daemon: a resident tob process that owns scheduled jobs and drives seats through the harness trait (TOB-11)",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "daemon"
+        ],
+        "affected_paths": [
+          ".chough/cases/daemon.jobs.cases.toml",
+          "INTENT.md",
+          "README.md",
+          "Sources/TobKit/Daemon.swift",
+          "Sources/tob/Commands/Daemon.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/DaemonTests.swift",
+          "changelog.d/2026-12-05-tob-daemon.md",
+          "hi/tob.md",
+          "specs/daemon/daemon.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob daemon runs in the foreground as a resident process: it reads job definitions from tob.toml, spawns the bound seat with the job's task prompt through the harness trait at its scheduled time, waits for completion, and appends one log line per run; a missing config, unknown seat, or failed job exits non-zero with a plain message (TOB-2/TOB-6); no secret is ever printed (TOB-4); a second concurrent daemon refuses to start"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "c58ec94245e5b5b14d1c4ef43dfd128660ef36f4fce8ba3cc28746651c85449c",
+        "daemon": "62614fe71fb5d5fc84baba40e2cb1716710696652d5d9646d5a148f6ba192cf6"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "32babdd74f6dee619c09e827d197a9bc1ebd07f5d325593a379221d5682f6314"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes, approve definition",
+        "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answer approving the tob daemon SpecSync definition",
+        "recorded_by": "pi-t14z"
+      }
+    }
+  ],
   "reopenings": []
 }
