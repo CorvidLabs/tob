@@ -1,6 +1,6 @@
 ---
 id: restore-req-core-25-full-acceptance-criteria-union
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 8c8d9dd4996759d50b6995516247699df1cf604d
 ---

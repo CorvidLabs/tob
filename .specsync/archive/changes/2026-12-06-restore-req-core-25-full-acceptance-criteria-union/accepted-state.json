@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "restore-req-core-25-full-acceptance-criteria-union",
+  "slug": "restore-req-core-25-full-acceptance-criteria-union",
+  "title": "Restore-req-core-25-full-acceptance-criteria-union",
+  "description": "restore-req-core-25-full-acceptance-criteria-union",
+  "kind": "bug_fix",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "8c8d9dd4996759d50b6995516247699df1cf604d",
+  "created_at": 1796540099,
+  "updated_at": 1796540162,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "specs/core/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "REQ-core-25 keeps its full AC set: the seat-list/unknown-harness/env-binding lines from main plus the TOB_SEATS-override, unknown-provider and onboard-template lines from this PR's two shipped changes, merged and deduped"
+  ],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks",
+    "requirements",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

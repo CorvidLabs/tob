@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "restore-req-core-25-full-acceptance-criteria-union",
+  "implementation_commit": "9dc84760b3e08f351397f8d2b6ef15586b12139e",
+  "implementation_tree": "4ac67aa8d85d5093e7e0e152dcea27eec816bca6",
+  "contract_digest": "6a83ba4194751bc50423589491e356427dd8644763d64999bbdb41e321b454aa",
+  "workspace_digest": "048045c774d3eabf0fe5f915b50c598d311b087526c2bf4edfa65238b2326c3a",
+  "closing_digest": "a79927fc08b0f6daaf1e72acc3d59deef66a7aed320d83585b208cb736941227",
+  "review_digest": "f6a8096896e72cb306a8ab5806946191f477d2cf03a19cd682bcb6f59b71cc4f",
+  "finalization_digest": "be06f4965c461c65473cd4f482ae1b6c87dc844b68e4e896a2dd79c4305f1729",
+  "timestamp": 1796540162
+}

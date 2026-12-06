@@ -42,6 +42,13 @@
         "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answer approving the seat-env fix batch (PR #96); this delta restores already-approved wording per corvid-agent's review directive, no new criteria",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796540162,
+      "digest": "a79927fc08b0f6daaf1e72acc3d59deef66a7aed320d83585b208cb736941227",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
