@@ -114,16 +114,13 @@ do_do_quest() {
 }
 do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
 
-# The rune run-tag scan: every live process whose environment carries the run's
-# TOB_SESSION_TAG value (the spawned sessions' tagged children, and the selftest
-# the stop step's negative self-check spawns). `pgrep -f` could not see env-var-set
-# processes, so the scan reads the process list through ps -E (BSD: -E prints the
-# environment) and greps for the fixed tag prefix (ci-freeze-diagnostic).
-# The pattern matches the bare run-tag prefix: the spawned rune sessions carry
-# it as their TOB_SESSION_TAG env value (visible through ps -E) and the stop
-# step's selftest process carries it in its env too. The awk skips any line
-# carrying TOB_SCAN_PAT= (the scan pipeline's own environment would otherwise
-# match itself).
+# The rune run-tag scan: every live process whose ps line carries the run's
+# tag prefix — the spawned rune sessions have it as their TOB_SESSION_TAG env
+# value (ps -E prints the environment; `pgrep -f` cannot see env vars) and the
+# stop step's negative-self-check sleeper has it as its argv0 (ps always shows
+# the command line). The pattern is the bare prefix so both forms match; the
+# awk skips any line carrying TOB_SCAN_PAT= (the scan pipeline's own
+# environment would otherwise match itself).
 taggedPids() {
   # Optional $1 scopes the scan to one suffix of the run tag (the selftest
   # uses "selftest") so the teardown sweep can never reap a real leaked seat;
