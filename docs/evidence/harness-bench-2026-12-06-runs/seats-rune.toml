@@ -1,0 +1,7 @@
+[seats.bench-seat]
+template = "qwen38-worker"
+harness = "rune"
+runtime = "pi"
+provider = "omlx"
+model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
+role = "worker"
