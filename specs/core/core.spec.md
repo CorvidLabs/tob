@@ -36,6 +36,7 @@ files:
   - Sources/tob/Onboard.swift
   - Sources/tob/Surface.swift
   - Sources/TobKit/RuneHarness.swift
+  - Sources/TobKit/PiSessionUsage.swift
   - Sources/TobKit/ProjectScan.swift
   - Sources/TobKit/TobKit.swift
   - Sources/TobKit/Logging.swift
