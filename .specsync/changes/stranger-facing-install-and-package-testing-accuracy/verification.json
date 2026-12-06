@@ -1,9 +1,9 @@
 {
-  "timestamp": 1796577696,
-  "commit": "4dc69fd75ed46e75f01758c0a581dfd24f4dd10b",
-  "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
-  "execution_digest": "f76e0d395cd47204cbaa36ec1e0121c1d7a7d67704ed74605f9fec12d828982b",
-  "workspace_digest": "a2a738bdc95cd58ba216db2fb15b4daa27a1c67eb8b7e170e004dba50ba336ea",
+  "timestamp": 1796578261,
+  "commit": "fdeca5482394b5925665ac55812c5f420662ca2b",
+  "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+  "execution_digest": "6ee60a0be6246e9b1b8d9cbd09f030b96f6a179f56b27960cf5472c98a38c227",
+  "workspace_digest": "e2132da2161adcc05c07d115f69d9d0e2829d082a723382e633f81ab35249a0b",
   "passed": true,
   "commands": [
     {
@@ -13,6 +13,7 @@
     }
   ],
   "requirement_ids": [
+    "REQ-package-2",
     "REQ-package-3"
   ]
 }

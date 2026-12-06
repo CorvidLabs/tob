@@ -22,26 +22,6 @@ Acceptance criteria:
 - The tools-version comment and the header comment state the package's purpose and that
   dependencies come over HTTPS (`https://github.com/…`).
 
-### REQ-pkg-2 — Products and targets
-
-The package SHALL define exactly these products and targets:
-
-- product `TobKit` (library) ← target `TobKit`;
-- product `tob` (executable) ← target `tob`, which depends on `TobKit` only;
-- test target `TobKitTests`, depending on `TobKit` and `tob`.
-
-TobKit's declared dependencies SHALL be exactly: `AppState`, `Scribe`, `Plugin`
-(Leif's packages), `Logging` (from `swift-log`), and `ArgumentParser` (from
-`swift-argument-parser`) — plus the in-repo `RuneCore` path package
-(`Packages/RuneCore`, part of tob's own source; Leif's 2026-12-06 ruling A).
-
-Acceptance criteria:
-- `swift build` produces both the `tob` executable and the `TobKit` library.
-- No target depends on a product not listed above; the executable never links the
-  external packages directly (everything goes through `TobKit`). Satisfies TOB-7
-  (Swift package is the build unit for the whole CLI).
-- TobKit's dependency list is exactly the six external products plus `RuneCore`; `TobKitTests` depends on `TobKit` and `tob`; `tob` depends on `TobKit` only (pinned by a manifest-read test or by review of `Package.swift`).
-
 ### REQ-package-3
 
 **All external package dependencies SHALL be `https://github.com/…` URLs pinned to
@@ -135,3 +115,24 @@ Acceptance Criteria:
   pi) describe the code inside `TobKit`, `tob`, and the tools.
 - Publishing: the package is not published; it is built from source on this Mac and in
   its self-hosted CI only.
+
+### REQ-package-2
+
+The package SHALL define exactly these products and targets:
+
+- product `TobKit` (library) ← target `TobKit`;
+- product `tob` (executable) ← target `tob`, which depends on `TobKit` only;
+- test target `TobKitTests`, depending on `TobKit` and `tob`.
+
+TobKit's declared dependencies SHALL be exactly: `AppState`, `Scribe`, `Plugin`
+(Leif's packages), `Logging` (from `swift-log`), and `ArgumentParser` (from
+`swift-argument-parser`) — plus the in-repo `RuneCore` path package
+(`Packages/RuneCore`, part of tob's own source; Leif's 2026-12-06 ruling A).
+
+Acceptance Criteria:
+- `swift build` produces both the `tob` executable and the `TobKit` library.
+- No target depends on a product not listed above; the executable never links the
+  external packages directly (everything goes through `TobKit`). Satisfies TOB-7
+  (Swift package is the build unit for the whole CLI).
+- TobKit's dependency list is exactly the six external products plus `RuneCore`; `TobKitTests` depends on `TobKit` and `tob`; `tob` depends on `TobKit` only (pinned by a manifest-read test or by review of `Package.swift`).
+

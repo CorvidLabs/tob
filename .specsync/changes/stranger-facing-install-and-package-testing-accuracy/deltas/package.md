@@ -62,7 +62,7 @@ TobKit's declared dependencies SHALL be exactly: `AppState`, `Scribe`, `Plugin`
 `swift-argument-parser`) — plus the in-repo `RuneCore` path package
 (`Packages/RuneCore`, part of tob's own source; Leif's 2026-12-06 ruling A).
 
-Acceptance criteria:
+Acceptance Criteria:
 - `swift build` produces both the `tob` executable and the `TobKit` library.
 - No target depends on a product not listed above; the executable never links the
   external packages directly (everything goes through `TobKit`). Satisfies TOB-7

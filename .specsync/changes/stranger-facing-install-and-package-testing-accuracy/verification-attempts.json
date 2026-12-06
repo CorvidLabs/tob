@@ -126,6 +126,35 @@
       "requirement_ids": [
         "REQ-package-3"
       ]
+    },
+    {
+      "timestamp": 1796578255,
+      "commit": "fdeca5482394b5925665ac55812c5f420662ca2b",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-package-2; add a row for it to the `## Requirement evidence` table in .specsync/changes/stranger-facing-install-and-package-testing-accuracy/testing.md"
+    },
+    {
+      "timestamp": 1796578261,
+      "commit": "fdeca5482394b5925665ac55812c5f420662ca2b",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "6ee60a0be6246e9b1b8d9cbd09f030b96f6a179f56b27960cf5472c98a38c227",
+      "workspace_digest": "e2132da2161adcc05c07d115f69d9d0e2829d082a723382e633f81ab35249a0b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
     }
   ]
 }
