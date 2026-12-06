@@ -8,15 +8,15 @@ spec: package.spec.md
 
 There is no dedicated test file for the package manifest itself; its contract is protected by the build, the lock file, and CI:
 
-- `fledge run build` → task `build` in `fledge.toml`, command `swift build` — the automated check that the manifest parses and both products compile under Swift 6 / StrictConcurrency (REQ-pkg-1, REQ-pkg-2, REQ-package-3).
+- `fledge run build` → task `build` in `fledge.toml`, command `swift build` — the automated check that the manifest parses and both products compile under Swift 6 / StrictConcurrency (REQ-pkg-1, REQ-package-2, REQ-package-3).
 - `swift package resolve` on a clean checkout — every dependency lands at the exact revision in `Package.resolved` (REQ-pkg-4).
 - CI (`.github/workflows/ci.yml`) — "Build" (`swift build`), "Test" (`swift test`), "Run `tob env`" smoke (REQ-package-5).
 - The fledge task surface for this module is `fledge run build` (task `build`) plus the lanes `fledge run lanes verify` / `fledge run lanes check` (`[lanes.verify] steps = ["build", "doctor"]`, `[lanes.check] steps = ["build-release", "doctor"]`) defined in `fledge.toml`.
 
-Automated coverage of the module's REQ ids (`REQ-pkg-1`, `REQ-pkg-2`, `REQ-package-3`, `REQ-pkg-4`, `REQ-package-5`):
+Automated coverage of the module's REQ ids (`REQ-pkg-1`, `REQ-package-2`, `REQ-package-3`, `REQ-pkg-4`, `REQ-package-5`):
 
 - REQ-pkg-1 — covered by the `swift build` task (Swift 6 / StrictConcurrency / macOS 15).
-- REQ-pkg-2 — covered by the `swift build` task (products and targets).
+- REQ-package-2 — covered by the `swift build` task (products and targets).
 - REQ-package-3 — covered by the `swift build` task plus the CI HTTPS checkout/build steps (REQ-package-3).
 - REQ-pkg-4 — covered by `swift package resolve` and the CI build.
 - REQ-package-5 — covered by the CI "Run `tob env`" smoke.
@@ -35,6 +35,6 @@ Short concrete flows, tied to the REQ ids:
 
 Explicit list of REQ ids with no automated or manual QA coverage yet:
 
-- None — every `REQ-pkg-1`, `REQ-pkg-2`, `REQ-package-3`, `REQ-pkg-4` and `REQ-package-5` is evidenced by an automated check (`swift build` via the `fledge run build` task, `swift package resolve`, CI) and by the manual flows in `## Manual QA` above.
+- None — every `REQ-pkg-1`, `REQ-package-2`, `REQ-package-3`, `REQ-pkg-4` and `REQ-package-5` is evidenced by an automated check (`swift build` via the `fledge run build` task, `swift package resolve`, CI) and by the manual flows in `## Manual QA` above.
 
 Honest residual gap (not an uncovered REQ, an uncovered layer): there is no dedicated automated test file for the package manifest itself, so the package REQ pins are only enforced indirectly through build/resolve/CI runs rather than through a unit test.
