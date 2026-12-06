@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "harness-run-honors-the-tob-seats-seats-file-override-and-the-providers-file-resolves-from-home",
+  "implementation_commit": "b4d7ab3139db1f7d8eada5611129aaec67cd494e",
+  "implementation_tree": "e8a742e495854599ae593566a8349056a184986f",
+  "contract_digest": "28f28080ca20b86491b67b9bb56ca75394126d841e5e896173adb65c266398ba",
+  "workspace_digest": "5c5a3c35782665fc2fc2dafa34cc49692bfc22ca66edc36936a283c32a25ade9",
+  "closing_digest": "1fa9215ee863cf4d8e3076039f7dfe141b4d4b0a8a1d38514171952f09f90732",
+  "review_digest": "6a38a9c489e5efe2f243a49ea3a15c47eaa7d57f53337e637e9ced50d1614bb3",
+  "finalization_digest": "c1cfcea9214e4af099520454ad1b99c0e6abb1137e9f9b278c13cb7be17b154c",
+  "timestamp": 1796534479
+}

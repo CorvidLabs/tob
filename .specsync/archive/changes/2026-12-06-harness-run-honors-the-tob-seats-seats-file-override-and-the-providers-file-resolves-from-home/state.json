@@ -7,11 +7,11 @@
   "title": "Harness run honors the TOB_SEATS seats-file override and the providers file resolves from home",
   "description": "harness run honors the TOB_SEATS seats-file override and the providers file resolves from home",
   "kind": "bug_fix",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "d82430a7bec8ab44023b8b7b3db270785cd837b6",
   "created_at": 1796528373,
-  "updated_at": 1796534009,
+  "updated_at": 1796534480,
   "affected_specs": [
     "core"
   ],

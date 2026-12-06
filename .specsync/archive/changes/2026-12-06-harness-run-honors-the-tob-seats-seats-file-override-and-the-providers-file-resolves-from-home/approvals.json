@@ -46,6 +46,13 @@
         "where": "pi chat (pi harness session t14z), 2026-12-06, structured-question answer approving the seat-env SpecSync definition",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796534479,
+      "digest": "1fa9215ee863cf4d8e3076039f7dfe141b4d4b0a8a1d38514171952f09f90732",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

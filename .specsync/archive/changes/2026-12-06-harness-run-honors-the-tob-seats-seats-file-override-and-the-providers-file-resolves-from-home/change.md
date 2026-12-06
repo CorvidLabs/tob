@@ -1,6 +1,6 @@
 ---
 id: harness-run-honors-the-tob-seats-seats-file-override-and-the-providers-file-resolves-from-home
-state: verifying
+state: archived
 type: bug_fix
 base_commit: d82430a7bec8ab44023b8b7b3db270785cd837b6
 ---
