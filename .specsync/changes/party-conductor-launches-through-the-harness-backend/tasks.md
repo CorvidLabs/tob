@@ -7,4 +7,4 @@
       tok/s recording.
 - [x] Run one identical task on each harness; record party tok/s.
 - [x] Full swift test green; live path exercised with real sessions.
-- [ ] qwen38-reviewer reviews the diff.
+- [x] qwen38-reviewer reviews the diff (round 1: Verdict pass; nits fixed in 4f3f9e68).

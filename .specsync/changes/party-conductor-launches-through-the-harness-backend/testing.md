@@ -43,3 +43,10 @@ Planned evidence:
 - **Reviewer** — the diff still needs `qwen38-reviewer` (tasks.md line 10); a
   worker does not start reviewers, so that step and `chough change ship` remain
   with the orchestrator/Leif.
+
+## Requirement evidence
+
+| Requirement | Evidence | Outcome |
+|---|---|---|
+| REQ-core-52 | Tests/TobKitTests/PartyHarnessTests.swift: switch resolution + live-backend print, honest mixed-party refusal, launchThroughHarnessRun seam (no hc run on the conductor path), PartyDps sampler recording; bench evidence/evidence/bench-herdr.md + bench-rune.md (identical task per backend, per-seat + combined tok/s); swift test 566 executed / 0 failures / 1 skipped | pass |
+| REQ-daemon-1 | DaemonRune.swift seam: Unix-socket round-trip + store record round-trip + daemon-absent fast plain failure (PartyHarnessTests); daemon holds the RuneHarness so conductor-started rune sessions survive the requesting process; fledge run lint clean after the DaemonRune split | pass |

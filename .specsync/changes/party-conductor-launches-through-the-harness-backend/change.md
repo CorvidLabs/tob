@@ -1,6 +1,6 @@
 ---
 id: party-conductor-launches-through-the-harness-backend
-state: approved
+state: verifying
 type: feature
 base_commit: 4a67c8c90f0566c639a02eab0cbe05334c098d87
 ---

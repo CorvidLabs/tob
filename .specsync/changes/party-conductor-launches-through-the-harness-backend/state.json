@@ -7,10 +7,11 @@
   "title": "Party-conductor-launches-through-the-harness-backend",
   "description": "party-conductor-launches-through-the-harness-backend",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "4a67c8c90f0566c639a02eab0cbe05334c098d87",
   "created_at": 1796579816,
-  "updated_at": 1796580534,
+  "updated_at": 1796590504,
   "affected_specs": [
     "core",
     "daemon"

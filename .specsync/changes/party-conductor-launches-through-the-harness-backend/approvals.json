@@ -60,6 +60,71 @@
         "where": "pi chat (pi harness session t14z), 2026-12-06, this conversation",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796590483,
+      "digest": "8890fe4a5605cf72b3d3ac12c3e1a9d2db77e726aa9e5c98ec9bcd1753bec24b",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "party-conductor-launches-through-the-harness-backend",
+        "title": "Party-conductor-launches-through-the-harness-backend",
+        "description": "party-conductor-launches-through-the-harness-backend",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "daemon"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/Daemon.swift",
+          "Sources/TobKit/DaemonRune.swift",
+          "Sources/TobKit/HarnessSessionStore.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/TobKit/RuneHarness.swift",
+          "Sources/tob/Commands/Agent.swift",
+          "Sources/tob/Commands/Daemon.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Tests/TobKitTests/",
+          "specs/core/context.md",
+          "specs/core/requirements.md",
+          "specs/core/tasks.md",
+          "specs/daemon/context.md",
+          "specs/daemon/requirements.md",
+          "specs/daemon/tasks.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "No menu bar work, no repository visibility change, and no edits to the stranger-accuracy or deepseek-seat-swap branches are part of this change; the full swift test suite stays green.",
+          "One command switches the whole party between herdr and rune and prints which backend is live, by name, after the switch; a mixed-party request is refused with a plain message naming the seats and their conflicting bindings.",
+          "One identical task is run on each backend (herdr, then rune) and the party report records per-seat tok/s and combined party tok/s from the same sampler tob agent status uses (PartyDps AgentSample/PartyStatusReport path), one report per backend.",
+          "Rune sessions the conductor starts are owned by the tob daemon: the daemon holds the RuneHarness and its HarnessSessionStore, so a rune session started for a party launch survives the tob process that requested it, and a later tob process can read (bounded transcript) and stop (kill) that session through the store.",
+          "The conductor's party launch starts every seat through tob harness run semantics: the seat's harness binding (herdr or rune) is the backend that launches it; no hc run call remains in the conductor's launch path (Sources/tob/Commands/Agent.swift party/quest/send legs route through the Harness trait backends)."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "edd20c2903cdd2ecf6a8380b3d67d668f25d49c44516e6b8d525293367453097",
+        "daemon": "74e29c89310f29ea0dfedab7af55cc88828512b8b3b6b00919a28834a7231ec0"
+      },
+      "approved_delta_bases": {
+        "daemon: REQUIREMENT REQ-daemon-1": "6b245899b6be64b99d949bf3798f37fa25e08473c655211ec538de7ac449c61d"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "yes",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'yes' approving the completed party-conductor diff for push/PR after the qwen38-reviewer pass — covering the build-stage scope additions: Sources/TobKit/DaemonRune.swift (lint-ceiling split, added to daemon.spec.md files) and the specs/daemon paths declaring the daemon delta (REQ-daemon-1) already inside his approved scope",
+        "recorded_by": "pi-t14z"
+      }
     }
   ],
   "reopenings": []
