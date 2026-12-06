@@ -2,8 +2,11 @@
 
 ## Approach
 
-Text-only renames inside four already-materialized requirement blocks; no
-behavior change (the code already matches).
+Seat renames inside four live requirement blocks (REQ-core-2/9/18, REQ-dash-2
+plus its team-mapping sibling), plus two module-prefixed ID renames
+(REQ-dash-2 → REQ-dashboard-2, REQ-dash-5 → REQ-dashboard-5) and the filled
+companion scaffolds (context/tasks/spec docs for core and dashboard). No
+behavior change: the code already matches.
 
 ## Steps
 

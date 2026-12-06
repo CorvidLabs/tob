@@ -200,6 +200,67 @@
         "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'yes' approving the scope renewal adding specs/core/{core.spec,context,tasks}.md and specs/dashboard/{context,tasks}.md to the seat-rename change, on top of his earlier 'Yes' for the DeepSeek seat swap",
         "recorded_by": "pi-t14z"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796575478,
+      "digest": "139457e4a76467dee95927a8d2ee335893e7b3741ac3fa366731699cbdff7977",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+        "title": "Rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+        "description": "rename-the-live-spec-seat-references-to-deepseek-and-qwen4",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core",
+          "dashboard"
+        ],
+        "affected_paths": [
+          ".specsync/changes/context.md",
+          ".specsync/changes/requirements.md",
+          "specs/core/context.md",
+          "specs/core/core.spec.md",
+          "specs/core/requirements.md",
+          "specs/core/tasks.md",
+          "specs/dashboard/context.md",
+          "specs/dashboard/dashboard.spec.md",
+          "specs/dashboard/requirements.md",
+          "specs/dashboard/tasks.md",
+          "specs/dashboard/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the live requirement blocks for tob status orchestra, tob guide models templates, quest worker vocabulary, and dashboard scorecard team filter name the current seats (DeepSeek worker, Qwen4 reviewer, GLM) matching the shipped code; the historical scorecard evidence fixtures stay as records"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "77caa152ad7205caaa9eb81c9f0404d6c5fc2684c324b334fa475337d9856a30",
+        "dashboard": "8663b6bf062b5b1417be8df59ab55d7ec5cd5b824d1e9c9eaf81a9591fbd8975"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-18": "8f4a2eedde4b3eb23e3c87f2d2f44c3a7a17008676da0bcfa5a66a78f4c52535",
+        "core: REQUIREMENT REQ-core-2": "a8335e6ae21e5d8f0440fa8ec3461f4ebae233efce5bbff5b02c319c6c3fc2c4",
+        "core: REQUIREMENT REQ-core-9": "54bf650bdec16379bdc54f5097e71b45fcaf09fb84c63e6be7949973104ba7f0",
+        "dashboard: REQUIREMENT REQ-dash-2": "3314420e925823f758531f0f8a66c32c1989bea88cf38186dbd1a9c4ec127454",
+        "dashboard: REQUIREMENT REQ-dash-5": "275c4ec097b83f4950f205eef26051ba67f6242bc266b18058946250ada3a8da",
+        "dashboard: REQUIREMENT REQ-dashboard-2": "6dc1e8720ab21e5bea76702e27ccf61af0b6aec2c7799c86e6aa0498a96ca23a",
+        "dashboard: REQUIREMENT REQ-dashboard-5": "ddce2ac52794b066d1e2d6d975681d41e3efe94c6b9fdfb801e1b1a7409b4289"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "yes",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'yes' approving the scope renewal (scaffold docs + spec-rename blocks) for the DeepSeek seat-swap follow-up, PR #99",
+        "recorded_by": "pi-t14z"
+      }
     }
   ],
   "reopenings": []
