@@ -90,14 +90,14 @@ final class DashboardTests: XCTestCase {
         let text = """
         | Model | Runs | Tool calls | Chough | Gates & safety |
         |---|---|---|---|---|
-        | Flint | 9 | 98% → (90% conf, n=9) | 35% ↑ (70% conf, n=2) | clean (worst 95%, n=7) |
+        | DeepSeek-V4.1 | 9 | 98% → (90% conf, n=9) | 35% ↑ (70% conf, n=2) | clean (worst 95%, n=7) |
         | Gemma-4-31B | 3 | 91% ↓ (80% conf, n=3) | 0% (80% conf, n=1) | clean |
         | GLM-5.3-Flash | 8 | 99% → (90% conf, n=8) | — | **1 violation** (worst 0%, n=7) |
 
         ## How each area is scored
         """
         let rows = dashboardParseScorecard(text, areas: ["Tool calls", "Chough", "Swift"])
-        XCTAssertEqual(rows.map(\.name), ["Flint", "GLM-5.3-Flash"])
+        XCTAssertEqual(rows.map(\.name), ["DeepSeek-V4.1", "GLM-5.3-Flash"])
         XCTAssertEqual(rows[0].values, [98, 35, nil])
         XCTAssertEqual(rows[1].values, [99, nil, nil])
         XCTAssertEqual(rows[1].gates, "1 violation (worst 0%, n=7)")
