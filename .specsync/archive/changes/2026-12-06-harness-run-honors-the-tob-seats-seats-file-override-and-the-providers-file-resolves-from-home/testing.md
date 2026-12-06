@@ -8,7 +8,7 @@ artifact: testing
 Everything below ran in a `seat-env-fix` worktree of the tob checkout at
 commit d82430a, on 2026-12-05.
 
-- `swift test` — **522 tests, 1 test skipped, 0 failures** in 96.2 s. The skip
+- `swift test` — **524 tests, 1 test skipped, 0 failures** in 96.2 s. The skip
   is `OnboardLiveTests.testLiveOnboardFlowAgainstTheLiveServerIsGreenAndUnderBudget`,
   which skips itself when the local `hc` seat is blocked on its permission
   dialog. Two earlier full runs on this branch, before the new test existed,
