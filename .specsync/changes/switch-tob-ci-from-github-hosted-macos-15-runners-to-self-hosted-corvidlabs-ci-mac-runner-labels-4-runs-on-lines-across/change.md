@@ -1,6 +1,6 @@
 ---
 id: switch-tob-ci-from-github-hosted-macos-15-runners-to-self-hosted-corvidlabs-ci-mac-runner-labels-4-runs-on-lines-across
-state: draft
+state: approved
 type: operations
 base_commit: 01aa552bf871db70bfda735cc7101bf95ad33301
 ---

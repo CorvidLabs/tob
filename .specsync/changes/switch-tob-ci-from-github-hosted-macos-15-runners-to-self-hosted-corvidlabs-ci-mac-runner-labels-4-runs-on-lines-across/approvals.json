@@ -1,4 +1,38 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796619242,
+      "digest": "d0a7464815a545347d5a686830c576aca9838e596694310379e57680849a7d0c",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "switch-tob-ci-from-github-hosted-macos-15-runners-to-self-hosted-corvidlabs-ci-mac-runner-labels-4-runs-on-lines-across",
+        "title": "Switch tob CI from GitHub-hosted macos-15 runners to self-hosted CorvidLabs CI Mac runner labels: 4 runs-on lines across ci.yml, release.yml, chough-labels.yml change to [self-hosted, macOS, corvidlabs-ci]; nothing else changes",
+        "description": "Switch tob CI from GitHub-hosted macos-15 runners to self-hosted CorvidLabs CI Mac runner labels: 4 runs-on lines across ci.yml, release.yml, chough-labels.yml change to [self-hosted, macOS, corvidlabs-ci]; nothing else changes",
+        "kind": "operations",
+        "affected_specs": [],
+        "affected_paths": [
+          ".github/workflows/chough-labels.yml",
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml"
+        ],
+        "no_spec_change": true,
+        "no_spec_change_rationale": "CI runner selection is build infrastructure, not spec-backed behavior; no requirement text or spec file changes",
+        "acceptance_criteria": [
+          "grep -rn runs-on .github/workflows/ shows every occurrence as self-hosted with the corvidlabs-ci label and zero macos-15; no other lines in the three workflow files changed (git diff limited to runs-on lines); the next push runs CI on the self-hosted runner"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {},
+      "approved_delta_bases": {}
+    }
+  ],
   "reopenings": []
 }
