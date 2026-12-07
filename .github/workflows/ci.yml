@@ -104,7 +104,9 @@ jobs:
             XPID=$(pgrep -f 'PackageTests.xctest' | head -1)
             if [ -n "$XPID" ]; then
               sample "$XPID" 5 -file hang-sample.txt || true
-              tail -c 6000 hang-sample.txt || true
+              # The WHOLE sample: the tail is the module list; the hung thread's
+              # stack is at the top, and a tail-only print cut it off last time.
+              cat hang-sample.txt || true
             fi
             kill -9 $SUITE $(pgrep -f 'PackageTests.xctest') 2>/dev/null || true
             exit 124
