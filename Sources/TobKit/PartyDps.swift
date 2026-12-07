@@ -275,13 +275,16 @@ public func renderPartyDpsJSON(_ report: PartyStatusReport) throws -> String {
 
 /// Samples the live agent seats off the Herdr terminals via `hc ls` plus one
 /// `hc read` per live terminal, and parses each status line into an AgentSample.
+/// Every hc call is bounded by `perCallTimeout` (30 s): a wedged hc binary must
+/// surface as an honest `hcUnavailable` note (the party table degrades), never
+/// hang the read-only command that sampled it.
 public struct AgentSampler {
     public let client: HcClient
     public let take: @Sendable ([String]) throws -> Shell.Result
 
     public init(client: HcClient = HcClient(executable: TobKit().hcBinary)) {
         self.client = client
-        self.take = { arguments in try client.run(arguments) }
+        self.take = { arguments in try client.run(arguments, timeout: AgentSampler.perCallTimeout) }
     }
 
     public init(take: @Sendable @escaping ([String]) throws -> Shell.Result) {
@@ -289,8 +292,19 @@ public struct AgentSampler {
         self.take = take
     }
 
+    /// The bound for one `hc ls` / `hc read` call: comfortably above a healthy
+    /// round trip, far below a wedged suite. `Shell.run` throws
+    /// `ShellError.timedOut` past it; `liveSamples` maps that to
+    /// `hcUnavailable` so the panel degrades with a note instead of hanging.
+    public static let perCallTimeout: TimeInterval = 30
+
     public func liveSamples() async throws -> [AgentSample] {
-        let listing = try take(["ls"])
+        let listing: Shell.Result
+        do {
+            listing = try take(["ls"])
+        } catch ShellError.timedOut(let executable, let seconds) {
+            throw PartyDpsError.hcUnavailable("hc ls timed out after \(Int(seconds))s (wedged \(executable)?)")
+        }
         guard listing.exitCode == 0 else {
             // An unhealthy `hc ls` is a failure (TOB-6), not an empty party:
             // surface hc's own stderr and fail the command non-zero.
@@ -316,7 +330,12 @@ public struct AgentSampler {
             guard ["working", "idle", "blocked"].contains(state) else { continue }
             let terminal = entry["address"] as? String ?? entry["terminal"] as? String ?? "?"
             let name = (entry["name"] as? String) ?? (entry["agent"] as? String) ?? "?"
-            let read = try take(["read", terminal])
+            let read: Shell.Result
+            do {
+                read = try take(["read", terminal])
+            } catch ShellError.timedOut(let executable, let seconds) {
+                throw PartyDpsError.hcUnavailable("hc read \(terminal) timed out after \(Int(seconds))s (wedged \(executable)?)")
+            }
             let tokPerSecond = AgentSampleParser.tokPerSecond(fromStatusLine: read.standardOutput)
             samples.append(
                 AgentSample(
