@@ -10,7 +10,7 @@
   "state": "draft",
   "base_commit": "01aa552bf871db70bfda735cc7101bf95ad33301",
   "created_at": 1796619122,
-  "updated_at": 1796619167,
+  "updated_at": 1796619174,
   "affected_specs": [],
   "affected_paths": [
     ".github/workflows/ci.yml",
@@ -28,5 +28,8 @@
     "testing"
   ],
   "dependencies": [],
-  "answers": {}
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
 }

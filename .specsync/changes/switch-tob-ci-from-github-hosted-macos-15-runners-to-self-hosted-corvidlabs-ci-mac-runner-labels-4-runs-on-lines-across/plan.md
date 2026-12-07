@@ -7,14 +7,14 @@ artifact: plan
 
 ## Approach
 
-One ops edit: flip runner labels so jobs land on the CorvidLabs CI Mac
-self-hosted runner instead of burning hosted minutes. Verified by grep; CI
-green on the next push is the end-to-end proof.
+One ops edit: flip the four runs-on lines so CI jobs land on the CorvidLabs
+CI Mac self-hosted runner instead of burning hosted minutes. Verified by grep;
+CI green on the next push is the end-to-end proof.
 
 ## Out of scope
 
 Runner installation and registration (done on the CI Mac by Leif); any other
-workflow content.
+workflow content (triggers, steps, matrices, concurrency groups).
 
 ## Steps
 
@@ -22,5 +22,5 @@ workflow content.
 
 ## Risks
 
-- If the runner is not yet registered/labeled, jobs queue until it is: the
-  label name is chosen to match the runner Leif will register.
+- If the runner is not yet registered or labeled corvidlabs-ci, jobs queue
+  until it is: the label is chosen to match the runner Leif will register.

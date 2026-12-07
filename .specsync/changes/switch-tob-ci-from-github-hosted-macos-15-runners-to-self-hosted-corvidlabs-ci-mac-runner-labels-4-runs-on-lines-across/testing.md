@@ -5,4 +5,7 @@ artifact: testing
 
 # Testing
 
-<!-- TODO: complete this artifact or remove it from selected_artifacts before approval. -->
+- grep -rn runs-on .github/workflows/ shows zero macos-15 and four
+  self-hosted occurrences with the corvidlabs-ci label.
+- git diff limited to the four runs-on lines.
+- End-to-end: the next push schedules on the self-hosted runner.
