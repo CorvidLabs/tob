@@ -1,6 +1,6 @@
 ---
 id: persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto
-state: verifying
+state: approved
 type: feature
 base_commit: 6a9a517945db44cd059c8bf8129b3c2800574c37
 ---
@@ -14,6 +14,12 @@ Persistent rune workers owned by the tob daemon: the daemon owns rune sessions t
 ## Affected Canonical Specs
 
 - `core`
+- `daemon`
+- `dashboard`
+- `omlx`
+- `quest`
+- `vault`
+- `image`
 
 ## Acceptance Criteria
 

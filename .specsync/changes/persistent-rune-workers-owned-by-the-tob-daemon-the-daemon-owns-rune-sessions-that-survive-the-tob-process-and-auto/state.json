@@ -7,13 +7,18 @@
   "title": "Persistent rune workers owned by the tob daemon: the daemon owns rune sessions that survive the tob process and auto-starts on demand; rune launches deliver the seat template body as the agent first message (closing the gap the bench checker found: herdr prepends the body, rune execd only the runtime argv); tob agent status shows the unified party view with rune and herdr seats, name, backend, state and per-session tok/s from PiSessionUsageSampler. Herdr Core stays first-class; hc untouched.",
   "description": "Persistent rune workers owned by the tob daemon: the daemon owns rune sessions that survive the tob process and auto-starts on demand; rune launches deliver the seat template body as the agent first message (closing the gap the bench checker found: herdr prepends the body, rune execd only the runtime argv); tob agent status shows the unified party view with rune and herdr seats, name, backend, state and per-session tok/s from PiSessionUsageSampler. Herdr Core stays first-class; hc untouched.",
   "kind": "feature",
-  "state": "verifying",
-  "canonical_applied": true,
+  "state": "approved",
   "base_commit": "6a9a517945db44cd059c8bf8129b3c2800574c37",
   "created_at": 1796600599,
-  "updated_at": 1796627684,
+  "updated_at": 1796627758,
   "affected_specs": [
-    "core"
+    "core",
+    "daemon",
+    "dashboard",
+    "omlx",
+    "quest",
+    "vault",
+    "image"
   ],
   "affected_paths": [
     "Sources/TobKit",
