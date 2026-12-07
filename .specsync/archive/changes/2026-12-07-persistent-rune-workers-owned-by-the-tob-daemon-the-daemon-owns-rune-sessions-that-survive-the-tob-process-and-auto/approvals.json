@@ -92,6 +92,13 @@
         "quest: SPEC SECTION Public API": "bd6eedea2d2ecfe41063ad3bddca977fe7646b0a6fade5ff38077c0cadf65379",
         "vault: SPEC SECTION Public API": "4c6b744a08f589c83fc10df2cb70bcd658bb8a6e7b1f12f5d4b4856c8e6de16e"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796627793,
+      "digest": "b476bd68d60a3ff2e59fc0ed1bfa1f8588fb563282a4e4754dcab35ac48cf8fe",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],
