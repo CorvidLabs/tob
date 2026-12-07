@@ -66,6 +66,44 @@ jobs:
         if: always() && steps.sessions.outcome == 'failure'
         run: exit 1
 
+  # Hosted-runner guard (REQ-ci-1 enforcement, Grok audit 2026-12-07): prose
+  # did not stop release.yml landing self-hosted on a branch, so a job on an
+  # ephemeral hosted runner enforces the runner choices. Fails when
+  # release.yml is not macos-15, and — once the repository is public — when
+  # any workflow still names a self-hosted runner.
+  guard:
+    name: Runner policy guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout tob
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: release.yml must stay on a hosted runner
+        run: |
+          set -euo pipefail
+          if ! grep -q "runs-on: macos-15" .github/workflows/release.yml; then
+            echo "::error title=Runner policy guard::release.yml must select macos-15 (release builds never run on a trusted machine — REQ-ci-1)."
+            exit 1
+          fi
+          echo "release.yml is hosted (macos-15). OK."
+      - name: A public repository must have no self-hosted runners
+        env:
+          IS_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          if [ "$IS_PRIVATE" != "true" ]; then
+            if grep -rn "self-hosted" .github/workflows/ >/dev/null 2>&1; then
+              echo "::error title=Runner policy guard::The repository is public and a workflow still names a self-hosted runner — every workflow must be hosted-only at the visibility switch (REQ-ci-1 two-phase)."
+              grep -rn "self-hosted" .github/workflows/
+              exit 1
+            fi
+            echo "Repository is public and no self-hosted runners are named. OK."
+          else
+            echo "Repository is private: self-hosted CI jobs are allowed (release.yml is still checked above)."
+          fi
+
   build:
     needs: archive
     # CorvidLabs CI Mac while private; returns to a hosted ephemeral runner

@@ -1,8 +1,7 @@
-# Release: build tob in release mode and attach a tar.gz + SHA-256 checksum
-# as release assets. Runs on the CorvidLabs CI Mac (self-hosted) — release
-# builds never touch this Mac: a trojanized tag must not be able to publish
-# compromised binaries from a trusted machine. Public repos get free macOS
-# minutes.
+# Release: build tob in release mode and attach a tar.gz + SHA-256 checksum.
+# Release builds never touch the CorvidLabs CI Mac: a trojanized tag must not
+# be able to publish compromised binaries from a trusted machine (REQ-ci-1).
+# A hosted-runner guard job in ci.yml enforces this runner choice.
 name: Release
 
 on:
@@ -11,11 +10,11 @@ on:
 
 jobs:
   release:
-    runs-on: [self-hosted, macOS, corvidlabs-ci]
+    runs-on: macos-15
     timeout-minutes: 30
     env:
-      # the CI Mac's default toolchain must provide Swift 6.1+, which cannot
-      # resolve Package.resolved (swift-log needs tools 6.2). Pin Xcode 26.3.
+      # The hosted macos-15 image provides the pinned Xcode below; swift-log
+      # needs tools 6.2, which the image's default toolchain cannot resolve.
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     permissions:
       contents: write
