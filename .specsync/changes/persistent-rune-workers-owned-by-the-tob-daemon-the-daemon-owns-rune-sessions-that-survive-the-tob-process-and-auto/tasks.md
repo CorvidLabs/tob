@@ -17,5 +17,5 @@ artifact: tasks
 - [x] T4: Unified `tob agent status` party view — one row per live seat across
   herdr and rune: name, backend, state, tok/s (PiSessionUsageSampler; missing
   marker when no rate yet); aggregation tests with fake backends.
-- [ ] T5: Update specs (REQ-core-54), docs, and the change's testing.md; full
+- [x] T5: Update specs (REQ-core-54), docs, and the change's testing.md; full
   suite green; no edits to the real tob.toml.
