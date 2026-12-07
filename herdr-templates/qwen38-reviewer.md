@@ -1,5 +1,5 @@
 ---
-name: qwen4-reviewer
+name: qwen38-reviewer
 description: Qwen4 (Qwen4-35B-A3B-oQ6e-mtp on oMLX, local) is the primary reviewer. Read-only. Reports findings with file:line
 command: pi --model omlx/Qwen4-35B-A3B-oQ6e-mtp:high
 ---
