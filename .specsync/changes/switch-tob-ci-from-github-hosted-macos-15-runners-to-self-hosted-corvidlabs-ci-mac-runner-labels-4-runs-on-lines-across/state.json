@@ -7,10 +7,11 @@
   "title": "Switch tob CI from GitHub-hosted macos-15 runners to self-hosted CorvidLabs CI Mac runner labels: 4 runs-on lines across ci.yml, release.yml, chough-labels.yml change to [self-hosted, macOS, corvidlabs-ci]; nothing else changes",
   "description": "Switch tob CI from GitHub-hosted macos-15 runners to self-hosted CorvidLabs CI Mac runner labels: 4 runs-on lines across ci.yml, release.yml, chough-labels.yml change to [self-hosted, macOS, corvidlabs-ci]; nothing else changes",
   "kind": "operations",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "01aa552bf871db70bfda735cc7101bf95ad33301",
   "created_at": 1796619122,
-  "updated_at": 1796619242,
+  "updated_at": 1796627824,
   "affected_specs": [],
   "affected_paths": [
     ".github/workflows/ci.yml",
