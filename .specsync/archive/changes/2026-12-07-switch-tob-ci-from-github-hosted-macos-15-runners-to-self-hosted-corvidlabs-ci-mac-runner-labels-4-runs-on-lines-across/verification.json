@@ -1,0 +1,52 @@
+{
+  "timestamp": 1796627825,
+  "commit": "fc1f886c9a05201e86c1c37a36029d0a046261d6",
+  "contract_digest": "d0a7464815a545347d5a686830c576aca9838e596694310379e57680849a7d0c",
+  "execution_digest": "140db0bc0aa27edf44ce78d1730dd77ae5bda42015d83cf3949ca5c345e772b8",
+  "workspace_digest": "65795193be200fe468432db2d544a215869f910e9f3e652c688047fe6afc0393",
+  "acceptance_input_digest": "588424ebe9e19de61daaecd6083d15b5401325343ec97dcdd3861bac9c79b1c0",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": ".github/workflows/chough-labels.yml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "99e84f37222b4f744dd7adc316d434aa664e4095be63bd2b183535c3ad02e0bb",
+        "entry_digest": "ca1347d895803805ae772177e5747cc94637b49c0c98b72b4daf5c4afd8316bb",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".github/workflows/ci.yml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5c02f0d30473e394c780f4c2b1763cb83a477dc8de85116fdf98abbe35d92f7a",
+        "entry_digest": "f5aa5cf917fe3b6f6156fe62713e24e97b258a858e9b2ca28792f22999af8bf0",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".github/workflows/release.yml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "550376c9cc7afd91936931e78da083ced883dcd2db2ca4e4cb75bbdb876a0d8e",
+        "entry_digest": "4745a7c08e2236048aa7be2c710b2a18bd9b90f39a48ed56bb01148c2ac0a996",
+        "owners": [
+          "@exact:delivery"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec ci",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": []
+}
