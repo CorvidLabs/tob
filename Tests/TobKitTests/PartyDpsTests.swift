@@ -222,4 +222,126 @@ final class PartyDpsTests: XCTestCase {
         XCTAssertEqual(samples[0].terminal, "t9")
         XCTAssertEqual(samples[0].name, "flint")
     }
+
+    // MARK: - the unified party view (REQ-core-54)
+
+    /// Write one assistant-message session record into the slug directory of
+    /// `cwd` under `sessionsRoot` (the same layout pi writes, for the sampler
+    /// to find it). The slug uses the standardized path, exactly as the
+    /// sampler computes it.
+    private func writeFakeSession(cwd: String, sessionsRoot: URL, tokens: Int, durationMs: Int) throws -> URL {
+        let cwdURL = URL(fileURLWithPath: cwd, isDirectory: true)
+        let slugDir = sessionsRoot.appendingPathComponent(PiSessionUsageSampler.slug(forCwdPath: cwdURL.standardizedFileURL.path), isDirectory: true)
+        try FileManager.default.createDirectory(at: slugDir, withIntermediateDirectories: true)
+        let file = slugDir.appendingPathComponent("\(Date().timeIntervalSince1970).jsonl", isDirectory: false)
+        let message: [String: Any] = [
+            "role": "assistant",
+            "timestamp": Date().timeIntervalSince1970 * 1000,
+            "durationMs": durationMs,
+            "usage": ["output": tokens, "reasoning": 0, "input": 10],
+        ]
+        let entry: [String: Any] = ["type": "message", "message": message]
+        let line = String(data: try JSONSerialization.data(withJSONObject: entry), encoding: .utf8)!
+        try line.write(to: file, atomically: true, encoding: .utf8)
+        return file
+    }
+
+    /// T4 (REQ-core-54): the unified party table merges herdr rows (hc ls
+    /// sampling) and daemon rune rows into one list — name, backend, state —
+    /// with each row's tok/s from the session's own pi record (never the parsed
+    /// status line, never the machine-wide counter). A session with no record
+    /// yet is nil: the missing marker, never a guess.
+    func testPartySeatsMergeHerdrAndRuneWithSessionOwnedRates() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let herdrCwd = root.appendingPathComponent("herdr-cwd", isDirectory: true)
+        let runeCwd = root.appendingPathComponent("rune-cwd", isDirectory: true)
+        try FileManager.default.createDirectory(at: herdrCwd, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: runeCwd, withIntermediateDirectories: true)
+        // The herdr session: 150 tokens over 3 s of its own generation time.
+        try writeFakeSession(cwd: herdrCwd.path, sessionsRoot: root, tokens: 150, durationMs: 3000)
+        // The rune session: 100 tokens over 1 s.
+        try writeFakeSession(cwd: runeCwd.path, sessionsRoot: root, tokens: 100, durationMs: 1000)
+        let startedAt = Date().addingTimeInterval(-5)
+
+        let herdr = [
+            AgentSample(terminal: "t1", name: "flint", model: "omlx/A", tokPerSecond: 15.0, status: "working", cwd: herdrCwd.path),
+            AgentSample(terminal: "t2", name: "glm53", model: "omlx/B", tokPerSecond: 30.0, status: "idle", cwd: root.path),
+        ]
+        let rune = [
+            DaemonRuneStatus(name: "w-verb", state: "working", idle: false, cwd: runeCwd.path, startedAt: startedAt),
+            DaemonRuneStatus(name: "w-weekly", state: "idle", idle: true, cwd: root.path, startedAt: startedAt),
+        ]
+        let env: [String: String] = ["PI_SESSIONS_ROOT": root.path]
+        let seats = partySeats(herdr: herdr, rune: rune, env: env)
+        XCTAssertEqual(seats.count, 4, "one row per live seat across both backends")
+        let flint = seats.first { $0.name == "flint" }!
+        XCTAssertEqual(flint.backend, "herdr")
+        XCTAssertEqual(flint.state, "working")
+        XCTAssertEqual(flint.tokPerSecond ?? 0, 50.0, accuracy: 0.001, "the herdr row's rate is the session's own (150/3s), not the parsed 15")
+        let glm = seats.first { $0.name == "glm53" }!
+        XCTAssertNil(glm.tokPerSecond, "a herdr session with no pi record prints the missing marker, never a guess")
+        let verb = seats.first { $0.name == "w-verb" }!
+        XCTAssertEqual(verb.backend, "rune")
+        XCTAssertEqual(verb.state, "working")
+        XCTAssertEqual(verb.tokPerSecond ?? 0, 100.0, accuracy: 0.001, "the rune row's rate is the session's own (100/1s)")
+        let weekly = seats.first { $0.name == "w-weekly" }!
+        XCTAssertNil(weekly.tokPerSecond, "a rune session with no pi record prints the missing marker")
+    }
+
+    /// T4: the rune row's sample is bounded by the daemon's spawn time — a
+    /// session record started before the spawn does not count as this
+    /// session's rate (the daemon is the only one that knows the start).
+    func testPartySeatsRuneRateIsBoundedByTheSpawnTime() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-rune-since-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cwd = root.appendingPathComponent("rune-cwd", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+        // A record from before the spawn (an older session in the same cwd).
+        let slugDir = root.appendingPathComponent(
+            PiSessionUsageSampler.slug(forCwdPath: cwd.standardizedFileURL.path), isDirectory: true)
+        try FileManager.default.createDirectory(at: slugDir, withIntermediateDirectories: true)
+        let oldFile = slugDir.appendingPathComponent("old.jsonl", isDirectory: false)
+        let oldMessage: [String: Any] = [
+            "role": "assistant",
+            "timestamp": 1_000_000,
+            "durationMs": 1000,
+            "usage": ["output": 999, "reasoning": 0, "input": 10],
+        ]
+        let oldLine = String(data: try JSONSerialization.data(withJSONObject: ["type": "message", "message": oldMessage]), encoding: .utf8)!
+        try oldLine.write(to: oldFile, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1001)], ofItemAtPath: oldFile.path)
+
+        let startedAt = Date().addingTimeInterval(-5)
+        let seats = partySeats(
+            herdr: [],
+            rune: [DaemonRuneStatus(name: "w-verb", state: "working", idle: false, cwd: cwd.path, startedAt: startedAt)],
+            env: ["PI_SESSIONS_ROOT": root.path]
+        )
+        XCTAssertEqual(seats.count, 1)
+        XCTAssertNil(seats.first?.tokPerSecond, "the pre-spawn record does not count as the session's rate — the missing marker, never a guess")
+    }
+
+    /// T4: the party table renders one row per seat with name, backend, state
+    /// and tok/s; a missing rate prints a dash, never a guess.
+    func testRenderPartyTableShowsRatesAndDashesForMissing() {
+        let seats = [
+            PartySeat(name: "flint", backend: "herdr", state: "working", tokPerSecond: 150.7),
+            PartySeat(name: "w-verb", backend: "rune", state: "idle", tokPerSecond: nil),
+        ]
+        let text = renderPartyTable(seats)
+        XCTAssertTrue(text.contains("party: 2 live seat(s) (herdr 1, rune 1)"), "the table names the seat count and the backends: \(text)")
+        XCTAssertTrue(text.contains("flint"), "the herdr row names the seat: \(text)")
+        XCTAssertTrue(text.contains("herdr"), "the herdr row carries the backend: \(text)")
+        XCTAssertTrue(text.contains("150.70"), "the rate is formatted: \(text)")
+        let runeLine = text.components(separatedBy: "\n").first { $0.contains("w-verb") }
+        XCTAssertNotNil(runeLine, "the rune row renders: \(text)")
+        XCTAssertTrue(runeLine!.hasSuffix("-"), "the missing rate prints a dash: \(runeLine!)")
+        XCTAssertFalse(runeLine!.contains("nil"), "the missing rate never prints a nil placeholder: \(runeLine!)"
+        )
+    }
 }

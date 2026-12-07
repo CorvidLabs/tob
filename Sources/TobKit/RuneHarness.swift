@@ -40,6 +40,11 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     /// the tob repo's `herdr-templates/`): `<home>/.config/herdr-core/templates`.
     /// Injectable for tests; the `HOME`-derived default in production.
     public let templatesHome: URL
+    /// The repo mirror this backend falls back to when the templates home has
+    /// no copy of a template (the tob repo's `herdr-templates/`): `nil` means
+    /// no mirror (home only). Injectable for tests; the workspace-derived
+    /// default in production.
+    public let templatesMirror: URL?
 
     private let queue = DispatchQueue(label: "tob.runeharness")
     private var sessions: [String: RuneSession] = [:]
@@ -48,6 +53,11 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     /// success, never a re-signal of a reaped pid (REQ-core-42).
     private var stoppedSessions: Set<String> = []
     private var launchTasks: [String: String] = [:]
+    /// The template body for each pending agent-runtime launch task (REQ-core-54):
+    /// the body is the session's first send, the task the second — mirroring
+    /// Herdr's template dispatch, which delivers the body as the agent's first
+    /// message. An empty body (a template with no body) sends the task only.
+    private var launchBodies: [String: String] = [:]
     private var launchOutcomes: [String: Outcome] = [:]
     /// Sessions whose launch command is an agent runtime (a template or a
     /// resolved runtime argv), not a shell command: a runtime boots a TUI that
@@ -67,9 +77,10 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     /// session's latest turn, not from an older one.
     private var lastTurnSettledBySession: [String: Bool] = [:]
 
-    public init(sessionStore: HarnessSessionStore? = nil, templatesHome: URL? = nil) {
+    public init(sessionStore: HarnessSessionStore? = nil, templatesHome: URL? = nil, templatesMirror: URL? = nil) {
         self.sessionStore = sessionStore
         self.templatesHome = templatesHome ?? TobKit.resolvedHomeDirectory(in: ProcessInfo.processInfo.environment).appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        self.templatesMirror = templatesMirror ?? TemplateBodyLoader.mirrorDirectory(in: ProcessInfo.processInfo.environment)
     }
 
     // MARK: - spawn
@@ -100,6 +111,9 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         // for a template-backed agent launch, else the task as a shell command.
         let command: [String]
         var isAgentRuntime = false
+        /// The template body for a template-backed launch (REQ-core-54): the
+        /// agent's first message, the task the second.
+        var body: String?
         if taskText.isEmpty {
             if let runtime = options?.runtime, !runtime.isEmpty { command = runtime; isAgentRuntime = true }
             else if let template = options?.template, !template.isEmpty { command = try AgentCommandHarness.runtimeArgv(forTemplate: template, templatesHome: templatesHome, environment: ProcessInfo.processInfo.environment, seat: trimmedName); isAgentRuntime = true }
@@ -110,6 +124,7 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         } else if let template = options?.template, !template.isEmpty {
             command = try AgentCommandHarness.runtimeArgv(forTemplate: template, templatesHome: templatesHome, environment: ProcessInfo.processInfo.environment, seat: trimmedName)
             isAgentRuntime = true
+            body = try TemplateBodyLoader.body(forTemplate: template, templatesHome: templatesHome, mirror: templatesMirror, seat: trimmedName)
         } else {
             command = Self.launchCommand(for: taskText)
         }
@@ -138,7 +153,7 @@ public final class RuneHarness: Harness, @unchecked Sendable {
             saveLaunch(session: sessionID, outcome: .noTurn, turn: nil)
             return (sessionID, HarnessTurn(session: sessionID, turn: nil))
         }
-        queue.sync { launchTasks[sessionID] = task }
+        queue.sync { launchTasks[sessionID] = task; launchBodies[sessionID] = body }
         saveLaunch(session: sessionID, outcome: nil, turn: nil)
         return (sessionID, HarnessTurn(session: sessionID, turn: nil))
     }
@@ -227,6 +242,23 @@ public final class RuneHarness: Harness, @unchecked Sendable {
                         sessionObject,
                         boundSeconds: Self.bootQuietBoundSeconds(forWaitTimeout: timeout)
                     )
+                    // REQ-core-54: the template body is the agent's first
+                    // message (matching Herdr's template dispatch); the task
+                    // is the second send. An empty body (a template with no
+                    // body) delivers the task only, exactly as before.
+                    if let body = queue.sync { launchBodies[turn.session] }, !body.isEmpty {
+                        let bodyReply = try sessionObject.send(
+                            text: body,
+                            settleMs: RuneSession.defaultSettleMs,
+                            timeoutMs: Self.timeoutMs(for: timeout),
+                            waitForRegex: nil,
+                            noWait: false,
+                            noNewline: false
+                        )
+                        guard bodyReply.status == .ok else {
+                            throw RuneHarnessError.launchFailed(sessionID: turn.session, error: bodyReply.error ?? "the launch body did not settle")
+                        }
+                    }
                 }
                 let reply = try sessionObject.send(
                     text: task,
@@ -289,6 +321,10 @@ public final class RuneHarness: Harness, @unchecked Sendable {
             // flag: the next launch on this name re-decides it (qwen4 review
             // of the 2026-12-06 bench change).
             agentRuntimeSessions.remove(session)
+            // A reused session id must not inherit the old launch's body or
+            // task: the next launch on this name re-decides both.
+            launchBodies.removeValue(forKey: session)
+            launchTasks.removeValue(forKey: session)
         }
     }
 

@@ -222,13 +222,18 @@ struct AgentStatus: AsyncParsableCommand {
             entries.append((character, state, party))
         }
         if json {
-            // Additive section: when oMLX or hc is unreachable the panels still
-            // render; the DPS section is skipped with a stderr note (read-only
-            // command must not fail because a sampler backend is down).
-            let partyDpsReport = try? await Self.partyDpsStatusReport()
-            if partyDpsReport == nil {
-                FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
+            // Additive section: when hc or the daemon is unreachable the panels
+            // still render; the party table is skipped with a stderr note
+            // (read-only command must not fail because a sampler backend is
+            // down).
+            let (herdrSeats, herdrNote, runeSeats, runeNote) = await Self.unifiedPartySeats(env: ProcessInfo.processInfo.environment)
+            if let herdrNote {
+                FileHandle.standardError.write(Data("tob agent status: \(herdrNote)\n".utf8))
             }
+            if let runeNote {
+                FileHandle.standardError.write(Data("tob agent status: \(runeNote)\n".utf8))
+            }
+            let partySeats = herdrSeats + runeSeats
             let payload = CharacterPanelJSON(characters: entries.map { entry -> CharacterPanelJSONEntry in
                 CharacterPanelJSONEntry(
                     name: entry.state.name,
@@ -244,7 +249,7 @@ struct AgentStatus: AsyncParsableCommand {
                     sources: entry.state.sources,
                     computedAt: entry.state.computedAt
                 )
-            }, dps: partyDpsReport?.dps)
+            }, partySeats: partySeats.isEmpty ? nil : partySeats)
             if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
                 return printed
             } else {
@@ -281,35 +286,56 @@ struct AgentStatus: AsyncParsableCommand {
             }
         }
 
-        // Party DPS additive section (quest q-9-7): combined generation tok/s of
-        // the live seats, rendered after the roster.
-        let partyDpsReport = try? await Self.partyDpsStatusReport()
-        if partyDpsReport == nil {
-            FileHandle.standardError.write(Data("tob agent status: party DPS unavailable (oMLX or hc unreachable) — rendering panels only\n".utf8))
+        // The unified party table (REQ-core-54): one row per live seat across
+        // both backends — herdr rows from the existing hc ls sampling, rune
+        // rows from the daemon's rune sessions — with each row's tok/s from
+        // the session's own pi record (PiSessionUsageSampler); a missing rate
+        // is a dash, never a guess. The daemon is not auto-started here: the
+        // daemon-rune status/spawn paths own the auto-start, so a daemon-less
+        // machine renders the herdr rows and notes the absence.
+        let (herdrSeats, herdrNote, runeSeats, runeNote) = await Self.unifiedPartySeats(env: ProcessInfo.processInfo.environment)
+        if let herdrNote {
+            FileHandle.standardError.write(Data("tob agent status: \(herdrNote)\n".utf8))
         }
-        guard let partyDpsReport else { return text }
-        return text + renderPartyDps(partyDpsReport)
+        if let runeNote {
+            FileHandle.standardError.write(Data("tob agent status: \(runeNote)\n".utf8))
+        }
+        let seats = herdrSeats + runeSeats
+        guard !seats.isEmpty else { return text }
+        return text + renderPartyTable(seats)
     }
 
-    /// Party DPS additive section (quest q-9-7): combine the live seats' generation
-    /// tok/s with the oMLX usage sampler into one party report.
-    static func partyDpsStatusReport() async throws -> PartyStatusReport {
-        let kit = TobKit()
-        var modelDps: [String: TobModelDps] = [:]
+    /// The unified party table rows (REQ-core-54): herdr rows from the hc ls
+    /// sampling, rune rows from the daemon's rune sessions (no auto-start: a
+    /// daemon-absent machine renders the herdr rows and returns the absence
+    /// note). Each backend degrades independently — one backend down omits
+    /// its rows and notes the reason, it never fails the whole command.
+    static func unifiedPartySeats(env: [String: String]) async -> (herdr: [PartySeat], herdrNote: String?, rune: [PartySeat], runeNote: String?) {
+        var herdrSeats: [PartySeat] = []
+        var herdrNote: String?
         do {
-            let omlxClient = OmlxClient(baseURL: OmlxClient.baseURL(from: nil), apiKey: OmlxClient.resolveAPIKey())
-            let usage = try await omlxClient.fetchUsage(range: "today")
-            for model in usage.models ?? [] { modelDps[model.modelId ?? ""] = TobModelDps(from: model) }
+            let kit = TobKit()
+            let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
+            let samples = try await sampler.liveSamples()
+            herdrSeats = partySeats(herdr: samples, rune: [], env: env)
         } catch {
-            // oMLX is optional here: hc-parsed seats still render the party DPS
-            // when the sampler backend is down.
+            herdrNote = "party herdr rows unavailable (\(DaemonCore.plain(error))) — herdr rows omitted"
         }
-        let sampler = AgentSampler(client: HcClient(executable: kit.hcBinary))
-        let samples = try await sampler.liveSamples()
-        // The unknown-tok/s fallback (idle seats must not inherit the model's
-        // daily average) lives in TobKit: partyDps -> fillUnknownTps applies it
-        // only to seats whose tokPerSecond is nil and whose status is "working".
-        return PartyStatusReport(dps: partyDps(seats: samples, models: modelDps))
+        let config = try? DaemonConfig.load(env: env)
+        let socketURL = DaemonCore.runeSocketURL(env: env, config: config)
+        var runeSeats: [PartySeat] = []
+        var runeNote: String?
+        if DaemonRuneTransport.isAvailable(socketURL: socketURL) {
+            do {
+                let statuses = try DaemonRuneClient.status(socketURL: socketURL)
+                runeSeats = partySeats(herdr: [], rune: statuses, env: env)
+            } catch {
+                runeNote = "party rune rows unavailable (the daemon is not answering: \(DaemonCore.plain(error))) — rune rows omitted"
+            }
+        } else {
+            runeNote = "party rune rows unavailable (the tob daemon is not running) — rune rows omitted"
+        }
+        return (herdrSeats, herdrNote, runeSeats, runeNote)
     }
 
     /// Whether the locale in `env` renders UTF-8: the first set of `LC_ALL`,

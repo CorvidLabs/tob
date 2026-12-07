@@ -47,6 +47,24 @@ struct DaemonRun: AsyncParsableCommand {
             throw ExitCode(1)
         }
 
+        // REQ-core-54: when this daemon was auto-started by a command that
+        // needs it (DaemonHandle sets TOB_DAEMON_DETACH), it moves to its own
+        // session: the daemon must outlive the starting command, and must not
+        // take the SIGHUP of the caller's terminal. A hand-run `tob daemon
+        // run` stays in the caller's session, so Ctrl+C still stops it.
+        if (env["TOB_DAEMON_DETACH"] ?? "") == "1" {
+            _ = setsid()
+        }
+
+        // REQ-core-54: idempotent start — when the daemon is already running
+        // (the socket answers), this start is a no-op that exits 0, never an
+        // error.
+        let socketURL = DaemonCore.runeSocketURL(env: env, config: config)
+        if DaemonRuneTransport.isAvailable(socketURL: socketURL) {
+            print("tob daemon: already running (the rune socket answers at \(socketURL.path))")
+            return
+        }
+
         // REQ-daemon-2: every job — and every seat it names — is validated
         // before anything is spawned. One plain message per problem, non-zero
         // exit, nothing launched.
@@ -78,6 +96,12 @@ struct DaemonRun: AsyncParsableCommand {
                 let failed = results.contains { $0.outcome == "error" || $0.outcome == "blocked" }
                 if failed { throw ExitCode(1) }
             } catch let error as DaemonError {
+                // REQ-core-54: a second start that loses the lock race to a
+                // live daemon is a no-op, not an error.
+                if case .lockHeld(_, _) = error {
+                    print("tob daemon: already running (another daemon holds \(lockURL.path))")
+                    return
+                }
                 FileHandle.standardError.write(Data("tob daemon: \(error)\n".utf8))
                 throw ExitCode(1)
             }
@@ -106,7 +130,7 @@ struct DaemonRun: AsyncParsableCommand {
                         root: HarnessSessionStore.sessionStoreRoot(env: env["TOB_SESSIONS"], home: HarnessSessionStore.homeDirectory)
                     )
                 ),
-                socketURL: DaemonCore.runeSocketURL(env: env, config: config)
+                socketURL: socketURL
             )
             do {
                 try runeOwner.start()
@@ -139,6 +163,12 @@ struct DaemonRun: AsyncParsableCommand {
                 }
             }
         } catch let error as DaemonError {
+            // REQ-core-54: a second start that loses the lock race to a live
+            // daemon is a no-op, not an error.
+            if case .lockHeld(_, _) = error {
+                print("tob daemon: already running (another daemon holds \(lockURL.path))")
+                return
+            }
             FileHandle.standardError.write(Data("tob daemon: \(error)\n".utf8))
             throw ExitCode(1)
         }
@@ -169,21 +199,90 @@ struct DaemonStatus: AsyncParsableCommand {
     }
 }
 
-// MARK: - daemon rune (the ask-the-daemon read/stop surface)
+// MARK: - daemon rune (the ask-the-daemon surface)
 
-/// `tob daemon rune …` — read or stop a daemon-owned rune session by asking
-/// the tob daemon (REQ-daemon-1): the living session is the daemon's (it holds
-/// the RuneHarness and the rune PTY children); the HarnessSessionStore file is
-/// the outcome record, not the living session. When the daemon is absent the
-/// failure is plain and names it — never a hang.
+/// `tob daemon rune …` — spawn, read, stop, or list the daemon-owned rune
+/// sessions by asking the tob daemon (REQ-daemon-1, REQ-core-54): the living
+/// session is the daemon's (it holds the RuneHarness and the rune PTY
+/// children); the HarnessSessionStore file is the outcome record, not the
+/// living session. Each of these commands starts the daemon on demand when it
+/// is absent (idempotent: an already-running daemon is left alone), and when
+/// the daemon is absent and cannot be started the failure is plain and names
+/// the daemon and the fix — never a hang.
 struct DaemonRune: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "rune",
-        abstract: "Read or stop a daemon-owned rune session by asking the tob daemon.",
-        subcommands: [DaemonRuneReadCommand.self, DaemonRuneStopCommand.self]
+        abstract: "Spawn, read, stop, or list daemon-owned rune sessions by asking the tob daemon.",
+        subcommands: [DaemonRuneSpawnCommand.self, DaemonRuneReadCommand.self, DaemonRuneStopCommand.self, DaemonRuneStatusCommand.self]
     )
 
     mutating func run() async throws {}
+}
+
+/// A small helper shared by the daemon-rune commands: the daemon handle the
+/// command uses to make sure the daemon is running before it asks it
+/// anything (REQ-core-54 auto-start), built from the same config the daemon
+/// itself would load.
+private func daemonHandle(env: [String: String], config: DaemonConfig?) -> (handle: DaemonHandle, socketURL: URL) {
+    let socketURL = DaemonCore.runeSocketURL(env: env, config: config)
+    let logURL = DaemonCore.logFileURL(env: env, config: config)
+    let handle = DaemonHandle(socketURL: socketURL, env: env, logURL: logURL)
+    return (handle, socketURL)
+}
+
+struct DaemonRuneSpawnCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "spawn",
+        abstract: "Spawn a daemon-owned rune session by asking the daemon (it keeps the session alive after this command exits)."
+    )
+
+    @Argument(help: "The session name (e.g. tob-<seat>).")
+    var name: String
+
+    @Argument(help: "The task text.")
+    var task: String
+
+    @Option(name: .long, help: "The Herdr template for a template launch (the runtime the template's command: line names).")
+    var template: String?
+
+    @Option(name: .long, help: "Project working directory for the session (default: the current directory).")
+    var cwd: String?
+
+    @Flag(name: .long, help: "Start the session detached and come back at once.")
+    var background: Bool = false
+
+    @Option(name: .long, help: "Bound on the launch turn (seconds).")
+    var timeout: Double?
+
+    mutating func run() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let config = try? DaemonConfig.load(env: env)
+        let (handle, socketURL) = daemonHandle(env: env, config: config)
+        _ = handle.ensureRunning()
+        do {
+            let cwdPath = cwd ?? FileManager.default.currentDirectoryPath
+            let options = HarnessSpawnOptions(
+                background: background,
+                timeout: timeout,
+                template: template,
+                sessionTag: name
+            )
+            let (sessionID, turn) = try DaemonRuneClient.spawn(
+                name: name,
+                task: task,
+                cwd: cwdPath,
+                options: options,
+                socketURL: socketURL
+            )
+            print("spawned \(sessionID) (the daemon keeps it alive)\(turn.turn == nil ? " (the launch turn settles when the task is delivered)" : " (launch turn \(turn.turn!))")")
+        } catch let error as DaemonRuneError {
+            FileHandle.standardError.write(Data("tob daemon rune spawn: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("tob daemon rune spawn: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
 }
 
 struct DaemonRuneReadCommand: AsyncParsableCommand {
@@ -198,8 +297,10 @@ struct DaemonRuneReadCommand: AsyncParsableCommand {
     mutating func run() async throws {
         let env = ProcessInfo.processInfo.environment
         let config = try? DaemonConfig.load(env: env)
+        let (handle, socketURL) = daemonHandle(env: env, config: config)
+        _ = handle.ensureRunning()
         do {
-            let read = try DaemonRuneClient.read(session: session, socketURL: DaemonCore.runeSocketURL(env: env, config: config))
+            let read = try DaemonRuneClient.read(session: session, socketURL: socketURL)
             let status = read.status?.rawValue ?? "unknown"
             print("\(read.sessionID) status=\(status) complete=\(read.complete) (\(read.how))")
             if !read.text.isEmpty {
@@ -227,14 +328,46 @@ struct DaemonRuneStopCommand: AsyncParsableCommand {
     mutating func run() async throws {
         let env = ProcessInfo.processInfo.environment
         let config = try? DaemonConfig.load(env: env)
+        let (handle, socketURL) = daemonHandle(env: env, config: config)
+        _ = handle.ensureRunning()
         do {
-            try DaemonRuneClient.stop(session: session, socketURL: DaemonCore.runeSocketURL(env: env, config: config))
+            try DaemonRuneClient.stop(session: session, socketURL: socketURL)
             print("stopped \(session) (the daemon reaped its rune child)")
         } catch let error as DaemonRuneError {
             FileHandle.standardError.write(Data("tob daemon rune stop: \(error)\n".utf8))
             throw ExitCode(1)
         } catch {
             FileHandle.standardError.write(Data("tob daemon rune stop: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+}
+
+struct DaemonRuneStatusCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "status",
+        abstract: "List the daemon-owned rune sessions (name, state, idle) by asking the daemon."
+    )
+
+    mutating func run() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let config = try? DaemonConfig.load(env: env)
+        let (handle, socketURL) = daemonHandle(env: env, config: config)
+        _ = handle.ensureRunning()
+        do {
+            let statuses = try DaemonRuneClient.status(socketURL: socketURL)
+            if statuses.isEmpty {
+                print("no daemon-owned rune sessions")
+                return
+            }
+            for status in statuses {
+                print("\(status.name) state=\(status.state) idle=\(status.idle)")
+            }
+        } catch let error as DaemonRuneError {
+            FileHandle.standardError.write(Data("tob daemon rune status: \(error)\n".utf8))
+            throw ExitCode(1)
+        } catch {
+            FileHandle.standardError.write(Data("tob daemon rune status: \(error)\n".utf8))
             throw ExitCode(1)
         }
     }

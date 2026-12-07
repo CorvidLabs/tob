@@ -430,6 +430,8 @@ final class AgentPartyCouncilTests: XCTestCase {
         echo "FAKE-GOT:$line"
         read -r line
         echo "FAKE-GOT:$line"
+        read -r line
+        echo "FAKE-GOT:$line"
         """
         try script.write(to: agentPath, atomically: true, encoding: .utf8)
         let chmod = Process()

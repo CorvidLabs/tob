@@ -92,6 +92,18 @@ public struct DaemonRuneSessionWire: Codable, Sendable {
     public var template: String?
 }
 
+/// One daemon-owned rune session on the wire (`status`): the name, the
+/// activity state, whether it is idle, and the spawn's cwd and start time
+/// (the inputs of the per-session tok/s sample the unified party view runs —
+/// facts only the daemon knows, since it is the owner).
+public struct DaemonRuneStatusWire: Codable, Sendable {
+    public var name: String
+    public var state: String
+    public var idle: Bool
+    public var cwd: String?
+    public var startedAt: Date?
+}
+
 /// One response line on the daemon rune socket: `ok` plus the fields the op
 /// answers with (unused fields are nil on the wire).
 public struct DaemonRuneResponse: Codable, Sendable {
@@ -108,6 +120,7 @@ public struct DaemonRuneResponse: Codable, Sendable {
     public var transcriptHow: String?
     public var transcriptWhy: String?
     public var sessions: [DaemonRuneSessionWire]?
+    public var statuses: [DaemonRuneStatusWire]?
 
     public init(
         ok: Bool = false,
@@ -122,7 +135,8 @@ public struct DaemonRuneResponse: Codable, Sendable {
         transcriptComplete: Bool? = nil,
         transcriptHow: String? = nil,
         transcriptWhy: String? = nil,
-        sessions: [DaemonRuneSessionWire]? = nil
+        sessions: [DaemonRuneSessionWire]? = nil,
+        statuses: [DaemonRuneStatusWire]? = nil
     ) {
         self.ok = ok
         self.error = error
@@ -137,6 +151,7 @@ public struct DaemonRuneResponse: Codable, Sendable {
         self.transcriptHow = transcriptHow
         self.transcriptWhy = transcriptWhy
         self.sessions = sessions
+        self.statuses = statuses
     }
 }
 
@@ -342,6 +357,16 @@ where Backend.SessionID == String, Backend.TurnHandle == HarnessTurn, Backend.Tr
     /// an unbounded transcript across the socket.
     public static var transcriptBoundCharacters: Int { 65_536 }
 
+    /// The daemon's spawn record for one owned session (REQ-core-54): the
+    /// spawn's cwd and start time — the inputs of the per-session tok/s sample
+    /// the unified party view runs. The daemon is the owner, so it carries the
+    /// facts the client cannot get from the backend's `ls`.
+    private struct SpawnRecord {
+        let cwd: String?
+        let startedAt: Date
+    }
+    private var spawnRecords: [String: SpawnRecord] = [:]
+
     private var listenerFD: Int32 = -1
     private var serving = false
     private let stateQueue = DispatchQueue(label: "tob.daemon-rune-sessions.state")
@@ -519,6 +544,7 @@ let dirURL = socketURL.deletingLastPathComponent()
                     cwd: request.cwd.map { URL(fileURLWithPath: $0, isDirectory: true) },
                     options: options
                 )
+                stateQueue.sync { spawnRecords[sessionID] = SpawnRecord(cwd: request.cwd, startedAt: Date()) }
                 return DaemonRuneResponse(ok: true, session: sessionID, turnSession: turn.session, turnNumber: turn.turn)
             case "send":
                 guard let session = request.session else {
@@ -559,11 +585,28 @@ let dirURL = socketURL.deletingLastPathComponent()
                         DaemonRuneSessionWire(address: $0.address, state: $0.state, name: $0.name, template: $0.template)
                     }
                 )
+            case "status":
+                let refs = try backend.ls()
+                let statuses = refs.map { ref in
+                    // The state is the session's activity from the daemon's own
+                    // read (in-process, bounded); the ls() state is the
+                    // fallback for a backend that cannot read it.
+                    let status = (try? backend.read(ref.address))?.status
+                    return DaemonRuneStatusWire(
+                        name: ref.name ?? ref.address,
+                        state: status?.rawValue ?? ref.state,
+                        idle: status?.rawValue == "idle",
+                        cwd: self.spawnRecords[ref.address]?.cwd,
+                        startedAt: self.spawnRecords[ref.address]?.startedAt
+                    )
+                }
+                return DaemonRuneResponse(ok: true, statuses: statuses)
             case "kill":
                 guard let session = request.session else {
                     return DaemonRuneResponse(ok: false, error: "kill needs a session")
                 }
                 try backend.kill(session)
+                stateQueue.sync { spawnRecords.removeValue(forKey: session) }
                 return DaemonRuneResponse(ok: true, session: session)
             default:
                 return DaemonRuneResponse(ok: false, error: "unknown op '\(request.op)' (the seam serves spawn, send, read, wait, ls, kill)")
@@ -668,57 +711,5 @@ public final class DaemonRuneProxy: Harness, @unchecked Sendable {
         var request = DaemonRuneRequest(op: "kill")
         request.session = session
         _ = try DaemonRuneTransport.send(request, to: socketURL, readTimeout: 60)
-    }
-}
-
-// MARK: the ask-the-daemon read/stop surface
-
-/**
- The read/stop surface a later tob command uses to read or stop a
- conductor-started rune session by asking the daemon (REQ-daemon-1): the
- bounded transcript read and the kill, over the seam's socket. The
- HarnessSessionStore file remains the outcome record, not the living session —
- the living session is the daemon's.
- */
-public enum DaemonRuneClient {
-    /// One daemon-owned rune session's bounded transcript.
-    public struct RuneRead: Sendable, Equatable {
-        public let sessionID: String
-        public let status: HarnessStatus?
-        public let text: String
-        public let complete: Bool
-        public let how: String
-
-        public init(sessionID: String, status: HarnessStatus?, text: String, complete: Bool, how: String) {
-            self.sessionID = sessionID
-            self.status = status
-            self.text = text
-            self.complete = complete
-            self.how = how
-        }
-    }
-
-    /// Read one daemon-owned rune session's bounded transcript by asking the
-    /// daemon. When the daemon is absent this fails plainly, naming it — never
-    /// a hang.
-    public static func read(session: String, socketURL: URL, timeout: TimeInterval = 30) throws -> RuneRead {
-        var request = DaemonRuneRequest(op: "read")
-        request.session = session
-        let response = try DaemonRuneTransport.send(request, to: socketURL, readTimeout: timeout)
-        return RuneRead(
-            sessionID: response.transcriptSession ?? session,
-            status: response.transcriptStatus.flatMap(HarnessStatus.init(rawValue:)),
-            text: response.transcriptText ?? "",
-            complete: response.transcriptComplete ?? false,
-            how: response.transcriptHow ?? "transcript"
-        )
-    }
-
-    /// Stop one daemon-owned rune session by asking the daemon (kill). When
-    /// the daemon is absent this fails plainly, naming it — never a hang.
-    public static func stop(session: String, socketURL: URL, timeout: TimeInterval = 30) throws {
-        var request = DaemonRuneRequest(op: "kill")
-        request.session = session
-        _ = try DaemonRuneTransport.send(request, to: socketURL, readTimeout: timeout)
     }
 }

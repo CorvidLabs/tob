@@ -203,8 +203,10 @@ public enum AgentCommandHarness {
 
     /// The agent runtime argv a template launch runs: the template file's
     /// `command:` front-matter line, tokenized, executable resolved from the
-    /// environment's PATH when it is not already an absolute path. Throws the
-    /// honest refusal when the template is missing or carries no command line.
+    /// environment's PATH when it is not already an absolute path. The template
+    /// file resolves the way the body loader does (installed templates home
+    /// first, repo mirror `herdr-templates/` fallback). Throws the honest
+    /// refusal when the template is missing or carries no command line.
     public static func runtimeArgv(
         forTemplate template: String,
         templatesHome: URL,
@@ -213,10 +215,12 @@ public enum AgentCommandHarness {
     ) throws -> [String] {
         let trimmedTemplate = template.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedTemplate.isEmpty { throw AgentDrivingError.seatWithoutTemplate(seat: seat) }
-        let url = templatesHome.appendingPathComponent("\(trimmedTemplate).md", isDirectory: false)
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            throw AgentDrivingError.templateUnresolved(seat: seat, template: trimmedTemplate, reason: "the template file is missing at \(url.path)")
-        }
+        let url = try TemplateBodyLoader.resolveTemplateFile(
+            template: trimmedTemplate,
+            templatesHome: templatesHome,
+            mirror: TemplateBodyLoader.mirrorDirectory(in: environment),
+            seat: seat
+        )
         let contents = (try? String(contentsOfFile: url.path, encoding: .utf8)) ?? ""
         guard let commandLine = Self.templateCommandLine(in: contents) else {
             throw AgentDrivingError.templateUnresolved(seat: seat, template: trimmedTemplate, reason: "the template carries no `command:` line")
