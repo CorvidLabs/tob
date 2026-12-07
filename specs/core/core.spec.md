@@ -45,12 +45,17 @@ files:
   - Sources/TobKit/Chough.swift
   - Sources/TobKit/Harness.swift
   - Sources/TobKit/AgentCommandHarness.swift
+  - Sources/tob/Commands/Daemon.swift
   - Sources/TobKit/HerdrHarness.swift
   - Sources/TobKit/Seat.swift
   - Sources/TobKit/SpecSync.swift
   - Sources/TobKit/HumanIntent.swift
   - Sources/TobKit/Character.swift
   - Sources/TobKit/PartyDps.swift
+  - Sources/TobKit/DaemonRune.swift
+  - Sources/TobKit/DaemonRuneClient.swift
+  - Sources/TobKit/DaemonHandle.swift
+  - Sources/TobKit/TemplateBodyLoader.swift
   - Sources/TobKit/Party.swift
   - Sources/TobKit/Council.swift
   - Sources/TobKit/EvidenceLedger.swift
