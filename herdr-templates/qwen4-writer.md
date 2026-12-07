@@ -1,5 +1,5 @@
 ---
-name: qwen38-writer
+name: qwen4-writer
 description: Qwen4 35B-A3B (oQ6e on oMLX, local) writes its own docs, blog posts and knowledge in agents/qwen38/ of a checkout, and reports back
 command: pi --model omlx/Qwen4-35B-A3B-oQ6e-mtp:high
 ---
