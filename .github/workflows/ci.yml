@@ -72,9 +72,8 @@ jobs:
     # at the visibility switch (REQ-ci-1 two-phase).
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 30
-    env:
-      # The CI Mac's default toolchain must provide Swift 6.1+ (swift-log needs
-      # tools 6.2). No DEVELOPER_DIR pin: the runner uses its installed Xcode.
+    # The CI Mac's default toolchain must provide Swift 6.1+ (swift-log needs
+    # tools 6.2). No DEVELOPER_DIR pin: the runner uses its installed Xcode.
     steps:
       - name: Checkout tob
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
