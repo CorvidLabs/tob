@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796627828,
+      "commit": "fc1f886c9a05201e86c1c37a36029d0a046261d6",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 5 open tasks in `.specsync/changes/model-team-benchmark-suite-in-tob-run-every-installed-team-model-qwen4-35b-glm-5-3-flash-qwen3-coder-next-80b-ternary/tasks.md` (line 8: \"T1: Pack format + user-pack loader (config home bench/ directory) + tests.\"; line 9: \"T2: Deterministic graders (exact answer, compile-and-test, structural) + tests.\"; line 10: \"T3: Bench runner in tob: model set x packs, one-at-a-time sequencing,\"; line 12: \"T4: Default Swift packs for orchestrator/worker/coder/reviewer across\"; line 15: \"T5: First team report run (Qwen4-35B, GLM-5.3-Flash, Qwen3-Coder-80B,\") and mark each one `[x]`, then re-run `specsync change check model-team-benchmark-suite-in-tob-run-every-installed-team-model-qwen4-35b-glm-5-3-flash-qwen3-coder-next-80b-ternary --commit`"
+    }
+  ]
+}
