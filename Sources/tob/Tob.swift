@@ -2433,6 +2433,12 @@ struct PartyCast: AsyncParsableCommand {
         let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
         try store.save(file)
         print("wrote \(store.rootURL.appendingPathComponent("\(file.name).toml", isDirectory: false).path) (pinned; \(file.seats.count) seats)")
+        // F11 (design docs/DESIGN-party-layer.md §7–§8): the named degraded path
+        // or the queued review is part of the cast report — never a silent
+        // substitution (the warning is also recorded in the pinned file).
+        if let reviewWarning = file.reviewWarning, !reviewWarning.isEmpty {
+            print(reviewWarning)
+        }
     }
 }
 
