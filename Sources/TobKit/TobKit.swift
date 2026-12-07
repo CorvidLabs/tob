@@ -39,12 +39,11 @@ public struct TobKit {
           general agent / everyday chat: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-worker; codes, plans, review support, docs
           primary reviewer: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-reviewer; pair with glm53-reviewer
           checker: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-checker
-          intern, coding: omlx/Qwen3-Coder-Next-80B-MLX-4bit — template intern-worker; heads-down code with everything spelled out
-          intern, review: omlx/Qwen3-Coder-Next-80B-MLX-4bit — template intern-reviewer; review support on a diff the interns did not write
-          intern, light tasks: omlx/Ternary-Bonsai-2.5-27B-mlx-2bit — template bonsai-worker; small, tightly-scoped tasks
+          intern, coding: omlx/Ternary-Bonsai-2.5-27B-mlx-2bit — template bonsai-worker; small, tightly-scoped tasks
+          intern, review: omlx/Ternary-Bonsai-2.5-27B-mlx-2bit — template bonsai-reviewer; review support on a diff the intern seat did not write
           council: one model per family: GLM-5.3-Flash (Zhipu), Qwen4 35B (Alibaba), Bonsai (Ternary)
           context: 256K windows (262,144); see docs/MODELS.md
-          retired: Inkling, DeepSeek-V4.1-Flash, Flint, Nemotron, Ollama, Gemma; no Herdr template runs Claude
+          retired: Inkling, DeepSeek-V4.1-Flash, Flint, Qwen3-Coder-Next, Nemotron, Ollama, Gemma; no Herdr template runs Claude
         """
     }
 
