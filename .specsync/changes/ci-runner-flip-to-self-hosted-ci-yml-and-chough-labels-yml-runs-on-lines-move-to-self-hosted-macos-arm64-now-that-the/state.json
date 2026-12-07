@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the",
+  "slug": "ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the",
+  "title": "CI runner flip to self-hosted: ci.yml and chough-labels.yml runs-on lines move to [self-hosted, macOS, ARM64] now that the repo is private and CorvidLabs is out of hosted Actions minutes (Leif directed the switch in pi chat 2026-12-06); release.yml stays on hosted macos-15 to keep the release trust boundary; REQ-ci-1 amended to its two-phase form (private allows self-hosted, public flips back hosted-only in the same change as the visibility switch); developer docs updated to match",
+  "description": "CI runner flip to self-hosted: ci.yml and chough-labels.yml runs-on lines move to [self-hosted, macOS, ARM64] now that the repo is private and CorvidLabs is out of hosted Actions minutes (Leif directed the switch in pi chat 2026-12-06); release.yml stays on hosted macos-15 to keep the release trust boundary; REQ-ci-1 amended to its two-phase form (private allows self-hosted, public flips back hosted-only in the same change as the visibility switch); developer docs updated to match",
+  "kind": "operations",
+  "state": "approved",
+  "base_commit": "7e25c96bb7640fe95362093ffe2fef6a28eddea7",
+  "created_at": 1796620100,
+  "updated_at": 1796620177,
+  "affected_specs": [
+    "ci"
+  ],
+  "affected_paths": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/chough-labels.yml",
+    "specs/ci/requirements.md",
+    "specs/ci/history",
+    "docs/DEVELOPERS.md",
+    "CONTRIBUTING.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "ci.yml and chough-labels.yml select [self-hosted, macOS, ARM64] for every job while the repo is private; release.yml keeps macos-15; no pull_request_target/workflow_run introduced; third-party actions stay SHA-pinned; docs/DEVELOPERS.md and CONTRIBUTING.md updated to describe the two-phase runner policy; the public flip-back duty recorded in the requirement"
+  ],
+  "selected_artifacts": [
+    "context",
+    "plan",
+    "testing"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
