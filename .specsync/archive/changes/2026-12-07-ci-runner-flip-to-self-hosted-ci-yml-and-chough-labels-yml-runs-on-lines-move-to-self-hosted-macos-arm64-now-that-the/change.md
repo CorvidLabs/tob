@@ -1,6 +1,6 @@
 ---
 id: ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the
-state: verifying
+state: archived
 type: operations
 base_commit: 7e25c96bb7640fe95362093ffe2fef6a28eddea7
 ---
