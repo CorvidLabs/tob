@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796620255,
+      "commit": "6bd351c71a342878b96ca7d6544c10779952e90e",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-ci-1; add a row for it to the `## Requirement evidence` table in .specsync/changes/ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the/testing.md"
+    },
+    {
+      "timestamp": 1796620265,
+      "commit": "6bd351c71a342878b96ca7d6544c10779952e90e",
+      "contract_digest": "84d0ed266db1fe977ea83e000630b224ae0b964e39ea0c85fde8efc4dd26cc76",
+      "execution_digest": "865a986b0c816d61a4b05f92c26ba41990bfff85aed82c09b1009c5367129401",
+      "workspace_digest": "c5fc0fee836093a223f51bbc2dd613f3b5ba1fc0a0c09660206b6d5851228162",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    }
+  ]
+}
