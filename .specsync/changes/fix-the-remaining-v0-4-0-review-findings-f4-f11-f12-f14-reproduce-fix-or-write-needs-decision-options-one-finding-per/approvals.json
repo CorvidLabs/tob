@@ -1,0 +1,61 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796686493,
+      "digest": "9f5dfe9ffc8c169d8b8e637a8504cd52369d8dff6c6a3cdc484243be49acb22b",
+      "note": "Approved by 0xLeif at the Chough gate \"Approve the scope of fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per\": \"yes, approve the scope\" (pi chat (this session), Leif's reply, 2026-12-07). Relayed and recorded by pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z) at 2026-12-07T23:34:52Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+        "title": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+        "description": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "dashboard",
+          "package",
+          "pi"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/",
+          "Tests/",
+          "docs/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Each of F4, F11, F12, F14 is reproduced on macOS with the real build, then fixed or written up as needs-decision with options; one commit per finding carrying its finding number; full swift test green with the real count; CHANGELOG [Unreleased] and README match the shipped behaviour"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "e5506c867deae6fa0cf25a50466af45fc3e2b734bcd30571082a460a82da09f5",
+        "dashboard": "473c7c962759fe8c59ecc636c9c0d7cf381925c5b059eebca3ae5cb90f7117eb",
+        "package": "d035371aefa8e327790f7676e0ceb1333c79cd4ea73e2b20073e3e7569c0ecf7",
+        "pi": "488343ced4c637b63a01b721fb9bfc78150003d39d7c53132035ac0705473e43"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION Public API": "dcfc30f4fecc784079ff3a861ec6296b814bf257c69b94d3843462c96cc14a73",
+        "dashboard: SPEC SECTION Behavioral Examples": "6b9fd0419cc196de9f48915a2d912f8480f8349c1b16c8abd2d1a3fa88bbd7c9",
+        "package: SPEC SECTION Behavioral Examples": "7e4e71719470a5441077e1f48a24684731764a2bd74e354c4b1bd1c092d91bf9",
+        "pi: SPEC SECTION Public API": "c4ceb517f399768268a4f764ab5a86b00045f5a37491941c8e448921796cbcc8"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "yes, approve the scope",
+        "where": "pi chat (this session), Leif's reply, 2026-12-07",
+        "recorded_by": "pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z)"
+      }
+    }
+  ],
+  "reopenings": []
+}
