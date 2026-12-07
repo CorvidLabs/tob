@@ -7,14 +7,14 @@ on:
     branches: [ main ]
 
 # One run per ref: a new push to the same PR cancels the superseded run
-# instead of queueing behind it (post-switch, every job is a hosted ephemeral runner).
+# instead of queueing behind it.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 # REQ-ci-1: no stranger-authored code ever executes on a runner we trust.
-# Post-switch (public): every job — pull_request, push and tags — selects an
-# ephemeral GitHub-hosted runner (macos-15 or later). A fork PR supplies its
+# Post-switch (public): every job — pull_request, push and tags — returns to
+# an ephemeral GitHub-hosted runner (macos-15 or later). A fork PR supplies its
 # own workflow file (runs-on included), so the guarantee is enforced by the
 # runner labels and the repo setting "Require approval for all external
 # contributors" (enabled at the visibility switch), plus the rule: never
@@ -27,11 +27,11 @@ jobs:
   # change or an open Chough session does not build until both are archived.
   archive:
     name: Archive
-    # Hosted on purpose: after the flip the budget concern is gone and the
-    # day-one gate for fork PRs is "Require approval for all external
-    # contributors" (repo settings). macos-15 here, chough-labels.yml label,
-    # release.yml.
-    runs-on: macos-15
+    # Self-hosted while private (REQ-ci-1 two-phase): the CorvidLabs CI Mac
+    # fleet takes CI + labels jobs; release.yml stays hosted. The day-one gate
+    # for fork PRs is "Require approval for all external contributors" (repo
+    # settings). At the visibility switch every workflow returns to hosted.
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 5
     steps:
       - name: Check out the pull request head
@@ -68,12 +68,12 @@ jobs:
 
   build:
     needs: archive
-    # Hosted ephemeral runner for every event (push, tags, pull_request) —
-    # post-switch no self-hosted job exists in this repository.
-    runs-on: macos-15
+    # CorvidLabs CI Mac while private; returns to a hosted ephemeral runner
+    # at the visibility switch (REQ-ci-1 two-phase).
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 30
     env:
-      # macos-15's default toolchain is Xcode 16.4 (Swift 6.1), which cannot
+      # The CI Mac's toolchain must provide Swift 6.1+ (the CI Mac must have
       # resolve Package.resolved (swift-log needs tools 6.2). Pin Xcode 26.3.
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
