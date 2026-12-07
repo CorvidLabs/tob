@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the",
+  "reviewer": "leif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "a590a7c2b23abda64aa18b368defe10682bf3ffe",
+  "contract_digest": "84d0ed266db1fe977ea83e000630b224ae0b964e39ea0c85fde8efc4dd26cc76",
+  "execution_digest": "865a986b0c816d61a4b05f92c26ba41990bfff85aed82c09b1009c5367129401",
+  "workspace_digest": "68f08938b8fdfc626f6087608434594f9c5eb36d90e7aac16afa1fc03f932580",
+  "timestamp": 1796620397,
+  "relayed_by": {
+    "decided_by": "leif",
+    "words": "switch to self-hosted.... cuz corvidlabs is out of github hosted actions.. thanks",
+    "where": "pi chat, 2026-12-06 (direction), re-review of the reworked PR requested 2026-12-07",
+    "recorded_by": "pi (this chat session, Qwen4-35B assistant)"
+  }
+}

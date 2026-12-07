@@ -1,0 +1,336 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796576182,
+      "digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-facing-install-and-package-testing-accuracy",
+        "title": "Stranger-facing-install-and-package-testing-accuracy",
+        "description": "stranger-facing-install-and-package-testing-accuracy",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "package"
+        ],
+        "affected_paths": [
+          "README.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is not hand-edited"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "package": "96b6e21216406294e7aa15ae7dddbead195a64eca3f27a9322f7c2cfb77fbbfe"
+      },
+      "approved_delta_bases": {
+        "package: REQUIREMENT REQ-package-3": "4cc6c99df46b2cd560688e36485975009087996245b27ba5ac79fef2a66472ac",
+        "package: REQUIREMENT REQ-pkg-3": "683574c9c42f4b030fcdec79de95484f5b34d3c3ac00fbea5457b2475aed1469"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "A",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'A' choosing option A from the stranger-accuracy stop report — amend REQ-pkg-3 through the SpecSync change: the in-repo path package Packages/RuneCore is part of tob's own source, not an external dependency",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796576191,
+      "digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-facing-install-and-package-testing-accuracy",
+        "title": "Stranger-facing-install-and-package-testing-accuracy",
+        "description": "stranger-facing-install-and-package-testing-accuracy",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "package"
+        ],
+        "affected_paths": [
+          "README.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is not hand-edited"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "package": "fc3f579d28323a0e8c719bb7a139c79c67a0b3c7e83642e92e0e2fd856e57e01"
+      },
+      "approved_delta_bases": {
+        "package: REQUIREMENT REQ-pkg-3": "683574c9c42f4b030fcdec79de95484f5b34d3c3ac00fbea5457b2475aed1469"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "A",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'A' choosing option A from the stranger-accuracy stop report — amend REQ-pkg-3 through the SpecSync change: the in-repo path package Packages/RuneCore is part of tob's own source, not an external dependency",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796577596,
+      "digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-facing-install-and-package-testing-accuracy",
+        "title": "Stranger-facing-install-and-package-testing-accuracy",
+        "description": "stranger-facing-install-and-package-testing-accuracy",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "package"
+        ],
+        "affected_paths": [
+          "README.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is not hand-edited"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "package": "4fdd6fbd1f5a5445bb847d54eb1a4ce4ac3267fb7225b3d7465daf1481cff870"
+      },
+      "approved_delta_bases": {
+        "package: REQUIREMENT REQ-pkg-3": "1fb279baa3af2be20422cdcd4fbfb630d5fe13b66186cf7ad62452d67bea357f",
+        "package: SPEC SECTION Constraints": "0a7b96c5913bfd39cf43d89857565daf0448ddb38ce02935853f825e705d5c50"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "A",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'A' choosing option A from the stranger-accuracy stop report — amend REQ-pkg-3 through the SpecSync change (in-repo path package is tob's own source); constraints alignment follows the reviewer's finding",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796577624,
+      "digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-facing-install-and-package-testing-accuracy",
+        "title": "Stranger-facing-install-and-package-testing-accuracy",
+        "description": "stranger-facing-install-and-package-testing-accuracy",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "package"
+        ],
+        "affected_paths": [
+          "README.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is not hand-edited"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "package": "fc3f579d28323a0e8c719bb7a139c79c67a0b3c7e83642e92e0e2fd856e57e01"
+      },
+      "approved_delta_bases": {
+        "package: REQUIREMENT REQ-pkg-3": "1fb279baa3af2be20422cdcd4fbfb630d5fe13b66186cf7ad62452d67bea357f"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "A",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'A' — amend REQ-pkg-3 through the SpecSync change (in-repo path package is tob's own source)",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796578251,
+      "digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-facing-install-and-package-testing-accuracy",
+        "title": "Stranger-facing-install-and-package-testing-accuracy",
+        "description": "stranger-facing-install-and-package-testing-accuracy",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "package"
+        ],
+        "affected_paths": [
+          "README.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is edited only through the delta plus the one-time Constraints-prose hand edit Leif's option-A ruling permits (recorded in context.md)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "package": "6b28682c5fc203c726445448453a9c4990f2cfa75f827168ff6f12b2dfe31100"
+      },
+      "approved_delta_bases": {
+        "package: REQUIREMENT REQ-pkg-2": "dabbefde7e38e45e6f88d7350417cc4ed6af2234791de892c49b6bf3e36b32da",
+        "package: REQUIREMENT REQ-pkg-3": "1fb279baa3af2be20422cdcd4fbfb630d5fe13b66186cf7ad62452d67bea357f"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "yes",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'yes' approving the scope extension to amend REQ-pkg-2 into REQ-package-2 (RuneCore in TobKit's dependency list; TobKitTests depends on TobKit and tob), consistent with his ruling A on the in-repo path package",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796578643,
+      "digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-facing-install-and-package-testing-accuracy",
+        "title": "Stranger-facing-install-and-package-testing-accuracy",
+        "description": "stranger-facing-install-and-package-testing-accuracy",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "package"
+        ],
+        "affected_paths": [
+          "README.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is edited only through the delta plus the one-time Constraints-prose hand edit Leif's option-A ruling permits (recorded in context.md)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "package": "690d64cabb27c6aca22f0ed420280e4f261f3415fbdae2b6ad1892d5e79571fa"
+      },
+      "approved_delta_bases": {
+        "package: REQUIREMENT REQ-package-2": "0e24e0f477a1d3f5348e259d1c4fe042be1a3b316cfd407b1b429f30f199ca85",
+        "package: REQUIREMENT REQ-package-3": "ada823ebd55462aa65a9433cf4ff67297a8131b30cb9df8f66220d46841da142",
+        "package: REQUIREMENT REQ-pkg-2": "9c862ae3937f0df6c882d8d012eec7ea119f7b09b1a0285bcb15ca295629333f",
+        "package: REQUIREMENT REQ-pkg-3": "1fb279baa3af2be20422cdcd4fbfb630d5fe13b66186cf7ad62452d67bea357f"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "yes",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'yes' approving the scope extension to amend REQ-pkg-2 into REQ-package-2 (RuneCore in TobKit's dependency list; TobKitTests depends on TobKit and tob), consistent with his ruling A; covers the relocation and wording fixes from the round-4 review",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796578995,
+      "digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-facing-install-and-package-testing-accuracy",
+        "title": "Stranger-facing-install-and-package-testing-accuracy",
+        "description": "stranger-facing-install-and-package-testing-accuracy",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "package"
+        ],
+        "affected_paths": [
+          "README.md",
+          "specs/package/requirements.md",
+          "specs/package/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "the README install section states building from source works today and the curl install line works after the repository becomes public, with no claim that the repo is already public; specs/package/testing.md's manual QA and REQ-pkg-3 coverage line describe the real Package.swift: HTTPS exact pins and the in-repo RuneCore path package; specs/package/requirements.md is edited only through the delta plus the one-time Constraints-prose hand edit Leif's option-A ruling permits (recorded in context.md)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "package": "6174614fa1ba319ce9417ed1fa2475eec7d725103fd9155b2eb4f4bc68e37e49"
+      },
+      "approved_delta_bases": {
+        "package: REQUIREMENT REQ-package-2": "9499b78afd65266ae0930bbac4252e7f8c4ae53f08144c7a00b0d7a6390b2912",
+        "package: REQUIREMENT REQ-package-3": "ada823ebd55462aa65a9433cf4ff67297a8131b30cb9df8f66220d46841da142",
+        "package: REQUIREMENT REQ-pkg-2": "9c862ae3937f0df6c882d8d012eec7ea119f7b09b1a0285bcb15ca295629333f",
+        "package: REQUIREMENT REQ-pkg-3": "1fb279baa3af2be20422cdcd4fbfb630d5fe13b66186cf7ad62452d67bea357f"
+      },
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "yes",
+        "where": "pi chat (pi harness session t14z), 2026-12-06: Leif's reply 'yes' approving the scope extension to amend REQ-pkg-2 into REQ-package-2, consistent with his ruling A; covers the relocation, the five-external-products count fix, and the manifest-review evidence wording from the round-4/5 reviews",
+        "recorded_by": "pi-t14z"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796579541,
+      "digest": "15213125c124063608227b1c8083e63eaf34f981e6d4973c45bd5e2a38429640",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

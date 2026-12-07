@@ -136,11 +136,13 @@ docs/                   (these docs, images/, research notes)
    build.
 2. **build** — `swift build` + `swift test`.
 
-Both jobs run on ephemeral GitHub-hosted runners (`macos-15`) — no
-self-hosted machine ever executes CI code (REQ-ci-1). Fork PRs additionally
-require maintainer approval before any workflow runs (a repo setting enabled
-at the visibility flip). `.github/workflows/release.yml` runs on a hosted
-runner too, on `v*` tags: release build, packaged as
+While the repository is private, the CI and chough-labels jobs run on the
+CorvidLabs CI Mac (`[self-hosted, macOS, ARM64]`) — no stranger-authored code
+ever executes on a self-hosted machine (REQ-ci-1's two-phase policy: fork PRs
+additionally require maintainer approval before any workflow runs). The
+release workflow always stays on a hosted `macos-15` runner. At the
+visibility flip, every workflow returns to hosted-only runners in the same
+change. `.github/workflows/release.yml` runs on `v*` tags: release build, packaged as
 `tob-<arch>-apple-darwin.tar.gz`, and attached to the GitHub release for
 `scripts/install.sh`.
 

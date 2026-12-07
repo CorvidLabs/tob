@@ -12,11 +12,12 @@ permissions:
 
 jobs:
   label:
-    # REQ-ci-1: hosted only — a fork PR supplies its own workflow file, and the
-    # fork guard below is belt-and-braces only (fork PRs have a read-only token
-    # and cannot set labels anyway).
+    # REQ-ci-1 two-phase: self-hosted while private (no stranger-authored code
+    # can reach this runner while the repo blocks external contributors; fork
+    # PRs have a read-only token and cannot set labels anyway). Returns to a
+    # hosted runner at the visibility switch.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, macOS, corvidlabs-ci]
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - name: Check out the repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

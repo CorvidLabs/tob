@@ -1093,4 +1093,3 @@ Acceptance Criteria:
   with a unit test exists in this change and the report says so.
 - The real seats config is byte-identical before and after the bench.
 - The report ends the change: no default switch happens inside it.
-
