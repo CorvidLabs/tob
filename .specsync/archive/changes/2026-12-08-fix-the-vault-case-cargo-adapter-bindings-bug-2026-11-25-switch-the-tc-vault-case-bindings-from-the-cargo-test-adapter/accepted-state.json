@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter",
+  "slug": "fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter",
+  "title": "Fix the vault-case cargo-adapter bindings (bug 2026-11-25): switch the TC-vault-* case bindings from the cargo-test adapter, which always records not-run in this Swift package, to the command adapter running swift test --filter with expect_output fragments; verify a real passed observation and record it on the bug",
+  "description": "Fix the vault-case cargo-adapter bindings (bug 2026-11-25): switch the TC-vault-* case bindings from the cargo-test adapter, which always records not-run in this Swift package, to the command adapter running swift test --filter with expect_output fragments; verify a real passed observation and record it on the bug",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "769ead451250a25e087e52f88bc716de388fa7fa",
+  "created_at": 1796695269,
+  "updated_at": 1796764099,
+  "affected_specs": [
+    "vault"
+  ],
+  "affected_paths": [
+    ".chough/cases/vault.cases.toml",
+    ".chough/cases/",
+    ".specsync/rebaseline-ledger.jsonl",
+    "specs/vault/"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Each TC-vault-* case binding in .chough/cases/vault.cases.toml runs its swift test via the command adapter (swift test --filter <test>) and a real chough cases run records a passed observation on at least one vault case; no binding references the cargo-test adapter afterward"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter",
+  "implementation_commit": "6b3a07de99bd3e596d7c05483f885d0c04151d6b",
+  "implementation_tree": "07b0deb646aa3960143732efa80f7a36a1c9bfc3",
+  "contract_digest": "45496566d45cb399d7558cb3aa1aaf7340a98beee97e5191e9fb7cfb99df086d",
+  "workspace_digest": "661bda4ebdebdfcb7e2871e70c7aa23402e1ac94b0f1df26bfdf7e2bfdb2df34",
+  "closing_digest": "824536727abfa0edc2ac070b1dc97ce520e86f71a58905289ae0ad1d33024499",
+  "review_digest": "2e3cb2f2c5067a721ed8de6ecd141a3c8d06965fff02e5cc8989c39e156859c9",
+  "finalization_digest": "4a7e5ca8e40d686bbb73ba4f7d65d25d3a98627faaa008f2ea2764eb50f710d0",
+  "timestamp": 1796764099
+}

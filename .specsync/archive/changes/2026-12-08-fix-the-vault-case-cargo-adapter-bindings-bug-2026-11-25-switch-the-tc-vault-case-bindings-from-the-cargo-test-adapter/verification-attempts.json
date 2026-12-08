@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796764022,
+      "commit": "c62267c2748290d7aaa9594ad8f959c126cbcf86",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-vault-15; add a row for it to the `## Requirement evidence` table in .specsync/changes/fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter/testing.md"
+    },
+    {
+      "timestamp": 1796764086,
+      "commit": "bde9dcda57141513058bfed90e40f0509554cf69",
+      "contract_digest": "45496566d45cb399d7558cb3aa1aaf7340a98beee97e5191e9fb7cfb99df086d",
+      "execution_digest": "28433ef08a705495a00f68decba753ff03eb39f0ccc274d467f2f60aef2f6fc5",
+      "workspace_digest": "661bda4ebdebdfcb7e2871e70c7aa23402e1ac94b0f1df26bfdf7e2bfdb2df34",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-vault-15"
+      ]
+    },
+    {
+      "timestamp": 1796764087,
+      "commit": "e67bd5700c4f148c307c5934b4e3430d3073accd",
+      "contract_digest": "45496566d45cb399d7558cb3aa1aaf7340a98beee97e5191e9fb7cfb99df086d",
+      "execution_digest": "28433ef08a705495a00f68decba753ff03eb39f0ccc274d467f2f60aef2f6fc5",
+      "workspace_digest": "661bda4ebdebdfcb7e2871e70c7aa23402e1ac94b0f1df26bfdf7e2bfdb2df34",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-vault-15"
+      ]
+    },
+    {
+      "timestamp": 1796764087,
+      "commit": "6b3a07de99bd3e596d7c05483f885d0c04151d6b",
+      "contract_digest": "45496566d45cb399d7558cb3aa1aaf7340a98beee97e5191e9fb7cfb99df086d",
+      "execution_digest": "28433ef08a705495a00f68decba753ff03eb39f0ccc274d467f2f60aef2f6fc5",
+      "workspace_digest": "661bda4ebdebdfcb7e2871e70c7aa23402e1ac94b0f1df26bfdf7e2bfdb2df34",
+      "acceptance_input_digest": "95c79e93ad373a9270664f68a7e24c78c14d8d9b72fc8509c82387d54ec8b891",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": ".chough/cases/core.agent-panel.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "1de18ea3140e306f79b292464fe53c3d368d358af22ab644974bd76351692237",
+            "entry_digest": "654ea47f285c45c528c9280e2fe597624f7f03d04bcf3175567c7d23c0a24c03",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.character.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b7fce773d2e81ae34152a6ead9ece9423430a669f36aa9bb013406b6c4dc3e05",
+            "entry_digest": "3a3cdac58dc37e0799d39703654174fd55207325b45c3fb30d522e84ced35380",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.doctor.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "cbe0060ac0ace9fc2284377b5c9c9f469bf229e9bb14f9665af305f7ba98273c",
+            "entry_digest": "b555d9a5f6ec41a618530053cbd6ceb3db978c34cefb1920a2a78350f176cd79",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.failure-stderr.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "914da272ca697fe3e30c604944d79e4418e7ae77649bd741acb3d8d1447d45da",
+            "entry_digest": "e0f14593496f803b1bbca41f9838f401899e20f5aaae2ff5d3217676c69be7ae",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.image3d-restyle.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "53f3856b94c736a515bbee7f5947edd44b70e86acb49829c49f9364f5ee02211",
+            "entry_digest": "3c5f0a33c393e0bc11dc490414ad959e752d1d7f2191f23ec62659207dc444d7",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.providers-slice1.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "981be6d7aaf340f597f8d9980f27ec3b70a75310aae0d2cbcab0ce49dca83dec",
+            "entry_digest": "57c9ea643522a772e80f8347e4f38963ce3a0db194f8b801a83b356338feac01",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.quest-goal-ticks.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "6f0f95025483dcbed1c4a86cb30cca0bd527b9c65c42f87f0eea3455905d29fb",
+            "entry_digest": "d1fca8524894b339cd4af9e0ed6de3082d3c407ffc3b8047ae69ce83ac1ad82c",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.quest.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "2a61f953e71b48d4c5670393ce0455f0a43448fa7e3eb7417c2c8bc38a77e63d",
+            "entry_digest": "37787533f43a057a67bf5f67efb17a22e8b3e0632b988091eacc5d5dd4f6b047",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/core.version-constant.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "735872d9b942dc8b81e5f151cc130e17ba6d3fc6cd5d7b7cede152941b86ff7f",
+            "entry_digest": "e4c9d112b26bc81af48f871ee0b013f55be270820e375662ffc19d8120664b44",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/daemon.jobs.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "bcbfdbf28f5d4d01d91ff85f56274919f61980a31363286e6bfcbae4d6ff0259",
+            "entry_digest": "94484862cd3e867282786c5ab573ff5c5363929cda917c0f2124fc2f2b68254b",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/image.comfy-backend.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e3b4ebf140398a46d4df2442a1bb4ac80ffd5429de607a29844d4dab9a1db35d",
+            "entry_digest": "9b334f1d308cf4e26d602e880bcfa9dec1f706b7b43898c9c6be83adb7033bb6",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".chough/cases/vault.cases.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "095b53a380a4e0585d36961a3fedb82e3f86ec7df9de556159d2eac077a5de69",
+            "entry_digest": "b78aaf5c25ef231db2244aadd5057711f01dcdac42cf6f754d59b8297970e31c",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": ".specsync/rebaseline-ledger.jsonl",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "23c5e33de1c2dadb7263705a0a10ec2a378bf36a71bc99dff6f7b2eb4a2935bb",
+            "entry_digest": "5e793550a56adfe2cc428008f6dba68c90ce9b0208db04a3464fa735a34bbeb7",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/vault/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "929e1cc9c9e0d3016b3ac1a7f23278b19e73e1048ce6852c1388eaba8799f780",
+            "entry_digest": "f1ea4f5257445ed151652ea5bd57a675818119ad2c34bf1f4b531ed62d0781fd",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/history/fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "3368cb7d1ee420d7856bafb87aafd92b108722cf12f86f6a75579deb0dc0285d",
+            "entry_digest": "7993ee8cec8cca4cf150d34c7d70925df25edfe619a60c56664f9dc5c42d92d8",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/history/index-titles-drop-surrounding-yaml-quotes-title-x-indexes-as-x.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "66ced377a34eb62f0435d6c91e34e9485cbba11d5b9fe3fb2dd8956da19e4543",
+            "entry_digest": "4352e809064b044d9b5253d3d504fa775b39e38731e22d90e63d5ca028901eee",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/history/readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "56f34130f60c17ae5bfbde58951850e0ea4b795c1bd7738f77eef5be8bfb9902",
+            "entry_digest": "080f80284c59924c9eb2f6b7a6614885726dc3b9615d1c1958b034411d63ebfe",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/history/vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "be19a3c0fa2faa04544fc972864e9f202ee1b24381a9868efa643dfad988ff4a",
+            "entry_digest": "5c2ff60bea97e96d04440d703bf932cd2785fb0bbbd254094384999c91b6e20f",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/history/vault-index-title-fallback-drops-the-md-extension-not-one-character.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "4ebaa981ec95463bd40b635907ef79f84f1a1c228417b0db2008d648a572b18c",
+            "entry_digest": "7ad67c54809b04c94f5599e06507c9abac4df3c5401be337f828abbd02f5c254",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7f5da56eb1cce8a7ab86506655fd1608be07292a22955c28f5a9131e01727d4e",
+            "entry_digest": "d34d56709073734ba202c59686669bc8b42d30f772754e9e3bcd4c7a72c6d578",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "73caf451d022276fcfbeebb7222a70467380b0804c2d8002d9e8b64e93c28521",
+            "entry_digest": "abb97e90405f1ef1d775d76eccbd39f9c488aa076457449f0e414bbf6bff1ee4",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "86984e4faa39bb0b24bf8a7414331ea592df4bfe17cbaa7b19ff53bbfa0b536d",
+            "entry_digest": "90754379aa844ee3609a5517f78f1f337132471f7e39dfe338ebeb4db13e9d13",
+            "owners": [
+              "vault"
+            ]
+          },
+          {
+            "path": "specs/vault/vault.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e748698b1214b2dbf6eee4ba6bbdf69d2cd1c69016f13419643562f29212ec4b",
+            "entry_digest": "452c8fcbd1d8e1b253fafb888a805028246fcb29efd36aa0ddc218d1bb50e2ad",
+            "owners": [
+              "vault"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-vault-15"
+      ]
+    }
+  ]
+}
