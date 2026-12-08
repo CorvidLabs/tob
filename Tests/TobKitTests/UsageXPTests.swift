@@ -112,13 +112,15 @@ final class UsageXPTests: XCTestCase {
     }
 
     /// Review finding 3: `agent do quest <id>` keys the QUEST ID, not the
-    /// `quest` keyword — a second distinct quest pays again.
+    /// `quest` keyword — a second distinct quest pays again. F6: the driving
+    /// shape is name-first, so the named seat leads and the quest id keys the
+    /// pay.
     func testAgentDoQuestKeysTheQuestIdNotTheKeyword() throws {
         Tob.usageClaim = "flint"
         defer { Tob.usageClaim = nil }
-        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-1"], environment: env())
-        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-1"], environment: env())
-        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-2"], environment: env())
+        Tob.payUsageXP(arguments: ["agent", "flint", "do", "quest", "q-1"], environment: env())
+        Tob.payUsageXP(arguments: ["agent", "flint", "do", "quest", "q-1"], environment: env())
+        Tob.payUsageXP(arguments: ["agent", "flint", "do", "quest", "q-2"], environment: env())
         let events = try events()
         XCTAssertEqual(events.count, 2)
         XCTAssertEqual(events[0].workItem, "usage:agent-do:q-1")
@@ -156,6 +158,16 @@ final class UsageXPTests: XCTestCase {
         XCTAssertEqual(events[0].actor, "flint", "the claim is the root --as, not a subcommand token")
     }
 
+    /// F6 (v0.4.0 review): the name-first driving shape `tob agent <seat> <verb>`
+    /// pays the named seat — the named seat's stop earns its usage row — and the
+    /// verb-first driving mis-shape the CLI refuses pays nothing at the pay site.
+    func testVerbFirstAgentDrivingMisShapePaysNothing() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.payUsageXP(arguments: ["agent", "do", "quest", "q-1"], environment: env())
+        XCTAssertEqual(try events().count, 0, "the verb-first driving shape is refused; it must not pay")
+    }
+
     /// The TOB_AS environment variable claims the invocation like `--as`.
     func testTOBASEnvironmentVariableClaimsTheInvocation() throws {
         Tob.usageClaim = nil
@@ -164,6 +176,19 @@ final class UsageXPTests: XCTestCase {
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events[0].actor, "flint")
         XCTAssertEqual(events[0].workItem, "usage:quest-done:q-3-1")
+    }
+
+    // MARK: - F8: the honest n/a run pays nothing
+
+    /// F8 (v0.4.0 review): the ledger-ci-sync usage pay is gated at the pay
+    /// site — an invocation whose ci-sync never synced a green run pays
+    /// nothing, and the honest n/a keeps its pinned exit-0 semantics.
+    func testLedgerCiSyncWithoutASyncedGreenRunPaysNothing() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.ciSyncGreenRunSynced = false
+        Tob.payUsageXP(arguments: ["ledger", "ci-sync"], environment: env())
+        XCTAssertEqual(try events().count, 0, "an honest n/a (nothing synced) must pay nothing")
     }
 
     // MARK: - dedup + distinct targets
@@ -179,6 +204,29 @@ final class UsageXPTests: XCTestCase {
         let events = try events()
         XCTAssertEqual(events.count, 2, "same target deduped, distinct target paid: \(events.map(\.workItem))")
         XCTAssertTrue(events.allSatisfy { $0.witnessed })
+    }
+
+    // MARK: - F9: one capped row per (seat, work item, UTC day)
+
+    /// F9 (Leif-confirmed): one capped row per (seat, work item, UTC day) — a
+    /// repeat of the same write past the cap is a duplicate, not a second capped
+    /// row; distinct targets each get their own capped row.
+    func testSameTargetTwiceOverTheCapIsOneCappedRow() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        // Spend the day's budget: 20 paid rows, then the 21st distinct write caps.
+        for index in 1...20 {
+            Tob.payUsageXP(arguments: ["quest", "log", "cap-f9-q-\(index)", "line"], environment: env())
+        }
+        Tob.payUsageXP(arguments: ["quest", "log", "cap-f9-q-21", "line"], environment: env())
+        let afterCap = try events()
+        XCTAssertEqual(afterCap.count, 21)
+        XCTAssertEqual(afterCap.filter { !$0.witnessed }.count, 1)
+        // The capped write, paid again over the same UTC day, is a duplicate — one
+        // capped row per (seat, work item, UTC day), not a second capped row.
+        Tob.payUsageXP(arguments: ["quest", "log", "cap-f9-q-21", "line"], environment: env())
+        let afterRepeat = try events()
+        XCTAssertEqual(afterRepeat.count, 21, "the repeat of the capped write is a duplicate, not a second capped row")
     }
 
     // MARK: - the daily cap
@@ -267,6 +315,43 @@ final class UsageXPTests: XCTestCase {
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events[0].workItem, "usage:party-cast:main-duo")
     }
+
+    // MARK: - F5: the real target of a writing argv
+
+    /// F5 (v0.4.0 review HIGH): the pay site's work item is the parsed
+    /// command's real positional — flag-first and flag-last argv shapes resolve
+    /// to the SAME write (and pay once), and a different prompt is a different
+    /// write that pays again.
+    func testFlagOrderingsResolveToTheSameWorkItemAndDifferentPromptsPayAgain() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.payUsageXP(arguments: ["image", "generate", "--model", "sd15", "a cat"], environment: env())
+        Tob.payUsageXP(arguments: ["image", "generate", "a cat", "--model", "sd15"], environment: env())
+        Tob.payUsageXP(arguments: ["image", "generate", "--backend", "comfyui", "a cat"], environment: env())
+        Tob.payUsageXP(arguments: ["image", "generate", "a cat"], environment: env())
+        let recorded = try events()
+        XCTAssertEqual(recorded.count, 1, "flag-first / flag-last / flag-free argv for the same prompt dedup to one pay: \(recorded.map(\.workItem))")
+        XCTAssertEqual(recorded[0].workItem, "usage:image-generate:\(EvidenceLedger.shortHash(of: "a cat"))")
+        Tob.payUsageXP(arguments: ["image", "generate", "a dog"], environment: env())
+        let afterPay = try events()
+        XCTAssertEqual(afterPay.count, 2, "a different prompt is a different write and pays again")
+    }
+
+    // MARK: - F6: the name-first driving shape pays the named seat
+
+    /// F6 (v0.4.0 review HIGH): the name-first driving shape `tob agent <seat>
+    /// stop` pays the named seat — the pay map resolves the seat the way the
+    /// name-first CLI shape carries it, so the seat's stop earns its usage row.
+    func testNameFirstAgentStopPaysTheNamedSeat() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        Tob.payUsageXP(arguments: ["agent", "qwen38", "stop"], environment: env())
+        let events = try events()
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].actor, "flint")
+        XCTAssertEqual(events[0].workItem, "usage:agent-stop:qwen38")
+        XCTAssertTrue(events[0].witnessed)
+    }
 }
 
 /// Review finding 6, the real entry point: `interceptUsageClaim` claims only
@@ -311,5 +396,27 @@ final class UsageInterceptTests: XCTestCase {
         let (claim, rest) = Tob.interceptUsageClaim(["--as"])
         XCTAssertNil(claim)
         XCTAssertEqual(rest, ["--as"])
+    }
+
+}
+
+/// F12 (v0.4.0 review LOW): the driving mis-shapes the name-first agent shape
+/// cannot hold — `tob agent stop <seat>`, `tob agent send <text>`,
+/// `tob agent do quest <id>`-shaped argv — refuse with the documented shape's
+/// usage line, before the real parser sees them, so the error is the documented
+/// shape rather than ArgumentParser's generic "Unexpected argument".
+final class AgentDrivingMisShapeTests: XCTestCase {
+    func testVerbFirstDrivingMisShapesRefuseWithTheDrivingVerb() {
+        XCTAssertEqual(Tob.agentDrivingMisShape(["agent", "stop", "qwen38"]), "stop")
+        XCTAssertEqual(Tob.agentDrivingMisShape(["agent", "send", "hi"]), "send")
+        XCTAssertEqual(Tob.agentDrivingMisShape(["agent", "do", "quest", "q-1"]), "do")
+    }
+
+    func testNameFirstDrivingAndReadsAreNotMisShaped() {
+        XCTAssertNil(Tob.agentDrivingMisShape(["agent", "flint", "stop"]))
+        XCTAssertNil(Tob.agentDrivingMisShape(["agent", "flint", "do", "quest", "q-1"]))
+        XCTAssertNil(Tob.agentDrivingMisShape(["agent", "status"]))
+        XCTAssertNil(Tob.agentDrivingMisShape(["quest", "list"]))
+        XCTAssertNil(Tob.agentDrivingMisShape(["agent"]))
     }
 }

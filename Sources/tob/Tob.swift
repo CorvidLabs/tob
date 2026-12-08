@@ -8,6 +8,12 @@ struct Tob: AsyncParsableCommand {
     /// invocation — `tob --as <seat> …` or `TOB_AS=<seat>`. Only a name that
     /// matches a configured character pays; humans omitting both earn nothing.
     ///
+    /// F8 (v0.4.0 review): the `ledger ci-sync` invocation the pay site is
+    /// answering — set by the command when a green run was actually synced, so
+    /// the ledger-ci-sync usage pay is gated at the pay site (an honest n/a, or
+    /// a run that was not green / delivered no head, writes nothing).
+    nonisolated(unsafe) static var ciSyncGreenRunSynced = false
+
     /// The claim is intercepted from the raw argv before ASP parses (and the
     /// flag removed from the argv ASP sees), because the pay site runs after
     /// the subcommand dispatches and ASP does not hand the parsed root back
@@ -30,6 +36,18 @@ struct Tob: AsyncParsableCommand {
         "agent": ["send", "stop", "do"],
     ]
 
+    /// SOURCE 5 (usage-xp-1, REQ-core-41): the character claiming this
+    /// invocation — `tob --as <seat> …` or `TOB_AS=<seat>`. Only a name that
+    /// matches a configured character pays; humans omitting both earn nothing.
+    ///
+    /// The claim is intercepted from the raw argv before ASP parses (and the
+    /// flag removed from the argv ASP sees), because the pay site runs after
+    /// the subcommand dispatches and ASP does not hand the parsed root back
+    /// from `parseAsRoot`. Exposed as the root `--as` option so `tob --help`
+    /// shows the documented attribution flag (F13).
+    @Option(name: [.customLong("as")], help: "Character panel claiming this invocation — the seated character that earns usage XP for a writing command (`--as <seat>` or TOB_AS). Humans omitting it earn nothing.")
+    var asSeat: String?
+
     /// The usage-XP pay site: called after the dispatched subcommand exits 0.
     /// Resolves the claim against the configured character roster, computes
     /// `usage:<verb>:<target>`, dedups against the ledger, applies the 20-row
@@ -40,36 +58,14 @@ struct Tob: AsyncParsableCommand {
     static func payUsageXP(arguments: [String], environment: [String: String] = ProcessInfo.processInfo.environment) {
         let claim = usageClaim ?? environment["TOB_AS"].map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         guard !claim.isEmpty else { return } // a human or an unnamed agent: no row
-        // The writing pair: first token + second token in the paying map.
-        let tokens = arguments
-        guard tokens.count >= 2,
-              let paying = payingVerbs[tokens[0]], paying.contains(tokens[1]) else { return }
-        let verb = "\(tokens[0])-\(tokens[1])"
-        // The target: the first token after the verb that is not a flag or a
-        // flag value; "-" when none (e.g. `tob ledger ci-sync`). Review finding
-        // 3: `agent do quest <id>` — the token after `do` is the subcommand
-        // keyword `quest`, so the id AFTER it is the target, not the keyword.
-        var target = "-"
-        if tokens.count >= 3 {
-            var rest = Array(tokens[2...])
-            if tokens[1] == "do", rest.first == "quest", rest.count >= 2 {
-                rest = Array(rest.dropFirst()) // the quest id follows the keyword
-            }
-            if let index = rest.firstIndex(where: { !$0.hasPrefix("-") }) {
-                let previous = index == rest.startIndex ? nil : rest[rest.index(before: index)]
-                if previous == nil || previous?.hasPrefix("-") == true {
-                    target = rest[index]
-                }
-            }
-        }
-        // Review finding 7: a free-text target (quest new's goal, image
-        // generate's prompt) must not land raw in the hash-chained ledger — a
-        // stable 12-hex sha256 prefix keys it instead (same text → same key,
-        // so dedup still works; distinct texts still distinct).
-        if target != "-" && looksLikeFreeText(target) {
-            target = EvidenceLedger.shortHash(of: target)
-        }
-        let workItem = "usage:\(verb):\(target)"
+        // The writing pair and its REAL target (F5): the paying verb pair plus
+        // the positional the parsed command actually carried — never a flag
+        // value — with free text keyed by its short hash.
+        guard let workItem = usageWorkItem(for: arguments) else { return }
+        // F8 (v0.4.0 review): the ledger-ci-sync usage pay is gated at the pay
+        // site — it runs only when a green run was actually synced; an honest n/a
+        // writes nothing and the pinned n/a exit-0 semantics are unchanged.
+        if Tob.isLedgerCISyncPay(arguments) && !Tob.ciSyncGreenRunSynced { return }
         do {
             let kit = TobKit()
             let roster = try AgentStatus.characterRoster(env: environment)
@@ -93,6 +89,78 @@ struct Tob: AsyncParsableCommand {
     /// new's goal, image generate's prompt).
     static func looksLikeFreeText(_ token: String) -> Bool {
         token.count > 64 || token.contains(" ")
+    }
+
+    /// F5 (v0.4.0 review HIGH): the usage work item for one writing invocation
+    /// — `usage:<verb>:<target>`. The verb is the paying verb pair, the target
+    /// the REAL positional of the parsed command (a flag value is never a
+    /// target; the walk skips flag names and their values and honours `--`),
+    /// with free text keyed by its short hash so the ledger never carries raw
+    /// prose. Nil for reads and for commands outside the paying map.
+    static func usageWorkItem(for arguments: [String]) -> String? {
+        guard let (verb, target) = usageVerbAndTarget(for: arguments) else { return nil }
+        let finalTarget = target == "-" ? "-" : (looksLikeFreeText(target) ? EvidenceLedger.shortHash(of: target) : target)
+        return "usage:\(verb):\(finalTarget)"
+    }
+
+    /// F8: whether this writing argv is the ledger-ci-sync pay — the CI
+    /// evidence pay whose green runs are gated on a run actually being synced.
+    static func isLedgerCISyncPay(_ arguments: [String]) -> Bool {
+        return arguments.count >= 2 && arguments[0] == "ledger" && arguments[1] == "ci-sync"
+    }
+
+    /// F6: the driving verbs of the documented name-first agent shape
+    /// (`tob agent <seat> status | send <text> | stop | do quest <id>`): the seat
+    /// name leads, the driving verb follows.
+    static func isDrivingAction(_ token: String) -> Bool { ["send", "stop", "do"].contains(token) }
+
+    /// F5 + F6 (v0.4.0 review): the paying verb pair and its real target for
+    /// one writing argv. The agent-driving shape is name-first
+    /// (`tob agent <seat> send|stop|do quest <id>`); everything else rides the
+    /// fixed paying map with the first real positional as the target ("-" when
+    /// there is none, e.g. `tob ledger ci-sync`).
+    static func usageVerbAndTarget(for arguments: [String]) -> (verb: String, target: String)? {
+        guard arguments.count >= 2 else { return nil }
+        let tokens = arguments
+        if tokens[0] == "agent" {
+            // F6: the documented driving shape is name-first — the named seat
+            // leads, the driving verb follows — and the pay map resolves it that
+            // way, so the named seat's stop/send/do earns its usage row. The
+            // verb-first driving forms are refused mis-shapes (F12) and never
+            // reach a pay.
+            guard tokens.count >= 3, Tob.isDrivingAction(tokens[2]) else { return nil }
+            let action = tokens[2]
+            if action == "do" {
+                // `tob agent <seat> do quest <id>`: the quest id after the `quest`
+                // keyword is the target, not the keyword.
+                if tokens.count >= 5, tokens[3] == "quest" { return ("agent-do", tokens[4]) }
+                return ("agent-do", "-")
+            }
+            // `tob agent <seat> stop|send`: the named seat is the work target.
+            return ("agent-\(action)", tokens[1])
+        }
+        guard let paying = Tob.payingVerbs[tokens[0]], paying.contains(tokens[1]) else { return nil }
+        let verb = "\(tokens[0])-\(tokens[1])"
+        // F5: the target is the parsed command's real positional, not argv
+        // scanning — skip flag names and their values, honour `--`, take the
+        // first positional, "-" when there is none (e.g. `tob ledger ci-sync`).
+        var target: String? = nil
+        var skipNext = false
+        var endOfOptions = false
+        for token in Array(tokens[2...]) {
+            if endOfOptions {
+                if target == nil, !token.hasPrefix("-") { target = token }
+                continue
+            }
+            if token.hasPrefix("-") {
+                if token == "--" { endOfOptions = true }
+                skipNext = true
+                continue
+            }
+            if skipNext { skipNext = false; continue }
+            if target == nil { target = token }
+        }
+        return (verb, target ?? "-")
     }
 
     /// Extract the root-position usage claim (review finding 6): scan only
@@ -122,10 +190,38 @@ struct Tob: AsyncParsableCommand {
         return (nil, rest)
     }
 
+    /// F12 (v0.4.0 review LOW): the verb-first driving refusal — the documented
+    /// name-first shape is `tob agent <name> status | send | stop | do quest`, so
+    /// the verb-first driving forms are refused with that shape's usage line,
+    /// never driven, and never falling through to ArgumentParser's generic
+    /// "Unexpected argument" for a mis-shaped driving argv.
+    static func refuseVerbFirstDriving(verb: String) -> Never {
+        FileHandle.standardError.write(Data("agent: unknown command '\(verb)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
+        FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
+        Tob.exit(withError: ExitCode(64))
+    }
+
+    /// F12: a driving argv the name-first shape cannot hold — `agent <verb> …`
+    /// with a driving verb first and trailing tokens (`tob agent stop qwen38`,
+    /// `tob agent send hi`, `tob agent do quest q-1`) — so the refusal rides the
+    /// documented-shape usage line before the real parser sees it.
+    static func agentDrivingMisShape(_ arguments: [String]) -> String? {
+        guard arguments.count >= 3, arguments.first == "agent" else { return nil }
+        let verb = arguments[1]
+        if ["send", "stop", "do"].contains(verb) { return verb }
+        return nil
+    }
+
     static func main() async {
         let argv = Array(CommandLine.arguments.dropFirst())
         let (claim, arguments) = interceptUsageClaim(argv)
         usageClaim = claim
+        // F12: a driving mis-shape refuses with the documented-shape usage line
+        // before the real parser sees it (no generic ArgumentParser "Unexpected
+        // argument" for `tob agent stop <seat>`-shaped argv).
+        if let verb = Tob.agentDrivingMisShape(arguments) {
+            Tob.refuseVerbFirstDriving(verb: verb)
+        }
         do {
             let command = try Tob.parseAsRoot(arguments)
             var runnable = command
@@ -169,6 +265,7 @@ struct Tob: AsyncParsableCommand {
             Harness.self,
             SeatCommand.self,
             Omlx.self,
+            Providers.self,
             Dashboard.self,
             Agent.self,
             AgentCouncil.self,
@@ -845,14 +942,14 @@ struct Guide: AsyncParsableCommand {
         print(kit.orchestraSummary)
         print()
         print("Launch (tob hc forwards to hc; both are the same Herdr Core):")
-        print("  tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker \"<task>\"")
-        print("  tob hc run --bg --name r-<issue> --cwd <checkout> qwen38-reviewer \"<diff>\"")
-        print("  tob hc run --bg --name r2-<issue> --cwd <checkout> flint-reviewer \"<diff Flint did not write>\"")
-        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> inkling2-reviewer \"<second check from another family>\"")
+        print("  tob hc run --bg --name w-<issue> --cwd <checkout> qwen4-worker \"<task>\"")
+        print("  tob hc run --bg --name w-<issue> --cwd <checkout> bonsai-worker \"<small task>\"")
+        print("  tob hc run --bg --name r-<issue> --cwd <checkout> qwen4-reviewer \"<diff>\"")
+        print("  tob hc run --bg --name r2-<issue> --cwd <checkout> glm53-reviewer \"<second check from another family>\"")
         print()
         print("Pi's subagent package is off. Start agents with hc or tob hc.")
         print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")
-        print("Pi's default chat model is omlx/Qwen3.8-27B-oQ6e-mtp. Herdr templates pin their own models.")
+        print("Pi's default chat model is omlx/Qwen4-35B-A3B-oQ6e-mtp. Herdr templates pin their own models.")
         print("No local model remembers Chough. Put the house rules in the prompt.")
         print("Server status: `tob omlx status` (sections: Server, Memory, Models, Usage, Live, SSD cache; flags: `--url`, `--range`, `--json`).")
         print("Details: docs/MODELS.md")
@@ -1608,7 +1705,7 @@ struct Harness: AsyncParsableCommand {
 struct HarnessRun: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr).")
 
-    @Argument(help: "Seat name, e.g. flint-worker.")
+    @Argument(help: "Seat name, e.g. qwen4.")
     var seat: String
 
     @Argument(help: "Task text.")
@@ -1719,7 +1816,7 @@ struct SeatList: AsyncParsableCommand {
 struct SeatShow: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "show", abstract: "Resolve one seat by name; refuse unknown or incomplete seats plainly.")
 
-    @Argument(help: "Seat name, e.g. flint-worker.")
+    @Argument(help: "Seat name, e.g. qwen4.")
     var name: String
 
     mutating func run() throws {
@@ -1885,50 +1982,19 @@ struct DashboardUninstall: ParsableCommand {
  * plain-ASCII fallback. Read-only: no ledger, no character state writes.
  */
 struct Agent: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "agent", abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).", subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentCouncil.self])
+
     /// The agent seat/character name — the documented name-first shape
     /// (`tob agent <name> status | send | stop | do quest`); nil renders the
     /// roster (`tob agent status`).
     @Argument(help: "The agent seat/character name; omit for the roster view (name-first: tob agent <name> status | send | stop | do quest).")
     var seatName: String?
 
-    static let configuration = CommandConfiguration(
-        commandName: "agent",
-        abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
-        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentCouncil.self]
-    )
-
-    /// No subcommand dispatched: the optional seat positional above consumed
-    /// the leading token, so a bare (`tob agent`) or verb-led (`tob agent status`)
-    /// invocation lands here and renders the roster unless the consumed token
-    /// named a configured seat.
-    mutating func run() async throws {
-        // Verb-first driving forms are refused: the documented shape is
-        // name-first (`tob agent <name> status | send | stop | do quest`).
-        if let seatName, ["send", "stop", "do"].contains(seatName) {
-            FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
-            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
-            throw ExitCode(1)
-        }
-        let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
-        let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
-        let text = try await AgentStatus.render(
-            env: ProcessInfo.processInfo.environment,
-            seatName: resolvedSeat?.id,
-            panel: nil,
-            scorecard: [],
-            json: false,
-            ascii: false,
-            profile: nil
-        )
-        print(text)
-    }
-}
-
-struct AgentStatus: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
-
-    @ParentCommand var parent: Agent
-
+    // F3 (v0.4.0 review HIGH): the roster flags also ride the parent, so the
+    // bare-verb roster forms (`tob agent status --json`, `tob agent status
+    // --panel <seat>`, `tob agent status --ascii`) parse through the real parser
+    // — the optional seat positional takes the leading verb token, and the
+    // parent's own options are the flag source the bare-verb form needs.
     @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
 
@@ -1945,14 +2011,42 @@ struct AgentStatus: AsyncParsableCommand {
     var profile: String?
 
     mutating func run() async throws {
-        let text = try await Self.render(
+        // Verb-first driving forms are refused: the documented shape is
+        // name-first (`tob agent <name> status | send | stop | do quest`).
+        if let seatName, ["send", "stop", "do"].contains(seatName) {
+            FileHandle.standardError.write(Data("agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n".utf8))
+            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
+            throw ExitCode(1)
+        }
+        let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
+        let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
+        let text = try await AgentStatus.render(
             env: ProcessInfo.processInfo.environment,
-            seatName: parent.seatName,
+            seatName: resolvedSeat?.id,
             panel: panel,
             scorecard: scorecard,
             json: json,
             ascii: ascii,
             profile: profile
+        )
+        print(text)
+    }
+}
+
+struct AgentStatus: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
+
+    @ParentCommand var parent: Agent
+
+    mutating func run() async throws {
+        let text = try await Self.render(
+            env: ProcessInfo.processInfo.environment,
+            seatName: parent.seatName,
+            panel: parent.panel,
+            scorecard: parent.scorecard,
+            json: parent.json,
+            ascii: parent.ascii,
+            profile: parent.profile
         )
         print(text)
     }
@@ -2048,7 +2142,11 @@ struct AgentStatus: AsyncParsableCommand {
         // zero rows). F5's intent is "unverified", not "absent".
         do {
             let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
-            ledgerEvents = try ledger.loadEvents()
+            // F7: a mid-file chain break keeps the valid prefix visible — the
+            // panel renders the rows it did read, next to the honest unverified
+            // marker, instead of erasing the ledger from the panel.
+            let read = try ledger.readLedgerPreservingValidPrefix()
+            ledgerEvents = read.events
             do {
                 _ = try ledger.verify()
                 ledgerVerified = true
@@ -2067,7 +2165,7 @@ struct AgentStatus: AsyncParsableCommand {
         if let resolvedPanel, !resolvedPanel.isEmpty {
             let character = roster.first { $0.id == resolvedPanel }
             if character == nil {
-                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(resolvedPanel).description)\n".utf8))
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(resolvedPanel).description) (known panels: \(CharacterError.knownPanels(in: roster).joined(separator: ", ")))\n".utf8))
                 throw ExitCode(1)
             }
             let target = character!
@@ -2335,6 +2433,12 @@ struct PartyCast: AsyncParsableCommand {
         let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
         try store.save(file)
         print("wrote \(store.rootURL.appendingPathComponent("\(file.name).toml", isDirectory: false).path) (pinned; \(file.seats.count) seats)")
+        // F11 (design docs/DESIGN-party-layer.md §7–§8): the named degraded path
+        // or the queued review is part of the cast report — never a silent
+        // substitution (the warning is also recorded in the pinned file).
+        if let reviewWarning = file.reviewWarning, !reviewWarning.isEmpty {
+            print(reviewWarning)
+        }
     }
 }
 
@@ -2534,10 +2638,10 @@ struct AgentDoQuest: AsyncParsableCommand {
     }
 }
 
-// MARK: - agent party (council fanout, party-cast-1 build step 5)
+// MARK: - council party (council fanout, party-cast-1 build step 5)
 
 /**
- `tob agent party <party> "<message>"` — the party as advisor poll (design
+ `tob council party <party> "<message>"` — the party as advisor poll (design
  docs/DESIGN-party-layer.md §9.3; party-cast-1 design: Leif's decision that the
  poll has no quest board, no lead turn and no decision — advisor seats in turn,
  verdict files, collected replies plus a disagreement line, honest outcomes).
@@ -2580,11 +2684,11 @@ struct AgentParty: AsyncParsableCommand {
         do {
             file = try store.load(name: party)
         } catch {
-            FileHandle.standardError.write(Data("agent party: party file \(party) is unreadable at \(store.rootURL.path)\n".utf8))
+            FileHandle.standardError.write(Data("council party: party file \(party) is unreadable at \(store.rootURL.path)\n".utf8))
             throw ExitCode(1)
         }
         guard let file else {
-            FileHandle.standardError.write(Data("agent party: no party file named \(party) at \(store.rootURL.path) (cast one with: tob party cast --party \(party))\n".utf8))
+            FileHandle.standardError.write(Data("council party: no party file named \(party) at \(store.rootURL.path) (cast one with: tob party cast --quest \(party))\n".utf8))
             throw ExitCode(1)
         }
 
@@ -3354,7 +3458,13 @@ struct LedgerList: AsyncParsableCommand {
     mutating func run() async throws {
         let kit = TobKit()
         let ledger = EvidenceLedger(env: ProcessInfo.processInfo.environment["TOB_LEDGER"], home: kit.homeDirectory)
-        let events = try ledger.loadEvents()
+        let read = try ledger.readLedger()
+        let events = read.events
+        // F11: the torn final line is reported, never silently dropped from the
+        // list — the valid prefix still lists, the tear itself says so.
+        if let tornLine = read.tornLine {
+            FileHandle.standardError.write(Data("ledger list: torn final line: \(tornLine)\n".utf8))
+        }
         let filtered = actor.map { actor in events.filter { $0.actor == actor } } ?? events
         if json {
             let encoder = JSONEncoder()
@@ -3403,6 +3513,7 @@ struct LedgerCISync: AsyncParsableCommand {
             // SOURCE 4: gh missing / unauthenticated / failing = honest n/a; the
             // source never invents an award.
             print("ci-sync: honest n/a — \(error)")
+            Tob.ciSyncGreenRunSynced = false
             return
         }
         var pays: [EvidenceAward] = []
@@ -3416,6 +3527,7 @@ struct LedgerCISync: AsyncParsableCommand {
             if !seen.insert(key).inserted { continue }
             pays.append(award)
         }
+        Tob.ciSyncGreenRunSynced = !pays.isEmpty
         let ledger = EvidenceLedger(env: env["TOB_LEDGER"], home: kit.homeDirectory)
         for award in pays {
             do {

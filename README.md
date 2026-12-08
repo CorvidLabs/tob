@@ -88,17 +88,17 @@ tob env                   # print this machine's tooling summary
   migration hint, never silently ignored.
 
 ```toml
-[seats.flint]
+[seats.qwen4]
 harness = "herdr"
-template = "flint-worker"
-model = "omlx/flint-oQ4e"
+template = "qwen4-worker"
+model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
 provider = "omlx"
 role = "worker"
 
-[seats.qwen38]
+[seats.qwen4-rev]
 harness = "herdr"
-template = "qwen38-reviewer"
-model = "omlx/Qwen3.8-27B-oQ6e-mtp"
+template = "qwen4-reviewer"
+model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
 provider = "omlx"
 ```
 
@@ -127,7 +127,7 @@ tob omlx status --json    # local model server: memory, usage, live requests
 tob agent status --json    # party DPS: combined generation tok/s of live seats + per-character averages
 tob dashboard open        # the live HTML status page
 tob guide                 # copy-pasteable reference for chough/specsync/hi/models
-tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
+tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 ```
 
 ### Command reference
@@ -146,8 +146,9 @@ tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 | `tob agent <name> send "<text>"` | Send one turn to a seated agent through the harness trait (spawn-if-needed, text sent once, `--timeout` default 600s; unknown names refuse naming the seats file) |
 | `tob agent <name> stop` | Stop only that seat's live session (other seats' sessions survive) |
 | `tob agent <name> do quest <id>` | Drive the quest's assigned worker seat through the quest goal (unknown quests print why; spawn-if-needed) |
-| `tob agent party <party> "<message>"` | Advisor poll: fan the message out to the party's advisor seats in turn under one shared deadline (`--deadline`, default 600s), verdict files + disagreement line; a round with no verdict fails (exit 1) — no lead turn, no decision (the §9.3 council waits for the quest board) |
+| `tob council party <party> "<message>"` (also `tob agent <seat> council party …`) | Advisor poll: fan the message out to the party's advisor seats in turn under one shared deadline (`--deadline`, default 600s), verdict files + disagreement line; a round with no verdict fails (exit 1) — no lead turn, no decision (the §9.3 council waits for the quest board) |
 | `tob ledger <list\|verify>` | The evidence ledger: list rows; verify re-walks the hash chain against the stored head hash. Only tob writes the ledger (no `add`) |
+| `tob providers <key\|test>` | Provider profiles: `key <name>` stores a secret from stdin into the origin-namespaced Keychain (never argv/env/config); `test <name>` probes `/models` and reports 401s with a masked key only |
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
@@ -177,8 +178,8 @@ replacement.
 An agent character earns 2xp per witnessed correct tob usage:
 
 ```
-tob --as flint quest log q-20 "..."   # one witnessed usage row for flint
-TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
+tob --as qwen4 quest log q-20 "..."   # one witnessed usage row for qwen4
+TOB_AS=qwen4 tob quest done q-3-1    # same via the environment variable
 ```
 
 - **Writes only pay** — `quest new/side/sub/done/log/sub-done`, `party cast`,
@@ -194,6 +195,9 @@ TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
   once; a distinct target pays again.
 - **20 paid rows per UTC day** — row 21 records the honest 0-XP row, marked
   **capped** in `tob ledger list` and the panel; XP stays display-only.
+- **CI pays only green runs that were synced** — `tob ledger ci-sync` writes no
+  usage row unless a green run was actually synced; the honest n/a writes
+  nothing.
 | `tob log [--level <level>] <message>` | Emit a Scribe log line |
 
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded
@@ -230,11 +234,38 @@ to 53–77%. See [docs/COMFYUI.md](docs/COMFYUI.md).
 ## The model orchestra
 
 Locally-hosted oMLX models on this Mac at `http://127.0.0.1:8000/v1`: three
-models from three families (GLM-5.3-Flash, Qwen3.8-27B, Flint), each with a
-256K window, running as orchestrator, reviewers, checker and worker seats.
+models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5),
+each with a 256K window, running as orchestrator, reviewers, checker and
+intern seats (2026-12-07 team; see `tob guide models`).
 `tob guide models` and `tob omlx status` print the current team; the inventory
 and measured context windows are in [docs/MODELS.md](docs/MODELS.md), and the
 oMLX service itself (keys, SSD cache, logs) is in [docs/OMLX.md](docs/OMLX.md).
+
+## The live end-to-end suite
+
+`scripts/live-suite.sh` is the one-command live end-to-end suite (live-suite-1,
+REQ-core-40): cast a party, send to a seat with an observed settled turn, do a
+quest with a settle, an advisor poll returning honest verdicts or honest timeouts,
+a stop that removes only its own run-tagged sessions, a roster render, and a
+ledger verify over the temporary ledger.
+
+```sh
+scripts/live-suite.sh
+```
+
+The suite derives a run tag, creates a temp root and points
+`TOB_QUESTS`/`TOB_PARTIES`/`TOB_CONFIG_HOME`/`TOB_LEDGER`/`TOB_SEATS` inside it,
+writes its own run-local seats file (one lead seat + two advisor seats, bound
+via the run config), casts a disposable party, creates a disposable quest, runs
+the steps and cleans up. A sentinel file is placed in the real paths' place when
+those directories exist and must survive the run untouched.
+
+Each step prints `PASS <name>` or `FAIL <name>` with the captured output; the
+suite exits non-zero naming the first failing step. It is backend-agnostic — it
+reads the harness from the run config — and drives the real `tob` binary only.
+
+Do not run it live against real backends: the orchestrator owns the live
+acceptance run.
 
 ## Pi integration
 
@@ -257,9 +288,9 @@ What party-cast-1 + agent-safety-1 landed, against the design docs they implemen
 |---|---|---|---|
 | Character roster from user config | party + character layers: user seats config only, honest empty roster | **built**: one seats file `~/.config/tob/tob.toml` (`TOB_SEATS`), no built-in roster, empty roster → level 0 / `n/a`, leftover `seats.toml` refused with a migration hint | — |
 | Evidence ledger | character layer §6: append-only hash-chained award events, tob-only writer | **built**: `events.jsonl` + stored head hash, `tob ledger verify` (catches last-row edits, truncation, forged appends, file replacement), work-item dedup, award sizes in the binary; panel says **unverified** until evidence is cross-checked | evidence-vs-artifact cross-check; XP sources 3–4 (review verdicts from witnessed turns, CI results) |
-| Party file + cast | party layer §6: roles bound to configured seats, refusals name what's missing | **built**: `tob party cast` from the seats roster (declared roles first), role-coverage refusals, binding digests (incl. template) checked before every spawn; review-independence enforcement removed (deferred) | affinity/memory/budget until provider measured profiles |
+| Party file + cast | party layer §6: roles bound to configured seats, refusals name what's missing | **built**: `tob party cast` from the seats roster (declared roles first), role-coverage refusals, binding digests (incl. template) checked before every spawn; review independence kept (F11): the cast prefers a distinct-weights reviewer, queues rather than downgrades, and names the degraded path | affinity/memory/budget until provider measured profiles |
 | Agent driving | party layer §9.2: name-first commands through the harness trait | **built**: `tob agent <name> send\|stop\|do quest\|status` — spawn-if-needed, text once, seat-scoped stop, backend from the seat's `harness` field, `.unobserved` exits non-zero | rune-shell backend |
-| Advisor poll (§9.3 stand-in) | party layer §9.3: advisor seats in turn, verdict files, disagreement line | **built**: `tob agent party` — one shared real deadline (HerdrHarness.wait contacts hc), per-advisor error isolation, honest error/timeout outcomes, non-zero exit on a failed round; no lead turn, no decision | the quest-board council, lead turns, decisions |
+| Advisor poll (§9.3 stand-in) | party layer §9.3: advisor seats in turn, verdict files, disagreement line | **built**: `tob council party` — one shared real deadline (HerdrHarness.wait contacts hc), per-advisor error isolation, honest error/timeout outcomes, non-zero exit on a failed round; no lead turn, no decision | the quest-board council, lead turns, decisions |
 | XP award sources | character layer §4: quests done, settled turns, review verdicts, CI results | **built**: source 1 partially (settled agent turns recorded by tob at settle time — wiring in progress); scorecard backfill remains | subquest-done rule (proposed, awaiting Leif), review-verdict turns, CI check runs |
 
 ## Learn more

@@ -1,7 +1,7 @@
 import Foundation
 
 /**
- The advisor poll behind `tob agent party <party> "<message>"` — the party
+ The advisor poll behind `tob council party <party> "<message>"` — the party
  layer's advisor poll (party-cast-1 build step 5; design docs/DESIGN-party-layer.md
  §9.3, and the party-cast-1 design's Leif decision that the poll has no quest board,
  no lead turn and no decision).
@@ -281,7 +281,7 @@ public enum CouncilFanout {
                     }
                     let (id, handle) = try harness.spawn(
                         name: AgentCommandHarness.spawnName(for: advisor.seat),
-                        task: "launched by tob agent party for seat \(seat)",
+                        task: "launched by tob council party for seat \(seat)",
                         cwd: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
                         options: HarnessType.SpawnOptions(background: true, template: advisor.seat.template)
                     )

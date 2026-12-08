@@ -1,0 +1,171 @@
+import Foundation
+import XCTest
+
+/**
+ F14 (v0.4.0 review, the F13 class): wording drift in the shipped help, hint and
+ panel surfaces. Each test here drives the REAL built binary the way a user
+ does and pins the string the surface must print, so a help text or hint that
+ drifts from the documented surface fails the suite instead of shipping.
+
+ - Known-panel wording: the unknown-panel refusal lists the configured roster's
+   panels, separated — never concatenated into one unreadable run (the F13 fix
+   derived the list from the roster; the join lost its separator).
+ - `tob guide models`: the launch block names only the current team's seats;
+   the retired intern-worker seat (Qwen3-Coder-Next, removed 2026-12-07; the
+   Bonsai seats carry the intern work) must not be launched as an example.
+ - Seat examples in `--help`: `tob harness run` and `tob seat show` name a
+   current seat, not the retired flint-worker.
+ */
+final class WordingDriftTests: XCTestCase {
+
+    // MARK: - real-path helper
+
+    /// The built `tob` binary sits next to the xctest bundle in SwiftPM's build
+    /// directory (the same lookup TobCommandTests and ProviderKeysTests use).
+    private var tobBinaryURL: URL? {
+        var url = Bundle(for: WordingDriftTests.self).bundleURL
+        url.deleteLastPathComponent()
+        let binary = url.appendingPathComponent("tob")
+        return FileManager.default.isExecutableFile(atPath: binary.path) ? binary : nil
+    }
+
+    private struct TobRun {
+        let status: Int32
+        let stdout: String
+        let stderr: String
+    }
+
+    /// Run the real `tob` binary with the given arguments and environment
+    /// additions, capturing both streams; bounded so a hung command fails the
+    /// test instead of the suite.
+    private func runTob(
+        _ arguments: [String],
+        extraEnv: [String: String] = [:]
+    ) throws -> TobRun {
+        guard let binary = tobBinaryURL else {
+            fatalError("the built tob binary is not next to the xctest bundle (\(Bundle(for: WordingDriftTests.self).bundleURL.path)); build before testing — the real-path suite must not silently skip")
+        }
+        var env = ProcessInfo.processInfo.environment
+        for (key, value) in extraEnv { env[key] = value }
+
+        let task = Process()
+        task.executableURL = binary
+        task.arguments = arguments
+        task.environment = env
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        task.standardOutput = outPipe
+        task.standardError = errPipe
+        try task.run()
+        let deadline = Date().addingTimeInterval(30)
+        while task.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        if task.isRunning {
+            task.terminate()
+            XCTFail("tob \(arguments.joined(separator: " ")) did not finish within 30s")
+        }
+        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        task.waitUntilExit()
+        return TobRun(
+            status: task.terminationStatus,
+            stdout: String(data: outData, encoding: .utf8) ?? "",
+            stderr: String(data: errData, encoding: .utf8) ?? ""
+        )
+    }
+
+    /// A temp seats file with two known seats (alpha, beta), isolated from the
+    /// machine's real config: TOB_SEATS pins the seats file, HOME and
+    /// TOB_WORKSPACE keep the ledger, quest store and default scorecard out of
+    /// the machine's real state.
+    private func makeIsolatedEnv() throws -> [String: String] {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-f14-wording-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let seats = root.appendingPathComponent("tob.toml")
+        let text = """
+        [seats.alpha]
+        harness = "herdr"
+        template = "alpha-worker"
+        model = "omlx/alpha-model"
+        provider = "omlx"
+
+        [seats.beta]
+        harness = "herdr"
+        template = "beta-worker"
+        model = "omlx/beta-model"
+        provider = "omlx"
+        """
+        try text.write(to: seats, atomically: true, encoding: .utf8)
+        return [
+            "HOME": root.appendingPathComponent("home", isDirectory: true).path,
+            "TOB_WORKSPACE": root.appendingPathComponent("workspace", isDirectory: true).path,
+            "TOB_SEATS": seats.path,
+        ]
+    }
+
+    // MARK: - known-panel wording
+
+    /// The unknown-panel refusal lists the configured roster's panels separated
+    /// by ", " — the F13 fix derived the list from the roster, and the join
+    /// must keep the panels readable (`alpha, beta`, never `alphabeta`).
+    func testKnownPanelErrorListsRosterPanelsSeparated() throws {
+        let env = try makeIsolatedEnv()
+        let run = try runTob(["agent", "--panel", "zzz-not-a-seat"], extraEnv: env)
+        XCTAssertEqual(run.status, 1, "an unknown panel refuses with exit 1; stderr: \(run.stderr)")
+        XCTAssertTrue(
+            run.stderr.contains("unknown character panel: zzz-not-a-seat"),
+            "the refusal names the unknown panel; stderr: \(run.stderr)"
+        )
+        XCTAssertTrue(
+            run.stderr.contains("(known panels: alpha, beta)"),
+            "the refusal lists the roster's panels separated by \", \"; stderr: \(run.stderr)"
+        )
+    }
+
+    // MARK: - guide models launch block
+
+    /// `tob guide models` names only the current team's seats in its launch
+    /// block: the retired intern-worker seat (Qwen3-Coder-Next, removed
+    /// 2026-12-07 — orchestraSummary already dropped it; the Bonsai seats
+    /// carry the intern work) must not be printed as a launch example.
+    func testGuideModelsLaunchBlockNamesOnlyCurrentSeats() throws {
+        let run = try runTob(["guide", "models"])
+        XCTAssertEqual(run.status, 0, "guide models succeeds; stderr: \(run.stderr)")
+        XCTAssertFalse(
+            run.stdout.contains("intern-worker"),
+            "the retired intern-worker seat is not a launch example; output: \(run.stdout)"
+        )
+        XCTAssertTrue(
+            run.stdout.contains("bonsai-worker"),
+            "the Bonsai intern seat is the launch example; output: \(run.stdout)"
+        )
+        XCTAssertTrue(
+            run.stdout.contains("qwen4-worker"),
+            "the Qwen4 general seat is the launch example; output: \(run.stdout)"
+        )
+    }
+
+    // MARK: - seat examples in help
+
+    /// `tob harness run` and `tob seat show` resolve a configured seat name
+    /// (`~/.config/tob/tob.toml` `[seats.<name>]`), so their example must be a
+    /// current seat name — flint-worker is a retired seat (Flint retired
+    /// 2026-12-07; the guide's own retired list and the live herdr templates
+    /// agree) and was never a tob.toml seat name in the first place.
+    func testSeatExamplesInHelpNameACurrentSeat() throws {
+        for arguments in [["harness", "run", "--help"], ["seat", "show", "--help"]] {
+            let run = try runTob(arguments)
+            XCTAssertEqual(run.status, 0, "\(arguments.joined(separator: " ")) succeeds; stderr: \(run.stderr)")
+            XCTAssertFalse(
+                run.stdout.contains("flint-worker"),
+                "\(arguments.joined(separator: " ")) does not name the retired flint-worker seat; output: \(run.stdout)"
+            )
+            XCTAssertTrue(
+                run.stdout.contains("qwen4"),
+                "\(arguments.joined(separator: " ")) names a current seat as its example; output: \(run.stdout)"
+            )
+        }
+    }
+}

@@ -4,6 +4,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **The live end-to-end suite is documented** (live-suite-1 doc restore): the
+  README's "The live end-to-end suite" section — lost in the 0.4.0 merge wave —
+  is restored, and the suite (`scripts/live-suite.sh`, REQ-core-40) now has its
+  changelog entry.
+
+### Fixed
+- **Usage XP sums the ledger awards** (F1): the character panel's XP sum now
+  folds the ledger's usage awards alongside the scorecard rows — the XP sum
+  is the evidence sum, not a scorecard-only total.
+- **Ledger writes refuse a tampered chain** (F2): the stored head hash is
+  asserted against the recomputed chain before any append, so a tampered
+  ledger is refused loudly instead of being adopted by the next pay.
+
+- **Harness turn handles stop fabricating outcomes** (F4): a wait on a past turn
+  no tob process waited on records and returns `.unobserved` for that exact turn
+  instead of attributing the terminal's current state to it; a retried wait never
+  resends the input.
+- **Party casting keeps solo-machine independence** (F11): distinct weights are
+  judged by weights, not level; a one-model machine takes the named degraded path;
+  a same-weights reviewer seat is queued, never silently downgraded.
+- **Provider keys store off argv and 401s mask the key** (F12): `tob providers key`
+  reads the secret from stdin into an origin-namespaced Keychain item and verifies
+  the read-back; `tob providers test` probes `/models` and reports only a masked
+  key — no secret reaches output (TOB-4).
+- **Wording drift fixed** (F14): the known-panel list is comma-separated again,
+  the guide's launch block names the current seats, and harness/seat help examples
+  name a real seat.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

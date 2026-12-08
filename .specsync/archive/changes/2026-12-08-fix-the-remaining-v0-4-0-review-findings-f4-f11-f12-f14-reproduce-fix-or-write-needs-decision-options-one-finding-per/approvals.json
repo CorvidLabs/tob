@@ -1,0 +1,232 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796686493,
+      "digest": "9f5dfe9ffc8c169d8b8e637a8504cd52369d8dff6c6a3cdc484243be49acb22b",
+      "note": "Approved by 0xLeif at the Chough gate \"Approve the scope of fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per\": \"yes, approve the scope\" (pi chat (this session), Leif's reply, 2026-12-07). Relayed and recorded by pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z) at 2026-12-07T23:34:52Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+        "title": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+        "description": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "dashboard",
+          "package",
+          "pi"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/",
+          "Tests/",
+          "docs/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Each of F4, F11, F12, F14 is reproduced on macOS with the real build, then fixed or written up as needs-decision with options; one commit per finding carrying its finding number; full swift test green with the real count; CHANGELOG [Unreleased] and README match the shipped behaviour"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "e5506c867deae6fa0cf25a50466af45fc3e2b734bcd30571082a460a82da09f5",
+        "dashboard": "473c7c962759fe8c59ecc636c9c0d7cf381925c5b059eebca3ae5cb90f7117eb",
+        "package": "d035371aefa8e327790f7676e0ceb1333c79cd4ea73e2b20073e3e7569c0ecf7",
+        "pi": "488343ced4c637b63a01b721fb9bfc78150003d39d7c53132035ac0705473e43"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION Public API": "dcfc30f4fecc784079ff3a861ec6296b814bf257c69b94d3843462c96cc14a73",
+        "dashboard: SPEC SECTION Behavioral Examples": "6b9fd0419cc196de9f48915a2d912f8480f8349c1b16c8abd2d1a3fa88bbd7c9",
+        "package: SPEC SECTION Behavioral Examples": "7e4e71719470a5441077e1f48a24684731764a2bd74e354c4b1bd1c092d91bf9",
+        "pi: SPEC SECTION Public API": "c4ceb517f399768268a4f764ab5a86b00045f5a37491941c8e448921796cbcc8"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "yes, approve the scope",
+        "where": "pi chat (this session), Leif's reply, 2026-12-07",
+        "recorded_by": "pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z)"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796690523,
+      "digest": "9f5dfe9ffc8c169d8b8e637a8504cd52369d8dff6c6a3cdc484243be49acb22b",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+        "title": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+        "description": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "dashboard",
+          "package",
+          "pi"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/",
+          "Tests/",
+          "docs/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Each of F4, F11, F12, F14 is reproduced on macOS with the real build, then fixed or written up as needs-decision with options; one commit per finding carrying its finding number; full swift test green with the real count; CHANGELOG [Unreleased] and README match the shipped behaviour"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "e5506c867deae6fa0cf25a50466af45fc3e2b734bcd30571082a460a82da09f5",
+        "dashboard": "473c7c962759fe8c59ecc636c9c0d7cf381925c5b059eebca3ae5cb90f7117eb",
+        "package": "d035371aefa8e327790f7676e0ceb1333c79cd4ea73e2b20073e3e7569c0ecf7",
+        "pi": "488343ced4c637b63a01b721fb9bfc78150003d39d7c53132035ac0705473e43"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION Public API": "dcfc30f4fecc784079ff3a861ec6296b814bf257c69b94d3843462c96cc14a73",
+        "dashboard: SPEC SECTION Behavioral Examples": "6b9fd0419cc196de9f48915a2d912f8480f8349c1b16c8abd2d1a3fa88bbd7c9",
+        "package: SPEC SECTION Behavioral Examples": "7e4e71719470a5441077e1f48a24684731764a2bd74e354c4b1bd1c092d91bf9",
+        "pi: SPEC SECTION Public API": "c4ceb517f399768268a4f764ab5a86b00045f5a37491941c8e448921796cbcc8"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796690533,
+      "digest": "088ea9b3c46ac486367b33cc7d1c90fafd9adfcd4cd64ddab62e5cde9d97c4af",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+        "title": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+        "description": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "dashboard",
+          "package",
+          "pi"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Sources/TobKit/Council.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/TobKit/Party.swift",
+          "Sources/TobKit/ProviderRegistry.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Providers.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/HarnessTurnHandleTests.swift",
+          "Tests/TobKitTests/PartyCastTests.swift",
+          "Tests/TobKitTests/ProviderKeysTests.swift",
+          "Tests/TobKitTests/WordingDriftTests.swift",
+          "docs/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Each of F4, F11, F12, F14 is reproduced on macOS with the real build, then fixed or written up as needs-decision with options; one commit per finding carrying its finding number; full swift test green with the real count; CHANGELOG [Unreleased] and README match the shipped behaviour"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "e5506c867deae6fa0cf25a50466af45fc3e2b734bcd30571082a460a82da09f5",
+        "dashboard": "473c7c962759fe8c59ecc636c9c0d7cf381925c5b059eebca3ae5cb90f7117eb",
+        "package": "d035371aefa8e327790f7676e0ceb1333c79cd4ea73e2b20073e3e7569c0ecf7",
+        "pi": "488343ced4c637b63a01b721fb9bfc78150003d39d7c53132035ac0705473e43"
+      },
+      "approved_delta_bases": {
+        "core: SPEC SECTION Public API": "dcfc30f4fecc784079ff3a861ec6296b814bf257c69b94d3843462c96cc14a73",
+        "dashboard: SPEC SECTION Behavioral Examples": "6b9fd0419cc196de9f48915a2d912f8480f8349c1b16c8abd2d1a3fa88bbd7c9",
+        "package: SPEC SECTION Behavioral Examples": "7e4e71719470a5441077e1f48a24684731764a2bd74e354c4b1bd1c092d91bf9",
+        "pi: SPEC SECTION Public API": "c4ceb517f399768268a4f764ab5a86b00045f5a37491941c8e448921796cbcc8"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796690560,
+      "digest": "a02b4784ca4de9c0c36dd0a27024d1aa0a388233662d3fdfe8549b15a6e82b2c",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+      "actor": "0xLeif",
+      "reason": "Narrow affected_paths to the files the change actually touches and declare the owner for the new provider files (ship refusal recovery); scope itself unchanged — Leif approved shipping this change in pi chat ('ship it')",
+      "timestamp": 1796690528,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 2,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "package",
+          "operation": "modified",
+          "target": "section",
+          "key": "Behavioral Examples",
+          "content": "Help and hint text SHALL match the documented surface (TOB-1, TOB-2).",
+          "previous_content": "### Scenario: Core behavior\n\n- **Given** precondition\n- **When** action\n- **Then** result"
+        },
+        {
+          "module": "pi",
+          "operation": "modified",
+          "target": "section",
+          "key": "Public API",
+          "content": "A provider key SHALL be storable by a command (never only via argv), and a 401 SHALL\nreport a masked key so no secret reaches output (TOB-4).",
+          "previous_content": "### Exported Functions\n\n| Function | Parameters | Returns | Description |\n|----------|-----------|---------|-------------|\n\n### Exported Types\n\n| Type | Description |\n|------|-------------|"
+        },
+        {
+          "module": "dashboard",
+          "operation": "modified",
+          "target": "section",
+          "key": "Behavioral Examples",
+          "content": "The party cast SHALL keep members' distinct independence weights, SHALL queue rather\nthan downgrade when a seat is unavailable, and the degraded path SHALL be named in the\noutput rather than silently substituted.",
+          "previous_content": "### Scenario: Core behavior\n\n- **Given** precondition\n- **When** action\n- **Then** result"
+        },
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "section",
+          "key": "Public API",
+          "content": "The herdr backend SHALL record each turn's outcome in the session record when it\nobserves the turn; a turn no tob process waited on SHALL record `.unobserved`;\n`wait` on a recorded turn SHALL return that turn's recorded outcome and SHALL NOT\nresend the input.",
+          "previous_content": "### Exported Functions\n\n| Function | Parameters | Returns | Description |\n|----------|-----------|---------|-------------|\n\n### Exported Types\n\n| Type | Description |\n|------|-------------|"
+        }
+      ],
+      "applied_modules": [
+        "package",
+        "pi",
+        "dashboard",
+        "core"
+      ]
+    }
+  ]
+}

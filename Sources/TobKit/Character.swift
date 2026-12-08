@@ -26,7 +26,7 @@ public enum CharacterError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .unknownPanel(let name):
-            return "unknown character panel: \(name) (known panels: glm53, qwen38, flint)"
+            return "unknown character panel: \(name)"
         case .missingScorecard(let path):
             return "scorecard not found: \(path) (pass --scorecard <path>)"
         case .unreadableScorecard(let path):
@@ -40,6 +40,13 @@ public enum CharacterError: Error, Equatable, CustomStringConvertible {
         case .badConfig(let key, let value, let hint):
             return "invalid character_config \(key): \(value) (\(hint))"
         }
+    }
+
+    /// The panels that are known on this machine: the configured roster's
+    /// character ids (agent-safety-1 scope 2: the roster is config-only, never a
+    /// built-in example list).
+    public static func knownPanels(in roster: [Character]) -> [String] {
+        roster.map { $0.id }.sorted()
     }
 }
 
@@ -662,6 +669,14 @@ public enum CharacterCompute {
             tasksCompletedProvenance.append(award.evidence)
         }
         for award in awards where award.kind == "review_verdict" {
+            xp += award.value
+        }
+        // SOURCE 5 (usage-xp-1, REQ-core-41): a witnessed correct-usage row pays
+        // 2; a capped (day-cap) row already arrives in the award list with its
+        // honest 0-XP value (the capped row is plainly marked unwitnessed), so the
+        // usage awards sum like any other award kind. Usage earns XP, not task
+        // completions — tasksCompleted stays completion-only.
+        for award in awards where award.kind == "usage" {
             xp += award.value
         }
 
