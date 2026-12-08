@@ -7,10 +7,11 @@
   "title": "Re-seat the tob dashboard on the current model team: dashboardTeam rows for GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B-mlx-2bit; dashboardModelKey classifies bonsai/ternary agents; name map and scorecard filter updated; DashboardTests updated. Fixes the reviewer's MINOR-5 from the guide change",
   "description": "Re-seat the tob dashboard on the current model team: dashboardTeam rows for GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B-mlx-2bit; dashboardModelKey classifies bonsai/ternary agents; name map and scorecard filter updated; DashboardTests updated. Fixes the reviewer's MINOR-5 from the guide change",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "312f45cc6879cedcee0dddc572f6f11fbb06106b",
   "created_at": 1796769836,
-  "updated_at": 1796770368,
+  "updated_at": 1796771048,
   "affected_specs": [
     "dashboard"
   ],
