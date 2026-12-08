@@ -235,7 +235,7 @@ Recommended, not applied: add a `thinkingLevelMap` per model in `~/.pi/agent/mod
 - GLM: `medium` → `high`
 - Qwen: `high` → `xhigh` and `off` → `none`
 
-Cross-check: the live `tob omlx status` shows Inkling reasoning_effort values of low, medium, high, xhigh, max, while the table above lists a 0.0-0.99 number or low/medium/high/xhigh. Treat the table as the source and the live output as unverified.
+Cross-check (2026-11-21, historical): the then-live `tob omlx status` showed Inkling reasoning_effort values of low, medium, high, xhigh, max, while the table listed a 0.0-0.99 number or low/medium/high/xhigh. Inkling and Flint are retired; the live seated models are GLM-5.3-Flash and Qwen4-35B-A3B (Qwen4 reports `reasoning_levels: []` on the live server — oMLX accepts the field without applying a level map), so re-measure before trusting any level mapping today.
 
 ## 4-bit and DFlash test (*historical, 2026-11-21*)
 

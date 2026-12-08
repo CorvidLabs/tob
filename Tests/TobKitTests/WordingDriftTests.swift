@@ -167,7 +167,7 @@ final class WordingDriftTests: XCTestCase {
     /// `tob harness run` and `tob seat show` resolve a configured seat name
     /// (`~/.config/tob/tob.toml` `[seats.<name>]`), so their example must be a
     /// current seat name — flint-worker is a retired seat (Flint retired
-    /// 2026-12-07; the guide's own retired list and the live herdr templates
+    /// 2026-12-06; the guide's own retired list and the live herdr templates
     /// agree) and was never a tob.toml seat name in the first place.
     func testSeatExamplesInHelpNameACurrentSeat() throws {
         for arguments in [["harness", "run", "--help"], ["seat", "show", "--help"]] {
