@@ -56,6 +56,24 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "this branch lost canonical requirements that no approved `## REMOVED` delta names, compared with 312f45cc6879: REQ-dash-5 (specs/dashboard/requirements.md). Restore each block from 312f45cc6879 (`git show '312f45cc6879:specs/dashboard/requirements.md'` prints it), or remove it on purpose by naming it in a `## REMOVED` delta and approving the change again with `specsync change approve re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2`, then `specsync change check re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2`"
+    },
+    {
+      "timestamp": 1796772980,
+      "commit": "56bded35824afe7771306cf11fc17940068aea04",
+      "contract_digest": "93681ccd9499d121f76a368a57cb2af5cc0f7f379445e82ed69f90383c08a50d",
+      "execution_digest": "1aa53733ce091cb2148fbe0f6ca936f9de34530ed00a7fb9598099aa59caad2a",
+      "workspace_digest": "9f1e2a10241a0ba738a9a005df364dbcb62472d91216122a591c460755da4ef7",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-dashboard-1"
+      ]
     }
   ]
 }
