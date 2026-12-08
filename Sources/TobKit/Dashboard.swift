@@ -10,11 +10,13 @@ public struct DashboardTeamMember: Sendable {
     public let seat: String
 }
 
-/// The three-model team (Leif, 2026-11-21).
+/// The three-model team, re-seated 2026-12-06 and amended 2026-12-07 (Leif):
+/// GLM orchestrates, Qwen4 is the general seat (the default), Ternary-Bonsai
+/// is the worker under its full id (the short name 404s).
 public let dashboardTeam: [DashboardTeamMember] = [
     DashboardTeamMember(key: "glm", label: "GLM-5.3-Flash", modelID: "GLM-5.3-Flash-oQ4e-mtp", seat: "orchestrator · 2nd review"),
-    DashboardTeamMember(key: "qwen", label: "Qwen3.8 27B", modelID: "Qwen3.8-27B-oQ6e-mtp", seat: "checker · reviewer · default"),
-    DashboardTeamMember(key: "flint", label: "Flint", modelID: "flint-oQ4e", seat: "worker"),
+    DashboardTeamMember(key: "qwen", label: "Qwen4-35B-A3B", modelID: "Qwen4-35B-A3B-oQ6e-mtp", seat: "general agent · reviewer · checker · default"),
+    DashboardTeamMember(key: "bonsai", label: "Ternary-Bonsai-2.5-27B", modelID: "Ternary-Bonsai-2.5-27B-mlx-2bit", seat: "worker"),
 ]
 
 /// Where the dashboard reads its inputs and writes the page.
@@ -176,7 +178,8 @@ public func dashboardModelKey(for agent: DashboardAgent) -> String? {
     let name = agent.name.lowercased()
     if name.contains("glm") || name.hasPrefix("orch") || name.hasPrefix("lead") { return "glm" }
     if name.contains("qwen") || name.hasPrefix("chk") || name.hasPrefix("check") { return "qwen" }
-    return "flint"
+    if name.contains("bonsai") || name.contains("ternary") { return "bonsai" }
+    return "qwen" // an unmatched name degrades to the general seat, a real row
 }
 
 /// A download's state from its log, reading only the lines after the last `START`,
@@ -220,7 +223,7 @@ public func dashboardParseScorecard(_ text: String, areas: [String]) -> [Dashboa
     let header = cells(lines[0])
     return lines.dropFirst(2).compactMap { line in
         let c = cells(line)
-        guard let name = c.first, ["GLM", "Qwen", "Flint"].contains(where: { name.contains($0) }) else { return nil }
+        guard let name = c.first, ["GLM", "Qwen", "Ternary", "Bonsai"].contains(where: { name.contains($0) }) else { return nil }
         let values: [Int?] = areas.map { area in
             guard let i = header.firstIndex(of: area), i < c.count else { return nil }
             return Int(c[i].components(separatedBy: "%").first ?? "")
@@ -531,7 +534,7 @@ public enum DashboardRenderer {
 
     public static func html(_ s: DashboardSnapshot) -> String {
         let now = s.generatedAt
-        let short = ["GLM-5.3-Flash-oQ4e-mtp": "GLM", "GLM-5.3-Flash-oQ6e-mtp": "GLM 6-bit", "Qwen3.8-27B-oQ6e-mtp": "Qwen", "flint-oQ4e": "Flint"]
+        let short = ["GLM-5.3-Flash-oQ4e-mtp": "GLM", "Qwen4-35B-A3B-oQ6e-mtp": "Qwen", "Ternary-Bonsai-2.5-27B-mlx-2bit": "Bonsai"]
         func name(_ id: String?) -> String { short[id ?? ""] ?? String((id ?? "?").prefix(14)) }
         let srv = s.server
         let tokensToday = s.usage.reduce(0) { $0 + ($1.completionTokens ?? 0) }
