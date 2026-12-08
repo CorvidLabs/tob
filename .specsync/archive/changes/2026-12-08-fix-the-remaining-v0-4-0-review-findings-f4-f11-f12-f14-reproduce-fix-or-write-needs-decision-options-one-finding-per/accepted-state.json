@@ -7,11 +7,11 @@
   "title": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
   "description": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "53f6a6a868d76cde4ef42d465d259f57503b1d73",
   "created_at": 1796683485,
-  "updated_at": 1796690538,
+  "updated_at": 1796690560,
   "affected_specs": [
     "package",
     "pi",

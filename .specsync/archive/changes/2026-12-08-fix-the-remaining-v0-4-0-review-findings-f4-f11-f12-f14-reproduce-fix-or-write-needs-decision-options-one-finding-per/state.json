@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+  "slug": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+  "title": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+  "description": "Fix the remaining v0.4.0 review findings F4, F11, F12, F14 (reproduce, fix or write needs-decision options, one finding per commit, full swift test green)",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "53f6a6a868d76cde4ef42d465d259f57503b1d73",
+  "created_at": 1796683485,
+  "updated_at": 1796690561,
+  "affected_specs": [
+    "package",
+    "pi",
+    "dashboard",
+    "core"
+  ],
+  "affected_paths": [
+    "CHANGELOG.md",
+    "README.md",
+    "Sources/TobKit/Council.swift",
+    "Sources/TobKit/EvidenceLedger.swift",
+    "Sources/TobKit/HerdrHarness.swift",
+    "Sources/TobKit/Party.swift",
+    "Sources/TobKit/ProviderRegistry.swift",
+    "Sources/TobKit/TobKit.swift",
+    "Sources/tob/Providers.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/HarnessTurnHandleTests.swift",
+    "Tests/TobKitTests/PartyCastTests.swift",
+    "Tests/TobKitTests/ProviderKeysTests.swift",
+    "Tests/TobKitTests/WordingDriftTests.swift",
+    "docs/"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Each of F4, F11, F12, F14 is reproduced on macOS with the real build, then fixed or written up as needs-decision with options; one commit per finding carrying its finding number; full swift test green with the real count; CHANGELOG [Unreleased] and README match the shipped behaviour"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

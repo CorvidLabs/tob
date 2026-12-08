@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "1d9be2911536ccb25f14b835bc7ae5f448c16786",
+      "contract_digest": "088ea9b3c46ac486367b33cc7d1c90fafd9adfcd4cd64ddab62e5cde9d97c4af",
+      "execution_digest": "9e9cce9ea179823e1846f76316af76c3f2448b3b94736708a4afb9503024abd0",
+      "workspace_digest": "8c90d7e86a61d8692c2878885e0deaa3f602d49238b830a2e97afd6c5053fe0d",
+      "timestamp": 1796690554,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "ship it",
+        "where": "pi chat (this session), Leif's reply, 2026-12-08",
+        "recorded_by": "pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z)"
+      }
+    }
+  ]
+}

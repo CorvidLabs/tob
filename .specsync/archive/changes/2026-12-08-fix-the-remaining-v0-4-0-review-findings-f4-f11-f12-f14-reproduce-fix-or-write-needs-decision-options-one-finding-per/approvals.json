@@ -165,6 +165,13 @@
         "package: SPEC SECTION Behavioral Examples": "7e4e71719470a5441077e1f48a24684731764a2bd74e354c4b1bd1c092d91bf9",
         "pi: SPEC SECTION Public API": "c4ceb517f399768268a4f764ab5a86b00045f5a37491941c8e448921796cbcc8"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796690560,
+      "digest": "a02b4784ca4de9c0c36dd0a27024d1aa0a388233662d3fdfe8549b15a6e82b2c",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],

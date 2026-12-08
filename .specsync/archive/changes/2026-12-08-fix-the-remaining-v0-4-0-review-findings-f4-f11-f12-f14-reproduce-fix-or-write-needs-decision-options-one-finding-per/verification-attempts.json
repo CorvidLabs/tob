@@ -1,0 +1,1177 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796689847,
+      "commit": "1adc03043bd5c9b719f5bb2022911ff3739d2076",
+      "contract_digest": "9f5dfe9ffc8c169d8b8e637a8504cd52369d8dff6c6a3cdc484243be49acb22b",
+      "execution_digest": "3deda0275849076bb6d26bb7f34843a5298e17b7340a720fbb9f90fdf69be758",
+      "workspace_digest": "77d83b61166973da915c8dc611fde811db206a1be1fca438b5df18b7cb1652d6",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec package --spec pi --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1796690264,
+      "commit": "71b521923e8eaf803ada8578eded3bacbfbe64b9",
+      "contract_digest": "9f5dfe9ffc8c169d8b8e637a8504cd52369d8dff6c6a3cdc484243be49acb22b",
+      "execution_digest": "3deda0275849076bb6d26bb7f34843a5298e17b7340a720fbb9f90fdf69be758",
+      "workspace_digest": "0d4cde2062c4751e02bf8cfa1ebe2a4d67ec8570c6ccde3e033efb8715347353",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec package --spec pi --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1796690266,
+      "commit": "f3cdfae0ce832b53d92d7cebb6680b5d6a80d8a4",
+      "contract_digest": "9f5dfe9ffc8c169d8b8e637a8504cd52369d8dff6c6a3cdc484243be49acb22b",
+      "execution_digest": "3deda0275849076bb6d26bb7f34843a5298e17b7340a720fbb9f90fdf69be758",
+      "workspace_digest": "0d4cde2062c4751e02bf8cfa1ebe2a4d67ec8570c6ccde3e033efb8715347353",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec package --spec pi --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1796690536,
+      "commit": "44f5bf9d46a942a81624ab76cc4ffd199a3d608b",
+      "contract_digest": "088ea9b3c46ac486367b33cc7d1c90fafd9adfcd4cd64ddab62e5cde9d97c4af",
+      "execution_digest": "9e9cce9ea179823e1846f76316af76c3f2448b3b94736708a4afb9503024abd0",
+      "workspace_digest": "a8db42556df83e2a2d54e85db91dc94fca59af2f10f74cd8d8a6fb75357fe499",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec package --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1796690537,
+      "commit": "5f1b7691ce1c864aeb75323e297f384d71cee8e1",
+      "contract_digest": "088ea9b3c46ac486367b33cc7d1c90fafd9adfcd4cd64ddab62e5cde9d97c4af",
+      "execution_digest": "9e9cce9ea179823e1846f76316af76c3f2448b3b94736708a4afb9503024abd0",
+      "workspace_digest": "8c90d7e86a61d8692c2878885e0deaa3f602d49238b830a2e97afd6c5053fe0d",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec package --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1796690537,
+      "commit": "1d9be2911536ccb25f14b835bc7ae5f448c16786",
+      "contract_digest": "088ea9b3c46ac486367b33cc7d1c90fafd9adfcd4cd64ddab62e5cde9d97c4af",
+      "execution_digest": "9e9cce9ea179823e1846f76316af76c3f2448b3b94736708a4afb9503024abd0",
+      "workspace_digest": "8c90d7e86a61d8692c2878885e0deaa3f602d49238b830a2e97afd6c5053fe0d",
+      "acceptance_input_digest": "36d7cba7a7aed250bb5b9998dc983e625fa262fdc15bafef46be8331328d4d83",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "CHANGELOG.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e225972831c84b88c846d2c4b0848d838a002d4310113c0254c67406cc3c7697",
+            "entry_digest": "91bced21d6dfda0de8220156be4395e5f1d41ba17f5a7633a00a98e7664f06ef",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "README.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "1e10e76d6f41ffd22c83514616d6435fb20adee5ee485aff61538dd52b27738f",
+            "entry_digest": "1d5cb85c844c841f02426975c872d3300cbf159e75dfa9c8292d35fa11cd6391",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Council.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8491b8a82ea9f5ad84aac228840bc9eb615dd7f3b3d4a5c6a7cf7fe1a16a7e8f",
+            "entry_digest": "4c0a8b4ccb469a7763d73d2157923f1925f0f04b2b098f88746e42a8620a1e49",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/EvidenceLedger.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5f0bc6de2de2195f595733e1c3969aed6e174c84ceceb8218a5de6ebbef5c831",
+            "entry_digest": "14c5f2a094d41ebc6472f35ea8fd187762247273355c05aa63dd495a0b36ce0b",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/HerdrHarness.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7d48ac3feda6822121fe5220a3d4875082cdad6dc25a2a7f187220a785365c16",
+            "entry_digest": "27cf384ffee503e251a5031818708951063c40be2d7c9db51830cfca344c4324",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/Party.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "70cfe63148bd028c37e201f94f3f7d2f541e7e6ee27c07aed48fa97c7fadc727",
+            "entry_digest": "91d01a5b6ac7acf310caa382ec78558324cae2908206d4951e22b4a5583937dc",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/ProviderRegistry.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "10d945bd15e91f0624819815845ff13c72b635fd90b32167f560c3b8175d55d1",
+            "entry_digest": "17fcd562ad01fe809d3c969e603b60e1793addc6bd0df6286d0a7b9a89be43df",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/TobKit/TobKit.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ba724cf29195c81e4e99e912caa03403dcf258b8c17a494ec4075b633fd8a3eb",
+            "entry_digest": "0e1e44b11903a70848fec163776d66f3c07a007006ed6c50559c4b74401fbc3e",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/tob/Providers.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "9b8a4dbf9a5e525a8f16cd1611479fadc6084de2975e50240517196b209e2aff",
+            "entry_digest": "9b14cbe2131e4858bfde8bbd82a6b92cb9c8e0f5d883b341d363c3b5490d590b",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Sources/tob/Tob.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "74053565d45494de8add19df5baae0301945c8ac15e6e30cb635d0ea214b6c3c",
+            "entry_digest": "1df8008c605a72cf5b2a586f629d20aa85a70cbacd6197b29ac7b516e5c50cf0",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/HarnessTurnHandleTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8c78538fca470faa6b84b38a864528d14fdce13ebaefdb96d267d1df60b6a9ac",
+            "entry_digest": "768d0e2b392cdb76431b13854584a344fdd283ff4872f3a3a568d329082e665e",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/PartyCastTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0c86ae07d40d6b904205b90c302a46a4801f7089c9e060fbf68cdb78bcf6ade8",
+            "entry_digest": "d8e096b753f82bc8666c432941c5addea37390419c845ba0db8898e9a7c1a7a6",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/ProviderKeysTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "6b948e99891c627828f70a93fa025a0503a5ec7ced7b586881292fd1c528017b",
+            "entry_digest": "a9fbbc6cc45643229d3d8dfd927527a8a7a625e4ae9fb4da0ef2632d02199e0b",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/WordingDriftTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c0e3b356ded3f80b2518f45ac7386084f940815b66379cebd65cfd35660c75a0",
+            "entry_digest": "c93b1a63226899ad919db1e8993484b05c89a0a522e71c056a2f5586ffc3b1c6",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "docs/AGENTS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "a96f47d1e1cc1b18d310277183e07f3bafd469821b68b283611c7ada6b4363c6",
+            "entry_digest": "e0d987ca3f68ecb3751aef739426b845c95dbff64e062b3c6523ab9a6e87eed0",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/ARCHITECTURE.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "765d6cc4485433b7aff9e1c8240a7993df654c386ea0e96aee7969d629b16efe",
+            "entry_digest": "fdff51723015d8b6f5fe0413e736f83a12bbec420c9824aaa338d72f0a0deeda",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/COMFYUI.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e6a9ba5edb0b0c4e3a55a5af226fef28f788ec958e7191a06184cb671a9217b4",
+            "entry_digest": "8b25092dfccf3aab2564336e14c6c1bfd854e7026ffec7125f2be6c5a8fe312e",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/COUNCIL-FINDINGS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0160993a4059bba201f4d80ce512d111978a1f2eb536f8fe5333c0811167d136",
+            "entry_digest": "cf41e85e7fc1181e4d40aa44dc082919b2aa182397e6af71a2b4cdafd17db6f4",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DESIGN-character-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "91a420dcc6d20d1535027be9406b7c34f3b87b8d7ee004ea3be14bbe185d6825",
+            "entry_digest": "a6efcdc3ab1c7a66f1f3ac9ad58786c7a6c515033b887c5d6cdca232b4ef9c59",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DESIGN-harness-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c751798055bde0e73122279b3c1495639ae21eaf6c26b385e24878a8be5c01a8",
+            "entry_digest": "79a6b8fd27703958389c38bd1e2463b90c926a2caa1447c8b39efa4480b964f5",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DESIGN-party-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b46a219cac02177237a4c341e1287d23dbf62c82667602d551e53596161795e6",
+            "entry_digest": "20319289a156c32d8dd957e1aeed61837cbb046ae30ed344d0c333f10b12097e",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DESIGN-provider-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b83259b039bad1851077d5c7707e9dcb3cb55e3b49438cc03eb9a64af7740c42",
+            "entry_digest": "133728d26110745681df8f9bd92d5215c86023670641f83ea051f6c044d03097",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DESIGN-rune-swift-port.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f05a0b8bfe5639e3f386fc10c1fa0d300e028adbfad4ab621a07cf86952c2a79",
+            "entry_digest": "49230f6e8cf9caba0492e9c0e752bdc69180951eb53a5545a6447a85443ea3a4",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/DEVELOPERS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "86185a33058017f09c40c4707e082e8644f723d4a1fefb7eec6ab94832e2a163",
+            "entry_digest": "298af3101611a49d1618d395113a2c102f15af069682bfb3671d6ef4b6ec542d",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/LESSONS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b15f923868f7aa677baf29352b98491c437711def6811508efe2b52107b2c2f5",
+            "entry_digest": "cb3e3b2756422f3992f3261ae1cfb0fc1646e343628143edacd8694efb854601",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/MODELS.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7b7aae041c40ae996e141c640c3efc53d40234cb2ce73c98bc63cc8e506fba18",
+            "entry_digest": "b42a5c0de66c2b3460cf7af526b63e9c74808368099cb9f97ad094199e860ce1",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/OMLX.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c6d0ab40088ce2737a742b3dccb86f991ef96871168596f01492430e7045b4f3",
+            "entry_digest": "1f7ea3ba47ab951df085827077c873cad51491504da7c6879d92b7d1324c7d12",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/ORCHESTRATION.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "905e8777302c214e92ac870ce68119e484d96301fb4d3fc00718f7f640f680d1",
+            "entry_digest": "ed2d22dab670f4ec362f3553a3ead24995e30459dcd8a9eed97db407e3b18ea7",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/QUEST.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f131541c4b00210d2ea70a3f75d11cbefae92a6a2b5259630d0da35f8bd30faf",
+            "entry_digest": "a9bf01fe7486db8cd09bd9a59b4e533e180443b7c1e6ff1ac71a42481f81a85d",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/REVIEWING.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "89db1885e5dc69b98ed5f89e004070667ad8205ebf6a2c0337fcd8ddc1d47481",
+            "entry_digest": "028ea12fd39a9043ca6b23d933305b7b630ba3b2a2893b47b63634b2ddec3c40",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/VAULT.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "4118701eebe5b009941f01a4b164603553df7a8cd9ea1023461331dbe42c3f1b",
+            "entry_digest": "3307d6bebc7c8005aaccddb5429b17cfc56bae48d650334c2b04d35ddd9e2ef7",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/evidence/README.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7dcaf77d6415ae3b4750e5416783d706cd29950c0d722e19bbc477cb38160adc",
+            "entry_digest": "74718a311540faedc76681a9fbdc88c01380dc278abe6f90123bc9393170e6e0",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/evidence/flint-scores.jsonl",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "42244e2cd673914655da93eb42072783c3f7de7189a4da2f56980ea9abbd33a6",
+            "entry_digest": "5083c0b9628d63ac8ad56f1c767a6c460fd79773c6e4bfcc3cf3a78d15f62d55",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/evidence/pi-models-redacted.json",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ea78458e01f1fd883a0f10c4fa172ee9c0918943948ce41afacac384d7896037",
+            "entry_digest": "8d8c3eb4c3322e48f18bdf468a3c88a98f9800e46049fac5f8c97c48248f5a88",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/character-layer.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b8a1d68780afe0ebb61f718078aa03989d2bf2f66dbebcce89f5d3657debe02e",
+            "entry_digest": "09710f26afd9ff113be1754ac112fc8d78b193d0e0163b13105b171bf560cc40",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/character-layer.svg",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7db4d0ec034ec2dc695137da7cebdf2c61a63f1ea46fe1110ed092fdbe58b664",
+            "entry_digest": "de1fcf764c1600d48c6b34a10a3757911a8854d053b61cdd9791f2b9005e088b",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/corvidlabs-flock.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "149de03eb318762fce64ba76318fc909458d3b819a9274b21f0c7fce354449dc",
+            "entry_digest": "c90cb7d9381cf06097bac7e08a6ebd8388edae148a759acf6d82dd268485f2de",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/corvidlabs-flock.svg",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "a51259e33f236b1306598d650adc5896d136087fbfad4c80f86e4caafafc886c",
+            "entry_digest": "9f0dd39aef37dbfe1cb74e3fc8a34328d66618291852ad9351f17218425c5c48",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/harness-trait.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "54ae11948f4d6819b1afae70ca0544ba83e4332cd1411253f40e4539ef021725",
+            "entry_digest": "b43d7c77f796fc92fc7d545a0c80217d47c56ab48527c7a0a518a6fb44eb9c52",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/harness-trait.svg",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "a4d7bfc323a24edf11716e97fd69a55a0bf10e53a0fdd5dea92e688284454d0d",
+            "entry_digest": "d3b111d8ce14e7b1fc1c0a4844628331a6d830fdb978032c75f438508967bb3b",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/provider-layer.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "930650cd3c37b9d8fbcf0e7fb84ad2b3f5eaacffa925e5c927bd46066cd84ee7",
+            "entry_digest": "4cac4bd1f7dc992e5a31ca4d7539121b7cfddb4b16202ba9d23c3047fad7ff10",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/provider-layer.svg",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "394cfce330a77ab187362aa82f975b2eb081c5ea0be71459b2615e18a3d56ceb",
+            "entry_digest": "9288bd8cbcf71d941178211683545f9907df00313fd9427730643aecb35399a0",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/rook-on-tob.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ff78b3bbc1f23597af6e4fe09e3dffef61f7de7c993c312102b0a0858ac79d6f",
+            "entry_digest": "b929e018ba0c37917565a7acc96448c7165fbd31e7f470d7b6ec7d3adddd7c5d",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/rook-on-tob.svg",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8b5981ac05f44717e0e0ae55a2947b5a3f57bdf3eb562a03285bf6ff5fb47ec5",
+            "entry_digest": "a84b72a2e25f1401a7ab32f51f59611932460543549f71981d15963a60460cc4",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/stack.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "198cddbb82b3f7b40cd4488d6c382b6b90d228d12e9daa0dd1f83fcf9321c8a4",
+            "entry_digest": "ec1413e0733799ab1192d40786d5b166a065cef6e3a18c83d4e592a18aff98ca",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/designs/stack.svg",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0eeb524cdd5c912072385aa33d6be160cf05311e196f291aa1213b46609054dc",
+            "entry_digest": "ab3f496865fb69b1e5e2f7face3b3779c024947815a612f9585dad394753cd76",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/flux-dev-raven.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "d48a3b4598d916179f194c4d6d2aa203f10b92fc6531ccac0c2e5a9c79cdc70a",
+            "entry_digest": "c2bfc816aa595049f9d38ac46623f13c4cd86bce8826a9d0d6e2bf5837873a69",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/flux-schnell-raven.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "9aeefc3fa354c3d563a862ef44309df11d1413a588de5c7efe7d9c0c19395cd7",
+            "entry_digest": "30cf487ab68ba0cff7b2cf40c5e3143077206c9be7631615a580e7b85cfec4de",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/qwen-image-raven.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "49783d48eb077895df808c7cd0c04423e9e28a6944bfe39a58ba1eb5b6eb609d",
+            "entry_digest": "a95a1a9be7f6f8c199b2b172d8fbc996aa922a778e0907bfc11cfeb62ffe1bef",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/sd15-cat.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "2e08f03bf91551162772f3df11e305b46095d00f8199e9dedc4a6cb5ff5cd87a",
+            "entry_digest": "d82fe6cda8e2058dac2a08938d4ea406e8bbee27bef2894ec89b09042d0a9f6d",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/sdxl-cat.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "4b4b773562913753d49535c1ae0d9124cd16b3f37d07f2f565d2766d8c658edf",
+            "entry_digest": "f9782109053f5765bbc2170b26d42c830e50d042d9f5c4ea82d18c4175ef8606",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "docs/images/sdxl-turbo-cat.png",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7d88c12074f3eb4a91dee63df20dc9bbc92784a75f3290af758394fd7d4c6b51",
+            "entry_digest": "0edef5ba1275e459f251c1b520b26150d8b0c475c653f2676e35a7692f9cbc51",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/core/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+            "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/core.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "6ba196d4a519d9b3ef9339a8657c729aa67f3f0aab81923444553b2cf9449808",
+            "entry_digest": "3f65b628e163951c3a62a5efa90853fbd554ee27ab6b466277e564fc18f64425",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/agent-characters-earn-xp-for-correct-tob-usage-writes-only-pay-as-tob-as-attribution-dedup-20-row-daily-cap-2-xp-per.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "14b471ae90b6901e021732f9411a801e05fd3f399705420f6ac258ad4bad8128",
+            "entry_digest": "4d9ad6b40f1f3ebeac64eb0367b4a62d89dbe8b9d99d2e03c15cf7c3a193af3e",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/agent-safety-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "47ed08fa85906d5e4989ec73d8747022a894be6e62642606ddd115dc1588e20b",
+            "entry_digest": "e3d56f84f5cb350c2305875b70a55d85ae627b90453156217591dc36e4860da0",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "316765ecb2be262f898bbd5f261a0e62316c001174817a8af24a83e1bb427030",
+            "entry_digest": "9e76b43137527970b2471389191ff3ceaaadd8c7195f4b3b96c516b8d42b2ee7",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "a47c9e4c1463ea1084550a70167ec21d6d2e7b496e2fa6fe3dfaf6a6b94bb218",
+            "entry_digest": "69bb65b681fc9d7c220b4dd38e9c2668e58f13e469c749f73818e29601c6efc5",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8665b03e1f641483e1db11473c005aa2c6f94edb4a694d8524cb695ac87eb954",
+            "entry_digest": "f7923068c200d49102ef242036d298f34d7f5de714266a21e3ba24a7ccd1b930",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ad199f458fb95aae7d8602dc4116c92eea6d2028f208469274d7645782d11f58",
+            "entry_digest": "1302af922220b3f000aaae303cf51bdcddefb69c86e95abd2e7a4d27baed8e27",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/image-3d-restyle-finds-its-own-binary-via-bundle-main-executableurl-and-probes-comfyui-before-the-restyle.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "14da8ad55690734be90dbab5c83f031af976c415f10afbdb5a17a68d95939f93",
+            "entry_digest": "25c08f1cedd13f5c90ed1b82640b55f2eb2dc4f820a7a7997b1dc270d480b7a7",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "bc39e5db262550ac3d7845d5caae01f803d5b7222253c01f01ccf62958cccd01",
+            "entry_digest": "a3569fa97765407a3a1f8c1fd4c71655e345962a95d6947b1ff7634f75b7fd75",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5f533ce05de26002d6dd09f8913066c30e8963255cb868b733c69427f6495b6a",
+            "entry_digest": "50f151a1c8ccf0da597b6795b27570fe172ff685a23e3dda3197452f806120dd",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/one-version-constant-for-the-tob-cli-and-tobkit-so-the-two-can-never-drift.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8f9c1bf2c6fa8b0c4a79ce9d0816ad804067356a78c9ed93c3d6ac552dddb51c",
+            "entry_digest": "27aff1fbbcca1218cc10166035f16b476842419e82b3059cccf2854a98e29a17",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/party-cast-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "1e1a9a1a4224aab547f94af9e6bd53aed58ff6d8a9c46e3524a259c35cfe2ada",
+            "entry_digest": "f4d9f78a32cdf393063d40994d23be3e0e15ad8ede9b24a031bda6dc9b9dd24e",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7e056aab60f930957e382d2820c5b5e5f0ae858a8aa4398939005c176b63081d",
+            "entry_digest": "06a8de0c743c364fe9d59f20ff495015dbe821148056eb8a89db0a8f8eb43d37",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/provider-r7-slice-note.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "a1f1b216ef3232afddde7d16026027407e6aee8cf6c12a23d0380127880d799d",
+            "entry_digest": "9fa0015eecddc515bdcff29812220699361774dc93c7ca8b4568be01f7d98dae",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/provider-s12-content-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "92ae240c39d0277d91de8de1c91291828bb08c5f37d1b01008379dd19cd8e0de",
+            "entry_digest": "5261eae548070846c1471ad7bff096f8afd1087c6c07f65d4f2dc304ae9da156",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/provider-s12-wording-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "fa19a63fad15ecd809a632cc5a1e9dfc811677fa4c4d7fbd10d0bb03c1497938",
+            "entry_digest": "d01a055c464f88cff30bbe15b0b1d26f8803b9831d437b47cc335d49e56d3bf6",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/public-readiness-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "67ff7fb93da082c7eb2cbe044522f176e034fd44d2bc453309c6c1d3032d07a7",
+            "entry_digest": "d7daa45fd5fa2d832e7d14604868d5bf78cd27a30fdfbab9ead26fe976a4f631",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "637741e1a593d909d5e3047a797ea2a5b2706262d5bc875196af855fef1e08ef",
+            "entry_digest": "068bc71f029a5ed2ed7987de8b7ef216703ce05a830ac4158472fc4e5f4ce3d8",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/quest-writes.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+            "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "56f34130f60c17ae5bfbde58951850e0ea4b795c1bd7738f77eef5be8bfb9902",
+            "entry_digest": "3bf9d08e46c03357d3848bbe90cdd90147a76c99852bbd3e8e73d00eaed6ad14",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/release-0-3-1-prep.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+            "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "50ef639df82fdea55f1951b89e1fecec5c6fa4669f1193366b2d8f2d0c74f81f",
+            "entry_digest": "4d2fcd07adf113b2500b41d9ca4c07ef0a2bc234b5f40ed1b717a9470df3b4fe",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/seats-harness.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "99f8ec9b36932728b08cc71c8e2fd01ded9bc2536823c4c9c96c3aec46324f38",
+            "entry_digest": "8dea4831a65d9a0f781cfaea5a0caf99797cb1e8c2bdce4880c8d3f31142ab76",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/the-five-findings-from-the-fresh-external-review-of-main-at-eefeb1c-name-first-command-shape-matching-the-docs-one.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f0a50ebb6ad08a9731151d3ed227c8820e7ac9713cbcf5ec944ae66d24a43cc3",
+            "entry_digest": "3fcb0faea4122a57088d0a6116aaa558288081489aa951adc3f0c9a2ade08362",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "648cba11eab2282b7947e52e78d1d5670a00b264fcb7856a1b399011f457dfe9",
+            "entry_digest": "88f9e0b66208f64ec0f16b412ab4af65926cccacf50f48e7ac6b508d18238f9f",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "56e4f9f78c414193fa62df97a6c5aad9c7465c0d8860eab32a7a44f3328e36c0",
+            "entry_digest": "b4ba96fc59705f7c87db44ecfcb21d6c0d263d933cfeaa891225204b4d3744bb",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "d2e479f628da6bf3ad6b81416eb763d870fe616b6d0f18fd951954fbc0e89da1",
+            "entry_digest": "27396297c5a721f714ac77c0ee51f9ec9bd250da89a64b831090c85a2d584a85",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/tracka-leftovers-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8b6be2886e24d1375f5d7e2d3edd12094549e7262e9667a770ec16325801874c",
+            "entry_digest": "65834f00c8df32ff7b77fb6c197b79a0c4dbf5743b93f8c83b3bf1e0d79cd99b",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "be19a3c0fa2faa04544fc972864e9f202ee1b24381a9868efa643dfad988ff4a",
+            "entry_digest": "b06616965bf66e7157e2ef94786569bd4252730b9abf1036d734a07c41fd5f28",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/history/xp-sources-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "69a9a81174c0285bc3dc25c36e9a00e6ad67f3d88e18db804d375c81a0259c53",
+            "entry_digest": "70b6a9dfab193ea6247ec4f03c812b56200ec91e0e68222e78ee4d36eb171cb4",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5fda530eced1ecd658252720d8d089468effa6d8db921ab207c5b1bd696fca27",
+            "entry_digest": "cd3d20b0a32e3104d77a8b1ca309bc483d192c9ca536a4a0e6344a459f49a893",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+            "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/core/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "2b4058398bc1db7dcd2a494bac27a1d5089265b964a9657f8a133c16fcb6066d",
+            "entry_digest": "4c714aeaeb6fb468ca2a7e07dbc64288b6473ecfa9e930832516e12cbee8d282",
+            "owners": [
+              "core"
+            ]
+          },
+          {
+            "path": "specs/dashboard/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8779da6c878d51f61d101b031a3c8b023ef00fb761cc63080cb76dd8ce47bb53",
+            "entry_digest": "63bfd30e2ff56f0176789cfd614ce44ef51e7f2863b7a49ef5cae9229e662279",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/dashboard.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "52dfecee00962a49cd6542cb3633e962b2bfa7d34d633059ef400378c17a82c4",
+            "entry_digest": "e8ff394018fc1850c79500ef32853b75ae91edbdbb8f23894d8fa802f5b0cdeb",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/history/fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ad199f458fb95aae7d8602dc4116c92eea6d2028f208469274d7645782d11f58",
+            "entry_digest": "18f2880f40045c11f6ec68401938e893aff726cb6f95f9c79bb80aca36491ff1",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "04fd635b7ff534ebf05820d1ebb1fc83592cc0dbb9268821fe57c7303f801333",
+            "entry_digest": "a22eb61be8d9fd0a351f68ddb97210772f8941f816b8d98e3a20384a67d786fa",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0104cf1ee5de95dab79b86114790dd2c7944108288554948e12e7ce401e6cec7",
+            "entry_digest": "c8eda1148c6508dffa754bb54d71a3978ea449c95668d8683070d2c0464da3ef",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ccd666f659ec8a5283e364b3c403d64c7d972d77916bac8e545a370aa2d06fff",
+            "entry_digest": "8d81dce360893bac071bcdd78d99631cde44ffcf4550496580e5133933765931",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/package/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5689648fb4e892e5edc0410c467cd3d2e0e7a1318aca27c23ef9c8c5ca8b2e32",
+            "entry_digest": "77af3a493378c4e4b06a5c4fb335afe0b8554a44d480558b93cc98f83db5778f",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ad199f458fb95aae7d8602dc4116c92eea6d2028f208469274d7645782d11f58",
+            "entry_digest": "7e52a2b4481adb35cae46508423cd2c52592b0c0754391bf4d26f7eb0a821b42",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/release-0-3-1-prep.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+            "entry_digest": "5ba8d6e9f0dbdfe605576829cba563d7eb9c4ed54e16253ad08cee9c5d0def8b",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "50ef639df82fdea55f1951b89e1fecec5c6fa4669f1193366b2d8f2d0c74f81f",
+            "entry_digest": "020bbb31bf413625e092e8bc7f93a93e48686f9e895599799e2c086d281c4b23",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/package.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "89f28f55d8068254f8bd465afea5b776c66dffc8eb34718010df46b6461f56d8",
+            "entry_digest": "507fac4f885f9cc194dba103951292fdeceb329109957e75ef93bc300e7b61f0",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b24825a1df23564f1974a0266739baad080c24c959ebf66d3e7973a914ed7341",
+            "entry_digest": "d1266fc3873c11c624f7bcb78dad98a47d40674743aa230b5bc4b3560668dc84",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "41761a864c5494542d04258a9a47cb027fca1cfddb1223474690e53fdba970f3",
+            "entry_digest": "dd53561b04324c774e95f9e8c54a1846bbf301f1bd702a9fd53df2f65826ebca",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "3f4dfd3ed05668b1c63e13accb4b6fad9bc35137800d2af4ba7a7600d26d419c",
+            "entry_digest": "b9cd61ce75103e94e16deb420913549852a96442c41ccb42d3d7be8eaff0cab2",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/pi/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "38c6fe78186dd5c972d74ee6371be145d143d7f0baabc0f15c417ee777affdb9",
+            "entry_digest": "cae0cf132b99eaeadcf07e37817ac3d2b9a40c2291b912e75525bc9c2cbaafac",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/history/fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ad199f458fb95aae7d8602dc4116c92eea6d2028f208469274d7645782d11f58",
+            "entry_digest": "43209d603372dc13b4bd3986bcaf6e48059fbfa8e5a670bbe9db8929954e7bca",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/history/pi-image-cancels-the-whole-spawned-process-group-on-esc-and-on-timeout-so-every-descendant-of-the-generation-stops.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c07924f20c0ef5519cb7b7f8726fe04fa4df4a792d9fd263e116756ed2037900",
+            "entry_digest": "3013c7537bbc7baba0abfbf8d45f5c239c83e084e01aaba4c55b320d54cd0609",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/pi.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "87745e20cc4f9e6b172f49e56d00e26229e9fb94fd4022e7dc59f837b3155220",
+            "entry_digest": "e30782148387bd146445bf3865ab502d362486cc46a23053862e39a731dc9752",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "e0813184ccb0261f2f56337548d5bde478410fbc13158873ec506a88332ccbbd",
+            "entry_digest": "e43c2c79872bb7b282938a1284721a4c57a7792fe1359bbc3eee134fbfd48de1",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "68b2537b7e02dfaabf0484c66c505672d26f3b036e3e243ad19ca33aff03f7c7",
+            "entry_digest": "35cce568862ac2c5fd439eeb21435098c2dcffcaffd7f516021c68242cf635a8",
+            "owners": [
+              "pi"
+            ]
+          },
+          {
+            "path": "specs/pi/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "45636daccc8588fb13b3640610df5de6ad7286a83a6047d7c67118dacbf049be",
+            "entry_digest": "082edc609f82255bba2df4a83ad20d6264db997bb3d513e87697247a73f3cc0b",
+            "owners": [
+              "pi"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec package --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    }
+  ]
+}
