@@ -1,6 +1,6 @@
 ---
 id: update-tob-s-model-guide-orchestrasummary-and-docs-models-md-to-the-current-seated-team-replace-the-retired-flint-seat
-state: verifying
+state: approved
 type: feature
 base_commit: a8c86226f7602f4ee6e8c392a98b390af672df4d
 ---
