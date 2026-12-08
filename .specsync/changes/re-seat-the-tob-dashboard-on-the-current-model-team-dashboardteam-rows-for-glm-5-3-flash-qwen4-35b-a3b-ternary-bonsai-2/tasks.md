@@ -5,7 +5,7 @@ artifact: tasks
 
 # Tasks
 
-- [ ] dashboardTeam rows: GLM / Qwen4 / Ternary-Bonsai with current seats; no retired members
-- [ ] dashboardModelKey classifies bonsai/ternary agents; fallback is a real seat; no flint return
-- [ ] Name map + scorecard filter cover the three served ids
-- [ ] DashboardTests updated; swift test green
+- [x] dashboardTeam rows: GLM / Qwen4 / Ternary-Bonsai with current seats; no retired members
+- [x] dashboardModelKey classifies bonsai/ternary agents; fallback is a real seat; no flint return
+- [x] Name map + scorecard filter cover the three served ids
+- [x] DashboardTests updated; swift test green

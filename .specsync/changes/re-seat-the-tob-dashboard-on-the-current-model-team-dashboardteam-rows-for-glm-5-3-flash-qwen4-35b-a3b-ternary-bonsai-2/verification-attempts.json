@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796771043,
+      "commit": "159997ef740f34c35389a07a9f349d5153703134",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 4 open tasks in `.specsync/changes/re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2/tasks.md` (line 8: \"dashboardTeam rows: GLM / Qwen4 / Ternary-Bonsai with current seats; no retired ...\"; line 9: \"dashboardModelKey classifies bonsai/ternary agents; fallback is a real seat; no ...\"; line 10: \"Name map + scorecard filter cover the three served ids\"; line 11: \"DashboardTests updated; swift test green\") and mark each one `[x]`, then re-run `specsync change check re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2 --commit`"
+    }
+  ]
+}
