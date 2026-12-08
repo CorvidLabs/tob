@@ -142,6 +142,20 @@ final class PartyCastTests: XCTestCase {
         XCTAssertNil(file.reviewWarning, "the bound edge is independent: no warning")
     }
 
+    /// A reviewer candidate with no model is unknown, never distinct: the
+    /// distinct-weights preference skips it and binds the genuinely distinct
+    /// candidate instead (the same rule reviewIndependence applies).
+    func testCastSkipsAModellessReviewerCandidateForTheDistinctPreference() throws {
+        let seats = [
+            SeatsSeat(name: "glm-orch", harness: "herdr", template: "glm53-orchestrator", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "orchestrator"),
+            SeatsSeat(name: "glm-work", harness: "herdr", template: "glm53-worker", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "worker"),
+            SeatsSeat(name: "mystery-rev", harness: "herdr", template: "qwen4-reviewer", model: nil, provider: "omlx", role: "primary-reviewer"),
+            SeatsSeat(name: "qwen-rev", harness: "herdr", template: "qwen4-reviewer", model: "omlx/Qwen4-35B-A3B-oQ6e-mtp", provider: "omlx", role: "primary-reviewer"),
+        ]
+        let file = try PartyCasting.cast(name: "pref-modelless", shape: "three", seats: seats)
+        XCTAssertEqual(file.seats[1].seat, "qwen-rev", "the model-less candidate never wins the distinct-weights preference")
+    }
+
     /// Weights identity (design §7: distinct WEIGHTS, not distinct model ids):
     /// quant/context variants of one base model share an identity; different
     /// models differ; unknown never counts as distinct.

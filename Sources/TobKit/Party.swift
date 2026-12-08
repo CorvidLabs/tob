@@ -323,7 +323,14 @@ public enum PartyCasting {
             return candidates.first
         }
         let workerIdentity = weightsIdentity(of: workerModel)
-        return candidates.first(where: { weightsIdentity(of: $0.model) != workerIdentity }) ?? candidates.first
+        // An unknown model has the empty identity and never counts as distinct
+        // (the same rule reviewIndependence applies): preferring it would bind an
+        // unverifiable reviewer while the warning still reports a queue that
+        // never happened.
+        return candidates.first(where: {
+            let id = weightsIdentity(of: $0.model)
+            return !id.isEmpty && id != workerIdentity
+        }) ?? candidates.first
     }
 
     /// The cast's recorded review warning (F11; design §7–§8, the

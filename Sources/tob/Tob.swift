@@ -2638,10 +2638,10 @@ struct AgentDoQuest: AsyncParsableCommand {
     }
 }
 
-// MARK: - agent party (council fanout, party-cast-1 build step 5)
+// MARK: - council party (council fanout, party-cast-1 build step 5)
 
 /**
- `tob agent party <party> "<message>"` — the party as advisor poll (design
+ `tob council party <party> "<message>"` — the party as advisor poll (design
  docs/DESIGN-party-layer.md §9.3; party-cast-1 design: Leif's decision that the
  poll has no quest board, no lead turn and no decision — advisor seats in turn,
  verdict files, collected replies plus a disagreement line, honest outcomes).
@@ -2684,11 +2684,11 @@ struct AgentParty: AsyncParsableCommand {
         do {
             file = try store.load(name: party)
         } catch {
-            FileHandle.standardError.write(Data("agent party: party file \(party) is unreadable at \(store.rootURL.path)\n".utf8))
+            FileHandle.standardError.write(Data("council party: party file \(party) is unreadable at \(store.rootURL.path)\n".utf8))
             throw ExitCode(1)
         }
         guard let file else {
-            FileHandle.standardError.write(Data("agent party: no party file named \(party) at \(store.rootURL.path) (cast one with: tob party cast --quest \(party))\n".utf8))
+            FileHandle.standardError.write(Data("council party: no party file named \(party) at \(store.rootURL.path) (cast one with: tob party cast --quest \(party))\n".utf8))
             throw ExitCode(1)
         }
 
