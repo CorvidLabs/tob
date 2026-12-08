@@ -35,7 +35,71 @@
         "vault": "8219a0c16ebe8aea85428f6dacf51667da3780b16a0d30bf3ecbf0d35da25a38"
       },
       "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796764085,
+      "digest": "45496566d45cb399d7558cb3aa1aaf7340a98beee97e5191e9fb7cfb99df086d",
+      "note": "relayed=pi chat; decided-by=leif; words=Yes, send back; where=pi chat structured interview, 2026-12-08; recorded-by=pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter",
+        "title": "Fix the vault-case cargo-adapter bindings (bug 2026-11-25): switch the TC-vault-* case bindings from the cargo-test adapter, which always records not-run in this Swift package, to the command adapter running swift test --filter with expect_output fragments; verify a real passed observation and record it on the bug",
+        "description": "Fix the vault-case cargo-adapter bindings (bug 2026-11-25): switch the TC-vault-* case bindings from the cargo-test adapter, which always records not-run in this Swift package, to the command adapter running swift test --filter with expect_output fragments; verify a real passed observation and record it on the bug",
+        "kind": "feature",
+        "affected_specs": [
+          "vault"
+        ],
+        "affected_paths": [
+          ".chough/cases/",
+          ".chough/cases/vault.cases.toml",
+          ".specsync/rebaseline-ledger.jsonl",
+          "specs/vault/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Each TC-vault-* case binding in .chough/cases/vault.cases.toml runs its swift test via the command adapter (swift test --filter <test>) and a real chough cases run records a passed observation on at least one vault case; no binding references the cargo-test adapter afterward"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "vault": "8219a0c16ebe8aea85428f6dacf51667da3780b16a0d30bf3ecbf0d35da25a38"
+      },
+      "approved_delta_bases": {}
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter",
+      "actor": "0xLeif",
+      "reason": "Three lifecycle-written files (.specsync/rebaseline-ledger.jsonl committed under its own approved action, specs/vault/history fragment, specs/vault/requirements.md) fall outside the declared affected_paths. Leif authorized the send-back in a structured interview (Q 'Yes, send back', pi chat 2026-12-08) — same clerical class as the spec-sync re-scope. No code changes; all 8 vault cases passed at c62267c.",
+      "timestamp": 1796764079,
+      "from_state": "implementing",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "vault",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-vault-15",
+          "content": "**The vault case bindings in `.chough/cases/vault.cases.toml` SHALL invoke\ntheir tests through chough's `command` adapter running\n`swift test --filter <test>`, and SHALL NOT reference the `cargo-test`\nadapter**, because tob is a Swift package and no Cargo project exists in the\nrepository. A binding whose `expect_output` fragment never matches its named\ntest SHALL be treated as a binding defect, not a test failure.\n\n**Acceptance Criteria:**\n\n1. Every `TC-vault-*` binding declares `adapter = \"command\"` with a\n   `swift test --filter` invocation.\n2. `grep -c 'cargo-test' .chough/cases/vault.cases.toml` returns 0.\n3. At least one rewritten binding has a real passed observation recorded via\n   `chough cases run`."
+        }
+      ],
+      "applied_modules": [
+        "vault"
+      ]
+    }
+  ]
 }

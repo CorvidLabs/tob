@@ -15,7 +15,7 @@ artifact: testing
 
 | Requirement | Evidence |
 |---|---|
-| REQ-vault-001 | chough cases run output recorded on the bug; grep shows no cargo-test bindings |
+| REQ-vault-15 | chough cases run: all 8 TC-vault-* cases passed at revision c62267c (observations 2026-12-08-tc-vault-* in the session evidence folder); grep -c cargo-test on the bindings file returns 0 |
 
 ## Gate
 

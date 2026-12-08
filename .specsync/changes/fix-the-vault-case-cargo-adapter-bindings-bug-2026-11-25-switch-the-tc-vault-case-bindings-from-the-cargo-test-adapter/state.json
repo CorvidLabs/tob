@@ -10,13 +10,15 @@
   "state": "approved",
   "base_commit": "769ead451250a25e087e52f88bc716de388fa7fa",
   "created_at": 1796695269,
-  "updated_at": 1796763938,
+  "updated_at": 1796764085,
   "affected_specs": [
     "vault"
   ],
   "affected_paths": [
     ".chough/cases/vault.cases.toml",
-    ".chough/cases/"
+    ".chough/cases/",
+    ".specsync/rebaseline-ledger.jsonl",
+    "specs/vault/"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,

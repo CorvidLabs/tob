@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796764022,
+      "commit": "c62267c2748290d7aaa9594ad8f959c126cbcf86",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-vault-15; add a row for it to the `## Requirement evidence` table in .specsync/changes/fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter/testing.md"
+    }
+  ]
+}
