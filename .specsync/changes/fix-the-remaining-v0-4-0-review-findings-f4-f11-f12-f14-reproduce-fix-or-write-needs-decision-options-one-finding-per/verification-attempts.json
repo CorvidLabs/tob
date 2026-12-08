@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796689847,
+      "commit": "1adc03043bd5c9b719f5bb2022911ff3739d2076",
+      "contract_digest": "9f5dfe9ffc8c169d8b8e637a8504cd52369d8dff6c6a3cdc484243be49acb22b",
+      "execution_digest": "3deda0275849076bb6d26bb7f34843a5298e17b7340a720fbb9f90fdf69be758",
+      "workspace_digest": "77d83b61166973da915c8dc611fde811db206a1be1fca438b5df18b7cb1652d6",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec package --spec pi --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    }
+  ]
+}

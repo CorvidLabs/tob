@@ -1,6 +1,6 @@
 ---
 id: fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per
-state: approved
+state: implementing
 type: feature
 base_commit: 53f6a6a868d76cde4ef42d465d259f57503b1d73
 ---

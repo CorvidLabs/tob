@@ -36,15 +36,10 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## Public API
 
-### Exported Functions
-
-| Function | Parameters | Returns | Description |
-|----------|-----------|---------|-------------|
-
-### Exported Types
-
-| Type | Description |
-|------|-------------|
+The herdr backend SHALL record each turn's outcome in the session record when it
+observes the turn; a turn no tob process waited on SHALL record `.unobserved`;
+`wait` on a recorded turn SHALL return that turn's recorded outcome and SHALL NOT
+resend the input.
 
 ## Invariants
 
