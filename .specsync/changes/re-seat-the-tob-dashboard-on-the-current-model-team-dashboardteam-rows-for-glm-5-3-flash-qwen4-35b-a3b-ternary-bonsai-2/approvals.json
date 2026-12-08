@@ -36,6 +36,45 @@
         "dashboard": "561222bdf29b0b71d7014b1ed67636cc5e261b8a21453baf6460d141efdb2c9e"
       },
       "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796772978,
+      "digest": "93681ccd9499d121f76a368a57cb2af5cc0f7f379445e82ed69f90383c08a50d",
+      "note": "relayed=pi chat; decided-by=leif; words=Yes, re-approve; where=pi chat structured interview, 2026-12-08; recorded-by=pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2",
+        "title": "Re-seat the tob dashboard on the current model team: dashboardTeam rows for GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B-mlx-2bit; dashboardModelKey classifies bonsai/ternary agents; name map and scorecard filter updated; DashboardTests updated. Fixes the reviewer's MINOR-5 from the guide change",
+        "description": "Re-seat the tob dashboard on the current model team: dashboardTeam rows for GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B-mlx-2bit; dashboardModelKey classifies bonsai/ternary agents; name map and scorecard filter updated; DashboardTests updated. Fixes the reviewer's MINOR-5 from the guide change",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Tests/TobKitTests/DashboardTests.swift",
+          "specs/dashboard/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "dashboardTeam lists GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp and Ternary-Bonsai-2.5-27B-mlx-2bit with current seats; dashboardModelKey classifies bonsai/ternary-named agents to the bonsai seat and never returns flint; the name-shortening map covers the three served ids; swift test green"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "0214e196e2709aa452d009aafcc0e4f494db3b4c7ed26611322ddf6a344f61ba"
+      },
+      "approved_delta_bases": {
+        "dashboard: REQUIREMENT REQ-dash-5": "275c4ec097b83f4950f205eef26051ba67f6242bc266b18058946250ada3a8da"
+      }
     }
   ],
   "reopenings": []

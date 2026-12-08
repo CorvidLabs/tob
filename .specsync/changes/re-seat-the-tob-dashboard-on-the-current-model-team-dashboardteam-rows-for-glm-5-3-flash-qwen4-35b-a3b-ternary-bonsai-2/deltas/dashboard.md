@@ -29,3 +29,14 @@ retired key; non-pi agents get no mapping.
    `chk2-starling-55` → qwen, `w-pi-bonsai` → bonsai, `w-pi-tob` → qwen,
    `sh` agent → nil).
 3. The rendered name map covers the three served ids.
+
+## REMOVED
+
+### REQUIREMENT REQ-dash-5
+
+Removed: superseded by REQ-dashboard-1 (renumbered to the module-prefix
+convention) with the re-seated team (GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp,
+Ternary-Bonsai-2.5-27B-mlx-2bit) and the seated-member classifier fallback.
+Approved by Leif ('Yes, approve', structured interview, 2026-12-08) as part of
+this change's stated purpose; the old text pinned w-pi-tob → flint, the exact
+opposite of the shipped behavior.
