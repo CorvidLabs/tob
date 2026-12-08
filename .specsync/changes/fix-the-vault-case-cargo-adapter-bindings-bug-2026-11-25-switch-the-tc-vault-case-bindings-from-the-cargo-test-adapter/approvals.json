@@ -1,0 +1,41 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796763938,
+      "digest": "e806e80114bc91137c95cedafa9548051c0432ccbd1f7cf3d5fc4a8907b44b55",
+      "note": "relayed=pi chat; decided-by=leif; words=Yes, approve; where=pi chat structured interview, 2026-12-08; recorded-by=pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter",
+        "title": "Fix the vault-case cargo-adapter bindings (bug 2026-11-25): switch the TC-vault-* case bindings from the cargo-test adapter, which always records not-run in this Swift package, to the command adapter running swift test --filter with expect_output fragments; verify a real passed observation and record it on the bug",
+        "description": "Fix the vault-case cargo-adapter bindings (bug 2026-11-25): switch the TC-vault-* case bindings from the cargo-test adapter, which always records not-run in this Swift package, to the command adapter running swift test --filter with expect_output fragments; verify a real passed observation and record it on the bug",
+        "kind": "feature",
+        "affected_specs": [
+          "vault"
+        ],
+        "affected_paths": [
+          ".chough/cases/",
+          ".chough/cases/vault.cases.toml"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Each TC-vault-* case binding in .chough/cases/vault.cases.toml runs its swift test via the command adapter (swift test --filter <test>) and a real chough cases run records a passed observation on at least one vault case; no binding references the cargo-test adapter afterward"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "vault": "8219a0c16ebe8aea85428f6dacf51667da3780b16a0d30bf3ecbf0d35da25a38"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
+  "reopenings": []
+}
