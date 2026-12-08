@@ -11,7 +11,7 @@
   "canonical_applied": true,
   "base_commit": "53f6a6a868d76cde4ef42d465d259f57503b1d73",
   "created_at": 1796683485,
-  "updated_at": 1796690266,
+  "updated_at": 1796690537,
   "affected_specs": [
     "package",
     "pi",
@@ -19,10 +19,20 @@
     "core"
   ],
   "affected_paths": [
-    "Sources/",
-    "Tests/",
     "CHANGELOG.md",
     "README.md",
+    "Sources/TobKit/Council.swift",
+    "Sources/TobKit/EvidenceLedger.swift",
+    "Sources/TobKit/HerdrHarness.swift",
+    "Sources/TobKit/Party.swift",
+    "Sources/TobKit/ProviderRegistry.swift",
+    "Sources/TobKit/TobKit.swift",
+    "Sources/tob/Providers.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/HarnessTurnHandleTests.swift",
+    "Tests/TobKitTests/PartyCastTests.swift",
+    "Tests/TobKitTests/ProviderKeysTests.swift",
+    "Tests/TobKitTests/WordingDriftTests.swift",
     "docs/"
   ],
   "no_spec_change": false,
