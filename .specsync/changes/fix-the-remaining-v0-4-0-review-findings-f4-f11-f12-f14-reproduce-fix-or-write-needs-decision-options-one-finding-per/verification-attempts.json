@@ -32,6 +32,22 @@
         }
       ],
       "requirement_ids": []
+    },
+    {
+      "timestamp": 1796690266,
+      "commit": "f3cdfae0ce832b53d92d7cebb6680b5d6a80d8a4",
+      "contract_digest": "9f5dfe9ffc8c169d8b8e637a8504cd52369d8dff6c6a3cdc484243be49acb22b",
+      "execution_digest": "3deda0275849076bb6d26bb7f34843a5298e17b7340a720fbb9f90fdf69be758",
+      "workspace_digest": "0d4cde2062c4751e02bf8cfa1ebe2a4d67ec8570c6ccde3e033efb8715347353",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec image --spec omlx --spec package --spec pi --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
     }
   ]
 }
