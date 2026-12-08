@@ -29,18 +29,22 @@ public struct TobKit {
 
     /// Seated local oMLX models — the current model team.
     /// All on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).
-    /// Ollama and Nemotron are retired; no Herdr template runs Claude.
+    /// Seats set by Leif 2026-12-06, amended 2026-12-07: Flint and Qwen3.8 are
+    /// retired, Ternary-Bonsai is the worker; Qwen3-Coder-Next was removed
+    /// 2026-12-07. No Herdr template runs Claude.
     public var orchestraSummary: String {
         """
-        orchestra (oMLX at http://127.0.0.1:8000/v1; three models, three families, since 2026-11-21):
-          orchestrator: omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-orchestrator; qwen38-checker before every human gate
+        orchestra (oMLX at http://127.0.0.1:8000/v1; three models, three families; seats set by Leif 2026-12-06, amended 2026-12-07):
+          orchestrator: omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-orchestrator; qwen4-checker before every human gate
+          planner: omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-planner; decompose a task into scoped steps for a worker
           second reviewer (other family): omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-reviewer (start it only while no other GLM work runs)
-          primary reviewer / everyday chat: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen38-reviewer; pair with glm53-reviewer
-          checker: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen38-checker
-          worker: omlx/flint-oQ4e — template flint-worker; flint-reviewer deep-reviews a diff Flint did not write
-          council: one model per family: GLM-5.3-Flash (Zhipu), Qwen4-35B-A3B (Alibaba), and Flint (Recursive)
-          context: 256K windows (262,144); see docs/MODELS.md
-          retired: Inkling-2-Mini and Inkling-2-Small (2026-11-21); Ollama, Nemotron and Gemma (2026-11-20); no Herdr template runs Claude
+          general agent / everyday chat: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-worker; codes, plans, review support, docs
+          primary reviewer: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-reviewer; pair with glm53-reviewer
+          checker: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-checker
+          worker: omlx/Ternary-Bonsai-2.5-27B-mlx-2bit — template bonsai-worker (the full id; the short name 404s); bonsai-reviewer deep-reviews a diff Bonsai did not write
+          council: one model per family: GLM-5.3-Flash (Zhipu), Qwen4-35B-A3B (Alibaba), and Ternary-Bonsai (Bitnet)
+          context: GLM and Qwen serve 1,048,576 native, Ternary 262,144; Pi seats all three at 262,144 (256K); see docs/MODELS.md
+          retired: Qwen3-Coder-Next (2026-12-07); Flint (2026-12-06); Qwen3.8 (2026-12-04); Inkling-2-Mini and Inkling-2-Small (2026-11-21); DeepSeek-V4.1-Flash; Ollama, Nemotron and Gemma (2026-11-20); no Herdr template runs Claude
         """
     }
 

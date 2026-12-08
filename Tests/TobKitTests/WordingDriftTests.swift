@@ -10,9 +10,10 @@ import XCTest
  - Known-panel wording: the unknown-panel refusal lists the configured roster's
    panels, separated — never concatenated into one unreadable run (the F13 fix
    derived the list from the roster; the join lost its separator).
- - `tob guide models`: the launch block names only the current team's seats;
-   the retired intern-worker seat (Qwen3-Coder-Next, removed 2026-12-07; the
-   Bonsai seats carry the intern work) must not be launched as an example.
+ - `tob guide models`: the guide names only the current team's seats — the
+   Ternary-Bonsai worker seat with its full model id, and no flint seat as
+   current (Flint retired and deleted 2026-12-06; the retired list may still
+   name "Flint" with a capital F, seat names are lowercase).
  - Seat examples in `--help`: `tob harness run` and `tob seat show` name a
    current seat, not the retired flint-worker.
  */
@@ -127,24 +128,37 @@ final class WordingDriftTests: XCTestCase {
 
     // MARK: - guide models launch block
 
-    /// `tob guide models` names only the current team's seats in its launch
-    /// block: the retired intern-worker seat (Qwen3-Coder-Next, removed
-    /// 2026-12-07 — orchestraSummary already dropped it; the Bonsai seats
-    /// carry the intern work) must not be printed as a launch example.
+    /// `tob guide models` names only the current team's seats: the worker seat
+    /// is the full Ternary-Bonsai id (the short name `Ternary-Bonsai-2.5-27B`
+    /// returns 404) with the `bonsai-worker` template, and no flint seat is
+    /// presented as current — Flint was retired and its weights deleted
+    /// 2026-12-06. The retired list still names "Flint" with a capital F;
+    /// seat names are lowercase, so the absence check is on lowercase "flint".
+    /// The retired intern-worker seat (Qwen3-Coder-Next, removed 2026-12-07)
+    /// must not appear either. Assertions stay on seat names, not full
+    /// sentences, so the wording can evolve.
     func testGuideModelsLaunchBlockNamesOnlyCurrentSeats() throws {
         let run = try runTob(["guide", "models"])
         XCTAssertEqual(run.status, 0, "guide models succeeds; stderr: \(run.stderr)")
         XCTAssertFalse(
             run.stdout.contains("intern-worker"),
-            "the retired intern-worker seat is not a launch example; output: \(run.stdout)"
+            "the retired intern-worker seat is not a current seat; output: \(run.stdout)"
+        )
+        XCTAssertTrue(
+            run.stdout.contains("Ternary-Bonsai-2.5-27B-mlx-2bit"),
+            "the worker seat names the full Ternary-Bonsai id (the short name 404s); output: \(run.stdout)"
         )
         XCTAssertTrue(
             run.stdout.contains("bonsai-worker"),
-            "the Bonsai intern seat is the launch example; output: \(run.stdout)"
+            "the Bonsai worker seat is a current seat; output: \(run.stdout)"
         )
         XCTAssertTrue(
             run.stdout.contains("qwen4-worker"),
             "the Qwen4 general seat is the launch example; output: \(run.stdout)"
+        )
+        XCTAssertFalse(
+            run.stdout.contains("flint"),
+            "no flint seat is presented as current (the retired list names Flint capitalized); output: \(run.stdout)"
         )
     }
 
