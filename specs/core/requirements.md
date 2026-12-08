@@ -15,38 +15,44 @@ binaries plus the agent vault and HI files. The command handlers for `env`, `pro
 
 ### REQ-core-1 — The tob command
 
-`tob` SHALL be a Swift 6 executable named `tob`, version `0.4.0`, whose
+`tob` SHALL be a Swift 6 executable named `tob`, version `0.5.1`, whose
 subcommands are exactly: `env`, `projects`, `status`, `doctor`, `vault`,
-`state`, `log`, `context`, `quest`, `guide`, `image`, `voice`, `hc`, `omlx`,
-`dashboard`, `agent`. The version SHALL be held in a single shared constant —
-`TobKit.version`, public static in the TobKit target — which the CLI's
-`CommandConfiguration` version, the `TobKit` instance `version` property,
-and every other version print (e.g. `tob env`) SHALL read; no second
-literal version string SHALL live in the CLI target. Satisfies TOB-1
-(readable help) and TOB-7 (Swift first).
+`state`, `log`, `context`, `quest`, `guide`, `image`, `voice`, `hc`,
+`harness`, `seat`, `providers`, `omlx`, `dashboard`, `agent`, `council`,
+`party`, `ledger`, `onboard`, `daemon`. The version SHALL be held in a
+single shared constant — `TobKit.version`, public static in the TobKit
+target — which the CLI's `CommandConfiguration` version, the `TobKit`
+instance `version` property, and every other version print (e.g. `tob env`)
+SHALL read; no second literal version string SHALL live in the CLI target.
+The `daemon` subcommand carries help text in the established one-screen
+style (TOB-1). Satisfies TOB-1 (readable help) and TOB-7 (Swift first).
 
 Acceptance Criteria:
-- `tob --version` prints `0.4.0`.
+- `tob --version` prints `0.5.1`.
 - `Tob.configuration.version`, `TobKit().version`, and `TobKit.version`
-  are equal in a test, and the current value is pinned to `0.4.0`.
+  are equal in a test, and the current value is pinned to `0.5.1`.
 - The pinning test is named `testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease`
   (version-free so future bumps cannot leave a stale name behind).
 - `tob --help` prints the abstract and one line per subcommand, each with
   its own `--help`.
+- `tob --help` lists `daemon`; `tob daemon --help` exits 0 with usage; no
+  existing subcommand's help or behavior changes.
 
 ### REQ-core-2 — `tob env`
 
 `tob env` SHALL print the machine's local tooling environment: the `TobKit` name and
-version (`TobKit 0.2.0`), the one-line environment summary (macOS version + hostname),
+version (`TobKit 0.5.1`), the one-line environment summary (macOS version + hostname),
 the workspace path (`~/Development/_tob`), the vault root (`~/Vault`, the `tob vault`
 root, `TOB_VAULT` override), the paths of
 the `chough`, `specsync`, and `hc` binaries, and the model-orchestra summary.
 
-Acceptance criteria:
-- Output starts with `🍎 TobKit v0.2.0` followed by the environment summary.
+Acceptance Criteria:
+- Output starts with `🍎 TobKit v0.5.1` followed by the environment summary.
 - It prints the fixed canonical paths from `TobKit` (see REQ-core-10) and the orchestra
-  block describing the three-model team (GLM-5.3-Flash, Qwen3.8 27B, Flint) on
+  block describing the three-model team (GLM-5.3-Flash, Qwen4-35B-A3B, Flint) on
   oMLX at `http://127.0.0.1:8000/v1`, including the retired-models note.
+- The orchestra block's model names match the live seats' models and `tob omlx
+  status`; the retired Qwen3.8-27B naming does not appear.
 - It makes no network calls. Satisfies TOB-1, TOB-5.
 
 ### REQ-core-3 — `tob projects`
@@ -55,7 +61,7 @@ Acceptance criteria:
 list of known roots (`~/Development/AppState`, `~/Development/augur`,
 `~/Development/CorvidLabs/chough`, `~/Development/CorvidLabs/plugin-swift6`,
 `~/Development/CorvidLabs/scribe-swift6`, `~/Development/CorvidLabs/starling`,
-`~/Development/_tob`, `~/Life/_notes`); the `-r/--root` option changes the printed header
+`~/Development/_tob`, `~/vault`); the `-r/--root` option changes the printed header
 root but the checked list stays the fixed one. Each found project is printed with its name,
 kind (`obsidian-vault` for `_notes`, `rust` if `Cargo.toml` exists, `swift-package` if
 `Package.swift` exists, else `other`), its path, and tags for `SPM`, `chough` (`.chough/`),
@@ -216,7 +222,7 @@ Acceptance Criteria:
 ### REQ-core-11 — `tob hc` (Herdr Core passthrough)
 
 `tob hc` SHALL forward every remaining argument to the `hc` binary (default
-`/Users/tob/.local/bin/hc`) unchanged — flags included, using `--` where needed
+`~/.local/bin/hc`) unchanged — flags included, using `--` where needed
 (`tob hc -- --help`). It SHALL print `hc`'s stdout, forward `hc`'s stderr to stderr, and
 exit with `hc`'s exit code. When the `hc` binary is missing it SHALL print
 `hc binary not found at <path>` with an install hint and exit 1.
@@ -403,17 +409,27 @@ Acceptance Criteria:
 ### REQ-core-25
 
 tob SHALL resolve seats from `~/.config/tob/tob.toml` `[seats.<name>]`
-(fields: `runtime`, `model`, `provider`, `harness`). Resolution SHALL be by
-explicit binding only: no environment variable and no global pointer may
-override a seat's provider or harness (TOB-5 as amended). Unknown seat,
-harness or provider names SHALL exit non-zero with a plain message naming
-the problem (TOB-2, TOB-6). Seats reference provider profiles by name only;
-no key material is read in this slice (TOB-4).
+(fields: `runtime`, `model`, `provider`, `harness`). The `TOB_SEATS` file
+override names the roster and SHALL reach every resolver, `tob harness run` and
+`tob seat show` included. Resolution SHALL be by explicit binding only: no
+environment variable other than the seats-file override, and no global pointer,
+may change a resolved seat's provider or harness (TOB-5 as amended). The
+providers file SHALL resolve from the config home, which follows
+`TOB_CONFIG_HOME`, and never from the seats-file override. The provider
+profiles the onboard run writes SHALL carry `base_url` and `api_key_ref` so the
+strict registry loader accepts them. Unknown seat, harness or provider names
+SHALL exit non-zero with a plain message naming the problem (TOB-2, TOB-6).
+Seats reference provider profiles by name only; no key material is read in this
+slice (TOB-4).
 
 Acceptance Criteria:
 - `tob seat list` prints configured seats or a plain empty-state line.
 - A seat naming an unknown harness exits non-zero with a plain message.
-- No environment variable changes a resolved seat's binding (test).
+- No environment variable other than the seats-file override changes a resolved seat's binding (test).
+- A seats file outside the config home named by the override resolves a seat whose provider table lives in the config home's providers.toml; the same seat with a provider the config home does not declare refuses with a plain message (test).
+- An unknown provider name in a resolved seat exits non-zero with a plain message.
+- Writing the onboard templates to a temp home loads through the strict `ProviderRegistry.load` without error, and every seat of the onboard roster resolves against it.
+- `tob onboard` writes a minimal providers.toml when none exists and never overwrites an existing one.
 
 ### REQ-core-26
 
@@ -736,8 +752,14 @@ on that quest (Leif's confirmed witnessed-turn rule) and a bare done records a
 seat only for witnessed settled review turns on work by a different seat, with
 the turn-to-work mapping recorded in the row's work item; (4) CI results shell
 out to the already-authenticated `gh` CLI (no new token, no secret printed) and
-pay green runs with new tests, an unavailable gh being honest n/a. XP SHALL
-stay display-only.
+pay green runs with new tests, an unavailable gh being honest n/a. Source 4 is
+tightened: the sync SHALL read the run's changed files through `gh` and pay the
+authoring seat only when the run's delivered work added tests; the `--author
+<seat>` value SHALL be matched against the configured roster, an unknown name
+running the sync but refusing the award on stderr with nothing recorded; the
+dedup SHALL consult the ledger itself (not only the in-run `seen` set), so a
+second sync yields exactly one row per (beneficiary, kind, work item) across
+runs. XP SHALL stay display-only.
 
 Acceptance Criteria:
 - Each source pays exactly once per (beneficiary, kind, work item).
@@ -745,6 +767,11 @@ Acceptance Criteria:
 - A seat reviewing its own work earns nothing.
 - gh unavailable or unauthenticated renders n/a, never an invented award.
 - The panel and `tob ledger list` distinguish witnessed vs unwitnessed rows.
+- A green run whose work added tests pays the authoring seat once; a green run
+  with no test additions records an honest n/a line, no row.
+- `--author nobody` (unconfigured name) runs the sync, refuses the award on
+  stderr, records nothing.
+- Running ci-sync twice appends no duplicate row (test).
 
 ### REQ-core-41
 
@@ -757,10 +784,13 @@ without `--as`/`TOB_AS` (a human, or an unnamed agent) SHALL earn nothing and
 record nothing; a name that does not match a configured character SHALL run
 the command normally and refuse the XP honestly. Tob SHALL award one usage row
 per (beneficiary, kind=usage, work item) where the work item keys the verb and
-its target (`usage:<verb>:<target>`), so repeating the same write pays once,
-and SHALL record usage beyond 20 paid rows per character per UTC day as honest
-0-XP capped rows plainly marked in the panel and `tob ledger list`. XP SHALL
-stay display-only.
+its target (`usage:<verb>:<target>`); the verb and target SHALL be derived
+from the parsed ArgumentParser command structure at the paying entry point —
+never from re-scanning argv or string heuristics — so boolean and value-taking
+flags in any position cannot change the keyed work item; and repeating the
+same write pays once. Tob SHALL record usage beyond 20 paid rows per
+character per UTC day as honest 0-XP capped rows plainly marked in the panel
+and `tob ledger list`. XP SHALL stay display-only.
 
 Acceptance Criteria:
 - `tob --as flint quest log q-20 "line"` records one witnessed usage row for
@@ -770,9 +800,249 @@ Acceptance Criteria:
 - No `--as`/`TOB_AS` records nothing (human invocations stay invisible).
 - `TOB_AS=qwen38 tob quest done q-3-1` pays qwen38 once; a second identical
   paid write is deduped (same work item), a distinct target pays again.
+- Flag position cannot change the key: with `--as` set, boolean flags before
+  or after the target (e.g. `agent --json status` vs `agent status --json`)
+  key the SAME work item; unit tests cover flag-before-target,
+  flag-after-target and boolean positions across agent/image/omlx verbs.
 - Row 21 in a UTC day records 0 XP, marked capped; the panel and
   `tob ledger list` distinguish capped rows.
 - `--as nobody` (unconfigured name) runs the command and refuses the XP with
   an honest stderr line.
 - The award stays fixed in the binary; XP never affects command behavior.
+
+### REQ-core-45
+
+Advisor characters SHALL be real characters: each active advisor seat SHALL
+have (a) a persona advisor template carrying its identity, review philosophy
+and voice, used at every council round so the advisor knows who it is; (b) a
+human-reviewed profile in the model-team format (agents/<name>/profile.md,
+model-authored, Leif-approved); (c) a council memory file that the convening
+prompt loads and the collected verdict appends, so round N's prompt includes
+round N-1's verdict lines — capped at the last N rounds with an honest rollup
+line; (d) a character panel whose log line, XP and skills render from the
+advisor's real verdict rows in the ledger — never "no recorded activity" for a
+seat with delivered verdicts. Persona text SHALL be written by the model
+itself and human-reviewed by Leif before adoption; memory files are readable
+and never the XP source of truth — the witness chain stays the source of
+truth. XP SHALL stay display-only. The active advisor seats as of 2026-12-04
+are the local seats plus grok (xAI subscription): astra (GPT) and fable
+(Claude) are RETIRED as of 2026-12-04 per Leif's decision — their cloud auth
+was not ready and the council runs local + grok; their agents/<name>/ rows
+stay as history, marked retired (each seat was backed by the subscription
+while its profile was authored by the local model that stood in during the
+auth gap).
+
+Acceptance Criteria:
+- The advisor's own name and philosophy appear in the system prompt of every
+  council round it is convened for.
+- A two-round council: round 2's convening prompt contains round 1's verdict
+  lines for that advisor.
+- After a delivered verdict, the advisor's panel log line shows it and XP
+  accrues from the real ledger row.
+- Memory files cap at the last N rounds with an honest rollup line.
+- Profiles carry the human_review field and land only after Leif's review.
+
+### REQ-core-43
+
+Tob SHALL provide `tob onboard` (Sources/tob/Onboard.swift) that takes a
+fresh Apple Silicon Mac with a local model server (oMLX first; any
+OpenAI-compatible endpoint the user configures second; never a silent cloud
+default, TOB-5) to a working seated party in under five minutes: doctor
+checks (server reachable, a model listed, tob binaries found), a seats config
+written with user approval (or `--yes` defaults), one real quest driven
+through the real backend, the first witnessed XP row recorded in the ledger,
+and `tob ledger verify` passing — ending with a printed summary of what was
+proven and where every artifact lives. Every onboard step that cannot be
+completed SHALL stop with a plain named reason (TOB-6), leaving no
+half-written config; a re-run starts clean.
+
+Acceptance Criteria:
+- On a temp HOME with the live oMLX server, `tob onboard` completes inside
+  five minutes, ends with `tob ledger verify` green, and prints the summary.
+- With the server unreachable, onboard stops at the doctor step with a plain
+  reason and writes no seats config.
+- With the user declining the seats write, onboard stops cleanly; a re-run
+  starts from scratch without stale state.
+- The first witnessed XP row is visible in `tob ledger list` and the character
+  panel after onboard.
+
+### REQ-core-44
+
+Tob SHALL generate help text, usage strings, error hints and the README
+command table from the same source as the registered ArgumentParser command
+definitions, so the documented surface cannot drift from behavior (the drift
+class that produced review findings F3/F12/F13). A test SHALL assert the
+rendered help tree matches the registered surface; golden panels regenerated
+from the same source SHALL stay byte-stable; hand-editing rendered help text
+SHALL be a review-blocking finding (recorded in docs/DEVELOPERS.md).
+
+Acceptance Criteria:
+- The rendered help tree equals the registered command surface (test).
+- Every error hint that suggests a command names a command that exists in the
+  registered surface (test over all hints).
+- Existing golden panels stay byte-stable after regeneration, or their
+  fixture updates are noted in the commit that regenerates them.
+
+### REQ-core-42
+
+Tob SHALL provide a rune harness backend — the Swift port of the rune Ruby
+source's session core (`pty_runner`, `session`, `parsers`, `result`) per the
+approved design `docs/DESIGN-rune-swift-port.md` (agent_review pass, Leif
+approved 2026-11-24) — satisfying the `Harness` trait
+(`DESIGN-harness-layer.md`): `spawn` (run-tagged names honored), `send`,
+`read` (bounded transcript), `wait` (recorded outcomes; a later wait re-reads
+without resending; unobserved turns honest), `ls`, `kill` (idempotent). When
+no Herdr install is present tob SHALL select the rune backend by default; a
+seat's session resolution SHALL match only tob-owned spawn names; the live
+end-to-end suite SHALL prove the backend when the run configuration names it.
+
+Acceptance Criteria:
+- A `RuneHarness` type compiles against the `Harness` trait with the Ruby
+  parity checklist from the design (each parity row tested where testable).
+- `spawn/send/read/wait/ls/kill` behave with Ruby parity: bounded transcripts,
+  prompt detection, UTF-8 stream decoding, output limiting.
+- `tob agent <name> status` works through the rune backend when Herdr is
+  absent (no default-backend hard failure).
+- The live suite runs green with the rune backend configured.
+- The full suite stays green.
+
+### REQ-core-46
+
+Tob.swift SHALL stay under the 800-line ceiling with its verb families split
+into Sources/tob/Commands/ — one file per family (Agent, AgentStatus, Quest,
+VaultLedger, ImageVoice, Omlx, Harness, Dashboard, Show) — as pure code motion. The CLI surface
+SHALL be unchanged: every verb, flag and help text identical to the pre-split
+binary. No logic SHALL move or change beyond widening file-private helpers to
+internal where a moved struct needs them, and the tools/lint_limits.py
+allowlist entry for Tob.swift SHALL be deleted in the same change.
+
+#### Acceptance Criteria
+
+- python3 tools/lint_limits.py exits 0 with no Tob.swift line and no
+  removable-entry warning for Tob.swift.
+- Every file under Sources/tob/ (root and Commands/) is at or under 800 lines.
+- The delta's design amendment (AgentStatus and Show as their own files,
+  QuestAwardRecorder in Quest) is recorded in the change's design.md.
+- Full swift test: 484/0 or better, with no test file edited except imports.
+- tob --help and every subcommand's --help byte-identical to the pre-split
+  binary.
+
+### REQ-core-47
+
+ComfyUI.swift SHALL be split by responsibility into focused TobKit files: the
+embedded workflow template JSON in its own file, then workflow builders, image
+helpers, history, status/queue, and client. Every resulting file SHALL sit at
+or under the 800-line ceiling except the embedded template file, which SHALL be
+exempt as embedded data — a file that is one embedded data blob is
+single-responsibility even past the ceiling; the exemption SHALL be named in
+tools/lint_limits.py and docs/DEVELOPERS.md. The ComfyUI allowlist entry SHALL
+be deleted in the same change. All public symbols, behavior, and the CLI
+surface SHALL be unchanged.
+
+#### Acceptance Criteria
+
+- python3 tools/lint_limits.py exits 0 with no ComfyUI.swift line and no
+  removable-entry warning for ComfyUI.
+- Full swift test: 484/0 or better, twice.
+- tob image --help and tob image 3d --help byte-identical to the pre-split
+  binary.
+
+### REQ-core-48
+
+Character.swift SHALL be split by responsibility into three TobKit files:
+core types (error, sources, skills/stats, config, state, panel JSON, stored
+block, Character) stay in Character.swift; scorecard confidence/scores/rows,
+evidence, math, and computation move to CharacterScorecard.swift; profile
+front matter, its parser, the party line, and panel rendering move to
+CharacterProfile.swift. Every resulting file SHALL sit at or under the
+800-line ceiling, the Character allowlist entry SHALL be deleted in the same
+change, and all public symbols, behavior, and the CLI surface SHALL be
+unchanged.
+
+#### Acceptance Criteria
+
+- python3 tools/lint_limits.py exits 0 with no Character.swift line and no
+  removable-entry warning for Character.
+- Full swift test: 484/0 or better, twice.
+- tob agent status --help and the character-panel invocations byte-identical
+  to the pre-split binary.
+
+### REQ-core-49
+
+RuneParsers.swift SHALL be split by responsibility into four TobKit files —
+RuneParsersText.swift (text sanitizer + ANSI scanning), RuneScreen.swift
+(screen cells + renderer), RuneParsersDetect.swift (character width + prompt
+detector), RuneTables.swift (table + key-value parsers) — and RuneSession.swift
+SHALL split into RuneSession.swift (the session class) plus
+RuneSessionPending.swift (send outcome, pending send, echo handling, prompt
+scanner). Every file in the repository SHALL then sit at or under the 800-line
+ceiling; the last two KNOWN_BREACHES entries SHALL be deleted in the same
+change, leaving the allowlist empty; and all public symbols, behavior, and the
+CLI surface SHALL be unchanged.
+
+#### Acceptance Criteria
+
+- python3 tools/lint_limits.py exits 0 with no KNOWN_BREACHES lines at all and
+  no removable-entry warnings.
+- Full swift test: 484/0 or better, twice.
+- No behavior change; rune live legs stay green.
+
+### REQ-core-50
+
+Tob SHALL provide the provider-registry slice 1 per docs/DESIGN-provider-layer.md
+§12 (council round 2026-12-04): `ProviderRegistry` reads and validates
+`~/.config/tob/providers.toml` (name/table-key agreement, duplicate refusal,
+unknown-key refusal, origin-namespaced key-ref check, http(s) scheme with
+plain-http only for loopback) and resolves profiles by explicit name only; the
+CLI adds `tob providers list` (read-only over the config, never the Keychain)
+and `tob providers test <name>` (probe per §6 with the council rules: 5-second
+connect+read timeout, cross-origin redirects refused so a credential never
+reaches another origin, the `/health` pre-probe only for the built-in omlx
+profile, keyless profiles send no Authorization header, ok = 2xx plus every
+profile model id present in the /models response, 401 bodies never printed).
+The slice is additive: the shared Pi registry, `tob omlx status`, and all
+Herdr templates stay authoritative and unchanged. Missing config, unknown
+profile, unresolvable key ref, probe failure — every failure is a plain
+message and non-zero exit (TOB-6). A missing or unparseable providers.toml is
+never a silent built-in fallback.
+
+#### Acceptance Criteria
+
+- `tob providers list` on a valid providers.toml prints profiles with base
+  URLs, key refs and model counts; `--json` shape stable; exit 0.
+- `tob providers test omlx` against the live oMLX server exits 0 and reports
+  reachability + model availability; against a dead port it fails in ≤ ~5s
+  with a plain message and exit 1 (never hangs).
+- Validation refusals are loud: unknown key, duplicate name, name/table-key
+  mismatch, non-origin-namespaced ref, remote plain-http — each a plain
+  message naming the problem, exit non-zero.
+- A keyless profile probes with no Authorization header; a configured profile
+  probes with its resolved key, never printed.
+- URLProtocol-fake tests cover: ok, unreachable, unauthenticated, missing
+  model id, cross-origin redirect refused, 5s timeout path, keyless no-auth;
+  full swift test 0 failures; both live legs stay green.
+
+### REQ-core-51
+
+The rune session engine SHALL live in its own local SwiftPM package,
+`Packages/RuneCore` (one library target, swift-tools 6.0, depending only on
+Foundation/Darwin), holding the PTY runner, the session and pending-turn
+state, the text and prompt-detect parsers, the screen renderer, the tables,
+and the result types, moved byte-identical from Sources/TobKit. The TobKit
+target SHALL consume the package by path (`.package(path:)`) and `RuneHarness`
+SHALL stay in TobKit — it is the Harness-trait adapter that reads tob's seats
+and templates configuration, symmetric with `HerdrHarness`. The extraction
+SHALL change no public symbol, no behavior, and no CLI surface. (Leif,
+2026-12-05: "make all of the internal rune stuff in Tob into like its own
+separate package ... reusable packages internally".)
+
+Acceptance Criteria:
+- `swift build --package-path Packages/RuneCore` succeeds standalone.
+- Full `swift test`: 0 failures (521-test baseline or better).
+- `python3 tools/lint_limits.py` exits 0.
+- `tob agent`/`tob harness` rune invocations are byte-identical to the
+  pre-extraction binary's behavior.
+- The core spec's files list names the moved files at their new paths and no
+  longer lists the old Sources/TobKit rune session paths (the stale
+  `Sources/TobKit/RuneParsers.swift` entry from before #80's split is dropped).
 

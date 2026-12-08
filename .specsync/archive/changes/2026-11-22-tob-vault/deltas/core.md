@@ -86,8 +86,8 @@ Acceptance Criteria:
 values: `homeDirectory`, `tobWorkspace` (`~/Development/_tob`), `choughProject`
 (`~/Development/CorvidLabs/chough`), `vaultRoot` (`~/Vault`, resolved with
 `Vault.resolveRoot`, `TOB_VAULT` override; replaces `lifeNotesVault`), `choughBinary`
-(`/Users/tob/.local/bin/chough`), `specsyncBinary` (`/opt/homebrew/bin/specsync`),
-`hcBinary` (`/Users/tob/.local/bin/hc`), `environmentSummary` (macOS version + hostname),
+(`~/.local/bin/chough`), `specsyncBinary` (`/opt/homebrew/bin/specsync`),
+`hcBinary` (`~/.local/bin/hc`), `environmentSummary` (macOS version + hostname),
 and `orchestraSummary` (the three-model team as of 2026-11-21, with seats, the 256K
 context note, and the retired list: Inkling-2-Mini/Small, Ollama, Nemotron, Gemma, no
 Claude template). All core commands SHALL take their paths from `TobKit`, not from

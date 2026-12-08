@@ -2,7 +2,7 @@
 
 - **Topic:** Practical local text-to-speech (TTS) / voice options for the user's Mac Studio (Apple M5 Ultra, 36-core CPU / 12 Super + 24 Perf, 512 GB unified memory, macOS 27.2, Swift 6.4.2 toolchain).
 - **Type:** Research / planning deliverable (side quest). **Not** part of the TOB Swift CLI project.
-- **Repo boundary:** Nothing under tracked TOB source was modified, edited, or staged. This file lives in the (currently untracked) `research/` directory at `/Users/tob/Development/_tob/research/`.
+- **Repo boundary:** Nothing under tracked TOB source was modified, edited, or staged. This file lives in the (currently untracked) `research/` directory at `~/Development/_tob/research/`.
 - **Authorship:** Prepared by an AI research subagent from public sources (Piper GitHub/PyPI + `piper-voices` HF repo, Hugging Face `hexgrad/Kokoro-82M`, Neywa-Labs `mlx-audio` / `mlx-audio-swift`, Apple documentation). Re-verify version numbers and model sizes before installing anything on the user's machine.
 
 ---
@@ -125,7 +125,7 @@ tob voice list-voices
 
 ### 3.3 Where to save outputs
 
-- Suggested defaults: `~/Life/_notes/voice/` (Obsidian-vault-adjacent) or `~/Pictures/TOB/voice`. Configurable via `--out`.
+- Suggested defaults: `~/Private/notes/voice/` (Obsidian-vault-adjacent) or `~/Pictures/TOB/voice`. Configurable via `--out`.
 - Output naming suggestion: `<slug>-<YYYYMMDD-HHMMSS>.wav`.
 
 ### 3.4 Example command-line UX
@@ -190,6 +190,6 @@ $ tob voice list-voices
 
 ---
 
-**Deliverable location:** `/Users/tob/Development/_tob/research/voice-models.md` (side-quest research deliverable; outside tracked TOB repo content).
+**Deliverable location:** `~/Development/_tob/research/voice-models.md` (side-quest research deliverable; outside tracked TOB repo content).
 
 **Summary for the user:** Research brief written covering (1) backend options for Apple Silicon / Swift (macOS built-in `say`/`AVSpeechSynthesizer` Swift-native baseline; Piper TTS with macOS binaries + fast local voices; Kokoro TTS with ~63 MB high-quality model; MLX Audio / `mlx-audio-swift` Swift-native TTS SDK; COQUI/Python TTS shell-out); (2) model/voice recommendations sized for the 512 GB RAM Mac (Piper voices ~60–70 MB each, Kokoro-82M ~63 MB + voices, macOS neural voices ~tens of MB, MLX Audio models; RAM effectively unconstrained); (3) proposed `tob voice speak` / `tob voice generate --voice <name> --out <file>` command surface, Swift-native vs shell-out tradeoffs, output dir suggestions, example UX; (4) ordered user setup steps (macOS baseline → Piper → Kokoro → MLX Audio Swift, HF token not needed for open models); (5) risks (quality/speed tradeoffs, Swift 6 concurrency, first-run downloads/compile, mic/speaker permissions, output format/latency, phonemization, voice cloning). No repo files were changed, no model was downloaded, and no audio was generated.

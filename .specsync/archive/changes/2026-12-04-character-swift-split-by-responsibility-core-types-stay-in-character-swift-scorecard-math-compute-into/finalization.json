@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "character-swift-split-by-responsibility-core-types-stay-in-character-swift-scorecard-math-compute-into",
+  "implementation_commit": "842a47684fd66ad51ec60253b862ee510ae08396",
+  "implementation_tree": "d2ddefd6574550429f6113ea637be3a768654baf",
+  "contract_digest": "29e2664425ac410398fbf76ec9cacecabec98f70a77818bc112a9c55dc775cc4",
+  "workspace_digest": "c3aa5ff16f10619f86f85a8b21addb39fa8344829a36f3b7a6c788b5231cd300",
+  "closing_digest": "5a136be83a97dbe970041df6a653b00ea014851d57afd388c811e7a6e1721ec1",
+  "review_digest": "4f89f2640c8856a5f3e3957673f9167d2099a40b81c251af0d5cb1afedc2db9a",
+  "finalization_digest": "0c18040a303d254f41a7e10b3eea0341fc57ccd6d360a200dcf292b257c7da31",
+  "timestamp": 1796414423
+}

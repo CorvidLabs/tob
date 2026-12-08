@@ -2,7 +2,7 @@
 
 - **Topic:** Best Game Boy (GB / GBC / GBA) emulators + setup for an Android phone paired with a "Rotate" Android handheld (2D / Game Boy–style device).
 - **Type:** Research / planning deliverable (side quest). **Not** part of the TOB Swift CLI project.
-- **Repo boundary:** Nothing under `/Users/tob/Development/_tob` was modified or staged. This file lives outside that repo (in `/tmp`).
+- **Repo boundary:** Nothing under `~/Development/_tob` was modified or staged. This file lives outside that repo (in `/tmp`).
 - **Authorship:** Prepared by an AI research subagent from public sources (libretro releases/cores, F-Droid, general Android docs). Re-verify current versions before installing anything.
 
 ---

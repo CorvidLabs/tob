@@ -1,0 +1,130 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796045616,
+      "digest": "1bafaca2c53833cf3272d19426da1407431eac442d4c091dd626de0544cd01f5",
+      "note": "Leif's chat words 2026-11-30: 'I approve both of those'",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-first-surface-a-tob-onboard-command-that-takes-a-fresh-apple-silicon-mac-with-a-local-model-server-to-a",
+        "title": "Stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)",
+        "description": "stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit",
+          "Sources/tob",
+          "Tests",
+          "docs"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob onboard on a fresh mac with omlx or another openai-compatible server completes inside five minutes and ends with a verified seated party: doctor exit 0, a seats config written, a real quest run through a real backend, a witnessed xp row in the ledger, and the chain verify passing; every help usage and error-hint string renders from the same command definitions the parser uses, with a test asserting help text matches the registered surface so the f3/f12/f13 drift class cannot recur; readme command table derives from the same source or carries a generated-at build stamp"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "efb9c28549b9a17ac3caf74508e6a5297ad4051fba203a67da77b445791a2353"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796258815,
+      "digest": "5dbfc5fbace6d4d14b907efc415f79fc100a4285afacda73bd07ed44e56a4b5f",
+      "note": "Leif's chat decision 2026-12-02: 'A' — complete the full approved scope (asked after the first checker report with findings F1-F10 in front of him; the rescope only narrows affected_paths to the files the completed work touches and adds the core-spec ownership of Onboard.swift/Surface.swift). Definition text otherwise unchanged from his 2026-11-30 'I approve both of those' (verified against the primary transcript by qwen38-checker).",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "stranger-first-surface-a-tob-onboard-command-that-takes-a-fresh-apple-silicon-mac-with-a-local-model-server-to-a",
+        "title": "Stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)",
+        "description": "stranger-first surface: a tob onboard command that takes a fresh apple-silicon mac with a local model server to a working seated party in under five minutes (doctor checks, seats template, first witnessed quest, first xp row proven), plus help usage and error-hint text generated from the same source as the command definitions so documentation cannot drift from behavior (astra and fable round-5 convergence)",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/tob/Onboard.swift",
+          "Sources/tob/Surface.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/OnboardLiveTests.swift",
+          "Tests/TobKitTests/OnboardTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "Tests/TobKitTests/TobHelpSurfaceTests.swift",
+          "changelog.d/2026-12-02-stranger-first-onboard.md",
+          "docs/DEVELOPERS.md",
+          "docs/ONBOARD.md",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob onboard on a fresh mac with omlx or another openai-compatible server completes inside five minutes and ends with a verified seated party: doctor exit 0, a seats config written, a real quest run through a real backend, a witnessed xp row in the ledger, and the chain verify passing; every help usage and error-hint string renders from the same command definitions the parser uses, with a test asserting help text matches the registered surface so the f3/f12/f13 drift class cannot recur; readme command table derives from the same source or carries a generated-at build stamp"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "efb9c28549b9a17ac3caf74508e6a5297ad4051fba203a67da77b445791a2353"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796258831,
+      "digest": "3c956f28a694871d638467d0c1cfaba015b5b82574edb6fcad4003abb39982f9",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "stranger-first-surface-a-tob-onboard-command-that-takes-a-fresh-apple-silicon-mac-with-a-local-model-server-to-a",
+      "actor": "pi-t14z",
+      "reason": "declare the owning modules and narrow affected_paths (finalize refusal: 6 untouched files named as owned; Onboard.swift/Surface.swift need a declared owner)",
+      "timestamp": 1796258803,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-43",
+          "content": "Tob SHALL provide `tob onboard` (Sources/tob/Onboard.swift) that takes a\nfresh Apple Silicon Mac with a local model server (oMLX first; any\nOpenAI-compatible endpoint the user configures second; never a silent cloud\ndefault, TOB-5) to a working seated party in under five minutes: doctor\nchecks (server reachable, a model listed, tob binaries found), a seats config\nwritten with user approval (or `--yes` defaults), one real quest driven\nthrough the real backend, the first witnessed XP row recorded in the ledger,\nand `tob ledger verify` passing — ending with a printed summary of what was\nproven and where every artifact lives. Every onboard step that cannot be\ncompleted SHALL stop with a plain named reason (TOB-6), leaving no\nhalf-written config; a re-run starts clean.\n\nAcceptance Criteria:\n- On a temp HOME with the live oMLX server, `tob onboard` completes inside\n  five minutes, ends with `tob ledger verify` green, and prints the summary.\n- With the server unreachable, onboard stops at the doctor step with a plain\n  reason and writes no seats config.\n- With the user declining the seats write, onboard stops cleanly; a re-run\n  starts from scratch without stale state.\n- The first witnessed XP row is visible in `tob ledger list` and the character\n  panel after onboard."
+        },
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-44",
+          "content": "Tob SHALL generate help text, usage strings, error hints and the README\ncommand table from the same source as the registered ArgumentParser command\ndefinitions, so the documented surface cannot drift from behavior (the drift\nclass that produced review findings F3/F12/F13). A test SHALL assert the\nrendered help tree matches the registered surface; golden panels regenerated\nfrom the same source SHALL stay byte-stable; hand-editing rendered help text\nSHALL be a review-blocking finding (recorded in docs/DEVELOPERS.md).\n\nAcceptance Criteria:\n- The rendered help tree equals the registered command surface (test).\n- Every error hint that suggests a command names a command that exists in the\n  registered surface (test over all hints).\n- Existing golden panels stay byte-stable after regeneration, or their\n  fixture updates are noted in the commit that regenerates them."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    }
+  ]
+}

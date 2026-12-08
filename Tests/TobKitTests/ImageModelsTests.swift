@@ -49,8 +49,8 @@ final class ImageModelsTests: XCTestCase {
 
 final class ImageBackendTests: XCTestCase {
     func testResolvePythonPrefersTheImageVenv() {
-        XCTAssertEqual(TobKit.ImageBackend.resolvePython(exists: { $0 == "/Users/tob/venvs/image/bin/python" }, homeDirectory: "/Users/tob"), "/Users/tob/venvs/image/bin/python")
-        XCTAssertEqual(TobKit.ImageBackend.resolvePython(exists: { $0 == "/nowhere/python3" }, homeDirectory: "/Users/tob"), "/usr/bin/python3")
+        XCTAssertEqual(TobKit.ImageBackend.resolvePython(exists: { $0 == "/Users/tester/venvs/image/bin/python" }, homeDirectory: "/Users/tester"), "/Users/tester/venvs/image/bin/python")
+        XCTAssertEqual(TobKit.ImageBackend.resolvePython(exists: { $0 == "/nowhere/python3" }, homeDirectory: "/Users/tester"), "/usr/bin/python3")
     }
 }
 

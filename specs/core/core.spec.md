@@ -4,9 +4,39 @@ version: 1
 status: draft
 files:
   - Sources/tob/Tob.swift
-  - Sources/tob/Providers.swift
-  - Sources/TobKit/ProjectScan.swift
+  - Packages/RuneCore/Sources/RuneCore/RunePTY.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneResult.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneSession.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneSessionPending.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneParsersText.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneParsersDetect.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneScreen.swift
+  - Packages/RuneCore/Sources/RuneCore/RuneTables.swift
+  - Sources/TobKit/ComfyUI.swift
+  - Sources/TobKit/Character.swift
+  - Sources/TobKit/CharacterScorecard.swift
+  - Sources/TobKit/CharacterProfile.swift
   - Sources/TobKit/ProviderRegistry.swift
+  - Sources/tob/Commands/Providers.swift
+  - Sources/TobKit/ComfyUIWorkflowTemplate.swift
+  - Sources/TobKit/ComfyUIWorkflowBuilders.swift
+  - Sources/TobKit/ComfyUIImage.swift
+  - Sources/TobKit/ComfyUIHistory.swift
+  - Sources/TobKit/ComfyUIStatus.swift
+  - Sources/TobKit/ComfyUIClient.swift
+  - Sources/tob/Commands/Agent.swift
+  - Sources/tob/Commands/AgentStatus.swift
+  - Sources/tob/Commands/Quest.swift
+  - Sources/tob/Commands/VaultLedger.swift
+  - Sources/tob/Commands/ImageVoice.swift
+  - Sources/tob/Commands/Omlx.swift
+  - Sources/tob/Commands/Harness.swift
+  - Sources/tob/Commands/Dashboard.swift
+  - Sources/tob/Commands/Show.swift
+  - Sources/tob/Onboard.swift
+  - Sources/tob/Surface.swift
+  - Sources/TobKit/RuneHarness.swift
+  - Sources/TobKit/ProjectScan.swift
   - Sources/TobKit/TobKit.swift
   - Sources/TobKit/Logging.swift
   - Sources/TobKit/Shell.swift
@@ -38,10 +68,15 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## Public API
 
-The herdr backend SHALL record each turn's outcome in the session record when it
-observes the turn; a turn no tob process waited on SHALL record `.unobserved`;
-`wait` on a recorded turn SHALL return that turn's recorded outcome and SHALL NOT
-resend the input.
+### Exported Functions
+
+| Function | Parameters | Returns | Description |
+|----------|-----------|---------|-------------|
+
+### Exported Types
+
+| Type | Description |
+|------|-------------|
 
 ## Invariants
 

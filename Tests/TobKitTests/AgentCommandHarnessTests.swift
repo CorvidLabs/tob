@@ -120,12 +120,57 @@ final class AgentCommandHarnessTests: XCTestCase {
 
     // MARK: backend picker
 
-    func testUnimplementedBackendRefuses() throws {
-        let runeSeat = seat(name: "rune-seat", harness: "rune-shell")
-        XCTAssertThrowsError(try AgentCommandHarness.makeHarness(for: runeSeat, kit: TobKit(), environment: [:])) { error in
-            XCTAssertTrue("\(error)".contains("rune-shell"), "the refusal names the unimplemented backend")
-            XCTAssertTrue("\(error)".contains("rune-seat"), "the refusal names the seat")
+    /// A seat whose `harness` binding names `rune-shell` resolves through the
+    /// rune backend (`makeRuneHarness`), not through the Herdr backend.
+    func testRuneShellBoundSeatResolvesThroughTheRuneBackend() throws {
+        let runeSeat = seat(name: "rune-seat", template: "flint-worker", harness: "rune-shell")
+        let harness = try AgentCommandHarness.makeHarness(for: runeSeat, kit: TobKit(), environment: [:])
+        XCTAssertNotNil(harness as? RuneHarness, "a seat bound to rune-shell resolves through the rune backend")
+    }
+
+    /// A seat whose `harness` binding names `rune` resolves through the rune
+    /// backend too.
+    func testRuneBoundSeatResolvesThroughTheRuneBackend() throws {
+        let runeSeat = seat(name: "rune-seat", template: "flint-worker", harness: "rune")
+        let harness = try AgentCommandHarness.makeHarness(for: runeSeat, kit: TobKit(), environment: [:])
+        XCTAssertNotNil(harness as? RuneHarness, "a seat bound to rune resolves through the rune backend")
+    }
+
+    /// An unknown harness binding still refuses, naming the seat and the value.
+    func testUnknownBackendRefuses() throws {
+        let unknownSeat = seat(name: "claude-seat", template: "flint-worker", harness: "claude-code")
+        XCTAssertThrowsError(try AgentCommandHarness.makeHarness(for: unknownSeat, kit: TobKit(), environment: [:])) { error in
+            XCTAssertTrue("\(error)".contains("claude-code"), "the refusal names the unimplemented backend")
+            XCTAssertTrue("\(error)".contains("claude-seat"), "the refusal names the seat")
         }
+    }
+
+    /// When the Herdr install is absent and the seat carries no explicit rune
+    /// binding, the agent backend falls back to the rune backend — the
+    /// REQ-core-42 default — instead of hard-failing with a default-backend
+    /// refusal.
+    func testHerdrAbsentFallsBackToTheRuneBackend() throws {
+        let seat = seat(name: "flint-default", template: "flint-worker", harness: "herdr")
+        var absent = ProcessInfo.processInfo.environment
+        absent["TOB_HC"] = "/nonexistent/tob-fake-hc-absent"
+        absent["PATH"] = "/usr/bin:/bin"
+        absent["HOME"] = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent("tob-agent-harness-absent-\(UUID().uuidString)", isDirectory: true).path
+        let kind = try AgentCommandHarness.backendKind(for: seat, environment: absent)
+        XCTAssertEqual(kind, "rune", "Herdr absent + no explicit rune binding → the rune default")
+        let harness = try AgentCommandHarness.makeHarness(for: seat, kit: TobKit(), environment: absent)
+        XCTAssertNotNil(harness as? RuneHarness, "no default-backend hard failure: Herdr absent falls back to the rune backend")
+    }
+
+    /// When the Herdr install is present, the backend resolves to Herdr.
+    func testHerdrPresentResolvesTheHerdrBackend() throws {
+        let seat = seat(name: "flint-herdr", template: "flint-worker", harness: "herdr")
+        var present = ProcessInfo.processInfo.environment
+        present["TOB_HC"] = "/bin/sh"
+        let kind = try AgentCommandHarness.backendKind(for: seat, environment: present)
+        XCTAssertEqual(kind, "herdr", "Herdr present → the Herdr backend")
+        let harness = try AgentCommandHarness.makeHarness(for: seat, kit: TobKit(), environment: present)
+        XCTAssertNotNil(harness as? HerdrHarness, "the Herdr backend builds when the Herdr install is present")
     }
 
     func testHerdrBackendBuilds() throws {

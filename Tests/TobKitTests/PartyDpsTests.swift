@@ -158,6 +158,19 @@ final class PartyDpsTests: XCTestCase {
         XCTAssertTrue(json.contains("\"dps\""))
     }
 
+    /// Sweep fix 2026-12-05: AgentSampler's default initialisers resolve `hc`
+    /// through TobKit().hcBinary (TOB_HC → PATH → ~/.local/bin/hc), never the
+    /// bare "hc" that drops the fallback.
+    func testAgentSamplerDefaultResolvesHcThroughTheHcBinaryFallback() throws {
+        // Equality with the canonical resolver (not hasSuffix "hc", which the
+        // old bare-"hc" default also satisfied): the old default returned the
+        // literal "hc" while hcBinary resolves TOB_HC → PATH → ~/.local/bin/hc.
+        let sampler = AgentSampler()
+        XCTAssertEqual(sampler.client.executable, TobKit().hcBinary, "default client resolves through the canonical hcBinary")
+        let sampler2 = AgentSampler { _ in Shell.Result(exitCode: 0, standardOutput: "", standardError: "") }
+        XCTAssertEqual(sampler2.client.executable, TobKit().hcBinary, "take-injected client still resolves through hcBinary")
+    }
+
     /// Regression (live sweep 2026-11-26): `hc ls` emits `state:"live"` +
     /// `status:"working"` — the activity state is `status`, liveness is `state`.
     /// The seat filter must keep live seats whose `state` is `live` and drop
@@ -169,8 +182,7 @@ final class PartyDpsTests: XCTestCase {
         do {
             samples = try await sampler.liveSamples()
         } catch {
-            XCTSkip("hc is not available in this environment")
-            return
+            throw XCTSkip("hc is not available in this environment")
         }
         // Seats can flip working->done between `ls` and `read`; the invariant
         // is that every returned sample is well-formed and any parsed tok/s

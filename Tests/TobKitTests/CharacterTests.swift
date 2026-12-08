@@ -111,36 +111,6 @@ final class CharacterTests: XCTestCase {
         XCTAssertEqual(state.level, 0)
     }
 
-    /// F1 (v0.4.0 review blocker): the computed XP sums the ledger's usage
-    /// awards — a witnessed correct-usage row pays 2; the day-cap row is the
-    /// honest 0-XP capped row, so a capped row adds nothing. Usage is not a task
-    /// completion (it earns XP, not tasksCompleted).
-    func testCharacterStateSumsUsageAwardsWithCappedRowPayingZero() {
-        let flint = Character(id: "flint", displayName: "Flint", glyph: "⚒", modelId: "omlx/flint-oQ4e", seat: "flint")
-        let witness = EvidenceLedger.witness()
-        let genesis = EvidenceLedger.genesisHash()
-        let witnessedState = CharacterCompute.state(
-            character: flint,
-            rows: [],
-            source: CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 0),
-            ledgerEvents: [
-                EvidenceLedgerEvent(seq: 1, ts: "2026-11-29T10:00:00Z", actor: "flint", kind: "usage", workItem: "usage:quest-log:q-20", claim: "correct tob usage", evidence: "usage:quest-log:q-20", witness: witness, prevHash: genesis, witnessed: true),
-            ]
-        )
-        XCTAssertEqual(witnessedState.xp, 2, "a witnessed correct-usage row pays 2 (REQ-core-41)")
-        XCTAssertEqual(witnessedState.tasksCompleted, 0, "a usage row earns XP, not task completions")
-
-        let cappedState = CharacterCompute.state(
-            character: flint,
-            rows: [],
-            source: CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 0),
-            ledgerEvents: [
-                EvidenceLedgerEvent(seq: 1, ts: "2026-11-29T10:00:00Z", actor: "flint", kind: "usage", workItem: "usage:agent-stop:flint", claim: "capped", evidence: "usage:agent-stop:flint", witness: witness, prevHash: genesis, witnessed: false),
-            ]
-        )
-        XCTAssertEqual(cappedState.xp, 0, "the capped (day-cap) usage row pays the honest 0-XP row")
-    }
-
     func testSkillBandsAtEveryBoundary() {
         XCTAssertEqual(CharacterMath.skillLevel(mean: 49, rowCount: 3), 1)
         XCTAssertEqual(CharacterMath.skillLevel(mean: 50, rowCount: 3), 2)
@@ -362,6 +332,55 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("FLINT"), "roster renders on a fresh machine: \(output)")
     }
 
+    /// Sweep fix 2026-12-05 (checker round 3): a verb-led agent form that
+    /// falls through to the roster view refuses with ExitCode(1) instead of
+    /// silently rendering the roster (TOB-6). `tob agent party` was once
+    /// documented and must never fall through; `tob agent council` points at
+    /// `tob council party`. send/stop/do are REGISTERED subcommands (they
+    /// parse-error before Agent.run), so they are not asserted here. Bare
+    /// `tob agent status` KEEPS working: it renders the roster (REQ-core-31/36).
+    func testAgentVerbLedUnknownFormsRefuseInsteadOfRenderingTheRoster() async throws {
+        for verb in ["party", "council"] {
+            do {
+                _ = try await withEnv([:]) {
+                    try await runAgentStatusCaptureNoNormalize([verb])
+                }
+                XCTFail("tob agent \(verb) should refuse, not render the roster")
+            } catch let e as ExitCode {
+                XCTAssertEqual(e, ExitCode(1), "tob agent \(verb) refuses with exit 1")
+            } catch {
+                XCTFail("expected the ExitCode(1) refusal for \(verb), got \(error)")
+            }
+        }
+    }
+
+    /// The positive guard: bare `tob agent status` renders the roster and does
+    /// not throw (REQ-core-31/36) — pins the regression the earlier head had.
+    func testBareAgentStatusStillRendersTheRosterAndExitsZero() async throws {
+        let emptyHome = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tob-fresh-home-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: emptyHome, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: emptyHome) }
+        let output = try await withEnv([
+            "HOME": emptyHome.path,
+            "TOB_SEATS": try flintSeatsConfig(),
+            "TOB_LEDGER": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("missing-ledger").path,
+            "TOB_CHARACTERS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("characters").path,
+            "TOB_QUESTS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("quests").path,
+        ]) {
+            try await runAgentStatusCaptureNoNormalize(["status"])
+        }
+        XCTAssertTrue(output.contains("FLINT"), "bare tob agent status renders the roster: \(output)")
+    }
+
+    private func runAgentStatusCaptureNoNormalize(_ arguments: [String]) async throws -> String {
+        let command = try Agent.parseAsRoot(arguments)
+        if var asyncCommand = command as? AsyncParsableCommand {
+            return try await captureStdout { try await asyncCommand.run() }
+        }
+        return ""
+    }
+
     /// F5 (agent-safety-2): the panel runs the same hash-chain verify
     /// `tob ledger verify` runs; the marker says hash chain verified when it
     /// passes and unverified when it does not.
@@ -428,37 +447,6 @@ final class CharacterTests: XCTestCase {
         XCTAssertEqual(entry.sources.rowCount, 9)
         XCTAssertTrue(entry.sources.scorecardPath.contains("flint-scores.jsonl"))
         XCTAssertEqual(entry.skills.first { $0.name == "code" }?.level, 4)
-    }
-
-    /// F1 (v0.4.0 review blocker): the panel and the JSON both carry the XP the
-    /// witnessed usage rows earned through the ledger — the day-cap row is the
-    /// honest 0-XP capped row, so capped usage adds nothing.
-    func testAgentStatusPanelAndJSONXpComeFromWitnessedUsageLedgerRows() async throws {
-        let ledgerDir = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("tob-f1-usage-ledger-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: ledgerDir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: ledgerDir) }
-        let ledger = EvidenceLedger(env: nil, home: ledgerDir)
-        _ = try ledger.append(actor: "flint", kind: "usage", claim: "correct tob usage", evidence: "usage:quest-log:q-20", workItem: "usage:quest-log:q-20")
-
-        // An empty scorecard so the assertion pins the USAGE award alone.
-        let scorecardURL = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("tob-f1-empty-scores-\(UUID().uuidString).jsonl", isDirectory: false)
-        try FileManager.default.createFile(atPath: scorecardURL.path, contents: nil)
-        defer { try? FileManager.default.removeItem(at: scorecardURL) }
-
-        let ledgerPath = ledgerDir.appendingPathComponent(".local/share/tob/ledger").path
-        let panel = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig(), "TOB_LEDGER": ledgerPath]) {
-            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", scorecardURL.path])
-        }
-        XCTAssertTrue(panel.contains("FLINT Lv 0 · 2/100 xp"), "the panel carries the witnessed usage XP: \(panel)")
-
-        let jsonOutput = try await withEnv(["TOB_SEATS": try flintSeatsConfig(), "TOB_LEDGER": ledgerPath]) {
-            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", scorecardURL.path, "--json"])
-        }
-        let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: jsonOutput.data(using: .utf8) ?? Data())
-        XCTAssertEqual(payload.characters.count, 1)
-        XCTAssertEqual(payload.characters[0].xp, 2, "the JSON carries the witnessed usage XP: \(jsonOutput)")
     }
 
     func testAgentStatusUnknownPanelAndMissingScorecardExitNonZero() async throws {

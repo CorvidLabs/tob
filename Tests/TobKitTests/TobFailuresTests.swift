@@ -27,7 +27,7 @@ final class TobFailuresTests: XCTestCase {
     // MARK: - failure lines name the failure and the next action
 
     func testFailureLineNamesTheFailedCheckAndTheNextAction() {
-        let failure = TobFailure(failed: "chough status", subject: "/Users/tob/Development/CorvidLabs/chough", exitCode: 1, nextAction: "run 'chough status' in /Users/tob/Development/CorvidLabs/chough and fix the failure")
+        let failure = TobFailure(failed: "chough status", subject: "/Users/tester/Development/CorvidLabs/chough", exitCode: 1, nextAction: "run 'chough status' in /Users/tester/Development/CorvidLabs/chough and fix the failure")
         let message = failure.message
         XCTAssertTrue(message.contains("chough status"), "the line names the failed check: \(message)")
         XCTAssertTrue(message.contains("next action"), "the line says what to do next: \(message)")

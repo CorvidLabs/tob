@@ -27,6 +27,12 @@ PARTY_SHAPE="advisors"
 POLL_MESSAGE="live-suite-1: the advisor poll returns an honest verdict or an honest timeout"
 POLL_DEADLINE=600
 
+# REQ-core-42 (rune backend): the live suite drives the same smoke flow through
+# the backend the run configuration names — the default is herdr; an explicit
+# TOB_LIVE_BACKEND=rune drives a rune-backed seat through the same flow (the
+# rune backend is the default when Herdr is absent).
+LIVE_BACKEND="${TOB_LIVE_BACKEND:-herdr}"
+
 TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/tob-live-suite.XXXXXXXX")
 
 # The real (pre-override) paths this run must never touch; a sentinel file is
@@ -55,19 +61,19 @@ cat > "${TOB_SEATS}" <<EOF
 # work. Model is the fast local Qwen (70 tok/s class).
 [seats.${LIVE_SEAT_LEAD}]
 template = "tob-live-smoke"
-harness = "herdr"
+harness = "${LIVE_BACKEND}"
 model = "omlx/Qwen3.8-27B-oQ6e-mtp"
 role = "lead"
 
 [seats.${LIVE_SEAT_ADVISOR_A}]
 template = "tob-live-smoke"
-harness = "herdr"
+harness = "${LIVE_BACKEND}"
 model = "omlx/Qwen3.8-27B-oQ6e-mtp"
 role = "advisor"
 
 [seats.${LIVE_SEAT_ADVISOR_B}]
 template = "tob-live-smoke"
-harness = "herdr"
+harness = "${LIVE_BACKEND}"
 model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
 role = "advisor"
 EOF
@@ -107,18 +113,121 @@ do_do_quest() {
   tob agent "$LIVE_SEAT_LEAD" do quest "$q" --timeout 900
 }
 do_poll() { tob council party "$LIVE_PARTY" "$POLL_MESSAGE" --deadline "$POLL_DEADLINE"; }
+
+# The rune run-tag scan: every live process whose ps line carries the run's
+# tag prefix — the spawned rune sessions have it as their TOB_SESSION_TAG env
+# value (ps -E prints the environment; `pgrep -f` cannot see env vars) and the
+# stop step's negative-self-check sleeper has it as its argv0 (ps always shows
+# the command line). The pattern is the bare prefix so both forms match; the
+# awk skips any line carrying TOB_SCAN_PAT= (the scan pipeline's own
+# environment would otherwise match itself).
+taggedPids() {
+  # Optional $1 scopes the scan to one suffix of the run tag (the selftest
+  # uses "selftest") so the teardown sweep can never reap a real leaked seat;
+  # no argument scans the whole run's tag for the all-gone assertion.
+  local pat="${LIVE_SESSION_TAG_PREFIX}${1:-}"
+  ps -Eww -e -o pid=,command= | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 && index($0, "TOB_SCAN_PAT=") == 0 { print $1 }' || true
+}
+
 do_stop() {
-  local before after
-  before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  local before after tagged
+  if [ "$LIVE_BACKEND" = "rune" ]; then
+    # The rune leg never consults hc (in-process sessions are invisible to it
+    # and a hosted runner may not even have hc); its honest "before" is the
+    # count of processes carrying the run's session tag.
+    before="$(taggedPids | wc -l | tr -d ' ')"
+  else
+    before=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  fi
   # Every seat this run spawned must go: the poll convenes both advisors and
   # interactive harness sessions persist across turns, so stopping only the
   # lead would leave the advisors live and fail the all-gone assertion.
-  tob agent "$LIVE_SEAT_LEAD" stop
-  tob agent "$LIVE_SEAT_ADVISOR_A" stop
-  tob agent "$LIVE_SEAT_ADVISOR_B" stop
-  after=$(tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length')
+  # The rune backend is process-local to the owning process (rune sessions are
+  # IN-PROCESS to the RuneHarness that spawned them — no cross-process
+  # persistence, so a later tob process cannot see or stop them) and the owning
+  # process tears its rune sessions down before it exits, so a fresh-process
+  # stop verb answers "no live session" even for a seat that was live: a stop's
+  # own output proves nothing about a process that already exited. The rune leg
+  # therefore asserts on the run tag below — after the stops, no process may
+  # still carry the run's session tag (the tag outlives the owning process, so
+  # a scan for it is the honest leak signal; the herdr leg keeps today: its
+  # terminals persist, the stop verb's "stopped …" while live is the evidence,
+  # and the all-gone count comes from the `hc` terminal list).
+  tob agent "$LIVE_SEAT_LEAD" stop || { echo "FAIL stop: $LIVE_SEAT_LEAD"; return 1; }
+  tob agent "$LIVE_SEAT_ADVISOR_A" stop || { echo "FAIL stop: $LIVE_SEAT_ADVISOR_A"; return 1; }
+  tob agent "$LIVE_SEAT_ADVISOR_B" stop || { echo "FAIL stop: $LIVE_SEAT_ADVISOR_B"; return 1; }
+  if [ "$LIVE_BACKEND" = "rune" ]; then
+    # The tag assertion: each driven seat's spawned session carried the run's
+    # session tag (TOB_SESSION_TAG=<spawn name>) into its PTY child, and the
+    # owning process tears those sessions down before it exits — so after the
+    # stops, NO process may still carry the tag. The re-query used before was
+    # tautological: on a fresh process the rune backend answers "no live session"
+    # by design (in-process sessions are invisible across processes and the
+    # owning process reaps before it exits), so the re-query could not observe a
+    # leak. The tag outlives the owning process, so a scan for it is the honest
+    # leak signal the stop step asserts: none may remain after the stops.
+    # Negative self-check: the scan must SEE a process that really carries
+    # the tag before it can honestly assert the run's stops left none behind.
+    # The selftest is /bin/sleep exec'd with the tag as its argv0 (a single
+    # exec, no interpreter stub, the tag guaranteed in the ps command line).
+    /bin/bash -c "exec -a ${LIVE_SESSION_TAG_PREFIX}selftest /bin/sleep 60" &
+    local selftest_pid=$!
+    local selftest_found="" selftest_wait=0
+    while [ "$selftest_wait" -lt 100 ]; do
+      selftest_found="$(taggedPids selftest)"
+      if [ -n "$selftest_found" ]; then break; fi
+      sleep 0.1
+      selftest_wait=$((selftest_wait + 1))
+    done
+    if [ -z "$selftest_found" ]; then
+      echo "FAIL stop: the tag scan did not find the tagged selftest process carrying '${LIVE_SESSION_TAG_PREFIX}selftest' within the wait window; refusing the all-gone assertion"
+      kill -9 "$selftest_pid" 2>/dev/null || true
+      return 1
+    fi
+    if ! printf '%s\n' "$selftest_found" | grep -qw "$selftest_pid"; then
+      echo "FAIL stop: the tag scan found '$selftest_found' but the spawned selftest pid is $selftest_pid; refusing the self-check"
+      kill -9 "$selftest_pid" 2>/dev/null || true
+      return 1
+    fi
+    echo "PASS stop: the tag scan found the tagged selftest process (pid $selftest_found) carrying '${LIVE_SESSION_TAG_PREFIX}selftest'"
+    # Teardown: SIGKILL the selftest and sweep every pid the SELFTEST-SCOPED
+    # scan still reports, until it is clean (4 s window). The sweep is scoped
+    # to the selftest suffix, so it can never reap a real leaked seat — the
+    # unscoped all-gone assertion below stays honest.
+    kill -9 "$selftest_pid" 2>/dev/null || true
+    local selftest_left tries=0
+    while [ "$tries" -lt 40 ]; do
+      selftest_left="$(taggedPids selftest)"
+      [ -z "$selftest_left" ] && break
+      for pid in $selftest_left; do kill -9 "$pid" 2>/dev/null || true; done
+      sleep 0.1
+      tries=$((tries + 1))
+    done
+    if [ -n "$selftest_left" ]; then
+      echo "FAIL stop: the tagged selftest process was left alive by the teardown kill: $selftest_left"
+      return 1
+    fi
+    tagged="$(taggedPids || true)"
+    if [ -n "$tagged" ]; then
+      echo "FAIL stop: processes still carrying the rune session tag '$LIVE_SESSION_TAG_PREFIX' after the stops: $tagged"
+      return 1
+    fi
+    after=0
+  else
+    after=$(liveSessionsAfterStop)
+  fi
   echo "stop: tagged sessions before=${before} after=${after}"
   [ "$after" -eq 0 ]
+}
+
+# The live-session count to assert after the stops, from the backend the run
+# drove: the Herdr backend answers through the `hc` terminal list (HERDR-only
+# visibility, scoped by the run's session tag prefix); on the rune leg the
+# backend's own answer cannot see the run's in-process sessions (a fresh process
+# answers "no live session" by design), so the rune leg asserts zero live
+# sessions directly through the run-tag scan in `do_stop`.
+liveSessionsAfterStop() {
+  tob hc -- ls --json | jq -r --arg p "$LIVE_SESSION_TAG_PREFIX" '[.terminals[]? | select((.name // "") | startswith($p)) | .address] | length'
 }
 do_status() { tob agent status; }
 do_ledger_verify() { tob ledger verify; }

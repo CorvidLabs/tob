@@ -24,6 +24,45 @@ fledge run bench           # model benchmarks (tools/bench_*.py)
 `install` uses `install -m 755` on purpose: overwriting a binary in place on
 macOS makes the kernel kill it on launch (exit 137).
 
+## Size and complexity limits
+
+Two hard ceilings, enforced by `fledge run lint` (CI runs it with test). The
+file-split batch (2026-12-04) emptied the breach allowlist: Tob.swift went to
+`Sources/tob/Commands/`, ComfyUI.swift to its `ComfyUI*` files, Character.swift
+to `CharacterScorecard.swift` + `CharacterProfile.swift`, and RuneParsers.swift
+/ RuneSession.swift to their focused files. `KNOWN_BREACHES` in
+`tools/lint_limits.py` is empty — every file is under the ceilings, and any
+file that crosses one fails CI:
+
+- **File ceiling: 800 lines.** A file past that carries more than one
+  responsibility. Split by responsibility, not by size: `Sources/tob/Commands/`
+  holds one file per verb family (the ArgumentParser structs are
+  self-contained; the root command and shared helpers stay in `Tob.swift`).
+  **Embedded-data exemption:** a file that is one embedded data blob (today
+  `ComfyUIWorkflowTemplate.swift`, which carries the 818-line ComfyUI workflow
+  JSON) is single-responsibility even past the ceiling; the exemption is the
+  `EMBEDDED_DATA_EXEMPT` list in `tools/lint_limits.py`. Never put a code file
+  there.
+  holds one file per verb family (the ArgumentParser structs are
+  self-contained; the root command and shared helpers stay in `Tob.swift`).
+- **Function ceiling: cyclomatic complexity 15** (branch points + 1 per
+  function: `if`, `guard`, `switch` case, `for`, `while`, `catch`, `&&`,
+  `||`, `?:`). Guard-early style stays under it naturally; a function over
+  the ceiling gets extracted, not commented.
+
+A breach is a review-blocking finding. The lint task counts both and names
+file, lines, and the worst function. Generated or fixture files are exempt
+only by an explicit line in the lint script, never by habit.
+
+## Generated surface
+
+Help text, usage strings and error hints are generated from the registered
+ArgumentParser command definitions (`Sources/tob/Surface.swift`) — the parser
+tree is the single source and the rendered strings are never hand-written. The
+rendered help tree is asserted equal to the registered surface, and every hint
+that suggests a command names a registered command.
+Hand-editing rendered help text is a review-blocking finding.
+
 ## Dependencies
 
 Every Swift dependency is fetched by HTTPS URL at an **exact
@@ -48,15 +87,23 @@ CLIs (dashboard).
 Package.swift
 README.md, CHANGELOG.md
 fledge.toml                    (build, install, doctor, bench tasks)
-.github/workflows/ci.yml       (Archive gate on GitHub's runner; build on the self-hosted Mac)
+.github/workflows/ci.yml       (Archive gate + build, both on ephemeral hosted runners)
 Sources/
   TobKit/
     TobKit.swift        (machine info, paths, binary locations)
     Shell.swift         (process runner)
     Chough.swift        (chough binary client, for status/doctor)
     SpecSync.swift      (specsync binary client, for status/doctor)
+    RuneParsersText.swift / RuneScreen.swift /
+    RuneParsersDetect.swift / RuneTables.swift
+                        (the rune terminal parsers, split by responsibility)
+    RuneSession.swift   (the rune PTY session)
+    RuneSessionPending.swift (send outcome, pending send, prompt scanner)
     Quest.swift         (tob quests: goals, side quests, subquests, handoff notes)
-    ComfyUI.swift       (ComfyUI workflow client: image gen, image 3d, status)
+    Character*.swift    (characters: types, scorecard math/compute, profile
+                         front matter + panel rendering)
+    ComfyUI*.swift      (ComfyUI workflow client: template, builders, image,
+                         history, status, client)
     Dashboard.swift     (the live HTML status page)
     HumanIntent.swift   (HI criterion file read/write)
     Vault.swift         (agent vault: init/add/new/find/ls/index/sync/push/path)
@@ -65,8 +112,10 @@ Sources/
     Omlx.swift          (oMLX status client: server, memory, models, usage, SSD cache)
   tob/
     Tob.swift           (argument-parser CLI: the command tree and handlers)
+Packages/
+  RuneCore/             (local SwiftPM package: the rune session engine — PTY, sessions, parsers, screen, tables)
 Tests/
-  Tests/                (XCTest: command handlers, oMLX parsing, vault/quest/HC — 248 tests)
+  TobKitTests/          (XCTest: command handlers, oMLX parsing, vault/quest/HC — 522 tests)
 tools/
   image-gen.py          (Python/diffusers image generation backend)
   voice-kokoro.py       (Kokoro-82M speech)
@@ -87,13 +136,13 @@ docs/                   (these docs, images/, research notes)
    build.
 2. **build** — `swift build` + `swift test`.
 
-Both jobs run on this Mac's self-hosted runner (Swift 6.4.2, Xcode 27.2) —
-no cloud Actions minutes. `.github/workflows/release.yml` also runs there on
-`v*` tags: release build, packaged as `tob-<arch>-apple-darwin.tar.gz`, and
-attached to the GitHub release for `scripts/install.sh`.
-
-Register the self-hosted runner in the repo settings (Actions → Runners) with
-the `self-hosted` label.
+Both jobs run on ephemeral GitHub-hosted runners (`macos-15`) — no
+self-hosted machine ever executes CI code (REQ-ci-1). Fork PRs additionally
+require maintainer approval before any workflow runs (a repo setting enabled
+at the visibility flip). `.github/workflows/release.yml` runs on a hosted
+runner too, on `v*` tags: release build, packaged as
+`tob-<arch>-apple-darwin.tar.gz`, and attached to the GitHub release for
+`scripts/install.sh`.
 
 ## House rules
 

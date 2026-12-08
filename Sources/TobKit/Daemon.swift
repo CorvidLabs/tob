@@ -1,0 +1,656 @@
+import Foundation
+
+/**
+ * tob daemon (TOB-11, Leif 2026-12-05: "tob should be the daemon and then it
+ * drive all of it"): the resident process that owns scheduled jobs and drives
+ * seats through the harness trait. Jobs are config, not scripts — the daemon
+ * knows nothing about any domain (REQ-daemon-1).
+ *
+ * Config lives in the one seats file (`~/.config/tob/tob.toml`, `TOB_SEATS`
+ * override, `TOB_CONFIG_HOME` for the home) as a `[daemon]` table plus
+ * `[[daemon.jobs]]` array tables (REQ-daemon-2):
+ *
+ *     [daemon]
+ *     tick_seconds = 30
+ *
+ *     [[daemon.jobs]]
+ *     name = "notion-delta"
+ *     seat = "vault-librarian"
+ *     schedule = "daily@10:00"
+ *     cwd = "~/Development/notes-intake"
+ *     task = "file the deltas; never trash"
+ *
+ * The daemon holds a single-instance lock (`daemon.lock`, PID-checked, 24h
+ * stale reclaim — REQ-daemon-3), records one entry per job run in
+ * `daemon-state.json` (REQ-daemon-5: a daily job whose time passed while the
+ * daemon was down runs exactly once on the next start), and appends one log
+ * line per run carrying only timestamp, job name, seat, schedule, and
+ * outcome — never task text, cwd, or any credential material (REQ-daemon-6).
+ */
+
+// MARK: - errors
+
+public enum DaemonError: Error, Equatable, CustomStringConvertible {
+    case missingConfig(String)
+    case invalidJob(String, String)
+    case lockHeld(String, Int?)
+    case lockUnusable(String)
+    case invalidSection(String)
+
+    public var description: String {
+        switch self {
+        case .missingConfig(let path):
+            return "daemon config not found: \(path) (create it, or point TOB_SEATS at a file with a [daemon] table and [[daemon.jobs]] entries)"
+        case .invalidJob(let name, let reason):
+            return "daemon job \(name) is invalid: \(reason)"
+        case .lockHeld(let path, let pid):
+            if let pid {
+                return "another tob daemon holds the lock: \(path) (pid \(pid) is alive; stop it first, or wait for it to exit)"
+            }
+            return "another tob daemon holds the lock: \(path) (the holder's pid is unreadable; wait for it to exit, or inspect the file)"
+        case .lockUnusable(let path):
+            return "cannot create or inspect the daemon lock: \(path) (check the state directory exists and is writable)"
+        case .invalidSection(let reason):
+            return "daemon config is invalid: \(reason)"
+        }
+        }
+}
+
+// MARK: - job
+
+/// One scheduled job: a seat driven with a task text at a daily time.
+public struct DaemonJob: Sendable, Equatable {
+    public let name: String
+    public let seat: String
+    /// `daily@HH:MM` in local time (the only schedule form v1 supports).
+    public let schedule: String
+    public let cwd: String
+    public let task: String
+
+    public init(name: String, seat: String, schedule: String, cwd: String, task: String) {
+        self.name = name
+        self.seat = seat
+        self.schedule = schedule
+        self.cwd = cwd
+        self.task = task
+    }
+
+    /// The parsed `daily@HH:MM` time, or nil when the schedule is malformed.
+    public var scheduleTime: (hour: Int, minute: Int)? {
+        guard schedule.hasPrefix("daily@"),
+              let rest = schedule.dropFirst(6).firstIndex(of: ":") else { return nil }
+        let hourPart = schedule[schedule.index(schedule.startIndex, offsetBy: 6)..<rest]
+        let minutePart = schedule[schedule.index(after: rest)...]
+        guard let hour = Int(hourPart), let minute = Int(minutePart),
+              (0...23).contains(hour), (0...59).contains(minute) else { return nil }
+        return (hour, minute)
+    }
+
+    /// REQ-daemon-2: a plain, actionable problem message, or nil when valid.
+    public func validate() -> String? {
+        if name.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "a job needs a non-empty name"
+        }
+        if seat.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "seat is required (the [seats.<name>] entry that runs it)"
+        }
+        if task.trimmingCharacters(in: .whitespaces).isEmpty {
+            return "task is required (the text the seat is driven with)"
+        }
+        if scheduleTime == nil {
+            return "schedule must be daily@HH:MM in 24-hour local time (got '\(schedule)')"
+        }
+        return nil
+    }
+}
+
+// MARK: - config
+
+/// The `[daemon]` section plus its `[[daemon.jobs]]` entries.
+public struct DaemonConfig: Sendable, Equatable {
+    public var jobs: [DaemonJob]
+    /// Override for the state directory holding lock/state/log (default
+    /// `~/.local/state/tob`).
+    public var stateDirectory: String?
+    public var tickSeconds: Int
+
+    public static let defaultTickSeconds = 30
+    public static let minimumTickSeconds = 5
+
+    public init(jobs: [DaemonJob], stateDirectory: String? = nil, tickSeconds: Int = DaemonConfig.defaultTickSeconds) {
+        self.jobs = jobs
+        self.stateDirectory = stateDirectory
+        self.tickSeconds = tickSeconds
+    }
+
+    /// The seats-file path the daemon config is read from (same file as the
+    /// seat roster: `~/.config/tob/tob.toml`, overrides as documented there).
+    public static func configFileURL(env: [String: String] = ProcessInfo.processInfo.environment) -> URL {
+        SeatsConfig.seatsFileURL(env: env["TOB_SEATS"], home: SeatsConfig.configHome(in: env))
+    }
+
+    /// Load and validate the daemon section. A missing file is a plain
+    /// refusal, never a silent empty roster (REQ-daemon-2, TOB-6).
+    public static func load(env: [String: String] = ProcessInfo.processInfo.environment) throws -> DaemonConfig {
+        let url = configFileURL(env: env)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw DaemonError.missingConfig(url.path)
+        }
+        guard let content = try? String(contentsOf: url, encoding: .utf8) else {
+            throw DaemonError.missingConfig(url.path + " (unreadable: check the file is UTF-8)")
+        }
+        var jobs: [DaemonJob] = []
+        var stateDirectory: String?
+        var tickSeconds = defaultTickSeconds
+        // Which section plain key=value lines belong to: nil = outside any
+        // recognized table, "daemon" = the [daemon] table, otherwise the job
+        // table being built.
+        var section: String?
+        var jobFields: [String: String] = [:]
+        for rawLine in content.components(separatedBy: .newlines) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("#") { continue }
+            if line.hasPrefix("[[") && line.hasSuffix("]]") {
+                try closeJobTable(jobFields, into: &jobs)
+                jobFields = [:]
+                let inner = String(line.dropFirst(2).dropLast(2)).trimmingCharacters(in: .whitespaces)
+                if inner != "daemon.jobs" && inner.hasSuffix(".jobs") {
+                    throw DaemonError.invalidSection("[[\(inner)]] is not a recognized table — job tables are [[daemon.jobs]] (check the spelling)")
+                }
+                section = (inner == "daemon.jobs") ? "job" : "other"
+                continue
+            }
+            if line.hasPrefix("[") && line.hasSuffix("]") {
+                try closeJobTable(jobFields, into: &jobs)
+                jobFields = [:]
+                let inner = String(line.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
+                section = (inner == "daemon") ? "daemon" : "other"
+                continue
+            }
+            guard let eq = line.firstIndex(of: "=") else { continue }
+            let key = String(line[..<eq]).trimmingCharacters(in: .whitespaces)
+            var value = String(line[line.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
+            if value.hasPrefix("\"") && value.hasSuffix("\"") && value.count >= 2 {
+                value = String(value.dropFirst().dropLast())
+            }
+            switch section {
+            case "job": jobFields[key] = value
+            case "daemon":
+                if key == "state_directory" { stateDirectory = value }
+                if key == "tick_seconds" {
+                    guard let t = Int(value) else {
+                        throw DaemonError.invalidSection("tick_seconds must be an integer (got '\(value)')")
+                    }
+                    tickSeconds = t
+                }
+            default: break
+            }
+        }
+        try closeJobTable(jobFields, into: &jobs)
+
+        guard tickSeconds >= minimumTickSeconds else {
+            throw DaemonError.invalidSection("tick_seconds must be at least \(minimumTickSeconds) (got \(tickSeconds))")
+        }
+        var seen = Set<String>()
+        for job in jobs {
+            if let problem = job.validate() {
+                throw DaemonError.invalidJob(job.name.isEmpty ? "(unnamed)" : job.name, problem)
+            }
+            guard seen.insert(job.name).inserted else {
+                throw DaemonError.invalidJob(job.name, "duplicate job name (each [[daemon.jobs]] entry needs a unique name)")
+            }
+        }
+        return DaemonConfig(jobs: jobs, stateDirectory: stateDirectory, tickSeconds: tickSeconds)
+    }
+
+    /// Close an open `[[daemon.jobs]]` table: an empty table is harmless, a
+    /// table with fields but no name is refused (never silently dropped).
+    private static func closeJobTable(_ fields: [String: String], into jobs: inout [DaemonJob]) throws {
+        guard !fields.isEmpty else { return }
+        guard let name = fields["name"], !name.trimmingCharacters(in: .whitespaces).isEmpty else {
+            throw DaemonError.invalidJob("(unnamed job table)", "a [[daemon.jobs]] entry needs a name")
+        }
+        jobs.append(DaemonJob(
+            name: name,
+            seat: fields["seat"] ?? "",
+            schedule: fields["schedule"] ?? "",
+            cwd: fields["cwd"] ?? "",
+            task: fields["task"] ?? ""
+        ))
+    }
+}
+
+// MARK: - scheduler
+
+/// Pure due/missed-run decisions (REQ-daemon-5). A job is due when the most
+/// recent daily slot at or before `now` has no recorded run: today's slot
+/// once its time has passed, or — when the daemon was down — the most recent
+/// earlier slot, caught up exactly once. A job that has never run waits for
+/// today's first slot instead of inventing missed history.
+public enum DaemonScheduler {
+    public static func dueJobs(
+        now: Date,
+        calendar: Calendar = .current,
+        jobs: [DaemonJob],
+        lastRuns: [String: Date]
+    ) -> [DaemonJob] {
+        var due: [DaemonJob] = []
+        for job in jobs {
+            guard let (hour, minute) = job.scheduleTime else { continue }
+            guard let todayFire = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) else { continue }
+            let last = lastRuns[job.name]
+            if last == nil && now < todayFire { continue }
+            let fire = now >= todayFire ? todayFire : calendar.date(byAdding: .day, value: -1, to: todayFire)!
+            if let last, last >= fire { continue }
+            due.append(job)
+        }
+        return due
+    }
+}
+
+// MARK: - state
+
+/// One recorded run of a job.
+public struct DaemonRunRecord: Codable, Sendable, Equatable {
+    public var at: Date
+    public var outcome: String
+}
+
+/// The durable per-job run state (`daemon-state.json`). Dates travel as
+/// ISO-8601 strings on both sides (synthesized Codable + explicit strategies).
+public struct DaemonState: Codable, Sendable, Equatable {
+    public var lastRuns: [String: Date]
+    public var lastOutcomes: [String: DaemonRunRecord]
+
+    public init(lastRuns: [String: Date] = [:], lastOutcomes: [String: DaemonRunRecord] = [:]) {
+        self.lastRuns = lastRuns
+        self.lastOutcomes = lastOutcomes
+    }
+
+    public enum Load: Sendable, Equatable {
+        case missing
+        case loaded(DaemonState)
+        case corrupt
+    }
+
+    /// Classify the state file: a corrupt file is reported, never silently
+    /// treated as empty (a silently-empty state would re-fire every job).
+    public static func loadClassified(url: URL) -> Load {
+        guard let data = try? Data(contentsOf: url) else { return .missing }
+        guard let state = try? decode(data) else { return .corrupt }
+        return .loaded(state)
+    }
+
+    public static func load(url: URL) -> DaemonState {
+        if case .loaded(let state) = loadClassified(url: url) { return state }
+        return DaemonState()
+    }
+
+    public func save(url: URL) throws {
+        // Atomic: a crash mid-write must not leave a truncated state file.
+        try encodeSelf().write(to: url, options: .atomic)
+    }
+
+    private static func decode(_ data: Data) throws -> DaemonState {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(DaemonState.self, from: data)
+    }
+
+    private func encodeSelf() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(self)
+    }
+}
+
+// MARK: - lock
+
+/// The single-instance lock (`daemon.lock` holding the holder's PID).
+/// Acquisition is atomic (O_CREAT|O_EXCL); a lock held by a live PID with a
+/// fresh mtime refuses; a dead PID's lock, or one older than 24 hours (a
+/// crashed holder whose PID was recycled), is reclaimed (REQ-daemon-3).
+/// Resident daemons call `refresh()` every tick so a live holder never looks
+/// stale, and `release()` removes the file only while it still names this
+/// process — a reclaimed holder can never delete its successor's lock.
+public struct DaemonLock {
+    public static let staleAfterSeconds: TimeInterval = 24 * 60 * 60
+
+    public let url: URL
+
+    public init(url: URL) {
+        self.url = url
+    }
+
+    /// Acquire the lock or refuse plainly.
+    @discardableResult
+    public static func acquire(url: URL, now: Date = Date()) throws -> DaemonLock {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var reclaimed = false
+        while true {
+            let fd = open(url.path, O_CREAT | O_EXCL | O_WRONLY, 0o644)
+            if fd >= 0 {
+                close(fd)
+                try String(ProcessInfo.processInfo.processIdentifier).write(to: url, atomically: true, encoding: .utf8)
+                return DaemonLock(url: url)
+            }
+            guard errno == EEXIST else {
+                throw DaemonError.lockUnusable(url.path)
+            }
+            guard !reclaimed else {
+                // Lost a reclaim race: someone else holds the lock again.
+                throw DaemonError.lockHeld(url.path, heldPid(at: url))
+            }
+            let pid = heldPid(at: url)
+            let fresh = isFresh(url: url, now: now)
+            if fresh, let pid, isAlive(pid) {
+                throw DaemonError.lockHeld(url.path, pid)
+            }
+            if fresh, pid == nil {
+                // A holder mid-write, or an unreadable fresh lock: refuse.
+                throw DaemonError.lockHeld(url.path, nil)
+            }
+            // Dead PID, unreadable stale file, or mtime past the window.
+            try? FileManager.default.removeItem(at: url)
+            reclaimed = true
+        }
+    }
+
+    /// Keep a live holder's lock from looking stale (REQ-daemon-3).
+    public func refresh(now: Date = Date()) {
+        try? FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: url.path)
+    }
+
+    /// Remove the lock only when it still names this process.
+    public func release() {
+        guard let pid = DaemonLock.heldPid(at: url), pid == ProcessInfo.processInfo.processIdentifier else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    static func heldPid(at url: URL) -> Int? {
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let pid = Int(trimmed), pid > 0 else { return nil }
+        return pid
+    }
+
+    static func isFresh(url: URL, now: Date) -> Bool {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let modified = attributes[.modificationDate] as? Date else { return false }
+        return now.timeIntervalSince(modified) < staleAfterSeconds
+    }
+
+    static func isAlive(_ pid: Int) -> Bool {
+        guard let pid32 = Int32(exactly: pid) else { return false }
+        return kill(pid32, 0) == 0 || errno == EPERM
+    }
+}
+
+// MARK: - runner
+
+/// The outcome of driving one job, for logging and state.
+public struct DaemonJobResult: Sendable, Equatable {
+    public let job: String
+    public let seat: String
+    public let schedule: String
+    public let outcome: String
+    /// Fixed reason class for the log line (REQ-daemon-6): seat-unresolved,
+    /// spawn-failed, wait-failed, daemon-error, unknown — never seat output.
+    public let reason: String?
+    /// Bounded, single-line detail for `daemon-state.json` only; never logged.
+    public let detail: String?
+
+    public init(job: String, seat: String, schedule: String, outcome: String, reason: String? = nil, detail: String? = nil) {
+        self.job = job
+        self.seat = seat
+        self.schedule = schedule
+        self.outcome = outcome
+        self.reason = reason
+        self.detail = DaemonJobResult.sanitize(detail)
+    }
+
+    /// Single-line, bounded: the state file must stay parseable and the
+    /// detail must never carry a seat's multi-line output.
+    static func sanitize(_ text: String?) -> String? {
+        guard var t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        t = t.replacingOccurrences(of: "\r\n", with: " ")
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
+        if t.count > 200 { t = String(t.prefix(200)) + "…" }
+        return t
+    }
+
+    /// The one log line for this run (REQ-daemon-6: timestamp, job, seat,
+    /// schedule, outcome, fixed reason class — never task text, cwd, seat
+    /// output, or environment).
+    public func logLine(now: Date = Date()) -> String {
+        let formatter = ISO8601DateFormatter()
+        var line = "\(formatter.string(from: now)) job=\(job) seat=\(seat) schedule=\(schedule) outcome=\(outcome)"
+        if let reason, !reason.isEmpty { line += " reason=\(reason)" }
+        return line
+    }
+}
+
+/// Drives due jobs through the harness trait: resolve the seat, spawn it with
+/// the job's task, wait, record, log. Generic over the harness so tests drive
+/// the real runner with a stub (REQ-daemon-7).
+public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptions == HarnessSpawnOptions {
+    public let config: DaemonConfig
+    public let harness: H
+    public let stateURL: URL
+    public let logURL: URL?
+    /// Per-job wait bound; a hung seat fails the run instead of blocking the
+    /// loop forever (plan: risks).
+    public let jobTimeout: TimeInterval
+    public let env: [String: String]
+
+    public init(
+        config: DaemonConfig,
+        harness: H,
+        stateURL: URL,
+        logURL: URL? = nil,
+        jobTimeout: TimeInterval = 3600,
+        env: [String: String] = ProcessInfo.processInfo.environment
+    ) {
+        self.config = config
+        self.harness = harness
+        self.stateURL = stateURL
+        self.logURL = logURL
+        self.jobTimeout = jobTimeout
+        self.env = env
+    }
+
+    /// Evaluate due jobs once and run them sequentially. Returns one result
+    /// per job actually run (empty when nothing is due). A job that fails
+    /// (unknown seat, spawn error, timeout, blocked/error outcome) is
+    /// recorded and logged; the remaining jobs still run (REQ-daemon-1).
+    @discardableResult
+    public func runOnce(now: Date = Date(), calendar: Calendar = .current) throws -> [DaemonJobResult] {
+        var state: DaemonState
+        switch DaemonState.loadClassified(url: stateURL) {
+        case .loaded(let loaded): state = loaded
+        case .missing: state = DaemonState()
+        case .corrupt:
+            // TOB-6: say so plainly, then start fresh — a silently-empty state
+            // would re-fire every job whose time had passed.
+            appendLog(DaemonJobResult(job: "-", seat: "-", schedule: "-", outcome: "state-corrupt", reason: "starting-fresh").logLine(now: now))
+            state = DaemonState()
+        }
+        let due = DaemonScheduler.dueJobs(now: now, calendar: calendar, jobs: config.jobs, lastRuns: state.lastRuns)
+        var results: [DaemonJobResult] = []
+        for job in due {
+            let result = runJob(job, now: now)
+            state.lastRuns[job.name] = now
+            state.lastOutcomes[job.name] = DaemonRunRecord(at: now, outcome: result.outcome)
+            results.append(result)
+            appendLog(result.logLine(now: now))
+            // Save after every job: a crash mid-run keeps finished jobs recorded.
+            try state.save(url: stateURL)
+        }
+        return results
+    }
+
+    private func appendLog(_ line: String) {
+        guard let logURL, let data = (line + "\n").data(using: .utf8) else { return }
+        if let handle = try? FileHandle(forWritingTo: logURL) {
+            try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+            try? handle.close()
+        } else {
+            try? data.write(to: logURL)
+        }
+    }
+
+    private func runJob(_ job: DaemonJob, now: Date) -> DaemonJobResult {
+        let seat: SeatsSeat
+        do {
+            seat = try SeatsConfig.resolve(
+                name: job.seat,
+                inHome: SeatsConfig.configHome(in: env),
+                env: env["TOB_SEATS"]
+            )
+        } catch {
+            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "seat-unresolved", detail: plainReason(error))
+        }
+        let options = HarnessSpawnOptions(
+            background: true,
+            timeout: jobTimeout,
+            labels: ["tob-daemon-job": job.name],
+            template: seat.template,
+            sessionTag: "tob-daemon-\(job.name)"
+        )
+        let cwdURL = job.cwd.isEmpty ? nil : URL(fileURLWithPath: (job.cwd as NSString).expandingTildeInPath, isDirectory: true)
+        let turn: H.TurnHandle
+        do {
+            (_, turn) = try harness.spawn(
+                name: AgentCommandHarness.spawnName(for: seat),
+                task: job.task,
+                cwd: cwdURL,
+                options: options
+            )
+        } catch {
+            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "spawn-failed", detail: plainReason(error))
+        }
+        do {
+            let outcome = try harness.wait(turn, timeout: jobTimeout)
+            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: outcomeWord(outcome), detail: outcomeDetail(outcome))
+        } catch {
+            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "wait-failed", detail: plainReason(error))
+        }
+    }
+
+    private func outcomeWord(_ outcome: Outcome) -> String {
+        switch outcome {
+        case .done: return "done"
+        case .blocked: return "blocked"
+        case .error: return "error"
+        case .message: return "message"
+        case .noTurn: return "no-turn"
+        case .unobserved: return "unobserved"
+        }
+    }
+
+    private func outcomeDetail(_ outcome: Outcome) -> String? {
+        switch outcome {
+        case .error(let reason), .message(let reason): return reason
+        default: return nil
+        }
+    }
+
+    private func plainReason(_ error: Error) -> String {
+        if let daemonError = error as? DaemonError { return daemonError.description }
+        if let seatsError = error as? SeatsError { return seatsError.description }
+        return String(describing: error)
+    }
+}
+// MARK: - core (the command's testable heart)
+
+/// The pieces `tob daemon` is made of, separated so tests drive the real
+/// handler paths — config parsing, validation, lock, state, log — with a stub
+/// harness at the only seam that needs one (REQ-daemon-7, TOB-9).
+public enum DaemonCore {
+    /// Where lock/state/log live: the configured `[daemon] state_directory`,
+    /// else `~/.local/state/tob` under the resolved home. Never derived from
+    /// the config path's shape, so a custom `TOB_CONFIG_HOME` cannot relocate
+    /// state to an unwritable place.
+    public static func stateDirectoryURL(env: [String: String] = ProcessInfo.processInfo.environment, config: DaemonConfig?) -> URL {
+        if let configured = config?.stateDirectory, !configured.isEmpty {
+            return URL(fileURLWithPath: (configured as NSString).expandingTildeInPath, isDirectory: true)
+        }
+        return TobKit.resolvedHomeDirectory(in: env).appendingPathComponent(".local/state/tob", isDirectory: true)
+    }
+
+    public static func stateFileURL(env: [String: String] = ProcessInfo.processInfo.environment, config: DaemonConfig?) -> URL {
+        stateDirectoryURL(env: env, config: config).appendingPathComponent("daemon-state.json", isDirectory: false)
+    }
+
+    public static func lockFileURL(env: [String: String] = ProcessInfo.processInfo.environment, config: DaemonConfig?) -> URL {
+        stateDirectoryURL(env: env, config: config).appendingPathComponent("daemon.lock", isDirectory: false)
+    }
+
+    public static func logFileURL(env: [String: String] = ProcessInfo.processInfo.environment, config: DaemonConfig?) -> URL {
+        stateDirectoryURL(env: env, config: config).appendingPathComponent("daemon.log", isDirectory: false)
+    }
+
+    /// REQ-daemon-2: every job validated, and every seat it names resolvable,
+    /// before anything spawns. One plain, actionable message per problem; the
+    /// job name appears exactly once in each.
+    public static func validationProblems(config: DaemonConfig, env: [String: String] = ProcessInfo.processInfo.environment) -> [String] {
+        var problems: [String] = []
+        for job in config.jobs {
+            if let problem = job.validate() {
+                problems.append("job \(job.name): \(problem)")
+                continue
+            }
+            do {
+                _ = try SeatsConfig.resolve(name: job.seat, inHome: SeatsConfig.configHome(in: env), env: env["TOB_SEATS"])
+            } catch {
+                problems.append("job \(job.name): seat '\(job.seat)' does not resolve — \(plain(error))")
+            }
+        }
+        return problems
+    }
+
+    /// One due-check with the lock held: run due jobs, release. Backs
+    /// `tob daemon --once` and the resident loop's tick body.
+    public static func runDue<H: Harness>(
+        config: DaemonConfig,
+        env: [String: String] = ProcessInfo.processInfo.environment,
+        harness: H,
+        stateURL: URL,
+        logURL: URL?,
+        lockURL: URL,
+        jobTimeout: TimeInterval = 3600,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) throws -> [DaemonJobResult] where H.SessionID == String, H.SpawnOptions == HarnessSpawnOptions {
+        let lock = try DaemonLock.acquire(url: lockURL, now: now)
+        defer { lock.release() }
+        let runner = DaemonRunner(config: config, harness: harness, stateURL: stateURL, logURL: logURL, jobTimeout: jobTimeout, env: env)
+        return try runner.runOnce(now: now, calendar: calendar)
+    }
+
+    /// The `status` table: one row per job with its last run and outcome.
+    public static func statusTable(config: DaemonConfig, stateURL: URL) -> String {
+        guard !config.jobs.isEmpty else { return "" }
+        let state = DaemonState.load(url: stateURL)
+        let formatter = ISO8601DateFormatter()
+        func column(_ value: String, _ width: Int) -> String {
+            value.count >= width ? value : value + String(repeating: " ", count: width - value.count)
+        }
+        var lines = [column("JOB", 20) + column("SEAT", 18) + column("SCHEDULE", 14) + column("LAST RUN", 22) + "OUTCOME"]
+        for job in config.jobs.sorted(by: { $0.name < $1.name }) {
+            let last = state.lastRuns[job.name].map { formatter.string(from: $0) } ?? "never"
+            let outcome = state.lastOutcomes[job.name]?.outcome ?? "-"
+            lines.append(column(job.name, 20) + column(job.seat, 18) + column(job.schedule, 14) + column(last, 22) + outcome)
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    public static func plain(_ error: Error) -> String {
+        if let error = error as? DaemonError { return error.description }
+        if let error = error as? SeatsError { return error.description }
+        return String(describing: error)
+    }
+}

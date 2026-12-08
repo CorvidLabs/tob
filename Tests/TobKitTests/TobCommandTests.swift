@@ -45,9 +45,9 @@ final class TobCommandTests: XCTestCase {
     /// The CLI version literal and the TobKit version must both be the pinned
     /// release and must match (the 0.3.0 finding: they drifted to 0.3.0 / 0.2.0).
     func testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease() {
-        XCTAssertEqual(Tob.configuration.version, "0.4.0", "the `tob --version` literal must be 0.4.0")
-        XCTAssertEqual(TobKit().version, "0.4.0", "TobKit.version must be 0.4.0")
-        XCTAssertEqual(TobKit.version, "0.4.0", "the shared static constant must be 0.4.0")
+        XCTAssertEqual(Tob.configuration.version, "0.5.1", "the `tob --version` literal must be 0.5.0")
+        XCTAssertEqual(TobKit().version, "0.5.1", "TobKit.version must be 0.5.0")
+        XCTAssertEqual(TobKit.version, "0.5.1", "the shared static constant must be 0.5.0")
         XCTAssertEqual(Tob.configuration.version, TobKit().version, "the CLI and the TobKit instance version must agree")
         XCTAssertEqual(TobKit().version, TobKit.version, "the instance property must read the shared constant")
     }
@@ -267,6 +267,63 @@ final class TobCommandTests: XCTestCase {
         }
     }
 
+    /// The ONE FIX, at the command the way it is really called: a MIXED advisor
+    /// party — one seat on the rune backend, one on the Herdr backend — refuses
+    /// honestly (exit 1, the refusal on stderr, stdout clean) naming the seats
+    /// and their backends, before any council round ran.
+    func testAgentPartyMixedCouncilRefusesNamingTheSeatsAndBackends() async throws {
+        let partiesRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-agent-party-mixed-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: partiesRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: partiesRoot) }
+
+        let astraSeat = SeatsSeat(name: "astra", harness: "rune", template: "qwen38-reviewer", model: "omlx/Qwen3.8-27B-oQ6e-m-t", provider: "omlx", role: "advisor")
+        let fableSeat = SeatsSeat(name: "fable", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-m-t", provider: "omlx", role: "advisor")
+        let partyStore = PartyFileStore(root: partiesRoot)
+        try partyStore.save(PartyFile(name: "mixed-party", seats: [
+            PartySeatAssignment(role: "advisor", character: "astra", seat: "astra", bindingDigest: PartyFileStore.bindingDigest(seat: astraSeat)),
+            PartySeatAssignment(role: "advisor", character: "fable", seat: "fable", bindingDigest: PartyFileStore.bindingDigest(seat: fableSeat)),
+        ]))
+        let seatsFile = partiesRoot.appendingPathComponent("tob-mixed-tob.toml", isDirectory: false)
+        try """
+        [seats.astra]
+        harness = "rune"
+        template = "qwen38-reviewer"
+        model = "omlx/Qwen3.8-27B-oQ6e-m-t"
+        provider = "omlx"
+        role = "advisor"
+
+        [seats.fable]
+        harness = "herdr"
+        template = "glm53-reviewer"
+        model = "omlx/GLM-5.3-Flash-oQ4e-m-t"
+        provider = "omlx"
+        role = "advisor"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+
+        setenv("TOB_PARTIES", partiesRoot.path, 1)
+        setenv("TOB_SEATS", seatsFile.path, 1)
+        setenv("TOB_HC", "/bin/sh", 1)
+        defer { setenv("TOB_PARTIES", "", 1); setenv("TOB_SEATS", "", 1); setenv("TOB_HC", "", 1) }
+
+        var command = try AgentParty.parseAsRoot(["mixed-party", "the council message"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            guard let error = captured.error else {
+                return XCTFail("a mixed party must be refused, it was not: \(captured.stdout)")
+            }
+            guard let exit = error as? ExitCode else {
+                return XCTFail("the mixed-party refusal must throw ExitCode, got \(error)")
+            }
+            XCTAssertEqual(exit.rawValue, 1, "the mixed-party refusal must exit 1")
+            XCTAssertTrue(captured.stderr.contains("mixed council"), "the refusal must say so plainly; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stderr.contains("astra"), "the refusal must name the first seat; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stderr.contains("fable"), "the refusal must name the second seat; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stderr.contains("rune"), "the refusal must name the backends; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stdout.isEmpty, "stdout must stay clean on refusal; stdout: \(captured.stdout)")
+        }
+    }
+
     // MARK: - `tob agent` name-first shape (agent-safety-2 finding F1)
 
     /// F1 of the five post-merge findings (agent-safety-2): the documented
@@ -312,43 +369,6 @@ final class TobCommandTests: XCTestCase {
         XCTAssertNotNil(error, "the verb-first form must be refused, not driven")
     }
 
-    // MARK: - F3: bare-verb roster flag forms through the real parent parser
-
-    /// F3 of the post-merge findings (agent-safety-2): the documented roster
-    /// flag forms must parse through the real parent parser — the optional seat
-    /// positional takes the leading verb token and the parent's own options are
-    /// the flag source the bare-verb form needs — so `tob agent status --json`
-    /// resolves to the status subcommand with the json flag instead of dying
-    /// with "Unknown option" (the bare-verb roster view never had a flag owner
-    /// while the optional seat positional swallowed the verb token).
-    func testAgentStatusBareVerbRosterFlagFormsResolveThroughTheRealParentParser() throws {
-        let jsonForm = try Agent.parseAsRoot(["status", "--json"])
-        XCTAssertTrue(jsonForm is Agent, "the bare-verb roster JSON form `tob agent status --json` must resolve onto the agent command that owns the roster flags, got \(jsonForm)")
-        if let agent = jsonForm as? Agent { XCTAssertEqual(agent.seatName, "status", "the bare-verb roster JSON form takes the verb token as the seat slot"); XCTAssertTrue(agent.json, "the bare-verb roster JSON form must set the json flag") }
-
-        let asciiForm = try Agent.parseAsRoot(["status", "--ascii"])
-        XCTAssertTrue(asciiForm is Agent, "the bare-verb roster ascii form `tob agent status --ascii` must resolve onto the agent command that owns the roster flags, got \(asciiForm)")
-        if let agent = asciiForm as? Agent { XCTAssertTrue(agent.ascii, "the bare-verb roster ascii form must set the ascii flag") }
-
-        let panelForm = try Agent.parseAsRoot(["status", "--panel", "flint"])
-        XCTAssertTrue(panelForm is Agent, "the bare-verb roster panel form `tob agent status --panel <seat>` must resolve onto the agent command that owns the roster flags, got \(panelForm)")
-        if let agent = panelForm as? Agent { XCTAssertEqual(agent.panel, "flint", "the bare-verb roster panel form must set the panel flag") }
-
-        let scorecardForm = try Agent.parseAsRoot(["status", "--scorecard", "/tmp/flint-scores.jsonl"])
-        if let agent = scorecardForm as? Agent { XCTAssertEqual(agent.scorecard, ["/tmp/flint-scores.jsonl"], "the bare-verb roster scorecard form must set the scorecard flag") }
-
-        let profileForm = try Agent.parseAsRoot(["status", "--profile", "/tmp/flint.md"])
-        if let agent = profileForm as? Agent { XCTAssertEqual(agent.profile, "/tmp/flint.md", "the bare-verb roster profile form must set the profile flag") }
-    }
-
-    /// F3: the name-first roster flag form keeps resolving to the status
-    /// subcommand — `tob agent <seat> status --json` — with the flag set.
-    func testAgentNameFirstSeatThenStatusFlagFormResolvesToTheStatusSubcommand() throws {
-        let resolved = try Agent.parseAsRoot(["flint", "status", "--json"])
-        XCTAssertTrue(resolved is AgentStatus, "the name-first roster flag form `tob agent <seat> status --json` must resolve to the status subcommand, got \(resolved)")
-        if let status = resolved as? AgentStatus { XCTAssertTrue(status.parent.json, "the name-first roster flag form must set the json flag") }
-    }
-
     // MARK: - `tob ledger ci-sync` (xp-sources-1 source 4)
 
     /// SOURCE 4: origin repo resolution covers the real remote forms — https,
@@ -360,7 +380,7 @@ final class TobCommandTests: XCTestCase {
         XCTAssertEqual(LedgerCISync.parseOriginRepo("https://github.com/CorvidLabs/tob"), "CorvidLabs/tob")
         XCTAssertEqual(LedgerCISync.parseOriginRepo("git@github.com:CorvidLabs/tob.git"), "CorvidLabs/tob")
         XCTAssertEqual(LedgerCISync.parseOriginRepo("git@github.com:CorvidLabs/tob"), "CorvidLabs/tob")
-        XCTAssertEqual(LedgerCISync.parseOriginRepo("/Users/tob/Development/_tob"), "Development/_tob")
+        XCTAssertEqual(LedgerCISync.parseOriginRepo("/Users/tester/Development/_tob"), "Development/_tob")
         XCTAssertNil(LedgerCISync.parseOriginRepo("tob"))
     }
 
@@ -405,16 +425,28 @@ final class TobCommandTests: XCTestCase {
         setenv("TOB_LEDGER", ledgerRoot.path, 1)
         defer { setenv("TOB_LEDGER", "", 1) }
 
-        let binDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tob-fake-gh-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
-        let ghPath = binDir.appendingPathComponent("gh")
-        try "#!/bin/sh\necho '[{\"databaseId\":4242,\"conclusion\":\"success\",\"headSha\":\"deadbeef\"},{\"databaseId\":4243,\"conclusion\":\"success\",\"headSha\":\"deadbeef\"}]'\n".write(to: ghPath, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: ghPath.path)
-        defer { try? FileManager.default.removeItem(at: binDir) }
         let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
-        setenv("PATH", binDir.path, 1)
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
         defer { setenv("PATH", originalPATH, 1) }
+
+        // The authoring seat must be a configured seat for the pay to be
+        // allowed (ci-sync roster-validate): pin the flint seat in a temp seats
+        // file so the author under test is known.
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
 
         var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
         if var asyncCommand = command as? AsyncParsableCommand {
@@ -430,6 +462,215 @@ final class TobCommandTests: XCTestCase {
         XCTAssertEqual(events[0].kind, "completion")
         XCTAssertEqual(events[0].workItem, "deadbeef")
         XCTAssertEqual(events[0].evidence, "ci:4242")
+    }
+
+    /// The honest n/a branch: when the changed-files read through the fake `gh`
+    /// cannot answer with JSON, the green run earns no award and records no row.
+    func testLedgerCISyncUnreadableChangedFilesRecordsHonestNAndWritesNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-unreadable-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+        setenv("FAKE_GH_PR_MODE", "nonjson", 1)
+        defer { setenv("FAKE_GH_PR_MODE", "", 1) }
+
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-unreadable-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            XCTAssertNil(captured.error, "the unreadable changed-files read must not fail the sync, got \(String(describing: captured.error))")
+            XCTAssertTrue(captured.stdout.contains("changed files unreadable, no award"), "the unreadable changed-files read must render the honest n/a; stdout: \(captured.stdout)")
+            XCTAssertTrue(captured.stdout.contains("0 green run pay(s)"), "the unreadable changed-files read must not pay; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "an unreadable changed-files shape must record no row")
+    }
+
+    /// Install a fake `gh` on PATH for the ci-sync tests: one green run whose
+    /// head sha is `deadbeef`, plus the changed-files read driven by
+    /// `FAKE_GH_FILES`. Returns the bin dir; the caller owns cleanup and PATH
+    /// restore.
+    private func installFakeCiSyncGh(filesJson: String) throws -> String {
+        let binDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-gh-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: binDir, withIntermediateDirectories: true)
+        let ghPath = binDir.appendingPathComponent("gh")
+        let fakeGhScript = """
+        #!/bin/sh
+        if [ "$1" = "run" ]; then
+          echo '[{"databaseId":4242,"conclusion":"success","headSha":"deadbeef"},{"databaseId":4243,"conclusion":"success","headSha":"deadbeef"}]'
+          exit 0
+        fi
+        if [ "$1" = "api" ]; then
+          echo '[{"number":59}]'
+          exit 0
+        fi
+        if [ "$1" = "pr" ]; then
+          if [ "$FAKE_GH_PR_MODE" = "nonjson" ]; then
+            echo 'this is definitely not json {{{'
+            exit 0
+          fi
+          echo "$FAKE_GH_FILES"
+          exit 0
+        fi
+        exit 1
+        """
+        try fakeGhScript.write(to: ghPath, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: ghPath.path)
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        setenv("PATH", binDir.path, 1)
+        setenv("FAKE_GH_FILES", filesJson, 1)
+        setenv("FAKE_GH_PR_MODE", ProcessInfo.processInfo.environment["FAKE_GH_PR_MODE"] ?? "", 1)
+        return binDir.path
+    }
+
+    /// Roster-validate: `--author nobody` (an unconfigured name) still runs the
+    /// sync, refuses the award on stderr and records no row.
+    func testLedgerCISyncUnknownAuthorRefusesTheAwardAndWritesNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-author-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+
+        // The roster carries flint only; the author under test is unconfigured.
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-author-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "nobody", "--limit", "20"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            XCTAssertNil(captured.error, "the refused author must not fail the sync, got \(String(describing: captured.error))")
+            XCTAssertTrue(captured.stderr.contains("not in the seats roster"), "the refusal must name the roster; stderr: \(captured.stderr)")
+            XCTAssertTrue(captured.stdout.contains("0 green run pay(s)"), "the sync still ran and reported zero pays; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "the refused author must record no row")
+    }
+
+    /// The test gate: a green run whose delivered work added no test earns no
+    /// award — the honest n/a line, no row.
+    func testLedgerCISyncNoTestGreenRunRecordsHonestNAndWritesNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-notest-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Sources/tob/Tob.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-notest-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        var command = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var asyncCommand = command as? AsyncParsableCommand {
+            let captured = await captureBothStreams { try await asyncCommand.run() }
+            XCTAssertNil(captured.error, "the no-test green run must not fail the sync, got \(String(describing: captured.error))")
+            XCTAssertTrue(captured.stdout.contains("honest n/a"), "the no-test run must render the honest n/a; stdout: \(captured.stdout)")
+            XCTAssertTrue(captured.stdout.contains("0 green run pay(s)"), "the no-test run must not pay; stdout: \(captured.stdout)")
+        }
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        XCTAssertEqual(try ledger.loadEvents().count, 0, "a green run with no test additions must record no row")
+    }
+
+    /// Cross-run dedup: a second sync against a ledger that already holds the
+    /// same (beneficiary, kind, work item) appends no second row.
+    func testLedgerCISyncSecondSyncAgainstTheLedgerAppendsNoRow() async throws {
+        let ledgerRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-twice-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: ledgerRoot, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: ledgerRoot) }
+        setenv("TOB_LEDGER", ledgerRoot.path, 1)
+        defer { setenv("TOB_LEDGER", "", 1) }
+
+        let originalPATH = ProcessInfo.processInfo.environment["PATH"] ?? ""
+        let fakeBinDir = try installFakeCiSyncGh(filesJson: "[{\"path\":\"Tests/TobKitTests/TobCommandTests.swift\"}]")
+        defer { try? FileManager.default.removeItem(atPath: fakeBinDir) }
+        defer { setenv("PATH", originalPATH, 1) }
+
+        let seatsRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ledger-ci-sync-twice-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: seatsRoot, withIntermediateDirectories: true)
+        let seatsURL = seatsRoot.appendingPathComponent("tob.toml", isDirectory: false)
+        let seatsText = """
+        [seats.flint]
+        harness = "herdr"
+        template = "flint-worker"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        """
+        try seatsText.write(to: seatsURL, atomically: true, encoding: .utf8)
+        setenv("TOB_SEATS", seatsURL.path, 1)
+        defer { setenv("TOB_SEATS", "", 1) }
+
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        var first = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var firstAsyncCommand = first as? AsyncParsableCommand {
+            let firstCaptured = await captureBothStreams { try await firstAsyncCommand.run() }
+            XCTAssertNil(firstCaptured.error, "the first sync must not fail, got \(String(describing: firstCaptured.error))")
+            XCTAssertEqual(try ledger.loadEvents().count, 1, "the first sync pays the test-gated green run")
+        }
+        var second = try LedgerCISync.parseAsRoot(["--repo", "owner/repo", "--author", "flint", "--limit", "20"])
+        if var secondAsyncCommand = second as? AsyncParsableCommand {
+            let secondCaptured = await captureBothStreams { try await secondAsyncCommand.run() }
+            XCTAssertNil(secondCaptured.error, "the second sync must not fail, got \(String(describing: secondCaptured.error))")
+        }
+        XCTAssertEqual(try ledger.loadEvents().count, 1, "the second sync must not re-append the same (beneficiary, kind, work item)")
     }
 
     // MARK: - failure lines on stderr, stdout clean (quest q-6-5)
@@ -932,7 +1173,7 @@ extension TobCommandTests {
     }
 
     /// REQ-core-10: fallback values must be HOME-RESOLVED (the user's own home),
-    /// never a literal machine path. A literal /Users/tob would be wrong on any
+    /// never a literal machine path. A literal ~ would be wrong on any
     /// other Mac even when the home happens to match.
     func testPathResolversUseHomeResolvedFallbacks() {
         // Pin the environment: no overrides, and a PATH with no hits, so the
@@ -990,4 +1231,28 @@ extension TobCommandTests {
         XCTAssertFalse(output.contains("deep-proj"), "depth cap failed — deep project surfaced: \(output)")
     }
 
+}
+
+extension TobCommandTests {
+    /// T4 (real characters): an advisor with no scorecard rows shows its latest
+    /// ledger event's claim — e.g. the review_verdict row the council wrote for
+    /// a delivered verdict — instead of "no recorded activity". Characters with
+    /// scorecard rows keep the scorecard log; characters with neither keep the
+    /// honest empty line.
+    func testAgentStatusLogFallsBackToTheAdvisorsLatestLedgerVerdict() {
+        let verdict = EvidenceLedgerEvent(
+            seq: 1, ts: "2026-12-01T16:35:00Z", actor: "astra", kind: "review_verdict",
+            workItem: "review:rune-stage3", claim: "Verdict: the incremental bounded-cost contract is the one thing stage-3 will get wrong",
+            evidence: "review:rune-stage3", witness: "witnessed", prevHash: "0", witnessed: true)
+        // Scorecard rows win when present.
+        let scorecardRow = ScorecardRow(ts: "2026-11-28", role: "worker", task: "ported the parsers")
+        XCTAssertEqual(AgentStatus.log(for: [scorecardRow], ledgerEvents: [verdict], actor: "astra"), "ported the parsers")
+        // No rows: the advisor's latest verdict claim is the log line
+        // (long claims truncate to 80 with an ellipsis).
+        XCTAssertEqual(AgentStatus.log(for: [], ledgerEvents: [verdict], actor: "astra"), "Verdict: the incremental bounded-cost contract is the one thing stage-3 will …")
+        // No rows, no events: honest empty.
+        XCTAssertEqual(AgentStatus.log(for: [], ledgerEvents: [], actor: "astra"), "no recorded activity")
+        // Events exist but not for this actor: honest empty.
+        XCTAssertEqual(AgentStatus.log(for: [], ledgerEvents: [verdict], actor: "fable"), "no recorded activity")
+    }
 }

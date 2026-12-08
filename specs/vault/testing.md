@@ -20,7 +20,7 @@ Automated coverage of the module's REQ ids (`REQ-vault-1` … `REQ-vault-5`):
 
 Short concrete flows, tied to the REQ ids:
 
-- [ ] All flows use a scratch vault (temp dir or a copy of `~/Life/_notes`); never mutate the real vault.
+- [ ] All flows use a scratch vault (temp dir or a copy of `~/vault`); never mutate the real vault.
 - [ ] `swift run tob notes list` → every `.md` note under the vault appears once, sorted, vault-relative; dotfiles and non-`.md` files absent (REQ-vault-1).
 - [ ] `swift run tob notes list` with a missing vault dir → nothing, exit 0 (REQ-vault-1).
 - [ ] `swift run tob notes read <existing>` → exact contents; `swift run tob notes read nope.md` → `note not found: nope.md`, exit 0 (REQ-vault-2).

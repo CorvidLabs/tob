@@ -7,37 +7,31 @@ on:
     branches: [ main ]
 
 # One run per ref: a new push to the same PR cancels the superseded run
-# instead of queueing behind it (the self-hosted Mac runner serializes).
+# instead of queueing behind it (post-switch, every job is a hosted ephemeral runner).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# REQ-ci-1: no stranger-authored code ever executes on a self-hosted runner.
-# Two phases (REQ-ci-1): pre-switch (private repo) pull_request jobs MAY run
-# self-hosted; post-switch (public, the flip lands in the same change as the
-# visibility switch) every pull_request-triggered job selects an ephemeral
-# GitHub-hosted runner — a fork PR supplies its own workflow file (runs-on
-# included), so the split is enforced by the runner labels, NOT by in-file
-# guards a PR could strip. Self-hosted runs only push-to-main and tags: code
-# Leif authored or merged after review. Third-party actions are pinned to full
-# commit SHAs everywhere. Dependencies resolve over HTTPS (Package.swift, Leif's
-# 2026-11-27 decision), so hosted runners need no SSH key. NOTE: a fork PR can
-# still edit these lines — the day-one gate is the repo setting "Require
-# approval for all external contributors" (repo settings change, Leif's call)
-# plus the rule: never approve a workflow-diff PR without reading the diff.
+# REQ-ci-1: no stranger-authored code ever executes on a runner we trust.
+# Post-switch (public): every job — pull_request, push and tags — selects an
+# ephemeral GitHub-hosted runner (macos-15 or later). A fork PR supplies its
+# own workflow file (runs-on included), so the guarantee is enforced by the
+# runner labels and the repo setting "Require approval for all external
+# contributors" (enabled at the visibility switch), plus the rule: never
+# approve a workflow-diff PR without reading the diff. Third-party actions are
+# pinned to full commit SHAs everywhere. Dependencies resolve over HTTPS
+# (Package.swift, Leif's 2026-11-27 decision), so hosted runners need no SSH
+# key.
 jobs:
   # Runs first. The build needs it, so a pull request with an open SpecSync
   # change or an open Chough session does not build until both are archived.
   archive:
     name: Archive
-    # PRE-SWITCH: private repo, collaborators only, Actions budget caps hosted
-    # macOS ("The job was not started because an Actions budget is preventing
-    # further use") — so pull_request jobs run self-hosted until the visibility
-    # switch. THE VISIBILITY SWITCH MUST LAND THIS FLIP IN THE SAME CHANGE:
-    # macos-15 for archive/build here, chough-labels.yml label, release.yml.
-    # Post-switch the hole is real only for fork PRs, and the day-one gate is
-    # "Require approval for all external contributors" (repo settings).
-    runs-on: [self-hosted, macOS]
+    # Hosted on purpose: after the flip the budget concern is gone and the
+    # day-one gate for fork PRs is "Require approval for all external
+    # contributors" (repo settings). macos-15 here, chough-labels.yml label,
+    # release.yml.
+    runs-on: macos-15
     timeout-minutes: 5
     steps:
       - name: Check out the pull request head
@@ -74,11 +68,14 @@ jobs:
 
   build:
     needs: archive
-    # Hosted ephemeral runner on pull_request (stranger code never touches the
-    # Mac); self-hosted only on push-to-main. A PR supplies its own workflow
-    # file, so the choice is made by the event, not a guard.
-    runs-on: [self-hosted, macOS]
+    # Hosted ephemeral runner for every event (push, tags, pull_request) —
+    # post-switch no self-hosted job exists in this repository.
+    runs-on: macos-15
     timeout-minutes: 30
+    env:
+      # macos-15's default toolchain is Xcode 16.4 (Swift 6.1), which cannot
+      # resolve Package.resolved (swift-log needs tools 6.2). Pin Xcode 26.3.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - name: Checkout tob
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -86,17 +83,37 @@ jobs:
           path: tob
           persist-credentials: false
 
-      # NOTE: swift-actions/setup-swift@v1/v2 do not list Swift 6.4.2 in their
-      # supported versions, so that step would fail. The runner already has
-      # Swift 6.4.2 (Xcode 27.2) preinstalled.
+      # Toolchain pinned by the job's DEVELOPER_DIR (Xcode 26.3; Swift 6.2+).
 
       - name: Build
         working-directory: tob
         run: swift build
 
+      - name: Lint (size/complexity limits)
+        working-directory: tob
+        run: python3 tools/lint_limits.py
+
       - name: Test
         working-directory: tob
-        run: swift test
+        run: |
+          # A wedged xctest must fail fast, not eat the 30-minute job timeout —
+          # and the next failure must carry the hung process's stack as evidence.
+          swift test & SUITE=$!
+          for i in $(seq 1 90); do
+            sleep 10
+            kill -0 $SUITE 2>/dev/null || break
+          done
+          if kill -0 $SUITE 2>/dev/null; then
+            echo "suite still running after 15 minutes — wedged; sampling:"
+            XPID=$(pgrep -f 'PackageTests.xctest' | head -1)
+            if [ -n "$XPID" ]; then
+              sample "$XPID" 5 -file hang-sample.txt || true
+              tail -c 6000 hang-sample.txt || true
+            fi
+            kill -9 $SUITE $(pgrep -f 'PackageTests.xctest') 2>/dev/null || true
+            exit 124
+          fi
+          wait $SUITE
 
       - name: Run `tob env`
         working-directory: tob

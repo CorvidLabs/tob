@@ -16,7 +16,7 @@
 //
 // Plus direct read/write of:
 //   - Human Intent (HI) markdown criterion files  (*/hi/)
-//   - Obsidian vault notes                       (~/Life/_notes)
+//   - Obsidian vault notes                       (~/vault)
 import PackageDescription
 
 let package = Package(
@@ -29,21 +29,29 @@ let package = Package(
         .executable(name: "tob", targets: ["tob"])
     ],
     dependencies: [
-        // Leif's packages and their transitive deps, all by SSH URL (Leif, 2026-11-21:
+        // Leif's packages and their transitive deps, all by HTTPS URL (Leif, 2026-11-21:
         // never local path deps), each pinned to an exact tag (Leif: tagged versions only).
         // swift-log (via Scribe) and Cache (via AppState) are listed here so SwiftPM fetches
-        // them over SSH too, at the same exact tag; CI also maps HTTPS to SSH.
+        // them over HTTPS too, at the same exact tag; every repo is public, so a build needs
+        // no GitHub SSH key and CI does no insteadOf rewriting.
         .package(url: "https://github.com/0xLeif/AppState.git", exact: "3.1.0"),
         .package(url: "https://github.com/0xLeif/Scribe.git", exact: "3.1.0"),
         .package(url: "https://github.com/0xLeif/Plugin.git", exact: "3.0.0"),
         .package(url: "https://github.com/apple/swift-log.git", exact: "1.17.2"),
         .package(url: "https://github.com/0xLeif/Cache.git", exact: "2.1.3"),
-        .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2")
+        .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
+        // The rune session engine lives in-repo as a local package (Leif,
+        // 2026-12-05: "separate out into reusable packages internally"). This
+        // is not a fetched path dependency — it ships inside this repo, so the
+        // 2026-11-21 "never local path deps" rule (about fetched externals)
+        // does not apply.
+        .package(path: "Packages/RuneCore")
     ],
     targets: [
         .target(
             name: "TobKit",
             dependencies: [
+                .product(name: "RuneCore", package: "RuneCore"),
                 .product(name: "AppState", package: "AppState"),
                 .product(name: "Scribe", package: "Scribe"),
                 .product(name: "Plugin", package: "Plugin"),

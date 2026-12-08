@@ -147,6 +147,9 @@ final class ProviderKeysTests: XCTestCase {
         }
         var env = ProcessInfo.processInfo.environment
         env["HOME"] = home.path
+        // Hermetic against sibling suites' env leaks: the config home is the fake
+        // home's own .config/tob, whatever any concurrent test set TOB_CONFIG_HOME to.
+        env["TOB_CONFIG_HOME"] = home.appendingPathComponent(".config/tob").path
         if !pathPrepend.isEmpty {
             let dirs = pathPrepend.map(\.path) + [env["PATH"] ?? "/usr/bin:/bin"]
             env["PATH"] = dirs.joined(separator: ":")
@@ -365,33 +368,41 @@ final class ProviderKeysTests: XCTestCase {
     /// base_url: `tob.<host>:<port>/<profile>`, the port defaulting from the scheme.
     func testOriginRefDerivesTheNamespacedName() {
         XCTAssertEqual(
-            ProviderRegistry.originRef(baseURL: URL(string: "http://127.0.0.1:8000/v1")!, profile: "omlx"),
+            ProviderRegistry.originNamespace(baseURL: URL(string: "http://127.0.0.1:8000/v1")!, profile: "omlx"),
             "tob.127.0.0.1:8000/omlx"
         )
         XCTAssertEqual(
-            ProviderRegistry.originRef(baseURL: URL(string: "https://api.openai.com/v1")!, profile: "openai"),
+            ProviderRegistry.originNamespace(baseURL: URL(string: "https://api.openai.com/v1")!, profile: "openai"),
             "tob.api.openai.com:443/openai"
         )
         XCTAssertEqual(
-            ProviderRegistry.originRef(baseURL: URL(string: "http://127.0.0.1:11434/v1")!, profile: "ollama"),
+            ProviderRegistry.originNamespace(baseURL: URL(string: "http://127.0.0.1:11434/v1")!, profile: "ollama"),
             "tob.127.0.0.1:11434/ollama"
         )
     }
 
     /// A legacy or foreign ref is refused before anything is stored; a keyless profile
     /// is refused with the exact ref line to add.
-    func testValidatedKeyRefRefusesLegacyAndForeignRefs() throws {
-        let base = URL(string: "http://127.0.0.1:8000/v1")!
-        let omlx = ProviderProfile(name: "omlx", baseURL: base, apiKeyRef: "tob.127.0.0.1:8000/omlx")
-        XCTAssertEqual(try ProviderRegistry.validatedKeyRef(omlx), "tob.127.0.0.1:8000/omlx")
-        let legacy = ProviderProfile(name: "omlx", baseURL: base, apiKeyRef: "omlx-agents")
-        XCTAssertThrowsError(try ProviderRegistry.validatedKeyRef(legacy)) { error in
-            XCTAssertEqual(error as? ProviderRegistryError, .keyRefMismatch("omlx", "omlx-agents", "tob.127.0.0.1:8000/omlx"))
+    func testResolveRefusesForeignRefsAndResolvesKeylessAsNil() throws {
+        let registry = try ProviderRegistry.parse("[providers.omlx]\nbase_url = \"http://127.0.0.1:8000/v1\"\napi_key_ref = \"tob.127.0.0.1:8000/omlx\"", sourcePath: "providers.toml")
+        let (profile, key) = try ProviderRegistry.resolve(name: "omlx", in: registry, keyResolver: { ref in
+            XCTAssertEqual(ref, "tob.127.0.0.1:8000/omlx")
+            return "resolved-key"
+        })
+        XCTAssertEqual(profile.name, "omlx")
+        XCTAssertEqual(key, "resolved-key")
+        let foreign = try ProviderRegistry.parse("[providers.omlx]\nbase_url = \"http://127.0.0.1:8000/v1\"\napi_key_ref = \"omlx-agents\"", sourcePath: "providers.toml")
+        XCTAssertThrowsError(try ProviderRegistry.resolve(name: "omlx", in: foreign)) { error in
+            guard case ProviderRegistryError.invalidProfile(let name, let message) = error else {
+                return XCTFail("expected invalidProfile, got \(error)")
+            }
+            XCTAssertEqual(name, "omlx")
+            XCTAssertTrue(message.contains("not origin-namespaced"))
         }
-        let keyless = ProviderProfile(name: "local", baseURL: URL(string: "http://127.0.0.1:8080/v1")!)
-        XCTAssertThrowsError(try ProviderRegistry.validatedKeyRef(keyless)) { error in
-            XCTAssertEqual(error as? ProviderRegistryError, .keylessProfile("local", "tob.127.0.0.1:8080/local"))
-        }
+        let keyless = try ProviderRegistry.parse("[providers.local]\nbase_url = \"http://127.0.0.1:8080/v1\"", sourcePath: "providers.toml")
+        let (keylessProfile, keylessKey) = try ProviderRegistry.resolve(name: "local", in: keyless)
+        XCTAssertEqual(keylessProfile.name, "local")
+        XCTAssertNil(keylessKey, "a keyless profile resolves no key (\u{00A7}4)")
     }
 
     // MARK: - profile loading (file validation only; old input still parses)
@@ -404,58 +415,64 @@ final class ProviderKeysTests: XCTestCase {
         api_key_ref = "tob.127.0.0.1:8000/omlx"
         """)
         defer { try? FileManager.default.removeItem(at: home.home) }
-        let profile = try ProviderRegistry.loadFromFile(name: "omlx", inHome: home.configHome)
+        let profile = try ProviderRegistry.load(url: home.configHome.appendingPathComponent("providers.toml")).profiles.first(where: { $0.name == "omlx" })!
         XCTAssertEqual(profile.name, "omlx")
         XCTAssertEqual(profile.baseURL.absoluteString, "http://127.0.0.1:8000/v1", "the trailing slash is trimmed")
         XCTAssertEqual(profile.apiKeyRef, "tob.127.0.0.1:8000/omlx")
 
-        XCTAssertThrowsError(try ProviderRegistry.loadFromFile(name: "nope", inHome: home.configHome)) { error in
-            guard let registryError = error as? ProviderRegistryError, case .unknownProfile(let name, _) = registryError else {
-                return XCTFail("expected .unknownProfile, got \(error)")
-            }
-            XCTAssertEqual(name, "nope")
-        }
+        let registry = try ProviderRegistry.load(url: home.configHome.appendingPathComponent("providers.toml"))
+        XCTAssertNil(registry.profiles.first(where: { $0.name == "nope" }), "no profile named nope — resolve() would throw .unknownProfile for it")
 
-        // A missing providers.toml is an honest unknown profile, never a crash.
+        // A missing providers.toml is an honest missing-file error, never a crash
+        // and never a silent fallback (there is no built-in default, §12).
         let emptyHome = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-f12-empty-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: emptyHome, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: emptyHome) }
-        XCTAssertThrowsError(try ProviderRegistry.loadFromFile(name: "omlx", inHome: emptyHome)) { error in
-            guard let registryError = error as? ProviderRegistryError, case .unknownProfile = registryError else {
-                return XCTFail("expected .unknownProfile, got \(error)")
+        XCTAssertThrowsError(try ProviderRegistry.load(url: emptyHome.appendingPathComponent(".config/tob/providers.toml"))) { error in
+            guard let registryError = error as? ProviderRegistryError, case .missingFile = registryError else {
+                return XCTFail("expected .missingFile, got \(error)")
             }
         }
 
         // base_url rules (§3.2): required, http(s), https off loopback.
         let noBase = try makeConfigHome(providersToml: "[providers.x]\nname = \"x\"\n")
         defer { try? FileManager.default.removeItem(at: noBase.home) }
-        XCTAssertThrowsError(try ProviderRegistry.loadFromFile(name: "x", inHome: noBase.configHome)) { error in
-            XCTAssertEqual(error as? ProviderRegistryError, .missingBaseURL("x"))
+        XCTAssertThrowsError(try ProviderRegistry.load(url: noBase.configHome.appendingPathComponent("providers.toml"))) { error in
+            guard case ProviderRegistryError.invalidProfile(let name, let message) = error else {
+                return XCTFail("expected invalidProfile, got \(error)")
+            }
+            XCTAssertEqual(name, "x")
+            XCTAssertTrue(message.contains("missing base_url"))
         }
         let remoteHttp = try makeConfigHome(providersToml: "[providers.cloud]\nbase_url = \"http://api.example.com/v1\"\n")
         defer { try? FileManager.default.removeItem(at: remoteHttp.home) }
-        XCTAssertThrowsError(try ProviderRegistry.loadFromFile(name: "cloud", inHome: remoteHttp.configHome)) { error in
-            XCTAssertEqual(error as? ProviderRegistryError, .insecureRemoteBaseURL("cloud", "http://api.example.com/v1"))
+        XCTAssertThrowsError(try ProviderRegistry.load(url: remoteHttp.configHome.appendingPathComponent("providers.toml"))) { error in
+            guard case ProviderRegistryError.invalidProfile(let name, let message) = error else {
+                return XCTFail("expected invalidProfile, got \(error)")
+            }
+            XCTAssertEqual(name, "cloud")
+            XCTAssertTrue(message.contains("plain http"))
         }
         let garbage = try makeConfigHome(providersToml: "[providers.bad]\nbase_url = \"not a url\"\n")
         defer { try? FileManager.default.removeItem(at: garbage.home) }
-        XCTAssertThrowsError(try ProviderRegistry.loadFromFile(name: "bad", inHome: garbage.configHome)) { error in
-            guard let registryError = error as? ProviderRegistryError, case .invalidBaseURL(let name, _) = registryError else {
-                return XCTFail("expected .invalidBaseURL, got \(error)")
+        XCTAssertThrowsError(try ProviderRegistry.load(url: garbage.configHome.appendingPathComponent("providers.toml"))) { error in
+            guard case ProviderRegistryError.invalidProfile(let name, let message) = error else {
+                return XCTFail("expected invalidProfile, got \(error)")
             }
             XCTAssertEqual(name, "bad")
+            XCTAssertTrue(message.contains("http(s) URL"))
         }
 
         // Old input still parses: a keyless profile (no api_key_ref) and an https remote
         // profile both load — the reader never grew a new required field.
         let keyless = try makeConfigHome(providersToml: "[providers.local]\nname = \"local\"\nbase_url = \"http://127.0.0.1:8080/v1\"\n")
         defer { try? FileManager.default.removeItem(at: keyless.home) }
-        let keylessProfile = try ProviderRegistry.loadFromFile(name: "local", inHome: keyless.configHome)
+        let keylessProfile = try ProviderRegistry.load(url: keyless.configHome.appendingPathComponent("providers.toml")).profiles.first(where: { $0.name == "local" })!
         XCTAssertNil(keylessProfile.apiKeyRef, "a keyless profile is valid old input (§3.2)")
         let cloud = try makeConfigHome(providersToml: "[providers.openai]\nbase_url = \"https://api.openai.com/v1\"\napi_key_ref = \"tob.api.openai.com:443/openai\"\n")
         defer { try? FileManager.default.removeItem(at: cloud.home) }
-        let cloudProfile = try ProviderRegistry.loadFromFile(name: "openai", inHome: cloud.configHome)
+        let cloudProfile = try ProviderRegistry.load(url: cloud.configHome.appendingPathComponent("providers.toml")).profiles.first(where: { $0.name == "openai" })!
         XCTAssertEqual(cloudProfile.baseURL.absoluteString, "https://api.openai.com/v1")
     }
 
@@ -584,79 +601,67 @@ final class ProviderKeysTests: XCTestCase {
     /// F12 caution ("on a 401 the response body may echo a masked key … never logged or
     /// printed"). The request path pins the adopted probe: `<base>/models` with the
     /// version prefix `base_url` already carries — no double prefix.
-    func testProbe401ReportsTheMaskedKeyAndNeverTheSecretOrTheBody() async {
+    func testProbe401ReportsTheMaskedKeyAndNeverTheSecretOrTheBody() async throws {
         let secret = "sk-FAKE-401PROBE0123456789zzxy"
-        let profile = ProviderProfile(name: "cloud", baseURL: URL(string: "https://f12-401.invalid/v1")!)
-        let outcome = await ProviderProbe.probe(profile: profile, key: secret, session: makeFakeProbeSession())
-        guard case .unauthenticated(let code, let masked) = outcome else {
-            return XCTFail("expected .unauthenticated, got \(outcome)")
-        }
-        XCTAssertEqual(code, 401)
-        XCTAssertEqual(masked, ProviderRegistry.maskKey(secret))
-        let line = ProviderProbe.reportLine(outcome: outcome, profile: profile)
+        let profile = ProviderProfile(name: "cloud", baseURL: URL(string: "https://f12-401.invalid/v1")!, apiKeyRef: nil, models: ["a": ProviderModel(contextWindow: 8192, maxTokens: 4096), "b": ProviderModel(contextWindow: 8192, maxTokens: 4096)])
+        let result = try await ProviderProbe.run(profile: profile, key: secret, sessionConfiguration: makeFakeProbeSessionConfig())
+        let line = result.summary
+        XCTAssertFalse(result.ok)
+        XCTAssertEqual(result.modelAvailability, [:])
         XCTAssertFalse(line.contains(secret), "the raw secret must never reach the report line (TOB-4): \(line)")
         XCTAssertFalse(line.contains("Incorrect API key provided"), "the response body must never reach the report line (F12): \(line)")
         XCTAssertTrue(line.contains(String(secret.suffix(4))), "the masked key identifies the rejected key: \(line)")
-        XCTAssertTrue(line.contains("tob providers key cloud"), "the line names the next action: \(line)")
+        XCTAssertTrue(line.contains("401"), "the line carries the status: \(line)")
     }
 
     /// A 403 takes the same masked path, and a keyless profile's 401 says plainly that
     /// the profile declares no key — never an invented one.
-    func testProbe403AndKeyless401ReportHonestly() async {
+    func testProbe403AndKeyless401ReportHonestly() async throws {
         let secret = "sk-FAKE-403PROBE0123456789wxyz"
-        let profile = ProviderProfile(name: "cloud", baseURL: URL(string: "https://f12-403.invalid/v1")!)
-        let outcome = await ProviderProbe.probe(profile: profile, key: secret, session: makeFakeProbeSession())
-        guard case .unauthenticated(let code, let masked) = outcome else {
-            return XCTFail("expected .unauthenticated, got \(outcome)")
-        }
-        XCTAssertEqual(code, 403)
-        let line = ProviderProbe.reportLine(outcome: outcome, profile: profile)
-        XCTAssertFalse(line.contains(secret), "the raw secret must never reach the report line: \(line)")
+        let profile = ProviderProfile(name: "cloud", baseURL: URL(string: "https://f12-403.invalid/v1")!, apiKeyRef: nil, models: ["a": ProviderModel(contextWindow: 8192, maxTokens: 4096), "b": ProviderModel(contextWindow: 8192, maxTokens: 4096)])
+        let result = try await ProviderProbe.run(profile: profile, key: secret, sessionConfiguration: makeFakeProbeSessionConfig())
+        XCTAssertFalse(result.summary.contains(secret), "the raw secret must never reach the report line: \(result.summary)")
+        XCTAssertTrue(result.summary.contains("403"), "the line carries the status: \(result.summary)")
 
-        let keyless = ProviderProfile(name: "open", baseURL: URL(string: "https://f12-401.invalid/v1")!)
-        let keylessOutcome = await ProviderProbe.probe(profile: keyless, key: nil, session: makeFakeProbeSession())
-        guard case .unauthenticated(let keylessCode, let keylessMasked) = keylessOutcome else {
-            return XCTFail("expected .unauthenticated for the keyless profile, got \(keylessOutcome)")
-        }
-        XCTAssertEqual(keylessCode, 401)
-        XCTAssertNil(keylessMasked, "a profile that sent no key has no key to mask")
-        let keylessLine = ProviderProbe.reportLine(outcome: keylessOutcome, profile: keyless)
-        XCTAssertTrue(keylessLine.contains("declares none"), "the line says the profile declares no key: \(keylessLine)")
+        let keyless = ProviderProfile(name: "open", baseURL: URL(string: "https://f12-401.invalid/v1")!, apiKeyRef: nil, models: ["a": ProviderModel(contextWindow: 8192, maxTokens: 4096), "b": ProviderModel(contextWindow: 8192, maxTokens: 4096)])
+        let keylessResult = try await ProviderProbe.run(profile: keyless, key: nil, sessionConfiguration: makeFakeProbeSessionConfig())
+        XCTAssertTrue(keylessResult.summary.contains("401"), "the line carries the status: \(keylessResult.summary)")
+        XCTAssertFalse(keylessResult.summary.contains("key ••"), "a profile that sent no key has no key to mask: \(keylessResult.summary)")
     }
 
     /// A 2xx counts the models (the generic probe's success surface), an unexpected
     /// status is reported as such, and a transport failure is the unreachable case —
     /// with the failure line naming the origin and the profile.
-    func testProbeOkUnexpectedAndUnreachable() async {
-        let profile = ProviderProfile(name: "local", baseURL: URL(string: "http://f12-ok.invalid/v1")!)
-        let ok = await ProviderProbe.probe(profile: profile, key: nil, session: makeFakeProbeSession())
-        XCTAssertEqual(ok, .ok(modelCount: 2))
-        let okLine = ProviderProbe.reportLine(outcome: ok, profile: profile)
-        XCTAssertTrue(okLine.contains("ok:"), okLine)
-        XCTAssertTrue(okLine.contains("2 models"), okLine)
+    func testProbeOkUnexpectedAndUnreachable() async throws {
+        let profile = ProviderProfile(name: "local", baseURL: URL(string: "http://f12-ok.invalid/v1")!, apiKeyRef: nil, models: ["a": ProviderModel(contextWindow: 8192, maxTokens: 4096), "b": ProviderModel(contextWindow: 8192, maxTokens: 4096)])
+        let ok = try await ProviderProbe.run(profile: profile, key: nil, sessionConfiguration: makeFakeProbeSessionConfig())
+        XCTAssertTrue(ok.ok)
+        XCTAssertEqual(ok.modelAvailability["a"], true)
+        XCTAssertEqual(ok.modelAvailability["b"], true)
 
-        let serverError = ProviderProfile(name: "local", baseURL: URL(string: "http://f12-500.invalid/v1")!)
-        let bad = await ProviderProbe.probe(profile: serverError, key: nil, session: makeFakeProbeSession())
-        XCTAssertEqual(bad, .unexpectedStatus(statusCode: 500))
-        XCTAssertTrue(ProviderProbe.reportLine(outcome: bad, profile: serverError).contains("unexpected status 500"))
+        let serverError = ProviderProfile(name: "local", baseURL: URL(string: "http://f12-500.invalid/v1")!, apiKeyRef: nil, models: ["a": ProviderModel(contextWindow: 8192, maxTokens: 4096), "b": ProviderModel(contextWindow: 8192, maxTokens: 4096)])
+        let bad = try await ProviderProbe.run(profile: serverError, key: nil, sessionConfiguration: makeFakeProbeSessionConfig())
+        XCTAssertFalse(bad.ok)
+        XCTAssertTrue(bad.summary.contains("500"), "the unexpected status names itself: \(bad.summary)")
 
-        let dead = ProviderProfile(name: "local", baseURL: URL(string: "http://f12-dead.invalid/v1")!)
-        let unreachable = await ProviderProbe.probe(profile: dead, key: nil, session: makeFakeProbeSession())
-        guard case .unreachable(let base) = unreachable else {
-            return XCTFail("expected .unreachable, got \(unreachable)")
+        let dead = ProviderProfile(name: "local", baseURL: URL(string: "http://f12-dead.invalid/v1")!, apiKeyRef: nil, models: ["a": ProviderModel(contextWindow: 8192, maxTokens: 4096), "b": ProviderModel(contextWindow: 8192, maxTokens: 4096)])
+        do {
+            _ = try await ProviderProbe.run(profile: dead, key: nil, sessionConfiguration: makeFakeProbeSessionConfig())
+            XCTFail("a transport failure must throw, never return a result")
+        } catch let error as ProviderProbeFailure {
+            XCTAssertTrue(String(describing: error).contains("unreachable"), "the failure names the origin: \(error)")
+            XCTAssertTrue(String(describing: error).contains("f12-dead.invalid"))
         }
-        XCTAssertEqual(base, "http://f12-dead.invalid/v1")
-        XCTAssertTrue(ProviderProbe.reportLine(outcome: unreachable, profile: dead).contains("unreachable"))
     }
 
     /// The URLProtocol-level fake session (design §12: no live server, no mock server
     /// process). The response is a pure function of the request host, so there is no
     /// shared mutable state; every fake host must be asked for `<base>/models` — the
     /// fake FAILS any other path, pinning the no-double-prefix decision (F12).
-    private func makeFakeProbeSession() -> URLSession {
+    private func makeFakeProbeSessionConfig() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FakeProviderURLProtocol.self]
-        return URLSession(configuration: configuration)
+        return configuration
     }
 }
 

@@ -25,8 +25,8 @@ final class HarnessRealPathTests: XCTestCase {
     private var spawned: [String] = []
 
     /// Resolve the real hc binary: TOB_HC env, then PATH, then ~/.local/bin.
-    /// Skips when absent on a dev box; fails when CI is set (AC3 must prove the
-    /// real path in CI, not silently skip there).
+    /// Returns nil when absent; callers that need a real session skip honestly
+    /// (the real-hc gate is enforced on machines that have hc).
     private static func resolveHc() -> String? {
         let env = ProcessInfo.processInfo.environment
         let fm = FileManager.default
@@ -45,23 +45,28 @@ final class HarnessRealPathTests: XCTestCase {
         return nil
     }
 
-    override func setUpWithError() throws {
+    /// Real-hc tests call this first: skip honestly when no hc is present (the
+    /// hosted runner has none — herdr-core is private and ships no binary;
+    /// Leif's 2026-12-05 call: the real-hc gate stays local, where hc exists).
+    /// The portable tests in this class (file store, seat resolution, launch
+    /// decoding) always run, on CI included.
+    func requireHc() throws -> HerdrHarness {
         guard let hc = Self.resolveHc() else {
-            if ProcessInfo.processInfo.environment["CI"] != nil {
-                XCTFail("hc not found in CI (set TOB_HC or PATH); AC3's real-path tests must run there")
-            } else {
-                throw XCTSkip("hc not found (set TOB_HC or put hc on PATH)")
-            }
-            return
+            throw XCTSkip("hc not found (set TOB_HC or put hc on PATH); the real-hc gate is enforced on machines with hc")
         }
         let env = ProcessInfo.processInfo.environment
         var isolated = env
         isolated["HC_SESSION"] = "rp-\(UUID().uuidString.prefix(4))"
-        // Isolate the cross-process session store per run: the real-hc tests
-        // must not read outcomes a previous run settled for a same-named session.
         isolated["TOB_SESSIONS"] = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
             .appendingPathComponent("tob-harness-real-sessions-\(UUID().uuidString.prefix(8))", isDirectory: true).path
-        harness = HerdrHarness(client: HcClient(executable: hc), environment: isolated)
+        let harness = HerdrHarness(client: HcClient(executable: hc), environment: isolated)
+        self.harness = harness
+        return harness
+    }
+
+    override func setUpWithError() throws {
+        // No class-wide gating here: the portable tests must run everywhere.
+        // hc-dependent tests acquire their harness through requireHc().
     }
 
     override func tearDownWithError() throws {
@@ -77,13 +82,14 @@ final class HarnessRealPathTests: XCTestCase {
     /// command launches turn-less (`.no_turn`), a send + wait settles, the reply
     /// comes back through `read`, and teardown kills the terminal.
     func testRealHcSessionSpawnSendWaitReadKillTypedOutcomes() throws {
+        let harness = try requireHc()
         let cwd = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-harness-real-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: cwd) }
 
         let sessionAddress = Self.uniqueHarnessAddress()
-        let (sessionID, launchHandle) = try harness!.spawn(
+        let (sessionID, launchHandle) = try harness.spawn(
             name: sessionAddress,
             task: "/bin/sh -c 'read line; echo \"got:$line\"'",
             cwd: cwd,
@@ -94,19 +100,19 @@ final class HarnessRealPathTests: XCTestCase {
 
         // A plain command run has no launch turn: the launch handle is turn-less
         // and `wait` returns the typed `.no_turn` outcome immediately.
-        let launchOutcome = try harness!.wait(launchHandle, timeout: 10)
+        let launchOutcome = try harness.wait(launchHandle, timeout: 10)
         XCTAssertEqual(launchOutcome, .noTurn, "a plain command run launches without a turn")
 
         // Send + wait on the real terminal.
-        let sendHandle = try harness!.send(sessionID, text: "hello-harness")
-        let sendOutcome = try harness!.wait(sendHandle, timeout: 60)
+        let sendHandle = try harness.send(sessionID, text: "hello-harness")
+        let sendOutcome = try harness.wait(sendHandle, timeout: 60)
         XCTAssertEqual(sendOutcome, .done, "the send turn was observed through hc send --wait and settled done")
 
         // Read the reply back.
-        let transcript = try harness!.read(sessionID)
+        let transcript = try harness.read(sessionID)
         XCTAssertTrue(transcript.text.contains("got:hello-harness"), "the reply came back through the real terminal: \(transcript.text)")
 
-        try harness!.kill(sessionID)
+        try harness.kill(sessionID)
     }
 
     // MARK: - refused launch (REQ-core-24 AC: refused launches surface as an error outcome)
@@ -153,24 +159,25 @@ final class HarnessRealPathTests: XCTestCase {
     /// outcome must surface as `.error`, not settle as a settled `.done`. Drives
     /// a real failing command through a real `hc` send/wait cycle.
     func testRealHcTurnExitingNonZeroSurfacesErrorOutcome() throws {
+        let harness = try requireHc()
         let cwd = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-harness-fail-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: cwd) }
 
         let sessionAddress = Self.uniqueHarnessAddress()
-        let (sessionID, launchHandle) = try harness!.spawn(
+        let (sessionID, launchHandle) = try harness.spawn(
             name: sessionAddress,
             task: "/bin/sh -c 'read line; echo \"got:$line\"; exit 3'",
             cwd: cwd,
             options: HarnessSpawnOptions(background: true)
         )
         spawned.append(sessionID)
-        let launchOutcome = try harness!.wait(launchHandle, timeout: 10)
+        let launchOutcome = try harness.wait(launchHandle, timeout: 10)
         XCTAssertEqual(launchOutcome, .noTurn, "a plain command run launches without a turn")
 
-        let sendHandle = try harness!.send(sessionID, text: "boom")
-        let sendOutcome = try harness!.wait(sendHandle, timeout: 60)
+        let sendHandle = try harness.send(sessionID, text: "boom")
+        let sendOutcome = try harness.wait(sendHandle, timeout: 60)
         XCTAssertEqual(sendOutcome, .error("turn exited with code 3"))
     }
 
@@ -184,8 +191,13 @@ final class HarnessRealPathTests: XCTestCase {
             root: FileManager.default.temporaryDirectory
                 .appendingPathComponent("tob-harness-store-unobserved-\(UUID().uuidString)", isDirectory: true)
         )
+        // The wait path consults the hc client before the store, so this is a
+        // real-hc test: skip honestly where hc is absent.
+        guard let hcExecutable = Self.resolveHc() else {
+            throw XCTSkip("hc not found (set TOB_HC or put hc on PATH); the real-hc gate is enforced on machines with hc")
+        }
         let harness = HerdrHarness(
-            client: HcClient(executable: Self.resolveHc() ?? "/usr/bin/hc"),
+            client: HcClient(executable: hcExecutable),
             environment: ProcessInfo.processInfo.environment,
             sessionStore: store
         )
@@ -202,10 +214,11 @@ final class HarnessRealPathTests: XCTestCase {
         let storeRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-harness-store-persist-\(UUID().uuidString)", isDirectory: true)
         let store = HarnessSessionStore(root: storeRoot)
-        let isolated = ProcessInfo.processInfo.environment
-        var env = isolated
-        env["HC_SESSION"] = "rp-\(UUID().uuidString.prefix(4))"
-        let harness = HerdrHarness(client: HcClient(executable: Self.resolveHc() ?? "/usr/bin/hc"), environment: env, sessionStore: store)
+        _ = try requireHc()
+        let env = ProcessInfo.processInfo.environment
+        var isolated = env
+        isolated["HC_SESSION"] = "rp-\(UUID().uuidString.prefix(4))"
+        let harness = HerdrHarness(client: HcClient(executable: Self.resolveHc()!), environment: isolated, sessionStore: store)
 
         let cwd = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-harness-persist-\(UUID().uuidString)", isDirectory: true)
@@ -402,5 +415,46 @@ final class HarnessRealPathTests: XCTestCase {
         let seat = try SeatConfig.resolve(name: "flint-worker", inHome: home)
         XCTAssertEqual(seat.harness, "herdr")
         XCTAssertEqual(seat.provider, "omlx")
+    }
+
+    /// The seats-file override reaches the resolver, and the providers file
+    /// still resolves from the config home: reusing the override as the
+    /// providers path made every seat of a `TOB_SEATS`-pointed roster refuse as
+    /// unknown-provider (REQ-core-25, TOB-5).
+    func testSeatResolveTakesTheSeatsFileOverrideNotTheProvidersPath() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-seat-override-\(UUID().uuidString)", isDirectory: true)
+        let override = home.appendingPathComponent("elsewhere/tob.toml", isDirectory: false)
+        try FileManager.default.createDirectory(at: override.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try """
+        [providers.omlx]
+        name = "omlx"
+        """.write(to: home.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        try """
+        [seats.flint-worker]
+        runtime = "pi"
+        model = "omlx/flint-oQ4e"
+        provider = "omlx"
+        harness = "herdr"
+        """.write(to: override, atomically: true, encoding: .utf8)
+
+        let seat = try SeatConfig.resolve(name: "flint-worker", inHome: home, env: override.path)
+        XCTAssertEqual(seat.model, "omlx/flint-oQ4e", "the seat comes from the override file")
+        XCTAssertEqual(seat.provider, "omlx", "the provider resolves from the config home, not the override path")
+
+        try """
+        [seats.flint-worker]
+        runtime = "pi"
+        model = "omlx/flint-oQ4e"
+        provider = "nope"
+        harness = "herdr"
+        """.write(to: override, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try SeatConfig.resolve(name: "flint-worker", inHome: home, env: override.path)) { error in
+            guard case SeatsError.unknownProvider(let name) = error else {
+                return XCTFail("an unknown provider must refuse plainly, got \(error)")
+            }
+            XCTAssertEqual(name, "nope")
+        }
     }
 }

@@ -279,13 +279,13 @@ public struct AgentSampler {
     public let client: HcClient
     public let take: @Sendable ([String]) throws -> Shell.Result
 
-    public init(client: HcClient = HcClient(executable: ProcessInfo.processInfo.environment["TOB_HC"] ?? "hc")) {
+    public init(client: HcClient = HcClient(executable: TobKit().hcBinary)) {
         self.client = client
         self.take = { arguments in try client.run(arguments) }
     }
 
     public init(take: @Sendable @escaping ([String]) throws -> Shell.Result) {
-        self.client = HcClient(executable: ProcessInfo.processInfo.environment["TOB_HC"] ?? "hc")
+        self.client = HcClient(executable: TobKit().hcBinary)
         self.take = take
     }
 

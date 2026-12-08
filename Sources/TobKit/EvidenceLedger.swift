@@ -25,13 +25,13 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
     case missingClaim
     case missingEvidence
     case chainBreak(String)
+    /// The ledger's final line is torn (a partial row the writer never finished):
+    /// the read reports it, the write quarantines it under the append's lock.
+    case tornLine(String)
     case unreadableLedger(String)
     case rowParse(String)
     case lockFailed(String)
     case headMismatch(String)
-    /// The ledger's final line is torn (a partial row the writer never finished):
-    /// the read reports it, the write quarantines it under the append's lock.
-    case tornLine(String)
     /// The CI evidence source could not be read through the `gh` CLI: missing,
     /// unauthenticated or failing — the honest n/a, never an invented green run.
     case ciUnavailable(String)
@@ -48,6 +48,8 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
             return "ledger append refused: no citation no award (missing evidence)"
         case .chainBreak(let detail):
             return "ledger chain break: \(detail)"
+        case .tornLine(let line):
+            return "ledger torn final line: \(line)"
         case .unreadableLedger(let path):
             return "ledger unreadable: \(path)"
         case .rowParse(let detail):
@@ -56,8 +58,6 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
             return "ledger append refused: could not lock \(path)"
         case .headMismatch(let detail):
             return "ledger head mismatch: \(detail)"
-        case .tornLine(let line):
-            return "ledger torn final line: \(line)"
         case .ciUnavailable(let reason):
             return "ledger ci: gh unavailable (\(reason)) — honest n/a, no award invented"
         }
@@ -162,12 +162,12 @@ public enum EvidenceAwards {
             let beneficiary = event.actor
             let workItem = event.workItem
             let key = "\(beneficiary)|\(event.kind)|\(workItem)"
-            if let existing = awards.firstIndex(where: { "\($0.beneficiary)|\($0.kind)|\($0.workItem)" == key }) {
+            if !seen.insert(key).inserted {
                 // F10 (Leif-confirmed): a witnessed settle wins over an earlier
                 // bare (unwitnessed) row for the same (beneficiary, kind, work
                 // item) — the later witnessed evidence replaces the bare 0-XP
                 // row instead of being deduped away behind it.
-                if event.witnessed && value > awards[existing].value {
+                if event.witnessed, let existing = awards.firstIndex(where: { "\($0.beneficiary)|\($0.kind)|\($0.workItem)" == key }), value > awards[existing].value {
                     awards[existing] = EvidenceAward(beneficiary: beneficiary, kind: event.kind, workItem: workItem, value: value, evidence: event.evidence)
                 }
                 continue
@@ -310,6 +310,17 @@ public final class EvidenceLedger: @unchecked Sendable {
         }
     }
 
+    /// One pull request as returned by the `gh api` read that maps a CI run's
+    /// head sha to the pull request that delivered it.
+    public struct CiPullRequest: Codable {
+        public let number: Int
+    }
+
+    /// One changed-file entry as returned by `gh pr view <n> --json files`.
+    public struct CiPullFile: Codable {
+        public let path: String
+    }
+
     /// The green runs of one repository, read through the already-authenticated
     /// `gh` CLI (`gh run list --repo <repo> --limit <limit> --json
     /// databaseId,conclusion,headSha`): no token configuration, no secret printed
@@ -342,6 +353,16 @@ public final class EvidenceLedger: @unchecked Sendable {
         return conclusion == "success"
     }
 
+    /// Whether one changed file path is a test file — the test-addition half
+    /// of the ci-sync test gate: a path whose component names a test directory
+    /// (`Tests/…`, `TobKitTests`) or whose file name ends in `Tests.swift`.
+    public static func isTestPath(_ path: String) -> Bool {
+        let components = path.split(separator: "/").map { $0.lowercased() }
+        if components.contains(where: { $0 == "tests" }) { return true }
+        if let last = components.last, last.hasSuffix("tests.swift") { return true }
+        return false
+    }
+
     /// The CI green-run pay (source 4): a green run whose head delivered work
     /// pays the authoring seat once for that delivered work item — one award per
     /// `(beneficiary, kind, work item)`, so a repeated green run for the same
@@ -351,6 +372,31 @@ public final class EvidenceLedger: @unchecked Sendable {
         guard isGreen(run) else { return nil }
         guard let databaseId = run.databaseId, databaseId > 0, let headSha = run.headSha, !headSha.isEmpty else { return nil }
         return EvidenceAward(beneficiary: seat, kind: kind, workItem: headSha, value: awardValue(forKind: kind) ?? 0, evidence: "ci:\(Int(databaseId))")
+    }
+
+    /// The changed file paths of one CI run's delivered work, read through the
+    /// already-authenticated `gh` CLI (no new token, no secret printed): the run's
+    /// head sha maps to the pull request that delivered it, and that pull's files
+    /// are listed. Returns nil when the read cannot be performed — the honest n/a
+    /// the caller renders, never an invented award.
+    public static func changedFiles(repo: String, run: EvidenceGreenRun, environment: [String: String] = ProcessInfo.processInfo.environment, currentDirectory: URL? = nil) throws -> [String]? {
+        let executable = Shell.resolveExecutable("gh") ?? "gh"
+        guard let headSha = run.headSha, !headSha.isEmpty else { return nil }
+        let pullsData = try ghAPIData(executable: executable, arguments: ["api", "repos/\(repo)/pulls?head=\(headSha)"], environment: environment, currentDirectory: currentDirectory)
+        guard let pullsData, let pulls = try? JSONDecoder().decode([EvidenceLedger.CiPullRequest].self, from: pullsData), let first = pulls.first, first.number > 0 else { return nil }
+        let filesData = try ghAPIData(executable: executable, arguments: ["pr", "view", "\(first.number)", "--repo", repo, "--json", "files"], environment: environment, currentDirectory: currentDirectory)
+        guard let filesData, let files = try? JSONDecoder().decode([EvidenceLedger.CiPullFile].self, from: filesData) else { return nil }
+        let paths = files.map { $0.path }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return paths
+    }
+
+    /// Run one `gh` invocation and return its standard output as data; nil when
+    /// gh could not be run or exited non-zero (the honest n/a the callers render).
+    private static func ghAPIData(executable: String, arguments: [String], environment: [String: String], currentDirectory: URL?) throws -> Data? {
+        let result = try Shell.run(executable, arguments: arguments, currentDirectory: currentDirectory, environment: environment)
+        guard result.exitCode == 0 else { return nil }
+        guard let data = result.standardOutput.data(using: .utf8) else { return nil }
+        return data
     }
 
     /// Split an old-style receipt that carries its artifact reference after an
@@ -517,7 +563,6 @@ public final class EvidenceLedger: @unchecked Sendable {
         }
     }
 
-
     /// Verify the ledger: re-walk the hash chain and check it against the
     /// stored head hash (the last row's hash, or the genesis hash for an empty
     /// ledger). Catches last-row edits, truncation, forged appended rows and
@@ -542,7 +587,7 @@ public final class EvidenceLedger: @unchecked Sendable {
         return events
     }
 
-    /// F2 (v0.4.0 review HIGH): the stored head is the anchor the next row
+        /// F2 (v0.4.0 review HIGH): the stored head is the anchor the next row
     /// chains from. A write whose stored head does not match the recomputed
     /// chain refuses loudly and leaves both files alone — the file is never
     /// truncated or rewritten behind a chain it did not verify, so a tampered
@@ -599,7 +644,8 @@ public final class EvidenceLedger: @unchecked Sendable {
                 read = try self.readLedger()
             }
             // F2: refuse loudly when the stored head no longer matches the
-            // recomputed chain — the write never happens.
+            // recomputed chain — the write never happens and the files are left
+            // alone.
             try self.assertHeadMatches(read)
             let events = read.events
             let seq = (events.last?.seq ?? 0) + 1

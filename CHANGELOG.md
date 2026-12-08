@@ -4,34 +4,93 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Added
-- **The live end-to-end suite is documented** (live-suite-1 doc restore): the
-  README's "The live end-to-end suite" section — lost in the 0.4.0 merge wave —
-  is restored, and the suite (`scripts/live-suite.sh`, REQ-core-40) now has its
-  changelog entry.
+## [0.5.1] - 2026-12-05
 
 ### Fixed
-- **Usage XP sums the ledger awards** (F1): the character panel's XP sum now
-  folds the ledger's usage awards alongside the scorecard rows — the XP sum
-  is the evidence sum, not a scorecard-only total.
-- **Ledger writes refuse a tampered chain** (F2): the stored head hash is
-  asserted against the recomputed chain before any append, so a tampered
-  ledger is refused loudly instead of being adopted by the next pay.
+- **providers: inline-table model rows parse** — the natural TOML form
+  `[providers.<key>.models]` with `"id" = { context_window = n, max_tokens = n }`
+  rows (the form docs/DESIGN-provider-layer.md §3 and §8.1 already show, and
+  the one a hand-written real config used) was refused by the slice-1 parser;
+  both it and the `[providers.<key>.models."<id>"]` subtable form parse now.
+  Duplicate model ids (inline/inline and inline/subtable) refuse loudly;
+  repeated keys inside an inline row refuse (TOML error semantics); missing
+  fields and unknown keys refuse naming the key (TOB-6). The v0.5.0 release
+  binary's first real-world parse caught this. 34 provider cases, 518 total,
+  0 failures.
 
-- **Harness turn handles stop fabricating outcomes** (F4): a wait on a past turn
-  no tob process waited on records and returns `.unobserved` for that exact turn
-  instead of attributing the terminal's current state to it; a retried wait never
-  resends the input.
-- **Party casting keeps solo-machine independence** (F11): distinct weights are
-  judged by weights, not level; a one-model machine takes the named degraded path;
-  a same-weights reviewer seat is queued, never silently downgraded.
-- **Provider keys store off argv and 401s mask the key** (F12): `tob providers key`
-  reads the secret from stdin into an origin-namespaced Keychain item and verifies
-  the read-back; `tob providers test` probes `/models` and reports only a masked
-  key — no secret reaches output (TOB-4).
-- **Wording drift fixed** (F14): the known-panel list is comma-separated again,
-  the guide's launch block names the current seats, and harness/seat help examples
-  name a real seat.
+## [0.5.0] - 2026-12-05
+
+### Added
+- **Provider registry slice 1** (REQ-core-50): `ProviderRegistry` reads and
+  validates `~/.config/tob/providers.toml` (name/table-key agreement,
+  duplicate refusal, unknown-key refusal, origin-namespaced key refs,
+  loopback-only plain http) and resolves profiles by explicit name;
+  `tob providers list` (config-only, never the Keychain, stable `--json`)
+  and `tob providers test <name>` with the council-pinned probe rules —
+  5-second timeout, cross-origin redirects refused (a credential never
+  leaves its origin), the `/health` pre-probe only for the built-in omlx
+  profile, keyless profiles send no Authorization header, ok = 2xx plus
+  every profile model id present, 401 bodies never printed. 28
+  URLProtocol-fake tests. Additive slice: the shared Pi registry, `tob omlx
+  status` and every Herdr template stay authoritative.
+
+### Changed
+- **Council composition**: the advisor seats are the active ones (local
+  seats + grok); astra (GPT) and fable (Claude) are retired as of
+  2026-12-04 (REQ-core-45) — their templates and seats are removed, their
+  character rows stay as history marked retired.
+- **The file-split batch is complete** (REQ-core-46..49): Tob.swift →
+  nine `Sources/tob/Commands/` files; ComfyUI.swift → six files; Character
+  .swift → core + scorecard + profile; RuneParsers → four files;
+  RuneSession → session + pending-send. The lint breach allowlist is
+  **empty** — every file in the repo is under the 800-line / complexity-15
+  ceilings and any new breach fails CI.
+- **docs/DESIGN-provider-layer.md §12** amended per the 2026-12-04
+  three-family council round (qwen38 + glm53 + grok, READY-WITH-CHANGES).
+
+## [0.4.1] - 2026-12-03
+
+### Added
+- **`tob onboard` — the stranger-first surface** (REQ-core-43/44): a fresh
+  Apple-silicon Mac with a local model server reaches a working seated party
+  in under five minutes — doctor checks, seats config written with an
+  interactive approval (a visible ask; `--yes` takes the defaults), a first
+  real quest through the real backend, the first witnessed XP row proven by
+  `tob ledger verify`, and an end-of-pass summary naming every artifact and
+  the elapsed time. Live run proven: 60.5s against the 300s budget.
+- **Help/usage/error hints generated from the registered command surface**
+  (REQ-core-44): the help tree, per-command usage and every error hint derive
+  from the ArgumentParser definitions, so documentation cannot drift from
+  behavior; hand-editing rendered help text is a review-blocking finding.
+- **Astra, Fable and Grok are real characters** (REQ-core-45): persona
+  advisor templates (identity + review philosophy, model-authored,
+  human-reviewed), profiles in the model team, and council memory — round
+  two remembers round one, capped at 10 rounds with one honest accumulated
+  rollup line; the advisor panel log shows their latest delivered verdict
+  from the real ledger.
+- **qwen38/glm53 scorecard backfill**: real graded evidence rows so their
+  panels show earned skill bars.
+
+### Fixed
+- **The usage pay site derives the work item from the parsed
+  ArgumentParser command structure** (REQ-core-41, fable's round-5 finding):
+  verb and target come from the parse at the paying entry points, never from
+  re-scanning argv; boolean/value flags in any position cannot change the
+  keyed work item (flag-position matrix across agent/image/omlx verbs).
+- The party-status sampler renders an active seat with a GPU-only scrape as
+  `unknown`, never a false `idle`; `tok/s` parsing anchors on the unit
+  ("retry in ~2m" is not 2 tok/s); the k multiplier applies to context
+  tokens (19k = 19000).
+- The onboard TTY check reads the isatty convention correctly (a real
+  terminal gets the ask); an unknown `--quest` refuses naming the id; a
+  launch-wait failure refuses honestly instead of escaping raw.
+
+### Records
+- Three SpecSync changes archived (characters, stranger-first surface,
+  pay site), each scoped-review-passed with Leif's verbatim gates recorded.
+- The rune Swift port stages 1-4b reviewed (astra + fable verdict READY;
+  the council's maiden-round design catches implemented); landed for the
+  next release.
 
 ## [0.4.0] - 2026-11-29
 

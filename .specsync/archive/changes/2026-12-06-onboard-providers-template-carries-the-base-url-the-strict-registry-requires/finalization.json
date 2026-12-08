@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "onboard-providers-template-carries-the-base-url-the-strict-registry-requires",
+  "implementation_commit": "a4beab8d2168d7858667362a5d51d5162c68647e",
+  "implementation_tree": "c9a85d555e098a3ad36e04620f8952d3321a4c44",
+  "contract_digest": "b5318cd99acb99ddd584e51413cbc45fcc02a1ab59b5451cd4d82db85b9d0bd8",
+  "workspace_digest": "8143808c2ec4445f53993d3f185190bae9925f67c86427144998a5638c492d55",
+  "closing_digest": "d56dd0d4cbfe9f6b9e4d53a3468cd229f15d359960524b821fe705859307b3e4",
+  "review_digest": "d9fb1c2ac107cd6d1b322125d2a383ad6ff8875d84e0355bdf6f9fb13cb64cdb",
+  "finalization_digest": "c5fd8955ced89f9b0781649bf77c76ef42186546fd3f698b050b82e62bf1a25a",
+  "timestamp": 1796537947
+}

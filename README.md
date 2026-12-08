@@ -1,26 +1,49 @@
-# 🐦 tob — the local agent/CLI toolkit
+# 🐦 tob — the local-first agent toolkit
 
-`tob` is one Swift binary for your Mac: an agent vault, durable per-domain
-memory, quests, local image generation and text-to-speech, and agent
-orchestration when the rest of the CorvidLabs stack is present.
+`tob` is one Swift binary for your Mac: seated local-model agents with witnessed
+XP, quests, durable per-domain memory, local image generation and
+text-to-speech, and provider profiles for any OpenAI-compatible endpoint —
+oMLX, Ollama, llama.cpp, or one explicitly configured cloud host.
 
 Built for people who run AI agents locally and want one tool that keeps the
 notes, the tasks, and the media generation on their own machine — nothing
 phones home, and nothing here needs a paid API.
 
+## Why tob exists (kaizen)
+
+CorvidLabs runs on kaizen — small, honest, continuous improvements that
+compound. tob is that philosophy made executable:
+
+- **Every file is under its ceiling.** An 800-line file limit and a
+  cyclomatic-15 function limit are enforced by CI, and the breach allowlist is
+  empty — any regression fails the build. Big files get split by responsibility
+  before they rot.
+- **Every claim is witnessed.** Agent XP comes from a hash-chained ledger of
+  real verdicts; "a worker said done" is never proof — diffs are read and
+  checks re-run.
+- **Every failure speaks.** Plain messages that say what to do next (TOB-6);
+  nothing fails silently, nothing hangs past its probe timeout, and a secret
+  never reaches output (TOB-4).
+- **Records outlive sessions.** SpecSync keeps contracts, implementation and
+  verification evidence in sync; chough keeps intent, decisions and gates
+  resumable. A stranger can pick up any piece of work from the records alone.
+
+The stranger test is the bar: someone who has never seen this machine should
+be able to install tob, seat a party of local models, and verify every claim
+in this README from the repository's own records.
+
 **Works standalone:** `tob quest`, `tob vault`, `tob context`, `tob voice
 speak`, `tob env`, `tob projects`, `tob log`. **Needs the rest of the stack**
 (and says so in a plain message when it's missing): image generation wants a
-local ComfyUI or diffusers install, agent orchestration wants
-[Herdr Core](https://github.com/CorvidLabs) and the
-[corvid](https://github.com/CorvidLabs/chough) workflow binaries, the
+local ComfyUI or diffusers install, agent orchestration wants Herdr Core and
+the [chough](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
-**Version 0.4.0.** See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.5.1.** See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
-Requirements: macOS with [Swift 6](https://www.swift.org/install/) and `git`.
+Requirements: macOS 15 or later (Apple Silicon) with Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it) and `git`.
 
 ```sh
 git clone https://github.com/CorvidLabs/tob.git
@@ -33,6 +56,7 @@ No fledge? Build and install by hand:
 
 ```sh
 swift build -c release
+mkdir -p ~/.local/bin
 install -m 755 .build/release/tob ~/.local/bin/tob
 ```
 
@@ -44,15 +68,54 @@ Release tags attach a ready-made binary; once a release is published:
 curl -fLSs https://raw.githubusercontent.com/CorvidLabs/tob/main/scripts/install.sh | bash
 ```
 
-> The repo is private today, so the curl line works once tob goes public
-> (or set `TOB_REPO` to a fork you can read). Until then use `fledge run
-> install` or the build-by-hand steps above — they always work.
+> The repo is public, so the curl line works as-is (or set `TOB_REPO` to a
+> fork). Building from source works anywhere too: `fledge run install` or
+> the build-by-hand steps above.
 
 Make sure `~/.local/bin` is on your `PATH`. Then:
 
 ```sh
 tob env                   # print this machine's tooling summary
 ```
+
+## Quickstart: `tob onboard` in five minutes
+
+**Prerequisites:** an [oMLX](docs/OMLX.md) server reachable at
+`http://127.0.0.1:8000` (any OpenAI-compatible local server works for the
+provider check; the seated defaults assume oMLX model ids), and a local agent
+CLI installed as `hc` (herdr-core — a private CorvidLabs repo, not distributed
+with tob; not needed for the standalone verbs below). The seats `tob onboard` writes reference oMLX model
+ids (`flint-oQ4e`, `Qwen3.8-27B-oQ6e-mtp`, `GLM-5.3-Flash-oQ4e-mtp`) with
+harness `herdr` — edit `~/.config/tob/tob.toml` to match your own models and
+harness. `tob quest` and `tob vault` work without any of this.
+
+With nothing but the binary, try the standalone verbs first — no oMLX, no hc:
+
+```sh
+tob vault init                     # create the agent vault (~/Vault, or $TOB_VAULT)
+tob vault new inbox "first note"   # write a note into agents/inbox
+tob vault find 'first note'        # regex search over agents/
+tob quest new "learn tob"          # open a quest — one goal, subquests beside it
+```
+
+One command then takes that Mac to a working seated party in under five
+minutes: the doctor checks, the seats template write, the first real quest
+through the real backend, the witnessed XP row, and the ledger verify.
+
+```sh
+tob onboard            # doctor → seats write → first quest → witnessed XP row → ledger verify
+```
+
+Flags:
+
+```sh
+tob onboard --yes                 # take the fresh-Mac seats defaults without asking
+tob onboard --omlx-url http://127.0.0.1:8000 --quest <id> --timeout 600
+```
+
+The run ends with a printed summary — what was proven, where every artifact
+lives (the seats file, the quest id, the ledger path) and the elapsed time
+against the five-minute budget.
 
 ## Setup (optional, per feature)
 
@@ -67,6 +130,7 @@ tob env                   # print this machine's tooling summary
 | Agent terminals | Herdr Core (`hc` on your PATH — local app, not on GitHub yet) | `tob hc ls` |
 | Image generation | the Python backend in `tools/image-gen.py` (models download on first use) | `tob image list-models` |
 | Image → 3D | a local [ComfyUI](docs/COMFYUI.md) server on `:8188` | `tob image 3d <file>` |
+| Daemon | a configured seat (any harness; today that means Herdr Core, `hc` on your PATH — local app, not on GitHub yet) | `tob daemon status` |
 | Voice | macOS `say` (built in); Kokoro-82M for `generate` | `tob voice speak "hi"` |
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
@@ -88,17 +152,17 @@ tob env                   # print this machine's tooling summary
   migration hint, never silently ignored.
 
 ```toml
-[seats.qwen4]
+[seats.flint]
 harness = "herdr"
-template = "qwen4-worker"
-model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
+template = "flint-worker"
+model = "omlx/flint-oQ4e"
 provider = "omlx"
 role = "worker"
 
-[seats.qwen4-rev]
+[seats.qwen38]
 harness = "herdr"
-template = "qwen4-reviewer"
-model = "omlx/Qwen4-35B-A3B-oQ6e-mtp"
+template = "qwen38-reviewer"
+model = "omlx/Qwen3.8-27B-oQ6e-mtp"
 provider = "omlx"
 ```
 
@@ -111,7 +175,7 @@ tob projects              # list known local projects
 
 tob vault find 'raven'    # full-text search of the agent vault
 tob vault new inbox "…"   # write a new note
-tob vault sync            # commit + push the vault's agents/ repo
+tob vault sync            # rebuild the index and commit inside agents/ (never pushes; push is the separate `tob vault push`, Leif's call)
 
 tob context               # today's cross-project briefing
 tob context remember "… " # remember a fact (per-domain .md memory)
@@ -124,10 +188,10 @@ tob image 3d input.png --restyle "a shaded 3D-toy render of a baby bird"
 tob voice speak "hello world"
 
 tob omlx status --json    # local model server: memory, usage, live requests
-tob agent status --json    # party DPS: combined generation tok/s of live seats + per-character averages
+tob agent flint status --json    # party DPS: combined generation tok/s of live seats + per-character averages (agent status flags are name-first)
 tob dashboard open        # the live HTML status page
 tob guide                 # copy-pasteable reference for chough/specsync/hi/models
-tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
+tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
 ```
 
 ### Command reference
@@ -138,17 +202,18 @@ tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 | `tob projects` | List known local projects with kind and tags |
 | `tob status` | Workspace dashboard across projects with chough/specsync records |
 | `tob doctor` | `chough status` + `specsync check` in one report |
+| `tob onboard` | One command from doctor checks → seats write → first witnessed quest → ledger verify, ending with a printed summary (proven, artifact locations, elapsed vs the 5-minute budget). The help/usage/error surface itself is generated from the registered command tree (`Sources/tob/Surface.swift`), so the documented commands cannot drift from the binary. Needs a reachable oMLX server and a local agent CLI (`hc`); the quickstart below covers both. |
 | `tob vault <init\|add\|new\|find\|read\|ls\|index\|sync\|push\|path>` | The one agent vault — see [docs/VAULT.md](docs/VAULT.md) |
 | `tob context [show\|remember\|recall\|list-domains]` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done\|block>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
-| `tob agent status [--panel <name>] [--scorecard <path>] [--profile <path>] [--json] [--ascii]` | Character panels from the user seats roster (`~/.config/tob/tob.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve config from a profile's front matter (award sizes are fixed in the binary); when the ledger is the award source the panel says unverified until evidence is cross-checked against artifacts) |
-| `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr today) |
+| `tob agent status` (roster, text) and `tob agent <seat> status [--json] [--ascii] [--scorecard <path>] [--profile <path>]` (per-seat panel; flags bind to the name-first form — bare `tob agent status --json` refuses: the token is taken as a seat name) | Character panels from the user seats roster (`~/.config/tob/tob.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve config from a profile's front matter (award sizes are fixed in the binary); when the ledger is the award source the panel says unverified until evidence is cross-checked against artifacts) |
+| `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr or the Swift rune backend) |
 | `tob agent <name> send "<text>"` | Send one turn to a seated agent through the harness trait (spawn-if-needed, text sent once, `--timeout` default 600s; unknown names refuse naming the seats file) |
 | `tob agent <name> stop` | Stop only that seat's live session (other seats' sessions survive) |
 | `tob agent <name> do quest <id>` | Drive the quest's assigned worker seat through the quest goal (unknown quests print why; spawn-if-needed) |
-| `tob council party <party> "<message>"` (also `tob agent <seat> council party …`) | Advisor poll: fan the message out to the party's advisor seats in turn under one shared deadline (`--deadline`, default 600s), verdict files + disagreement line; a round with no verdict fails (exit 1) — no lead turn, no decision (the §9.3 council waits for the quest board) |
-| `tob ledger <list\|verify>` | The evidence ledger: list rows; verify re-walks the hash chain against the stored head hash. Only tob writes the ledger (no `add`) |
-| `tob providers <key\|test>` | Provider profiles: `key <name>` stores a secret from stdin into the origin-namespaced Keychain (never argv/env/config); `test <name>` probes `/models` and reports 401s with a masked key only |
+| `tob council party <party> "<message>"` | Advisor poll: fan the message out to the party's advisor seats in turn under one shared deadline (`--deadline`, default 600s), verdict files + disagreement line; a round with no verdict fails (exit 1) — no lead turn, no decision. `tob agent party` and `tob agent council` are not commands (they refuse and point here) |
+| `tob ledger <list\|verify\|ci-sync>` | The evidence ledger: list rows; verify re-walks the hash chain against the stored head hash; ci-sync reads green CI runs through `gh` and pays the authoring seat once per delivered work item. Only tob writes the ledger (no `add`) |
+| `tob providers <list\|test>` | Provider profiles from `providers.toml`: list (config-only, stable `--json`), test one (5s probe: /health pre-probe on oMLX, model list, key never printed; cross-origin redirects refused) |
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
@@ -178,8 +243,8 @@ replacement.
 An agent character earns 2xp per witnessed correct tob usage:
 
 ```
-tob --as qwen4 quest log q-20 "..."   # one witnessed usage row for qwen4
-TOB_AS=qwen4 tob quest done q-3-1    # same via the environment variable
+tob --as flint quest log q-20 "..."   # one witnessed usage row for flint
+TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
 ```
 
 - **Writes only pay** — `quest new/side/sub/done/log/sub-done`, `party cast`,
@@ -195,13 +260,46 @@ TOB_AS=qwen4 tob quest done q-3-1    # same via the environment variable
   once; a distinct target pays again.
 - **20 paid rows per UTC day** — row 21 records the honest 0-XP row, marked
   **capped** in `tob ledger list` and the panel; XP stays display-only.
-- **CI pays only green runs that were synced** — `tob ledger ci-sync` writes no
-  usage row unless a green run was actually synced; the honest n/a writes
-  nothing.
 | `tob log [--level <level>] <message>` | Emit a Scribe log line |
 
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded
 > by `tob` — run them directly.
+
+## Daemon
+
+`tob daemon` is the resident process that owns scheduled jobs (TOB-11). Jobs
+are config in the seats file (`~/.config/tob/tob.toml`), not scripts:
+
+```toml
+[daemon]
+tick_seconds = 30
+
+[[daemon.jobs]]
+name = "notion-delta"
+seat = "vault-librarian"
+schedule = "daily@10:00"
+cwd = "~/work/notes-intake"
+task = "file the deltas; never trash"
+```
+
+- `tob daemon` — resident loop; drives each job's seat through the harness
+  trait at its `daily@HH:MM` time (local).
+- `tob daemon --once` — evaluate due jobs once and exit (non-zero if a job
+  failed).
+- `tob daemon status` — the job table with each job's last run and outcome.
+
+Guarantees: one instance at a time (`~/.local/state/tob/daemon.lock`,
+PID-checked, 24h stale reclaim); a daily job whose time passed while the
+daemon was down runs exactly once on the next start; every job and its seat
+is validated before anything is spawned (one plain message per problem);
+one log line per run — timestamp, job, seat, schedule, outcome, fixed reason class — never task text,
+cwd, or secrets; a per-job wait timeout so a hung seat cannot block the loop.
+State and log live in `~/.local/state/tob/` (`daemon-state.json`,
+`daemon.log`), overridable via `[daemon] state_directory`. Config values are
+taken literally: surrounding quotes are stripped, but inline comments (`#`)
+and escaped quotes inside values are not interpreted — keep values simple.
+The resident process reads its config at start; restart it to pick up job
+changes.
 
 ## Image generation
 
@@ -234,38 +332,35 @@ to 53–77%. See [docs/COMFYUI.md](docs/COMFYUI.md).
 ## The model orchestra
 
 Locally-hosted oMLX models on this Mac at `http://127.0.0.1:8000/v1`: three
-models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5),
-each with a 256K window, running as orchestrator, reviewers, checker and
-intern seats (2026-12-07 team; see `tob guide models`).
+models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, Flint), each with a
+256K window, running as orchestrator, reviewers, checker and worker seats.
 `tob guide models` and `tob omlx status` print the current team; the inventory
 and measured context windows are in [docs/MODELS.md](docs/MODELS.md), and the
 oMLX service itself (keys, SSD cache, logs) is in [docs/OMLX.md](docs/OMLX.md).
 
-## The live end-to-end suite
+## Rune backend
 
-`scripts/live-suite.sh` is the one-command live end-to-end suite (live-suite-1,
-REQ-core-40): cast a party, send to a seat with an observed settled turn, do a
-quest with a settle, an advisor poll returning honest verdicts or honest timeouts,
-a stop that removes only its own run-tagged sessions, a roster render, and a
-ledger verify over the temporary ledger.
+`tob` drives a seated agent through a harness backend: the `herdr` backend (a
+shell-out to the native `hc` agent loop) or the **rune backend** — the Swift port
+of the rune Ruby session core (`pty_runner`, `session`, `parsers`, `result`), the
+local-PTY session engine behind agent seats.
 
-```sh
-scripts/live-suite.sh
+A seat binds the backend through its `harness` field in the seats config
+(`~/.config/tob/tob.toml`):
+
+```toml
+[seats.flint-worker]
+harness = "rune"   # or "rune-shell"
 ```
 
-The suite derives a run tag, creates a temp root and points
-`TOB_QUESTS`/`TOB_PARTIES`/`TOB_CONFIG_HOME`/`TOB_LEDGER`/`TOB_SEATS` inside it,
-writes its own run-local seats file (one lead seat + two advisor seats, bound
-via the run config), casts a disposable party, creates a disposable quest, runs
-the steps and cleans up. A sentinel file is placed in the real paths' place when
-those directories exist and must survive the run untouched.
+When no Herdr install is present, `tob agent <seat> …` selects the rune backend by
+default (the Herdr-absent default; no default-backend hard failure) and drives the
+seat through a local shell session.
 
-Each step prints `PASS <name>` or `FAIL <name>` with the captured output; the
-suite exits non-zero naming the first failing step. It is backend-agnostic — it
-reads the harness from the run config — and drives the real `tob` binary only.
-
-Do not run it live against real backends: the orchestrator owns the live
-acceptance run.
+The conductor-side wait is bounded by `--timeout` on the driving verbs
+(`tob agent <seat> send … --timeout <seconds>`, `tob agent <seat> do quest … --timeout <seconds>`), default 600 s when `--timeout` is omitted; a requested
+`--timeout` is honored as-is (passed through at the requested value, with no
+upper clamp; the 600 s is the default, not a ceiling). (The rune backend's own per-send wait, `RuneSession.defaultTimeoutMs` = 120 000 ms, is a separate, backend-level bound.)
 
 ## Pi integration
 
@@ -288,9 +383,9 @@ What party-cast-1 + agent-safety-1 landed, against the design docs they implemen
 |---|---|---|---|
 | Character roster from user config | party + character layers: user seats config only, honest empty roster | **built**: one seats file `~/.config/tob/tob.toml` (`TOB_SEATS`), no built-in roster, empty roster → level 0 / `n/a`, leftover `seats.toml` refused with a migration hint | — |
 | Evidence ledger | character layer §6: append-only hash-chained award events, tob-only writer | **built**: `events.jsonl` + stored head hash, `tob ledger verify` (catches last-row edits, truncation, forged appends, file replacement), work-item dedup, award sizes in the binary; panel says **unverified** until evidence is cross-checked | evidence-vs-artifact cross-check; XP sources 3–4 (review verdicts from witnessed turns, CI results) |
-| Party file + cast | party layer §6: roles bound to configured seats, refusals name what's missing | **built**: `tob party cast` from the seats roster (declared roles first), role-coverage refusals, binding digests (incl. template) checked before every spawn; review independence kept (F11): the cast prefers a distinct-weights reviewer, queues rather than downgrades, and names the degraded path | affinity/memory/budget until provider measured profiles |
-| Agent driving | party layer §9.2: name-first commands through the harness trait | **built**: `tob agent <name> send\|stop\|do quest\|status` — spawn-if-needed, text once, seat-scoped stop, backend from the seat's `harness` field, `.unobserved` exits non-zero | rune-shell backend |
-| Advisor poll (§9.3 stand-in) | party layer §9.3: advisor seats in turn, verdict files, disagreement line | **built**: `tob council party` — one shared real deadline (HerdrHarness.wait contacts hc), per-advisor error isolation, honest error/timeout outcomes, non-zero exit on a failed round; no lead turn, no decision | the quest-board council, lead turns, decisions |
+| Party file + cast | party layer §6: roles bound to configured seats, refusals name what's missing | **built**: `tob party cast` from the seats roster (declared roles first), role-coverage refusals, binding digests (incl. template) checked before every spawn; review-independence enforcement removed (deferred) | affinity/memory/budget until provider measured profiles |
+| Agent driving | party layer §9.2: name-first commands through the harness trait | **built**: `tob agent <name> send\|stop\|do quest\|status` and `tob harness run <seat>` — spawn-if-needed, text once, seat-scoped stop, backend from the seat's `harness` field (`herdr` or the Swift rune backend, both spellings `rune`/`rune-shell`), `.unobserved` exits non-zero | PlainPTY backend |
+| Advisor poll (§9.3 stand-in) | party layer §9.3: advisor seats in turn, verdict files, disagreement line | **built**: `tob council party` — one shared real deadline, per-advisor error isolation, honest error/timeout outcomes, non-zero exit on a failed round; no lead turn, no decision | the quest-board council, lead turns, decisions |
 | XP award sources | character layer §4: quests done, settled turns, review verdicts, CI results | **built**: source 1 partially (settled agent turns recorded by tob at settle time — wiring in progress); scorecard backfill remains | subquest-done rule (proposed, awaiting Leif), review-verdict turns, CI check runs |
 
 ## Learn more
@@ -304,6 +399,8 @@ What party-cast-1 + agent-safety-1 landed, against the design docs they implemen
 | [docs/OMLX.md](docs/OMLX.md) | Running oMLX: service, keys, cache, logs |
 | [docs/MODELS.md](docs/MODELS.md) | Model inventory and measured context windows |
 | [docs/AGENTS.md](docs/AGENTS.md) | Agents and the orchestra: templates, reviews, orchestration |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Ground rules, the specsync lifecycle, PR expectations |
+| [SECURITY.md](SECURITY.md) | Reporting vulnerabilities privately; what matters in tob |
 | [docs/DEVELOPERS.md](docs/DEVELOPERS.md) | Building, testing, project layout, dependencies, CI |
 | [docs/LESSONS.md](docs/LESSONS.md) | Dated lessons from running local agents |
 | [agents/INDEX.md](agents/INDEX.md) | Each local model's profile, blog and knowledge |

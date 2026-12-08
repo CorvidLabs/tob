@@ -2,7 +2,7 @@
 
 - **Topic:** Practical local image generation for the user's Mac Studio (Apple M5 Ultra, 36-core CPU / 12 Super + 24 Perf, 512 GB unified memory, macOS 27.2, Swift 6.4.2 toolchain).
 - **Type:** Research / planning deliverable (side quest). **Not** part of the TOB Swift CLI project.
-- **Repo boundary:** Nothing under `/Users/tob/Development/_tob` was modified, edited, or staged. This file lives outside that repo (in `/tmp`).
+- **Repo boundary:** Nothing under `~/Development/_tob` was modified, edited, or staged. This file lives outside that repo (in `/tmp`).
 - **Authorship:** Prepared by an AI research subagent from public sources (Apple ML documentation, Hugging Face model cards, `diffusers` / ComfyUI / Automatic1111 docs, community reports). Re-verify version numbers and API details before installing anything on the user's machine.
 
 ---
@@ -107,7 +107,7 @@ tob image models
 
 ### 3.3 Where to save outputs
 
-- Suggested default: `~/Life/_notes/images/` (inside the user's Obsidian-style `_notes` vault) or a dedicated local dir such as `~/Pictures/TOB/generated` — configurable via `--out`.
+- Suggested default: `~/Private/notes/images/` (inside the user's Obsidian-style `_notes` vault) or a dedicated local dir such as `~/Pictures/TOB/generated` — configurable via `--out`.
 - Recommendation: keep generated artifacts out of the notes vault proper unless the user prefers; a sibling `_images/` folder keeps the vault clean.
 
 ### 3.4 Example command-line UX
@@ -116,7 +116,7 @@ tob image models
 $ tob image generate "cozy cabin in a snowy forest, watercolor, warm light"
 $ tob image generate "astronaut riding a horse on mars" --model flux-schnell --steps 4
 $ tob image generate "anime portrait of a lighthouse keeper" --model anime-sdxl --out ~/Pictures/TOB
-$ tob image list --dir ~/Life/_notes/images
+$ tob image list --dir ~/Private/notes/images
 ```
 
 ---

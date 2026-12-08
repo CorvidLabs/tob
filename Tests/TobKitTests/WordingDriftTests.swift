@@ -102,6 +102,7 @@ final class WordingDriftTests: XCTestCase {
             "HOME": root.appendingPathComponent("home", isDirectory: true).path,
             "TOB_WORKSPACE": root.appendingPathComponent("workspace", isDirectory: true).path,
             "TOB_SEATS": seats.path,
+            "TOB_CONFIG_HOME": root.appendingPathComponent("config", isDirectory: true).path,
         ]
     }
 
