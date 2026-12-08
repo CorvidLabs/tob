@@ -3,14 +3,17 @@ kind: bug
 id: 2026-12-05-workflow-v2-baseline-cutoff-unreachable-after-main-history
 aliases: []
 title: workflow-v2 baseline cutoff unreachable after main history rewrite freezes change-ledger writes
-status: open
+status: verified
 classification: unclassified
 scope: in-scope
 impact: "Full Chough lifecycle blocked: session cannot link the native change, affected_paths cannot be declared, check/approve/ship cannot run. The rewritten default branch affects every agent, not one checkout."
 criteria: []
 requirements: []
 cases: []
-evidence: []
+evidence:
+  - 2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/2026-12-08-baseline-cutoff-unreachable-failed
+  - 2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/2026-12-08-baseline-bridged-lifecycle-passes
+  - 2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/2026-12-08-baseline-bridged-vault-shipped
 receipts: []
 environment: macOS, chough 0.6.5, repo CorvidLabs/tob, branch daemon-tob-11 rebased on rewritten main
 revision: 628cef480823cc4427b93ae8b3e06276bc16d029
@@ -20,7 +23,7 @@ actor:
   - terminal: t1ky
 related: []
 created: 2026-12-05T20:28:59Z
-updated: 2026-12-05T20:28:59Z
+updated: 2026-12-08T21:10:02Z
 ---
 # workflow-v2 baseline cutoff unreachable after main history rewrite freezes change-ledger writes
 
@@ -34,8 +37,12 @@ Actual: The cutoff SHA is orphaned; the baseline file is immutable after introdu
 
 **Why it matters:** Full Chough lifecycle blocked: session cannot link the native change, affected_paths cannot be declared, check/approve/ship cannot run. The rewritten default branch affects every agent, not one checkout.
 
-**Fix:** Not fixed yet.
+**Fix:** specsync change re-baseline (spec-sync 2026-12-08 build) plus the hash-chained ledger entry in .specsync/rebaseline-ledger.jsonl; the strict walk is unchanged for repositories without a rewrite.
 
 ## Log
 
 - 2026-12-05T20:28:59Z · Reported (manual report) · by unknown agent (hc t1ky)
+- 2026-12-08T21:09:47Z · evidence: [2026-12-08-baseline-cutoff-unreachable-failed](../sessions/2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/evidence/2026-12-08-baseline-cutoff-unreachable-failed.md) · by unknown agent (hc t14z)
+- 2026-12-08T21:09:47Z · evidence: [2026-12-08-baseline-bridged-lifecycle-passes](../sessions/2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/evidence/2026-12-08-baseline-bridged-lifecycle-passes.md) · by unknown agent (hc t14z)
+- 2026-12-08T21:10:02Z · evidence: [2026-12-08-baseline-bridged-vault-shipped](../sessions/2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/evidence/2026-12-08-baseline-bridged-vault-shipped.md) · by unknown agent (hc t14z)
+- 2026-12-08T21:10:02Z · status: open -> verified; fix: specsync change re-baseline (spec-sync 2026-12-08 build) plus the hash-chained ledger entry in .specsync/rebaseline-ledger.jsonl; the strict walk is unchanged for repositories without a rewrite.. Fixed by spec-sync change add-specsync-change-re-baseline-one-human-gated-command-that-records-an-append-only-hash-chained-re-baseline-ledger (shipped+archived 2026-12-08) plus the real re-baseline ledger entry bridging 7a95648b to af6d0bd, approved by Leif ('Yes yes', pi chat). · by unknown agent (hc t14z)
