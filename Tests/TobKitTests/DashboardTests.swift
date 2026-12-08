@@ -2,6 +2,17 @@ import XCTest
 @testable import TobKit
 
 final class DashboardTests: XCTestCase {
+    /// REQ-dashboard-1 AC1: the team constant names exactly the served team,
+    /// with no retired member — a drift here must fail, not render.
+    func testDashboardTeamNamesTheServedTeam() {
+        XCTAssertEqual(
+            dashboardTeam.map(\.modelID),
+            ["GLM-5.3-Flash-oQ4e-mtp", "Qwen4-35B-A3B-oQ6e-mtp", "Ternary-Bonsai-2.5-27B-mlx-2bit"]
+        )
+        XCTAssertEqual(dashboardTeam.map(\.key), ["glm", "qwen", "bonsai"])
+        XCTAssertFalse(dashboardTeam.map(\.modelID).contains { $0.lowercased().contains("flint") || $0.contains("Qwen3.8") || $0.lowercased().contains("inkling") || $0.lowercased().contains("deepseek") })
+    }
+
     func testModelKeyFromAgentName() {
         func agent(_ name: String, _ kind: String = "pi") -> DashboardAgent {
             DashboardAgent(address: "t1", name: name, agent: kind, state: "working", cwd: "~")

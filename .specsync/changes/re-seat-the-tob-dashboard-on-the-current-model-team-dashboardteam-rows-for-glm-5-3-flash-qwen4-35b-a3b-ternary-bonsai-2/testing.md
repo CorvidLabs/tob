@@ -13,7 +13,7 @@ artifact: testing
 
 | Requirement | Evidence |
 |---|---|
-| REQ-dashboard-1 | swift test DashboardTests (team constant + classifier cases); grep shows no retired member as current |
+| REQ-dashboard-1 | swift test DashboardTests at the implementation commit 159997e (13 tests incl. testDashboardTeamNamesTheServedTeam pinning the constant + classifier cases; full suite 589/1/0 run by the orchestrator and re-run in verification); grep shows no retired member as current |
 
 ## Gate
 

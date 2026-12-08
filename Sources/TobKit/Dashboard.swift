@@ -534,7 +534,9 @@ public enum DashboardRenderer {
 
     public static func html(_ s: DashboardSnapshot) -> String {
         let now = s.generatedAt
-        let short = ["GLM-5.3-Flash-oQ4e-mtp": "GLM", "Qwen4-35B-A3B-oQ6e-mtp": "Qwen", "Ternary-Bonsai-2.5-27B-mlx-2bit": "Bonsai"]
+        let short = ["GLM-5.3-Flash-oQ4e-mtp": "GLM", "Qwen4-35B-A3B-oQ6e-mtp": "Qwen", "Ternary-Bonsai-2.5-27B-mlx-2bit": "Bonsai",
+            // historic ids (no longer seated) keep readable labels instead of a raw id prefix
+            "GLM-5.3-Flash-oQ6e-mtp": "GLM 6-bit", "Qwen3.8-27B-oQ6e-mtp": "Qwen3.8 (historic)", "flint-oQ4e": "Flint (historic)"]
         func name(_ id: String?) -> String { short[id ?? ""] ?? String((id ?? "?").prefix(14)) }
         let srv = s.server
         let tokensToday = s.usage.reduce(0) { $0 + ($1.completionTokens ?? 0) }
