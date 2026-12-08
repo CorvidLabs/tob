@@ -29,7 +29,7 @@ public struct TobKit {
 
     /// Seated local oMLX models — the current model team.
     /// All on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).
-    /// Inkling, DeepSeek, Flint, Nemotron, Ollama and Gemma are retired; no Herdr template runs Claude.
+    /// Inkling, DeepSeek, Flint, Qwen3-Coder-Next, Nemotron, Ollama and Gemma are retired; no Herdr template runs Claude.
     public var orchestraSummary: String {
         """
         orchestra (oMLX at http://127.0.0.1:8000/v1; seats set by Leif 2026-12-06):

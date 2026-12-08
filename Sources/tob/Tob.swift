@@ -943,7 +943,6 @@ struct Guide: AsyncParsableCommand {
         print()
         print("Launch (tob hc forwards to hc; both are the same Herdr Core):")
         print("  tob hc run --bg --name w-<issue> --cwd <checkout> qwen4-worker \"<task>\"")
-        print("  tob hc run --bg --name w-<issue> --cwd <checkout> intern-worker \"<heads-down code task>\"")
         print("  tob hc run --bg --name w-<issue> --cwd <checkout> bonsai-worker \"<small task>\"")
         print("  tob hc run --bg --name r-<issue> --cwd <checkout> qwen4-reviewer \"<diff>\"")
         print("  tob hc run --bg --name r2-<issue> --cwd <checkout> glm53-reviewer \"<second check from another family>\"")
@@ -1706,7 +1705,7 @@ struct Harness: AsyncParsableCommand {
 struct HarnessRun: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr).")
 
-    @Argument(help: "Seat name, e.g. flint-worker.")
+    @Argument(help: "Seat name, e.g. qwen4.")
     var seat: String
 
     @Argument(help: "Task text.")
@@ -1817,7 +1816,7 @@ struct SeatList: AsyncParsableCommand {
 struct SeatShow: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "show", abstract: "Resolve one seat by name; refuse unknown or incomplete seats plainly.")
 
-    @Argument(help: "Seat name, e.g. flint-worker.")
+    @Argument(help: "Seat name, e.g. qwen4.")
     var name: String
 
     mutating func run() throws {
@@ -2166,7 +2165,7 @@ struct AgentStatus: AsyncParsableCommand {
         if let resolvedPanel, !resolvedPanel.isEmpty {
             let character = roster.first { $0.id == resolvedPanel }
             if character == nil {
-                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(resolvedPanel).description) (known panels: \(CharacterError.knownPanels(in: roster).joined()))\n".utf8))
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(resolvedPanel).description) (known panels: \(CharacterError.knownPanels(in: roster).joined(separator: ", ")))\n".utf8))
                 throw ExitCode(1)
             }
             let target = character!
