@@ -22,10 +22,10 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "VaultTests"
-test = "testInitCreatesLayoutAndIsIdempotent"
-# timeout_seconds = 600
+adapter = "command"
+argv = ["swift", "test", "--filter", "testInitCreatesLayoutAndIsIdempotent"]
+expect_output = ["Test Case '-[TobKitTests.VaultTests testInitCreatesLayoutAndIsIdempotent]' passed"]
+# timeout_seconds = 600# timeout_seconds = 600
 
 [[case]]
 id = "TC-vault-add-create-already-exists"
@@ -46,10 +46,10 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "VaultTests"
-test = "testAddCreatesNewPeopleFolderWithStub"
-
+adapter = "command"
+argv = ["swift", "test", "--filter", "testAddCreatesNewPeopleFolderWithStub"]
+expect_output = ["Test Case '-[TobKitTests.VaultTests testAddCreatesNewPeopleFolderWithStub]' passed"]
+# timeout_seconds = 600
 [[case]]
 id = "TC-vault-add-link"
 title = "tob vault add links a people/ folder to an existing vault folder"
@@ -69,10 +69,10 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "VaultTests"
-test = "testAddLinksExistingDirectoryAndRejectsBadName"
-
+adapter = "command"
+argv = ["swift", "test", "--filter", "testAddLinksExistingDirectoryAndRejectsBadName"]
+expect_output = ["Test Case '-[TobKitTests.VaultTests testAddLinksExistingDirectoryAndRejectsBadName]' passed"]
+# timeout_seconds = 600
 [[case]]
 id = "TC-vault-new-refusal"
 title = "tob vault new refuses people/ writes for agent notes"
@@ -92,10 +92,10 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "VaultTests"
-test = "testNewNoteWritesAgentNotesOnly"
-
+adapter = "command"
+argv = ["swift", "test", "--filter", "testNewNoteWritesAgentNotesOnly"]
+expect_output = ["Test Case '-[TobKitTests.VaultTests testNewNoteWritesAgentNotesOnly]' passed"]
+# timeout_seconds = 600
 [[case]]
 id = "TC-vault-find-people-exclusion"
 title = "tob vault find excludes people/ without --all"
@@ -115,10 +115,10 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "VaultTests"
-test = "testFindAllSearchesLinkedPeopleNoteEndToEnd"
-
+adapter = "command"
+argv = ["swift", "test", "--filter", "testFindAllSearchesLinkedPeopleNoteEndToEnd"]
+expect_output = ["Test Case '-[TobKitTests.VaultTests testFindAllSearchesLinkedPeopleNoteEndToEnd]' passed"]
+# timeout_seconds = 600
 [[case]]
 id = "TC-vault-ls"
 title = "tob vault ls lists the vault folders"
@@ -138,10 +138,10 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "VaultTests"
-test = "testListChildrenJoinsComponentsOntoRootLikeNewNote"
-
+adapter = "command"
+argv = ["swift", "test", "--filter", "testListChildrenJoinsComponentsOntoRootLikeNewNote"]
+expect_output = ["Test Case '-[TobKitTests.VaultTests testListChildrenJoinsComponentsOntoRootLikeNewNote]' passed"]
+# timeout_seconds = 600
 [[case]]
 id = "TC-vault-index"
 title = "tob vault index rebuilds agents/index.md from the agent notes"
@@ -160,10 +160,10 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "VaultTests"
-test = "testSyncRebuildsIndexAndCommitsNewNote"
-
+adapter = "command"
+argv = ["swift", "test", "--filter", "testSyncRebuildsIndexAndCommitsNewNote"]
+expect_output = ["Test Case '-[TobKitTests.VaultTests testSyncRebuildsIndexAndCommitsNewNote]' passed"]
+# timeout_seconds = 600
 [[case]]
 id = "TC-vault-sync-never-pushes"
 title = "tob vault sync commits inside agents/ and never pushes"
@@ -183,6 +183,7 @@ expected = [
 ]
 
 [case.bind]
-adapter = "cargo-test"
-test_target = "VaultTests"
-test = "testSyncCommitsInTempGitRepoAndThenQuietlyNoops"
+adapter = "command"
+argv = ["swift", "test", "--filter", "testSyncCommitsInTempGitRepoAndThenQuietlyNoops"]
+expect_output = ["Test Case '-[TobKitTests.VaultTests testSyncCommitsInTempGitRepoAndThenQuietlyNoops]' passed"]
+# timeout_seconds = 600# timeout_seconds = 600

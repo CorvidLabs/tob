@@ -5,7 +5,7 @@ artifact: tasks
 
 # Tasks
 
-- [ ] `.chough/cases/vault.cases.toml`: all TC-vault-* bindings use the command adapter with `swift test --filter`
-- [ ] `chough cases list` parses the rewritten bindings without error
-- [ ] `chough cases run` records a real passed observation on at least one vault case
-- [ ] No binding references the cargo-test adapter afterward
+- [x] `.chough/cases/vault.cases.toml`: all TC-vault-* bindings use the command adapter with `swift test --filter`
+- [x] `chough cases list` parses the rewritten bindings without error
+- [x] `chough cases run` records a real passed observation on at least one vault case
+- [x] No binding references the cargo-test adapter afterward
