@@ -1,6 +1,6 @@
 ---
 id: fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter
-state: approved
+state: verifying
 type: feature
 base_commit: 769ead451250a25e087e52f88bc716de388fa7fa
 ---

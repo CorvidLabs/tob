@@ -10,6 +10,24 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: no requirement evidence for REQ-vault-15; add a row for it to the `## Requirement evidence` table in .specsync/changes/fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter/testing.md"
+    },
+    {
+      "timestamp": 1796764086,
+      "commit": "bde9dcda57141513058bfed90e40f0509554cf69",
+      "contract_digest": "45496566d45cb399d7558cb3aa1aaf7340a98beee97e5191e9fb7cfb99df086d",
+      "execution_digest": "28433ef08a705495a00f68decba753ff03eb39f0ccc274d467f2f60aef2f6fc5",
+      "workspace_digest": "661bda4ebdebdfcb7e2871e70c7aa23402e1ac94b0f1df26bfdf7e2bfdb2df34",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-vault-15"
+      ]
     }
   ]
 }
