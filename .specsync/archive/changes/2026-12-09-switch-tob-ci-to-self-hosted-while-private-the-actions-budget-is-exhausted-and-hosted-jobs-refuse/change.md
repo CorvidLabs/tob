@@ -1,6 +1,6 @@
 ---
 id: switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse
-state: verifying
+state: archived
 type: feature
 base_commit: fb24b5d39230501a0335971cabf6e727306aaf63
 ---

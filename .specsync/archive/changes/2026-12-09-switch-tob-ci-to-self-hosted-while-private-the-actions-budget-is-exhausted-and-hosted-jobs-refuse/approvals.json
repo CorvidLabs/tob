@@ -122,6 +122,13 @@
       "approved_delta_bases": {
         "ci: REQUIREMENT REQ-ci-1": "84f4811b1e708735ee5e97701a350567b5cb6460d53b4e4364468fca460aa7db"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796832083,
+      "digest": "afeeff62b8f3538fe99e51e82414c00f2b0d30e3b37cb33233d51877a16a0a15",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+  "implementation_commit": "e9c8ee71a96f1696f97ec06a78a13ae95ec4e935",
+  "implementation_tree": "03bcea49a378bb5dad4bd0fa6d44f4e178009c86",
+  "contract_digest": "d314ac23655fd7c54d183502fa461f8ec1b624c8791eda66bf24352dc407f375",
+  "workspace_digest": "13273dc006a6fc661e5cda1e5bb065a479c764488892958f60b6927724b81cdb",
+  "closing_digest": "afeeff62b8f3538fe99e51e82414c00f2b0d30e3b37cb33233d51877a16a0a15",
+  "review_digest": "e2ef218cb04f047f2b5bf8f7b52773c21d3c4f0da5ceb5cbe4b6a0a3cb5b9c0f",
+  "finalization_digest": "855ed36990966baee56db33c79dfb69ff0786575377ddd65ab8d0ef58c215134",
+  "timestamp": 1796832083
+}
