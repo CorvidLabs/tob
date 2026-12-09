@@ -76,6 +76,25 @@
         "REQ-core-52",
         "REQ-dashboard-1"
       ]
+    },
+    {
+      "timestamp": 1796785246,
+      "commit": "291f0929a4138f24cd37dc8f382fbce8299f0eea",
+      "contract_digest": "c788cda73e113e6a69c4e12888650d65ab95cfc1de2dfce559dc025786fa8d7b",
+      "execution_digest": "0c34730061e104a0efbaf6e9f6b159bf7ebb36b4729ac94b5136fe0ce3a75566",
+      "workspace_digest": "c23065cf8aba13e1b3f45d67cc9d549a814250d3261ce9dbbb7d71ccc92864f4",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec daemon --spec dashboard --spec image --spec omlx --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-52",
+        "REQ-dashboard-1"
+      ]
     }
   ]
 }

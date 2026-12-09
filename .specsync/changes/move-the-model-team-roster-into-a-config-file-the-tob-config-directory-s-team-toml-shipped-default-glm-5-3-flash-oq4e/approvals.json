@@ -95,6 +95,53 @@
         "core: REQUIREMENT REQ-core-52": "b914b59fd9adf550ec0dc7cb5467a5c2905ae23d24bfdd0091725189c80f48cf",
         "dashboard: REQUIREMENT REQ-dashboard-1": "2de1ce422813b3a2f9c8842394e389755712d23d8fff0c9e042d07e04d8b5825"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796785244,
+      "digest": "c788cda73e113e6a69c4e12888650d65ab95cfc1de2dfce559dc025786fa8d7b",
+      "note": "relayed=pi chat; decided-by=leif; words=Yes, re-approve; where=pi chat structured interview, 2026-12-08; recorded-by=pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e",
+        "title": "Move the model-team roster into a config file: the tob config directory's team.toml (shipped default = GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit with current seats and templates); tob guide models, the dashboard roster, and tob onboard's seatsTemplate read it; fix the stale seatsTemplate (still Flint+Qwen3.8) and remaining straggler references. Seat swaps become config edits, never code PRs (Leif, structured interview 2026-12-08)",
+        "description": "Move the model-team roster into a config file: the tob config directory's team.toml (shipped default = GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit with current seats and templates); tob guide models, the dashboard roster, and tob onboard's seatsTemplate read it; fix the stale seatsTemplate (still Flint+Qwen3.8) and remaining straggler references. Seat swaps become config edits, never code PRs (Leif, structured interview 2026-12-08)",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/",
+          "Sources/tob/",
+          "Tests/TobKitTests/",
+          "docs/MODELS.md",
+          "docs/ONBOARD.md",
+          "herdr-templates/",
+          "specs/core/",
+          "specs/dashboard/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob guide models, the dashboard roster and onboard's seatsTemplate render from team.toml (config dir, shipped default written on onboard or first read); a seat swap is a config edit with no code change; no source file hardcodes a seat row; all flint/qwen38 stale references gone from the product surface; swift test green"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "84d856ba8996544f0f911c6cd9801cfeed6426794c8d7593e43d8e4471209012",
+        "dashboard": "bbe25198ed0cb230eef2b3f8c8b3d880bd99fdd537fd9d885fb17f5b25899610"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-52": "b914b59fd9adf550ec0dc7cb5467a5c2905ae23d24bfdd0091725189c80f48cf",
+        "dashboard: REQUIREMENT REQ-dashboard-1": "a072d58e37ec7b0742301ceb6843bddf97a9d609748d57dba165489c83a7de73"
+      }
     }
   ],
   "reopenings": [],
