@@ -114,8 +114,14 @@ final class OnboardTests: XCTestCase {
     let seats = try SeatsConfig.seats(inHome: temp, env: nil)
     XCTAssertFalse(seats.isEmpty)
     XCTAssertTrue(
-      seats.contains { $0.name == "flint" },
-      "the template must seat the worker: \(seats.map { $0.name })")
+      seats.contains { $0.name == "bonsai" },
+      "the template must seat the roster's worker: \(seats.map { $0.name })")
+    // The seats step writes the team roster file too (the one source both
+    // files come from), and it carries the shipped default on a fresh Mac.
+    XCTAssertTrue(
+      FileManager.default.fileExists(atPath: temp.appendingPathComponent("team.toml").path),
+      "a fresh install gets the default team.toml")
+    XCTAssertEqual(try TeamRoster.load(configDirectory: temp).members, TeamRoster.defaultTeam)
     // The roster names provider omlx; the seats step must also write the
     // providers registry so the fresh roster actually resolves (never
     // overwriting an existing providers.toml).
@@ -135,12 +141,17 @@ final class OnboardTests: XCTestCase {
     try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
     try Onboard.providersTemplate.write(
       to: temp.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
-    try Onboard.seatsTemplate.write(
+    try Onboard.seatsTemplate().write(
       to: temp.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+    try Onboard.teamTemplate().write(
+      to: temp.appendingPathComponent("team.toml"), atomically: true, encoding: .utf8)
     // The strict registry loader must accept the template, and the roster
     // seats must resolve through it (the fresh-install contract).
     let registry = try ProviderRegistry.load(url: temp.appendingPathComponent("providers.toml"))
     XCTAssertTrue(registry.profiles.contains { $0.name == "omlx" })
+    // The written team.toml parses back to the shipped default (the writer
+    // and the loader are one contract).
+    XCTAssertEqual(try TeamRoster.load(configDirectory: temp), TeamRoster.shippedDefault)
     let seats = try SeatsConfig.seats(inHome: temp, env: nil)
     XCTAssertFalse(seats.isEmpty)
     for seat in seats {
@@ -160,6 +171,49 @@ final class OnboardTests: XCTestCase {
     let written = try String(
       contentsOf: temp.appendingPathComponent("providers.toml"), encoding: .utf8)
     XCTAssertTrue(written.contains("omlx-custom"), "an existing registry must never be overwritten")
+  }
+
+  /// The seats section is generated from the LOADED roster (the one source):
+  /// an operator's team.toml drives the seats file, and the step never
+  /// overwrites that roster.
+  func testOnboardSeatsGenerateFromTheLoadedRoster() async throws {
+    let temp = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-roster-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: temp) }
+    try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+    let custom = TeamRoster(
+      members: [
+        TeamMember(
+          key: "atlas", label: "Atlas-70B", modelID: "Atlas-70B-oQ4e",
+          seat: "worker · custom", template: "atlas-worker", role: "worker"),
+      ],
+      retired: "custom retired line"
+    )
+    try custom.tomlString().write(to: temp.appendingPathComponent("team.toml"), atomically: true, encoding: .utf8)
+    let outcome = try await Onboard.seatsOutcome(yes: true, configHome: temp, environment: nil)
+    XCTAssertTrue(outcome.passed, "the seats step must pass on an operator roster: \(outcome.detail ?? "")")
+    let seats = try SeatsConfig.seats(inHome: temp, env: nil)
+    XCTAssertEqual(seats.map(\.name), ["atlas"], "the seats follow the loaded roster, not a constant")
+    XCTAssertEqual(seats.first?.model, "omlx/Atlas-70B-oQ4e")
+    XCTAssertEqual(seats.first?.template, "atlas-worker")
+    XCTAssertEqual(seats.first?.harness, "herdr")
+    XCTAssertEqual(try TeamRoster.load(configDirectory: temp), custom, "the step never overwrites the operator's roster")
+  }
+
+  /// A malformed team.toml refuses the seats step loudly with the plain
+  /// message — the step never silently writes seats from a roster it could
+  /// not read.
+  func testOnboardSeatsRefuseAMalformedTeamToml() async throws {
+    let temp = FileManager.default.temporaryDirectory
+      .appendingPathComponent("tob-onboard-malformed-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: temp) }
+    try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+    try "this is not toml\n".write(to: temp.appendingPathComponent("team.toml"), atomically: true, encoding: .utf8)
+    let outcome = try await Onboard.seatsOutcome(yes: true, configHome: temp, environment: nil)
+    XCTAssertFalse(outcome.passed, "a malformed roster must refuse the seats step")
+    XCTAssertTrue(
+      outcome.detail?.contains("team.toml") == true,
+      "the refusal names the file: \(outcome.detail ?? "nil")")
   }
 
   // MARK: - the command, the way it is really called

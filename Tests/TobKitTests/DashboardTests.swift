@@ -2,15 +2,46 @@ import XCTest
 @testable import TobKit
 
 final class DashboardTests: XCTestCase {
-    /// REQ-dashboard-1 AC1: the team constant names exactly the served team,
-    /// with no retired member — a drift here must fail, not render.
-    func testDashboardTeamNamesTheServedTeam() {
+    /// REQ-dashboard-1 AC2: the team-constant test is now a default-constant
+    /// test — the shipped default equals the served team, with no retired
+    /// member — and the dashboard rows map from the roster, not a constant.
+    func testShippedDefaultEqualsTheServedTeam() {
         XCTAssertEqual(
-            dashboardTeam.map(\.modelID),
+            TeamRoster.defaultTeam.map(\.modelID),
             ["GLM-5.3-Flash-oQ4e-mtp", "Qwen4-35B-A3B-oQ6e-mtp", "Ternary-Bonsai-2.5-27B-mlx-2bit"]
         )
-        XCTAssertEqual(dashboardTeam.map(\.key), ["glm", "qwen", "bonsai"])
-        XCTAssertFalse(dashboardTeam.map(\.modelID).contains { $0.lowercased().contains("flint") || $0.contains("Qwen3.8") || $0.lowercased().contains("inkling") || $0.lowercased().contains("deepseek") })
+        XCTAssertEqual(TeamRoster.defaultTeam.map(\.key), ["glm", "qwen", "bonsai"])
+        XCTAssertFalse(TeamRoster.defaultTeam.map(\.modelID).contains { $0.lowercased().contains("flint") || $0.contains("Qwen3.8") || $0.lowercased().contains("inkling") || $0.lowercased().contains("deepseek") })
+        let members = dashboardTeamMembers(from: TeamRoster.shippedDefault)
+        XCTAssertEqual(members.map(\.modelID), TeamRoster.defaultTeam.map(\.modelID))
+        XCTAssertEqual(members.map(\.key), ["glm", "qwen", "bonsai"])
+        XCTAssertEqual(members.first?.seat, "orchestrator · 2nd review")
+    }
+
+    /// REQ-dashboard-1 AC1: the render is pinned against a fixture roster
+    /// file (not the constant) — the page follows the file's members, and a
+    /// member the server does not serve is marked "(unseated)", never dropped.
+    func testRenderFollowsAFixtureRosterAndMarksUnseated() {
+        let fixture = TeamRoster(
+            members: [
+                TeamMember(key: "atlas", label: "Atlas-70B", modelID: "Atlas-70B-oQ4e", seat: "worker · fixture", template: "atlas-worker", role: "worker"),
+                TeamMember(key: "hera", label: "Hera-9B", modelID: "Hera-9B-oQ8e", seat: "checker · fixture", template: "hera-checker", role: "checker"),
+            ],
+            retired: "fixture retired line"
+        )
+        var snapshot = DashboardSnapshot()
+        // The server serves only the first fixture member.
+        snapshot.servedModels = ["Atlas-70B-oQ4e"]
+        let html = DashboardRenderer.html(snapshot, roster: fixture)
+        XCTAssertTrue(html.contains("Atlas-70B"), "the fixture member renders")
+        XCTAssertTrue(html.contains("worker · fixture"), "the fixture seat line renders")
+        XCTAssertTrue(html.contains("Hera-9B"), "the unserved member renders, never dropped")
+        XCTAssertTrue(html.contains("(unseated)"), "the unserved member is marked (unseated)")
+        XCTAssertFalse(html.contains("GLM-5.3-Flash-oQ4e-mtp"), "the render follows the file, not the shipped constant")
+        // With the served list unknown (empty), nothing is marked — the
+        // render never guesses the server's state.
+        let unknown = DashboardRenderer.html(DashboardSnapshot(), roster: fixture)
+        XCTAssertFalse(unknown.contains("(unseated)"))
     }
 
     func testModelKeyFromAgentName() {
@@ -115,6 +146,10 @@ final class DashboardTests: XCTestCase {
         XCTAssertEqual(rows[0].values, [85, nil, nil])
         XCTAssertEqual(rows[1].values, [99, nil, nil])
         XCTAssertEqual(rows[1].gates, "1 violation (worst 0%, n=7)")
+        // The filter derives from the roster's tokens: a fixture roster keeps
+        // only its own members' rows.
+        let fixtureRows = dashboardParseScorecard(text, areas: ["Tool calls"], teamNames: ["GLM-5.3-Flash", "GLM"])
+        XCTAssertEqual(fixtureRows.map(\.name), ["GLM-5.3-Flash"], "the fixture roster's tokens decide the filter")
     }
 
     func testParseRecallKeepsFirstUncachedRun() {

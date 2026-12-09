@@ -135,11 +135,11 @@ final class OnboardLiveTests: XCTestCase {
             let quest = try Quest.newQuest(
                 root: quests, goal: "live onboard smoke: greet the seated party", kind: .quest)
             // The quest step drives a quest with an assigned worker subquest —
-            // the seats template's worker is flint.
-            _ = try Quest.addSubquest(root: quests, questId: quest.id, goal: "greet the seated party", worker: "flint")
+            // the seats template's worker is bonsai (the roster's worker seat).
+            _ = try Quest.addSubquest(root: quests, questId: quest.id, goal: "greet the seated party", worker: "bonsai")
             // Snapshot the seats this run could spawn BEFORE the flow: only
             // sessions that are NEW after the walk get stopped — a pre-existing
-            // tob-flint (a real worker or another run's seat) is not ours to kill.
+            // tob-bonsai (a real worker or another run's seat) is not ours to kill.
             let preHerdr = HerdrHarness(client: HcClient(executable: TobKit().hcBinary), environment: ProcessInfo.processInfo.environment)
             let preexistingSessions = Set(((try? preHerdr.ls()) ?? []).compactMap { $0.name }.filter { $0.hasPrefix("tob-") })
             let startedAt = Date()
@@ -187,7 +187,7 @@ final class OnboardLiveTests: XCTestCase {
             // herdr-core processes at cleanup). Stop the exact session id(s)
             // this run spawned — the spawned session id(s) from this run's own
             // flow — never a glob over all `tob-*` (a concurrent suite's
-            // `tob-live-*` or a real worker's `tob-flint` is not this run's
+            // `tob-live-*` or a real worker's `tob-bonsai` is not this run's
             // child and must not be swept here).
             let kit = TobKit()
             let herdr = HerdrHarness(client: HcClient(executable: kit.hcBinary), environment: ProcessInfo.processInfo.environment)

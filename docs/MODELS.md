@@ -8,7 +8,7 @@ kind: doc
 tags: [model:qwen4, family:alibaba, role:general-agent, needs-review]
 sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/local-ai-bakeoff/omlx-vs-ollama-2026-11-20/GRADES.md, ~/Agents/vault/inbox/2026-11-20-*.md, ~/Vault/agents/inbox/2026-12-07-model-team-seats-2026-12-06-*.md, .build/debug/tob omlx status]
 agent_review: {by: omlx/Qwen3.8-27B-oQ6e-mtp (qwen38-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (4 findings), fixed in bb122b8; pass on re-check}
-updates: [{by: omlx/Qwen4-35B-A3B-oQ6e-mtp (qwen4-worker), date: 2026-12-08, what: re-seated to the 2026-12-06/07 team (Flint and Qwen3.8 retired, Ternary-Bonsai seated, Qwen3-Coder-Next removed), corrected the context-window table and template names, marked the 2026-11-21 measurement sections historical, agent_review: pending}]
+updates: [{by: omlx/Qwen4-35B-A3B-oQ6e-mtp (qwen4-worker), date: 2026-12-08, what: re-seated to the 2026-12-06/07 team (Flint and Qwen3.8 retired, Ternary-Bonsai seated, Qwen3-Coder-Next removed), corrected the context-window table and template names, marked the 2026-11-21 measurement sections historical, agent_review: pending}, {by: pi worker (hc t14z), date: 2026-12-09, what: pointed the seated roster at team.toml as operative — the roster moved out of product code into the tob config directory; guide, dashboard and onboard render from the file, agent_review: pending}]
 human_review: pending
 ---
 
@@ -27,7 +27,13 @@ decides it. It is not a save point you can roll back. Put the house rules in the
 
 ## 1. Seated models
 
-The current oMLX team (seats set by Leif 2026-12-06, amended 2026-12-07):
+The operative roster is the config file `team.toml` in the tob config directory
+(`~/.config/tob/team.toml`, `TOB_CONFIG_HOME` override): `tob guide models`,
+the dashboard roster and `tob onboard`'s seats all render from that file, and
+seat swaps are config edits — never code PRs. A missing file renders the
+shipped default; a row naming a model the server does not serve is marked
+unseated, never silently dropped. The shipped default is the current oMLX team
+(seats set by Leif 2026-12-06, amended 2026-12-07); this table documents it:
 
 | Seat | Model | Template | Role |
 |---|---|---|---|
