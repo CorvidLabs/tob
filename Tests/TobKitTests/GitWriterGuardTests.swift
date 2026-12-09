@@ -62,6 +62,9 @@ final class GitWriterGuardTests: XCTestCase {
             XCTAssertTrue(checkoutName.hasSuffix(checkout.lastPathComponent), "the refusal names the checkout")
             XCTAssertTrue(String(describing: error).contains("own worktree"), "the refusal tells the caller the fix: \(error)")
         }
+        let refused = dir.appendingPathComponent("\(me + 1).json")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: refused.path),
+                       "a refused claim removes the record it wrote before listing holders")
     }
 
     func testStaleDeadPidHolderDoesNotRefuse() throws {

@@ -19,10 +19,7 @@ jobs:
     # (REQ-ci-1 two-phase) moves this back to a hosted runner.
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 30
-    env:
-      # The self-hosted runner is the CI Mac; Xcode 26.3 provides the
-      # toolchain swift-log needs (tools 6.2).
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    # The CI Mac's installed Xcode, same as the build job. No DEVELOPER_DIR pin.
     permissions:
       contents: write
     steps:

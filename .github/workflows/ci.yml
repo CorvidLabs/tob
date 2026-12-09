@@ -28,7 +28,7 @@ jobs:
   archive:
     name: Archive
     # Self-hosted while private (REQ-ci-1 two-phase): the CorvidLabs CI Mac
-    # fleet takes CI + labels jobs; release.yml stays hosted. The day-one gate
+    # fleet takes CI, labels, and release jobs. The day-one gate
     # for fork PRs is "Require approval for all external contributors" (repo
     # settings). At the visibility switch every workflow returns to hosted.
     runs-on: [self-hosted, macOS, ARM64]
@@ -66,7 +66,7 @@ jobs:
         if: always() && steps.sessions.outcome == 'failure'
         run: exit 1
 
-  # Hosted-runner guard (REQ-ci-1 enforcement, Grok audit 2026-12-07): prose
+  # Runner-policy guard (REQ-ci-1 enforcement, Grok audit 2026-12-07): prose
   # did not stop release.yml landing self-hosted on a branch, so a job
   # enforces the runner choices. Two-phase (REQ-ci-1): private = the guard
   # fails when release.yml runs on a HOSTED runner (paid minutes for nothing
@@ -94,7 +94,7 @@ jobs:
             fi
             echo "Repository is private: release.yml is self-hosted. OK."
           else
-            echo "Repository is public: the hosted-only check above governs."
+            echo "Repository is public: the next step checks that no workflow names a self-hosted runner."
           fi
       - name: A public repository must have no self-hosted runners
         env:

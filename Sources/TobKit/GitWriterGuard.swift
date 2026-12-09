@@ -104,20 +104,27 @@ public enum GitWriterGuard {
 
     /// The one-writer check for `tob harness run`: refuse when another live
     /// agent holds the checkout; otherwise record this process as the holder.
+    /// The record is written before the directory is listed, so two claims
+    /// that would both have seen an empty directory cannot both proceed.
     /// Never throws on probe failure (no git dir, git absent): a checkout that
     /// cannot be probed is not held — the guard degrades honestly.
+    ///
+    /// The record is this launcher's pid. `release` removes it when
+    /// `tob harness run` returns, including when a daemon-owned session keeps
+    /// writing after that return. This guard does not follow that session.
     public static func claim(cwd: URL, environment: [String: String], selfPid: Int32 = ProcessInfo.processInfo.processIdentifier) throws {
         guard let gitDir = gitDirectory(forCwd: cwd, environment: environment) else { return }
         let dir = holdersDirectory(gitDir: gitDir)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let recordURL = dir.appendingPathComponent("\(selfPid).json", isDirectory: false)
+        let record: [String: Any] = ["pid": Int(selfPid), "cwd": cwd.path, "recordedAt": ISO8601DateFormatter().string(from: Date()), "bootID": Self.currentBootID()]
+        let payload = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
+        try payload.write(to: recordURL, options: .atomic)
         let holders = liveHolders(in: dir, selfPid: selfPid)
         if let holder = holders.first {
+            try? FileManager.default.removeItem(at: recordURL)
             throw GuardError.held(holder, checkout: cwd.path)
         }
-        let record: [String: Any] = ["pid": Int(selfPid), "cwd": cwd.path, "recordedAt": ISO8601DateFormatter().string(from: Date()), "bootID": Self.currentBootID()]
-        let recordURL = dir.appendingPathComponent("\(selfPid).json", isDirectory: false)
-        let payload = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
-        try payload.write(to: recordURL)
     }
 
     /// Remove this process's holder record (called on the spawn's exit paths).

@@ -52,7 +52,6 @@ files:
   - Sources/TobKit/HumanIntent.swift
   - Sources/TobKit/Character.swift
   - Sources/TobKit/PartyDps.swift
-  - Sources/TobKit/DaemonRune.swift
   - Sources/TobKit/DaemonRuneClient.swift
   - Sources/TobKit/DaemonHandle.swift
   - Sources/TobKit/TemplateBodyLoader.swift

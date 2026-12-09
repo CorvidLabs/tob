@@ -1,7 +1,7 @@
 import Foundation
 
 // MARK: - Per-session generation rate from the driven agent's own session record
-// (REQ-core-53: the bench's tok/s comes from the session itself, never from the
+// (REQ-core-59: the bench's tok/s comes from the session itself, never from the
 // oMLX machine-wide usage counter.)
 
 /**
@@ -79,8 +79,8 @@ public enum PiSessionUsageSampler {
 
     /// The directory name pi derives from a cwd path: the path terminated
     /// with `/`, then every `/` replaced by `-`, then wrapped in `-` on both
-    /// sides (`/Users/tob/Development/CorvidLabs` →
-    /// `--Users-tob-Development-CorvidLabs--`, `/private/tmp` →
+    /// sides (`/Users/example/Development/CorvidLabs` →
+    /// `--Users-example-Development-CorvidLabs--`, `/private/tmp` →
     /// `--private-tmp--`), pinned against pi's real session directories.
     public static func slug(forCwdPath path: String) -> String {
         "-" + (path.hasSuffix("/") ? path : path + "/").replacingOccurrences(of: "/", with: "-") + "-"

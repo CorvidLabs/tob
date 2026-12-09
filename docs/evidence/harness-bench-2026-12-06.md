@@ -1,7 +1,7 @@
 # Harness bench — Herdr vs Rune (fair run)
 
 Change: fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file
-Date: 2026-12-06 · Tree: /Users/tob/Development/_tob, branch party-harness-driving, base e345ee08 → bench commit 8ab06a2e (+ review rework)
+Date: 2026-12-06 · Tree: /Users/example/Development/_tob, branch party-harness-driving, base e345ee08 → bench commit 8ab06a2e (+ review rework)
 
 ## Method (fixed before either run)
 

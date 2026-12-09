@@ -7,7 +7,7 @@ final class PiSessionUsageTests: XCTestCase {
 
     func testSlugMatchesPiSessionDirectoryNames() {
         // The real directories observed under ~/.pi/agent/sessions:
-        XCTAssertEqual(PiSessionUsageSampler.slug(forCwdPath: "/Users/tob/Development/CorvidLabs"), "--Users-tob-Development-CorvidLabs--")
+        XCTAssertEqual(PiSessionUsageSampler.slug(forCwdPath: "/Users/example/Development/CorvidLabs"), "--Users-example-Development-CorvidLabs--")
         XCTAssertEqual(PiSessionUsageSampler.slug(forCwdPath: "/private/tmp"), "--private-tmp--")
         XCTAssertEqual(PiSessionUsageSampler.slug(forCwdPath: "/private/tmp/bench"), "--private-tmp-bench--")
         // The sampler standardizes /tmp → /private/tmp before slugging; the raw
