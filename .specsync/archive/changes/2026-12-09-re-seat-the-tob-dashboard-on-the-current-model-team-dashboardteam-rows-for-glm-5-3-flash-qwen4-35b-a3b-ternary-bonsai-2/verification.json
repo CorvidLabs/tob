@@ -1,0 +1,114 @@
+{
+  "timestamp": 1796772981,
+  "commit": "a5c1bd1499b152f6ba1a46dd28ea9d71ddf27c87",
+  "contract_digest": "93681ccd9499d121f76a368a57cb2af5cc0f7f379445e82ed69f90383c08a50d",
+  "execution_digest": "1aa53733ce091cb2148fbe0f6ca936f9de34530ed00a7fb9598099aa59caad2a",
+  "workspace_digest": "9f1e2a10241a0ba738a9a005df364dbcb62472d91216122a591c460755da4ef7",
+  "acceptance_input_digest": "543eab0c73405475aa767c20ecabff02784a516f59368ad6dda580db94e9aff4",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "Sources/TobKit/Dashboard.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "e09423edff62808886b9ca58cafa54cd5a37eae6d0f3cb6cb792d5809710196c",
+        "entry_digest": "f83e0b2ae3db81d093654a72b5ea2fce1c663712796bc645ecc5f1befce6b6bf",
+        "owners": [
+          "dashboard"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/DashboardTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7bb155414b2187f8367da500fcb721b70c9939034687f4761eafe5373e0f93f4",
+        "entry_digest": "e78cec7f90eeae1b75bdb8c1c11689c158cfe7870be41ab5373f09e613afbd87",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "specs/dashboard/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8779da6c878d51f61d101b031a3c8b023ef00fb761cc63080cb76dd8ce47bb53",
+        "entry_digest": "63bfd30e2ff56f0176789cfd614ce44ef51e7f2863b7a49ef5cae9229e662279",
+        "owners": [
+          "dashboard"
+        ]
+      },
+      {
+        "path": "specs/dashboard/dashboard.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "52dfecee00962a49cd6542cb3633e962b2bfa7d34d633059ef400378c17a82c4",
+        "entry_digest": "e8ff394018fc1850c79500ef32853b75ae91edbdbb8f23894d8fa802f5b0cdeb",
+        "owners": [
+          "dashboard"
+        ]
+      },
+      {
+        "path": "specs/dashboard/history/fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ad199f458fb95aae7d8602dc4116c92eea6d2028f208469274d7645782d11f58",
+        "entry_digest": "18f2880f40045c11f6ec68401938e893aff726cb6f95f9c79bb80aca36491ff1",
+        "owners": [
+          "dashboard"
+        ]
+      },
+      {
+        "path": "specs/dashboard/history/re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2488b1eee720186b6ecb2d363e4f3bc143300e8672347541d1dd5df54c3eec9d",
+        "entry_digest": "c785009ee8c910451787c8b09c646a92ef0dfb07bbaf286558fc1dc625f12fd8",
+        "owners": [
+          "dashboard"
+        ]
+      },
+      {
+        "path": "specs/dashboard/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "153305ef5a6abe92f071317b704a405cddfb2731ee1d697dd5929cf1e82fb9a0",
+        "entry_digest": "de069b22124998bb49afa53de81b4b76c274004aea20efd8cbcc67412bbae349",
+        "owners": [
+          "dashboard"
+        ]
+      },
+      {
+        "path": "specs/dashboard/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0104cf1ee5de95dab79b86114790dd2c7944108288554948e12e7ce401e6cec7",
+        "entry_digest": "c8eda1148c6508dffa754bb54d71a3978ea449c95668d8683070d2c0464da3ef",
+        "owners": [
+          "dashboard"
+        ]
+      },
+      {
+        "path": "specs/dashboard/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ccd666f659ec8a5283e364b3c403d64c7d972d77916bac8e545a370aa2d06fff",
+        "entry_digest": "8d81dce360893bac071bcdd78d99631cde44ffcf4550496580e5133933765931",
+        "owners": [
+          "dashboard"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec dashboard",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-dashboard-1"
+  ]
+}

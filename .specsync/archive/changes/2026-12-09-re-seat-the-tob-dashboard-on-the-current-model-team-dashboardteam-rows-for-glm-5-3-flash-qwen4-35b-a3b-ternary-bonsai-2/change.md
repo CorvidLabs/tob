@@ -1,6 +1,6 @@
 ---
 id: re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2
-state: verifying
+state: archived
 type: feature
 base_commit: 312f45cc6879cedcee0dddc572f6f11fbb06106b
 ---

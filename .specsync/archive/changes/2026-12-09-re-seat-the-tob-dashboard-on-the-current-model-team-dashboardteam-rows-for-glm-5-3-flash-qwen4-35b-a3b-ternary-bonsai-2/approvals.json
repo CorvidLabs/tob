@@ -75,6 +75,13 @@
       "approved_delta_bases": {
         "dashboard: REQUIREMENT REQ-dash-5": "275c4ec097b83f4950f205eef26051ba67f6242bc266b18058946250ada3a8da"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796777435,
+      "digest": "75bb37f5068205138772249c17ea09d62f7d68d242872643f7cdffe5475c3e2a",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
