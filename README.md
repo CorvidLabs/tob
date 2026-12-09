@@ -39,7 +39,7 @@ local ComfyUI or diffusers install, agent orchestration wants Herdr Core and
 the [chough](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
-**Version 0.5.1.** See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.6.0.** See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 

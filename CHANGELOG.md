@@ -2,7 +2,18 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-09
+
+### Added
+- **team-roster-as-config** — the model team roster lives in `team.toml` in
+  the tob config directory (shipped default: GLM-5.3-Flash-oQ4e-mtp,
+  Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit). `tob guide
+  models`, `tob env`, the dashboard and `tob onboard` render from the loaded
+  roster; a missing file renders the shipped default, a malformed file
+  refuses loudly, and an unserved model renders marked `(unseated)`. Seat
+  swaps are config edits, never code changes. `herdr-templates/` mirrors the
+  machine's live template set. (REQ-core-52/54, REQ-dashboard-1, REQ-quest-1;
+  approved and shipped through the SpecSync lifecycle, Bonsai-reviewed.)
 
 ### Fixed
 - **docs: front-door retired-seat sweep** — `README.md` and `docs/OMLX.md` no
