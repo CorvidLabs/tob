@@ -11,6 +11,11 @@ public enum GitWriterGuard {
         public let pid: Int32
         public let cwd: String
         public let recordedAt: Date
+        /// The boot identifier the pid was recorded under (REQ-core-56: holder
+        /// records are "scoped by pid and boot id"): a record from a previous
+        /// boot whose pid a live process has reused must not refuse — pid
+        /// reuse across boots is exactly the false-refusal case.
+        public let bootID: String?
     }
 
     public enum GuardError: Error, CustomStringConvertible {
@@ -48,6 +53,19 @@ public enum GitWriterGuard {
         kill(pid, 0) == 0 || errno == EPERM
     }
 
+    /// This boot's identifier (sysctl kern.boottime): holder records are
+    /// scoped by pid AND boot id (REQ-core-56), so a live pid that is a
+    /// reuse from a previous boot never stands in for a recorded holder.
+    static func currentBootID() -> String {
+        var boottime = timeval()
+        var size = MemoryLayout<timeval>.size
+        var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
+        if sysctl(&mib, 2, &boottime, &size, nil, 0) == 0 {
+            return "\(boottime.tv_sec).\(boottime.tv_usec)"
+        }
+        return "unknown"
+    }
+
     /// Record one holder per live agent: pid + cwd + timestamp. A record whose
     /// pid is dead (or past the staleness bound) is ignored and removed.
     static func liveHolders(in dir: URL, selfPid: Int32) -> [Holder] {
@@ -72,6 +90,12 @@ public enum GitWriterGuard {
                 try? FileManager.default.removeItem(at: record)
                 continue
             }
+            // A pid alive under a DIFFERENT boot than the record's is a reused
+            // pid, not the recorded holder: stale by construction.
+            if let holderBoot = holder.bootID, holderBoot != Self.currentBootID() {
+                try? FileManager.default.removeItem(at: record)
+                continue
+            }
             guard recordPid != selfPid else { continue }
             live.append(holder)
         }
@@ -90,7 +114,7 @@ public enum GitWriterGuard {
         if let holder = holders.first {
             throw GuardError.held(holder, checkout: cwd.path)
         }
-        let record: [String: Any] = ["pid": Int(selfPid), "cwd": cwd.path, "recordedAt": ISO8601DateFormatter().string(from: Date())]
+        let record: [String: Any] = ["pid": Int(selfPid), "cwd": cwd.path, "recordedAt": ISO8601DateFormatter().string(from: Date()), "bootID": Self.currentBootID()]
         let recordURL = dir.appendingPathComponent("\(selfPid).json", isDirectory: false)
         let payload = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
         try payload.write(to: recordURL)
