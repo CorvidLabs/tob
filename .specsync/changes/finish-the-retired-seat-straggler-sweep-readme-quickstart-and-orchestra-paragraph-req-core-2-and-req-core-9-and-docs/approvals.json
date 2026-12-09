@@ -1,0 +1,48 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796790253,
+      "digest": "b6360e7d1172d80d4ba2abe816dae00e88e14c10b3696523b82e6e75d08ce23f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "finish-the-retired-seat-straggler-sweep-readme-quickstart-and-orchestra-paragraph-req-core-2-and-req-core-9-and-docs",
+        "title": "Finish the retired-seat straggler sweep: README quickstart and orchestra paragraph, REQ-core-2 and REQ-core-9, and docs/OMLX.md must describe the current served team (GLM-5.3-Flash, Qwen4-35B, Ternary-Bonsai) and team.toml roster, matching REQ-core-52 and the binary; found by Grok dogfood round 2",
+        "description": "Finish the retired-seat straggler sweep: README quickstart and orchestra paragraph, REQ-core-2 and REQ-core-9, and docs/OMLX.md must describe the current served team (GLM-5.3-Flash, Qwen4-35B, Ternary-Bonsai) and team.toml roster, matching REQ-core-52 and the binary; found by Grok dogfood round 2",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/TeamRoster.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Tests/TobKitTests/WordingDriftTests.swift",
+          "docs/OMLX.md",
+          "specs/core/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Zero present-tense retired-seat references outside docs history/archives/tests/retired-lists: README quickstart names the current served models and shows a team.toml-based example; REQ-core-2 and REQ-core-9 agree with REQ-core-52 and the measured tob guide models output; docs/OMLX.md describes the current three-model orchestra; swift test green with an unchanged or higher count; WordingDriftTests updated where they pin the changed text"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "86c83d9ed766d118d09a6fe605db929d980b62f06c8d972cd3d7fa88b6b2a3a7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-2": "be40231be3d7f6bd3dda1b8a3ff8c148174f9bd1ac9a7cd28a9f70cdadfb86e9",
+        "core: REQUIREMENT REQ-core-9": "62ba7f6778088ff30af69a7d557dbcaffff80a576e0be9da6561facd116c2583"
+      }
+    }
+  ],
+  "reopenings": []
+}

@@ -24,7 +24,16 @@ changes. Changes archived before the journal began are in [.specsync/archive/cha
 
 Newest posts:
 
-- none yet
+- [PR #104 merged to main](journal/2026-12-09-pr-104-merged-to-main.md) (2026-12-09, shipped)
+- [Re-seat the dashboard on the current model team](journal/2026-12-09-re-seat-the-dashboard-on-the-current-model-team.md) (2026-12-09, shipped)
+- [Update tob's model guide to the current team](journal/2026-12-08-update-tob-s-model-guide-to-the-current-team.md) (2026-12-08, shipped)
+- [Fix F1-F14 findings from Fable's external review of tob v0.4.0](journal/2026-12-08-fix-f1-f14-findings-from-fable-s-external-review-of-tob-v0-4-0.md) (2026-12-08, shipped)
+- [The 2026-12-05 rewrite orphaned the specsync workflow-v2 baseline cutoff](journal/2026-12-06-the-2026-12-05-rewrite-orphaned-the-specsync-workflow-v2.md) (2026-12-06, learned)
+- [Take CorvidLabs/tob from private CI on a trusted self-hosted Mac to…](journal/2026-12-06-take-corvidlabs-tob-from-private-ci-on-a-trusted-self-hosted.md) (2026-12-06, closed)
+- [Hosted-runner flip: the working record](journal/2026-12-06-hosted-runner-flip-the-working-record.md) (2026-12-06, shipped)
+- [Extract the rune session engine into a local SwiftPM package](journal/2026-12-06-extract-the-rune-session-engine-into-a-local-swiftpm-package.md) (2026-12-06, closed)
+- [Fix the 2026-12-05 verification-sweep findings](journal/2026-12-05-fix-the-2026-12-05-verification-sweep-findings.md) (2026-12-05, shipped)
+- [Implement REQ-core-50 provider registry slice 1](journal/2026-12-05-implement-req-core-50-provider-registry-slice-1.md) (2026-12-05, closed)
 
 ## Where things live
 
@@ -32,14 +41,18 @@ Newest posts:
 - Contracts and requirements: [specs/](../specs/)
 - Archived native changes: [.specsync/archive/](../.specsync/archive/)
 - Chough's records: [.chough/README.md](../.chough/README.md)
+- Finished sessions: [.chough/archive/sessions/](../.chough/archive/sessions/)
 - Tasks: [fledge.toml](../fledge.toml)
 
 ## Open bugs
 
-- none
+1 open bug, blocking first, then newest.
+
+- [2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared](../.chough/bugs/2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared.md) leak guard flags the repo's own directory name in declared affected paths (open)
 
 ## Rules, skills and decisions
 
+- [hi/AGENTS.md](../hi/AGENTS.md)
 - [.agents/skills/chough-workflow/SKILL.md](../.agents/skills/chough-workflow/SKILL.md)
 - [specs/core/context.md](../specs/core/context.md)
 - [specs/dashboard/context.md](../specs/dashboard/context.md)
@@ -47,6 +60,7 @@ Newest posts:
 - [specs/omlx/context.md](../specs/omlx/context.md)
 - [specs/package/context.md](../specs/package/context.md)
 - [specs/pi/context.md](../specs/pi/context.md)
+- [specs/quest/context.md](../specs/quest/context.md)
 - [specs/vault/context.md](../specs/vault/context.md)
 - [.specsync/sdd.json](../.specsync/sdd.json)
 
@@ -54,12 +68,15 @@ Newest posts:
 
 Each module's lessons stay in its lesson source:
 
+- ci: `specs/ci/context.md` (not present), 0 lessons
 - core: [specs/core/context.md](../specs/core/context.md), 0 lessons
+- daemon: `specs/daemon/context.md` (not present), 0 lessons
 - dashboard: [specs/dashboard/context.md](../specs/dashboard/context.md), 0 lessons
 - image: [specs/image/context.md](../specs/image/context.md), 0 lessons
 - omlx: [specs/omlx/context.md](../specs/omlx/context.md), 0 lessons
 - package: [specs/package/context.md](../specs/package/context.md), 0 lessons
 - pi: [specs/pi/context.md](../specs/pi/context.md), 0 lessons
+- quest: [specs/quest/context.md](../specs/quest/context.md), 0 lessons
 - vault: [specs/vault/context.md](../specs/vault/context.md), 0 lessons
 
 Lessons that span projects:
@@ -68,7 +85,9 @@ Lessons that span projects:
 
 Lesson bundles of the newest 3 archived changes:
 
-- none
+- [move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e](../.specsync/archive/changes/2026-12-09-move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e/lesson-bundle.md), Move the model-team roster into a config file: the tob config directory's team.toml (shipped default = GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit with current seats and templates); tob guide models, the dashboard roster, and tob onboard's seatsTemplate read it; fix the stale seatsTemplate (still Flint+Qwen3.8) and remaining straggler references. Seat swaps become config edits, never code PRs (Leif, structured interview 2026-12-08)
+- [re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2](../.specsync/archive/changes/2026-12-09-re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2/lesson-bundle.md), Re-seat the tob dashboard on the current model team: dashboardTeam rows for GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B-mlx-2bit; dashboardModelKey classifies bonsai/ternary agents; name map and scorecard filter updated; DashboardTests updated. Fixes the reviewer's MINOR-5 from the guide change
+- [update-tob-s-model-guide-orchestrasummary-and-docs-models-md-to-the-current-seated-team-replace-the-retired-flint-seat](../.specsync/archive/changes/2026-12-08-update-tob-s-model-guide-orchestrasummary-and-docs-models-md-to-the-current-seated-team-replace-the-retired-flint-seat/lesson-bundle.md), Update tob's model guide (orchestraSummary and docs/MODELS.md) to the current seated team: replace the retired Flint seat with Ternary-Bonsai-2.5-27B-mlx-2bit, correct the context-window wording, and lock the new seats in the wording-drift tests. Fixes Grok's 2026-12-08 MAJOR-2
 
 ## Snapshots and briefs
 
