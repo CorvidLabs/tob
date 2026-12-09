@@ -1,7 +1,7 @@
 # Second-check review: `tob context`
 
 **Reviewer:** qwen3.8 (secondary / fast check — NOT the primary reviewer; primary = nemotron-super)
-**Repo:** /Users/tob/Development/_tob (LocalTools, Swift 6, swift-tools 6.0, Swift 6.4.2)
+**Repo:** ~/Development/_tob (LocalTools, Swift 6, swift-tools 6.0, Swift 6.4.2)
 **Scope:** read-only review of the `context` command. No source edited, nothing staged/committed.
 **Date:** 2026-11-19
 
