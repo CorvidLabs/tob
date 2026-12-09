@@ -98,7 +98,7 @@ final class TeamRosterTests: XCTestCase {
                 if case .invalidLine(1, let detail) = $0 { return detail.contains("outside") } else { return false }
             }),
             ("unknown section", "[teams]\nretired = \"x\"\n", {
-                if case .invalidLine(1, _) = $0 { return true } else { return false }
+                if case .invalidLine(1, let detail) = $0 { return detail.contains("\"[teams]\"") && !detail.contains("[[teams]") } else { return false }
             }),
             ("unknown array section", "[[people]]\nkey = \"x\"\n", {
                 if case .invalidLine(1, _) = $0 { return true } else { return false }
@@ -137,7 +137,7 @@ final class TeamRosterTests: XCTestCase {
                 if case .unknownField(8, "colour") = $0 { return true } else { return false }
             }),
             ("unknown meta field", "[meta]\nretired = \"x\"\nowner = \"me\"\n", {
-                if case .invalidLine(3, let detail) = $0 { return detail.contains("owner") } else { return false }
+                if case .unknownField(3, "owner") = $0 { return true } else { return false }
             }),
             ("duplicate member key", """
             [[member]]
@@ -157,6 +157,18 @@ final class TeamRosterTests: XCTestCase {
             role = "checker"
             """, {
                 if case .duplicateKey("a", 9) = $0 { return true } else { return false }
+            }),
+            ("duplicate field inside one row", """
+            [[member]]
+            key = "a"
+            key = "b"
+            label = "A-1B"
+            modelID = "A-1B-oQ4e"
+            seat = "worker"
+            template = "a-worker"
+            role = "worker"
+            """, {
+                if case .invalidLine(3, let detail) = $0 { return detail.contains("duplicate field \"key\"") } else { return false }
             }),
             ("no members", "[meta]\nretired = \"x\"\n", {
                 if case .noMembers = $0 { return true } else { return false }

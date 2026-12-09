@@ -252,7 +252,7 @@ public struct TeamRoster: Sendable, Equatable {
             if line.hasPrefix("[[") && line.hasSuffix("]]") {
                 let inner = String(line.dropFirst(2).dropLast(2)).trimmingCharacters(in: .whitespaces)
                 guard inner == "member" else {
-                    throw TeamRosterError.invalidLine(lineNumber, "unknown section \"[\(line)]\" (the file carries [[member]] rows and one [meta] table)")
+                    throw TeamRosterError.invalidLine(lineNumber, "unknown section \"\(line)\" (the file carries [[member]] rows and one [meta] table)")
                 }
                 try closeMember()
                 inMeta = false
@@ -262,7 +262,7 @@ public struct TeamRoster: Sendable, Equatable {
             if line.hasPrefix("[") && line.hasSuffix("]") {
                 let inner = String(line.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces)
                 guard inner == "meta" else {
-                    throw TeamRosterError.invalidLine(lineNumber, "unknown section \"[\(line)]\" (the file carries [[member]] rows and one [meta] table)")
+                    throw TeamRosterError.invalidLine(lineNumber, "unknown section \"\(line)\" (the file carries [[member]] rows and one [meta] table)")
                 }
                 try closeMember()
                 inMeta = true
@@ -284,7 +284,7 @@ public struct TeamRoster: Sendable, Equatable {
             }
             if inMeta {
                 guard key == "retired" else {
-                    throw TeamRosterError.invalidLine(lineNumber, "unknown field \"\(key)\" in [meta] (the table carries retired)")
+                    throw TeamRosterError.unknownField(lineNumber, key)
                 }
                 retired = value
                 continue
@@ -294,6 +294,9 @@ public struct TeamRoster: Sendable, Equatable {
             }
             guard ["key", "label", "modelID", "seat", "template", "role"].contains(key) else {
                 throw TeamRosterError.unknownField(lineNumber, key)
+            }
+            if fields[key] != nil {
+                throw TeamRosterError.invalidLine(lineNumber, "duplicate field \"\(key)\" in the [[member]] row starting at line \(memberStart)")
             }
             fields[key] = value
         }
