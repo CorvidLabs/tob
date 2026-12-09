@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "finish-the-retired-seat-straggler-sweep-readme-quickstart-and-orchestra-paragraph-req-core-2-and-req-core-9-and-docs",
+  "implementation_commit": "571e614aab084def45322a2b6a3c19886b7d8554",
+  "implementation_tree": "a547f83071801ae121cf6f2d9c5778fbbb0a5a05",
+  "contract_digest": "ed7f79b01b8920b4ba96b2e51b18ab1322081d38d1a8d1eded55b15b442cc918",
+  "workspace_digest": "e53e79c379015f83ca9e491f5fb622e791a6c863c9254b439e64f86bc044176e",
+  "closing_digest": "d1034d60cab8e17442c94cac5d581774e1c447d79313cfbade91074a96372546",
+  "review_digest": "1e5be4ae8bf0cb20cbdd02d00e760c65f2741066060b1f878b8277150c5039e4",
+  "finalization_digest": "077bb243aaa6ad1a8a98d8b01de122a9c0a75a3d57633b34854e91703e248540",
+  "timestamp": 1796795641
+}
