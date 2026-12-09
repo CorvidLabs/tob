@@ -88,8 +88,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$IS_PRIVATE" = "true" ]; then
-            if grep -q "runs-on: macos-1[0-9]" .github/workflows/release.yml; then
-              echo "::error title=Runner policy guard::release.yml runs on a hosted runner while the repository is private — paid minutes for nothing (REQ-ci-1 two-phase, Leif 2026-12-09: self-hosted while private)."
+            if ! grep -E "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/release.yml >/dev/null 2>&1; then
+              echo "::error title=Runner policy guard::release.yml does not run on the self-hosted runner while the repository is private — paid minutes for nothing, whatever the hosted name or list form (REQ-ci-1 two-phase, Leif 2026-12-09: self-hosted while private)."
               exit 1
             fi
             echo "Repository is private: release.yml is self-hosted. OK."
@@ -102,9 +102,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$IS_PRIVATE" != "true" ]; then
-            if grep -E "^[[:space:]]*runs-on:.*self-hosted" .github/workflows/*.yml >/dev/null 2>&1; then
+            if grep -E "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/*.yml >/dev/null 2>&1; then
               echo "::error title=Runner policy guard::The repository is public and a workflow still names a self-hosted runner — every workflow must be hosted-only at the visibility switch (REQ-ci-1 two-phase)."
-              grep -rn "self-hosted" .github/workflows/
+              grep -En "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/*.yml
               exit 1
             fi
             echo "Repository is public and no self-hosted runners are named. OK."
