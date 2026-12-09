@@ -114,6 +114,16 @@
         "REQ-core-52",
         "REQ-dashboard-1"
       ]
+    },
+    {
+      "timestamp": 1796785469,
+      "commit": "187759f91a04ec3ad0676a6d49cba9a7c24a323f",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-quest-1; add a row for it to the `## Requirement evidence` table in .specsync/changes/move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e/testing.md"
     }
   ]
 }

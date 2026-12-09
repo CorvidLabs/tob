@@ -14,6 +14,8 @@ artifact: testing
 | Requirement | Evidence |
 |---|---|
 | REQ-core-54 | swift test TeamRosterTests + guide/dashboard/onboard render tests |
+| REQ-dashboard-1 | DashboardTests.testModelKeyFromAgentName + fixture-roster render tests; qwen4-reviewer round 3 pass |
+| REQ-quest-1 | tob quest sub --help wording check + retired-seat grep over quest help/docs (clean); behavior unchanged |
 
 ## Gate
 
