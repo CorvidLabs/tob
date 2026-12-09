@@ -184,6 +184,26 @@
         "REQ-dashboard-1",
         "REQ-quest-1"
       ]
+    },
+    {
+      "timestamp": 1796785604,
+      "commit": "5e05d93cd9cfb1aba799e78a7cbe12e8c380b244",
+      "contract_digest": "58602897987085bbee76294d47988b3f521c37e540715ad2879001e94da14886",
+      "execution_digest": "d1790486f869b523e473086ba114bff251099067620de24817ee6dc00de3d178",
+      "workspace_digest": "3be0d1e5483a2eac8485347617d3b5a871f2e041880529eafafb5f738ff63f7e",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec quest",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-52",
+        "REQ-dashboard-1",
+        "REQ-quest-1"
+      ]
     }
   ]
 }
