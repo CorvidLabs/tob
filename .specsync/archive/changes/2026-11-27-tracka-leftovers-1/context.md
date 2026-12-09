@@ -15,7 +15,7 @@ comment path and the SSH URLs in DEVELOPERS.md.
   knowledge a stranger's binary shouldn't carry).
 - The scan contract (depth 4, 2000 entries, stderr truncation) becomes one
   shared rule stated once in REQ-core-10; status now uses the same numbers.
-- Fixtures and the canonical spec example line `/Users/tob/.local/bin/hc`
+- Fixtures and the canonical spec example line `~/.local/bin/hc`
   (REQ-core-11) stay: fixtures are test data; the spec line is a record and
   changing records needs Leif (listed in the report).
 

@@ -10,5 +10,5 @@
 
 | Requirement | Evidence |
 |---|---|
-| REQ-core-10 | swift test 248/0 (resolver + scan covered by TobCommandTests); real-path: `TOB_CHOUGH=/nonexistent/chough tob doctor` prints the resolved override path in the unavailability message; `tob projects --root /tmp/pubready-demo` discovers the marker project; no /Users/tob or /opt/homebrew literal remains in TobKit path values (rg verified) |
+| REQ-core-10 | swift test 248/0 (resolver + scan covered by TobCommandTests); real-path: `TOB_CHOUGH=/nonexistent/chough tob doctor` prints the resolved override path in the unavailability message; `tob projects --root /tmp/pubready-demo` discovers the marker project; no ~ or /opt/homebrew literal remains in TobKit path values (rg verified) |
 | REQ-ci-1 | workflow YAMLs parse; rg confirms no pull_request_target/workflow_run; all `runs-on` for pull_request jobs are `macos-15` (hosted), release job hosted; every checkout/action pinned to 11bd71901bbe5b1630ceea73d27597364c9af683 (v4.2.2) or CorvidLabs/spec-sync@3d57fa1 with persist-credentials: false; release.yml publishes ${asset}.sha256; install.sh verifies checksum, refuses Intel (bash -n syntax-checked); advisor reviews: /tmp/reviews/public-ci-astra.md (block→addressed), /tmp/reviews/public-ci-fable.md (pass) |

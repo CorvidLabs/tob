@@ -9,7 +9,7 @@ Package.swift header, README Herdr row, ci.yml two-phase header) are made by
 hand. Canonical specs are materialized from the deltas in this change.
 
 ## Out of scope
-The hosted-runner flip (tob#52), visibility steps, records/spec-line `/Users/tob`
+The hosted-runner flip (tob#52), visibility steps, records/spec-line `~`
 cleanup (Leif's call), CONTRIBUTING/SECURITY (separate Track A items).
 
 ## Steps

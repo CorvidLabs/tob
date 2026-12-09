@@ -36,7 +36,7 @@ only where the brief asks).
    — **EXIT 0**. Review RIGHT: launch-handle consumption is a no-op, the send collided
    with the starting session. (Session t1cb did settle and ACK.)
 3. `HOME=/tmp/empty-home tob agent status` → still renders the real roster and the real
-   ledger path `/Users/tob/.local/share/tob/ledger (9 rows)` — home resolution ignores
+   ledger path `~/.local/share/tob/ledger (9 rows)` — home resolution ignores
    $HOME. Review RIGHT and worse than claimed (ledger path affected too).
 
 ## Standing constraints

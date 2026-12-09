@@ -9,7 +9,7 @@ Synthesise from what actually happened below; do not restate the change descript
 - **Kind**: Feature
 - **Specs**: core, ci
 - **Paths**: Sources/tob/Tob.swift, Sources/TobKit/Hc.swift, Sources/TobKit/ProjectScan.swift, Tests/TobKitTests/ProjectScanTests.swift, scripts/install.sh, docs/DEVELOPERS.md, README.md, Package.swift, .github/workflows/ci.yml, fledge.toml, specs/core/requirements.md, specs/ci/ci.spec.md, specs/core/core.spec.md, specs/core/history/tracka-leftovers-1.md, specs/ci/history/tracka-leftovers-1.md
-- **Acceptance**: tob doctor with no -r targets the current directory; tob status shares the bounded scan contract via one TobKit implementation (Sources/TobKit/ProjectScan.swift: depth 4, 2000 entries, stderr truncation line, unit-tested); install.sh uses mktemp -d with a trap and never a fixed /tmp path; no /Users/tob literal remains in Sources/ comments; DEVELOPERS.md is HTTPS-only; Package.swift + README are machine-neutral; ci.yml header states both REQ-ci-1 phases; fledge.toml provides the pre-push lane SpecSync's push gate requires; swift test passes (256/0).
+- **Acceptance**: tob doctor with no -r targets the current directory; tob status shares the bounded scan contract via one TobKit implementation (Sources/TobKit/ProjectScan.swift: depth 4, 2000 entries, stderr truncation line, unit-tested); install.sh uses mktemp -d with a trap and never a fixed /tmp path; no ~ literal remains in Sources/ comments; DEVELOPERS.md is HTTPS-only; Package.swift + README are machine-neutral; ci.yml header states both REQ-ci-1 phases; fledge.toml provides the pre-push lane SpecSync's push gate requires; swift test passes (256/0).
 
 ## Evidence
 
@@ -36,7 +36,7 @@ comment path and the SSH URLs in DEVELOPERS.md.
   knowledge a stranger's binary shouldn't carry).
 - The scan contract (depth 4, 2000 entries, stderr truncation) becomes one
   shared rule stated once in REQ-core-10; status now uses the same numbers.
-- Fixtures and the canonical spec example line `/Users/tob/.local/bin/hc`
+- Fixtures and the canonical spec example line `~/.local/bin/hc`
   (REQ-core-11) stay: fixtures are test data; the spec line is a record and
   changing records needs Leif (listed in the report).
 

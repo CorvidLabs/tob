@@ -8,5 +8,5 @@
 - CI (installer): `scripts/install.sh` uses `mktemp -d` + trap, never a fixed
   `/tmp` path.
 - CI (workflow header): ci.yml's header states both REQ-ci-1 phases honestly.
-- Hygiene: no `/Users/tob` in Sources/ comments; HTTPS-only dependency URLs
+- Hygiene: no `~` in Sources/ comments; HTTPS-only dependency URLs
   in docs; machine-neutral Package.swift header and README Herdr Core row.
