@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "create-the-release-object-in-the-release-workflow-when-missing-then-upload-the-assets",
+  "implementation_commit": "7cd5f268a6275d4d98b2634b0f00b48acdcfe545",
+  "implementation_tree": "2543e146ec8ae19fdd408b67ede4a0c4ef6f831b",
+  "contract_digest": "2e90c9ff631c935ccfc1b7658156e32864c187f177694ccdfdcbc527e98ab0a2",
+  "workspace_digest": "9d3ac597c517713c10ec9c579b185ec661f9011967b61c994289e54f8d5a178e",
+  "closing_digest": "6ec995783b68d11618116d40db2e2538cfbfc852e1f978b33b0c70c037250434",
+  "review_digest": "5dd7b38f8fa017e255ce9a2c008f045e15e117e3e82b565390b44f13f8a53c80",
+  "finalization_digest": "b23ce0f60b0f12b40ceadbbc3350f74e475b70910f0b0ee1e3f13cb9ba7f545d",
+  "timestamp": 1796841163
+}
