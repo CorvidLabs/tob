@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **docs: front-door retired-seat sweep** — `README.md` and `docs/OMLX.md` no
+  longer seat Flint, Qwen3.8, or DeepSeek in present tense: the quickstart ids,
+  the roster example (now `team.toml` `[[member]]` format), the launch examples
+  and the orchestra paragraph name the served team (GLM-5.3-Flash-oQ4e-mtp,
+  Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit). Found by Grok's
+  read-only dogfood round 2.
+- **docs: honest install note** — the README no longer claims the repo is
+  public; the curl line is described as working once the repo goes public,
+  with authenticated fetch / build-from-source named for the private interim.
+
 ## [0.5.1] - 2026-12-05
 
 ### Fixed
