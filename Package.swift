@@ -69,6 +69,18 @@ let package = Package(
                 .enableExperimentalFeature("StrictConcurrency")
             ]
         ),
+        // The second-process persistence proof (REQ-core-54): a tiny helper
+        // executable the tests spawn as a DIFFERENT process — it spawns a
+        // session through the daemon socket and exits; the test then verifies
+        // the session is still live from the test process's side, proving the
+        // daemon (not the caller) owns the session.
+        .executableTarget(
+            name: "tob-daemon-status-helper",
+            dependencies: ["TobKit"],
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
+        ),
         .testTarget(
             name: "TobKitTests",
             dependencies: ["TobKit", "tob"],

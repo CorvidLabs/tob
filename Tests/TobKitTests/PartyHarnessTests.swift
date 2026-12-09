@@ -430,11 +430,75 @@ final class PartyHarnessTests: XCTestCase {
         XCTAssertEqual(stub.kills, ["tob-reader"], "the stop reaches the daemon's backend")
     }
 
+    /// The REAL second-process persistence proof (REQ-core-54, Grok audit
+    /// 2026-12-07): a DIFFERENT process (the tob-daemon-status-helper
+    /// executable) spawns the session through the daemon socket and EXITS; the
+    /// test process then reads the session's status. The single-process test
+    /// below exercises the socket lifecycle, but its comment claimed "the
+    /// caller exits" while nothing ever exited — the audit called that out, and
+    /// this test is what actually pins the acceptance line.
+    func testDaemonOwnsTheSessionSpawnedByADifferentProcessThatExits() throws {
+        let root = tempRoot
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let stub = PartyHarnessStubBackend(transcriptText: "the cross-process transcript")
+        let owner = DaemonRuneSessions(backend: stub, socketURL: shortSocketURL())
+        try owner.start()
+        defer { owner.stop() }
+
+        // Find the helper executable: the xctest runner lives in .build/debug,
+        // but under some runners argv[0] resolves to the Xcode toolchain, so
+        // also probe the well-known build-path relative to the package root
+        // (this test file → TobKitTests → Tests → root).
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let candidates = [
+            URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+                .appendingPathComponent("tob-daemon-status-helper"),
+            packageRoot.appendingPathComponent(".build/debug/tob-daemon-status-helper"),
+            packageRoot.appendingPathComponent(".build/arm64-apple-macosx/debug/tob-daemon-status-helper"),
+        ]
+        let helperURL = candidates.first { FileManager.default.fileExists(atPath: $0.path) }
+        guard let helperURL else {
+            XCTFail("the daemon-status helper executable is missing; tried: \(candidates.map(\.path))")
+            return
+        }
+
+        let sessionName = "xproc-\(UUID().uuidString.prefix(8))"
+        let process = Process()
+        process.executableURL = helperURL
+        process.arguments = [owner.socketURL.path, String(sessionName)]
+        let stdoutPipe = Pipe(), stderrPipe = Pipe()
+        process.standardOutput = stdoutPipe
+        process.standardError = stderrPipe
+        try process.run()
+        let finished = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in finished.signal() }
+        _ = finished.wait(timeout: .now() + 30)
+        XCTAssertEqual(process.terminationStatus, 0,
+            "the helper process must spawn and exit cleanly: stdout=\(String(data: stdoutPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? "") stderr=\(String(data: stderrPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? "")")
+
+        // The helper (the spawning process) is GONE. The session must still be
+        // live in the daemon, readable from THIS process.
+        let statuses = try DaemonRuneClient.status(socketURL: owner.socketURL)
+        let status = statuses.first { $0.name == sessionName }
+        XCTAssertNotNil(status, "the session spawned by the exited helper process survives in the daemon: \(statuses)")
+        XCTAssertEqual(status?.cwd, "/tmp")
+
+        // And the daemon stops it on request from this later process.
+        try DaemonRuneClient.stop(session: String(sessionName), socketURL: owner.socketURL)
+        let after = try DaemonRuneClient.status(socketURL: owner.socketURL)
+        XCTAssertFalse(after.contains { $0.name == sessionName })
+    }
+
     /// T2 (REQ-daemon-1, REQ-core-54): the daemon owns the live rune sessions —
     /// a session spawned through the seam stays live in the daemon's backend
     /// after the spawning caller is gone (a later process asks the daemon, not
     /// the conductor), answers reads, lists in status with the spawn's cwd and
-    /// start time, and is stopped by the daemon's stop.
+    /// start time, and is stopped by the daemon's stop. Single-process socket
+    /// lifecycle pin; the real cross-process proof is
+    /// testDaemonOwnsTheSessionSpawnedByADifferentProcessThatExits above.
     func testDaemonOwnsTheRuneSessionAcrossTheCallerExit() throws {
         let root = tempRoot
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

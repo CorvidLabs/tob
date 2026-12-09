@@ -408,8 +408,15 @@ let dirURL = socketURL.deletingLastPathComponent()
                 close(fd)
                 throw DaemonRuneError.requestFailed("binding the daemon rune socket failed: \(String(cString: strerror(err))) (\(socketURL.path))")
             }
-            // Only this user may talk to the socket: it executes commands.
-            chmod(socketURL.path, 0o600)
+            // Only this user may talk to the socket: it executes commands. A
+            // failed chmod leaves the socket at the umask default (group/other
+            // reachable), which this socket must never be: the bind refuses.
+            guard chmod(socketURL.path, 0o600) == 0 else {
+                let err = errno
+                close(fd)
+                unlink(socketURL.path)
+                throw DaemonRuneError.requestFailed("restricting the daemon rune socket to the owner failed: \(String(cString: strerror(err))) (\(socketURL.path))")
+            }
             guard listen(fd, 16) == 0 else {
                 let err = errno
                 close(fd)
@@ -467,11 +474,13 @@ let dirURL = socketURL.deletingLastPathComponent()
     private func serve(connectionFD: Int32) {
         defer { close(connectionFD) }
         // Peer check: the socket executes commands as the daemon's user, so a
-        // connection from any other local user is closed unread.
+        // connection from any other local user is closed unread — and so is a
+        // connection whose peer identity CANNOT be determined (getpeereid
+        // failed): an unverifiable peer gets no service, never the benefit of
+        // the doubt (Grok audit 2026-12-07; REQ-core-54).
         var peerUID: uid_t = 0, peerGID: gid_t = 0
-        if getpeereid(connectionFD, &peerUID, &peerGID) == 0, peerUID != getuid() {
-            return
-        }
+        guard getpeereid(connectionFD, &peerUID, &peerGID) == 0 else { return }
+        if peerUID != getuid() { return }
         var buffer = Data()
         var scratch = [UInt8](repeating: 0, count: 1 << 20)
         while true {

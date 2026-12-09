@@ -12,3 +12,18 @@ artifact: testing
 - Full swift test suite green; lint clean.
 - Requirement evidence: raw swift test summary line + commit SHA + exit code
   recorded here (the standard the audit demands).
+
+## G6 evidence (recorded 2026-12-09)
+
+- Command: `swift test` (full suite, unfiltered) in this checkout, branch
+  `party-harness-driving`, with the G3/G5 working-tree changes applied.
+- Raw summary line: `Executed 593 tests, with 1 test skipped and 0 failures
+  (0 unexpected) in 120.858 (120.901) seconds`
+- Exit code: 0
+- Base commit SHA: `094a4c21e064532d562256afe87d924732e9b757` (working tree
+  uncommitted on top; this evidence describes that tree, recorded per
+  REQ-records-standards-2).
+- Skip: the one designed live-onboard skip (permission-dialog gate),
+  pre-existing machine state.
+- Lint: `python3 tools/lint_limits.py` → `lint: clean — every file under 800
+  lines, every function at complexity 15 or under` (exit 0).
