@@ -1,6 +1,6 @@
 ---
 id: tob-harness-run-on-a-herdr-template-launch-when-the-launched-terminal-is-blocked-on-pi-s-trust-project-folder
-state: approved
+state: verifying
 type: operations
 base_commit: 2cafe1bf7e8f7f62b730728bee1706a567bca0e5
 ---

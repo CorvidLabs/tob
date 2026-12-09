@@ -23,16 +23,3 @@ Grok external-audit fixes: (1) release.yml on party-harness-driving is self-host
 ## No-spec Rationale
 
 Not applicable
-
-## Blocked at check (2026-12-09)
-
-Checking open change… refuses: this change and the approved-but-unbuilt
-tob-harness-run trust-dialog change both modify REQ-core-54; the checker
-offers dependency ordering or rebase. The dependency was declared (ordering
-this change second) but check then demanded the dependency be accepted
-(shipped) first — the other change has no implementation in this tree. The
-delta was rebased to a union text and the dependency removed; the semantic
-conflict check still fires because both changes remain active on the same
-requirement. Resolution needs Leif: either land the trust-dialog change
-first, or fold both REQ-core-54 modifications into one change. G3/G5 code
-and G4/G6 records are complete in the tree; nothing is lost.

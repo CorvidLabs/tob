@@ -158,7 +158,13 @@ struct HarnessRun: AsyncParsableCommand {
         case .done:
             print("\(sessionID) done")
         case .blocked:
-            print("\(sessionID) blocked")
+            // The honest blocked outcome (t1r9 live finding): name the seat,
+            // the session id and the cwd to trust — the seat is never left
+            // silently blocked with the task undelivered. Exit 9 (REQ-core-54:
+            // the trust dialog is a human/security boundary, never
+            // auto-answered by tob code; the caller pre-trusts or
+            // re-dispatches).
+            print("\(sessionID) blocked — seat \(resolved.name) is waiting on pi's Trust-project-folder dialog; trust the cwd \(cwdURL.path) (or re-dispatch). The task delivers as the first user turn once the dialog is answered.")
             throw ExitCode(9)
         case .error(let reason):
             print("harness run: \(sessionID) error: \(reason)")

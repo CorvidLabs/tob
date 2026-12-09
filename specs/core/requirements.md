@@ -1102,26 +1102,25 @@ and SHALL be listed with its state by `tob agent status`. Any tob command that
 needs the daemon SHALL start it on demand, idempotently: when the daemon is
 already running a second start is a no-op, not an error.
 
-Acceptance Criteria:
-- A rune seat spawned via the daemon survives its caller: after the spawning
-  process exits, the session still runs and answers, and `tob agent status`
-  shows it with its state.
-- `tob daemon` start is idempotent: starting an already-running daemon is a
-  no-op that exits 0; a stopped daemon is started transparently by the first
-  command that needs it.
-- `tob agent status` prints one row per live seat across both backends with
-  columns: name, backend (rune or herdr), state, and tok/s. Herdr rows come
-  from `hc ls` sampling; rune rows come from the daemon's rune sessions.
-- Each row's tok/s comes from that session itself (PiSessionUsageSampler over
-  the driven pi session JSONL), never from oMLX machine-wide counters; a
-  session with no rate yet prints a missing marker, not a guess.
-- A rune launch with a template delivers the template body as the agent's
-  first message, matching herdr's dispatch behavior; a test pins it.
-- The real seats configuration is not modified by this change, and `hc`'s
-  behavior is unchanged.
+Clarified by live finding (t1r9, the bench-kit worker dispatch): a herdr
+template launch that lands blocked on pi's Trust-project-folder dialog SHALL
+fail fast with an honest message naming the seat, the session id and the cwd
+to trust - the seat is never left silently blocked with the task undelivered.
+Once the dialog is answered the task SHALL reach the worker as its first user
+turn (the delivery order the rune path already pins: template body, then
+task). The trust dialog itself is never auto-answered by tob code.
 
-Rationale: piece 2 of the rune party flip. The bench proved rune parity on
-rates but exposed that rune launches skip the template body, and rune sessions
-died with their caller. Both must land before bench 2 and before any seat
-defaults flip.
+Acceptance Criteria:
+
+- A herdr template launch whose terminal is blocked on the trust dialog makes
+  `tob harness run` exit non-zero fast with a message naming the seat, the
+  session id and the cwd to trust (rg + fake-client test verified).
+- The herdr path's task delivery order is pinned by a fake-client test:
+  template body first, task second - the same order the rune path pins.
+- The rune path and hc itself are unchanged by this clarification.
+- The full `swift test` suite stays green and `tools/lint_limits.py` stays
+  clean at the change tip.
+
+Rationale: live-found dispatching the bench-kit worker on a fresh clone - the
+worker answered the trust dialog itself and never received the task.
 

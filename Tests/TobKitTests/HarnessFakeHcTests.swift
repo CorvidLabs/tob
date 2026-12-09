@@ -64,6 +64,8 @@ final class HarnessFakeHcTests: XCTestCase {
             elif [ "$FAKE_HC_MODE" = "missing" ]; then
               printf '{"error":{"kind":"not_found","message":"no terminal","hint":"see hc ls --all"}}' >&2
               exit 3
+            elif [ "$FAKE_HC_MODE" = "trust-blocked" ]; then
+              printf '{"children":[],"ended":true,"exit_code":0,"reason":"status","status":"blocked","turn":3}\n'
             elif [ "$FAKE_HC_MODE" = "exit3" ]; then
               printf '{"children":[],"ended":true,"exit_code":3,"reason":"exit","status":null,"turn":3}\n'
             else
@@ -246,6 +248,61 @@ final class HarnessFakeHcTests: XCTestCase {
 
         let outcome = try harness.wait(HarnessTurn(session: "t9f", turn: 3), timeout: 5)
         XCTAssertEqual(outcome, .error("turn exited with code 3"), "a non-zero turn exit is an error, not a done")
+    }
+
+    // MARK: - the trust-dialog fail-fast + delivery-order pins (t1r9 live finding)
+
+    /// A herdr template launch whose terminal is blocked (pi's Trust-project-
+    /// folder dialog) surfaces the honest `.blocked` outcome fast — the seat is
+    /// never left silently blocked with the task undelivered, and the caller
+    /// (tob harness run) maps it to exit 9 with a message naming the seat,
+    /// the session id and the cwd to trust. The dialog is never auto-answered
+    /// by tob code.
+    func testFakeHcTemplateLaunchBlockedOnTrustDialogSurfacesBlockedOutcome() throws {
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: "trust-blocked", refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-trust",
+            task: "the dispatched task text",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen4-worker")
+        )
+        XCTAssertEqual(sessionID, "t9f", "the fake hc names the canned session")
+
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(outcome, .blocked, "a trust-dialog-blocked turn is the honest blocked outcome, not a timeout or done")
+        // The conductor maps it to exit 9 (Agent.exitCode(for:)); no tob code
+        // answers the dialog — the outcome carries no invented "done".
+    }
+
+    /// The delivery-order pin: the herdr launch payload is [template, task] —
+    /// the template body first, the task second — the same order the rune path
+    /// pins, so a dialog-swallowed task can never pass silently again.
+    func testFakeHcTemplateLaunchDeliversBodyThenTask() throws {
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: "ok", refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        _ = try harness.spawn(
+            name: "herd-fake-order",
+            task: "the dispatched task text",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen4-worker")
+        )
+
+        let logged = try String(contentsOf: argsFileURL, encoding: .utf8)
+        let runLine = logged.split(separator: "\n").first { $0.contains(" run ") || $0.hasPrefix("run ") } ?? ""
+        guard let templateRange = runLine.range(of: "qwen4-worker"),
+              let taskRange = runLine.range(of: "the dispatched task text") else {
+            return XCTFail("the launch argv must carry the template and the task; logged: \(logged)")
+        }
+        XCTAssertLessThan(templateRange.lowerBound, taskRange.lowerBound, "the template body is delivered before the task")
     }
 
     // MARK: - the advisor round against the fake backend

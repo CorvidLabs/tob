@@ -10,7 +10,7 @@
   "state": "approved",
   "base_commit": "8e1d1e1024668c28ce87b971cbc27b0a061f40be",
   "created_at": 1796654380,
-  "updated_at": 1796829299,
+  "updated_at": 1796829932,
   "affected_specs": [
     "core",
     "ci"
@@ -39,7 +39,9 @@
     "design",
     "tasks"
   ],
-  "dependencies": [],
+  "dependencies": [
+    "tob-harness-run-on-a-herdr-template-launch-when-the-launched-terminal-is-blocked-on-pi-s-trust-project-folder"
+  ],
   "answers": {
     "architecture_risk": "yes",
     "public_contract": "no"

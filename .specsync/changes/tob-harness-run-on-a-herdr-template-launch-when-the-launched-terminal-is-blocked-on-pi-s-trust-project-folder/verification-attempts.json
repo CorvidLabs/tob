@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796829959,
+      "commit": "31f1acfbbdd8fbca7aec39b6869cca2e9c86892b",
+      "contract_digest": "24ab0afb89ded223510830f1d8a91ab98cd471e1b429ecacdbdf9aee76464ff4",
+      "execution_digest": "d07dfa7c34681cbe2f8be61eb0b1882fb2d6c7eb88227e6e3ccff4566bb9fe3f",
+      "workspace_digest": "f446f47feedba5f4cb3e69d58ee7bc418456f91c7024f6fa395b44742cfae462",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-54"
+      ]
+    }
+  ]
+}

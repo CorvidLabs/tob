@@ -42,6 +42,7 @@ keyed by YAML path. Each is a contract point REQ-ci-1 governs.
 | `jobs` | `.github/workflows/ci.yml` | Job collection. |
 | `jobs.build` | `.github/workflows/ci.yml` | Build/test job. |
 | `jobs.archive` | `.github/workflows/ci.yml` | Chough archive job. |
+| `jobs.guard` | `.github/workflows/ci.yml` | Hosted-runner guard job: fails when `release.yml` is not macos-15 or when the repository is public with any self-hosted `runs-on` (REQ-ci-1 enforcement). |
 | `jobs.release` | `.github/workflows/release.yml` | Tag-triggered release build + checksum upload. |
 | `permissions.contents` | `.github/workflows/release.yml` | Job-level contents write for asset upload only (the release job's own block). |
 | `permissions` | `.github/workflows/chough-labels.yml` | Top-level least-privilege workflow permissions. |
