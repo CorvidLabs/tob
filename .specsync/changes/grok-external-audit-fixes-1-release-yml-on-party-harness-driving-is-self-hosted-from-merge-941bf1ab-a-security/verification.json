@@ -1,9 +1,9 @@
 {
-  "timestamp": 1796830325,
-  "commit": "aca2b4e7cce12de3c55252cbcb11e3c949dda1bd",
+  "timestamp": 1796830328,
+  "commit": "e82ba1fb008936b2fa5d86797477d3c2139afdba",
   "contract_digest": "eabc298ebf719e4feee6e24a53c82734d008a7ceabace92f812e9e402714cd91",
   "execution_digest": "ff95ce667faaa33d17238a3a480d502c70358fc5c4d1ce31262c05e92df82677",
-  "workspace_digest": "4bd6bfb1e4dad007448e72c39cf03ceffec00def4a88735b904d56bce32c95cb",
+  "workspace_digest": "19206402768e743f071c98579a5205013a3dbf41c71bbd8c8faf24902ac93e7e",
   "passed": true,
   "commands": [
     {
