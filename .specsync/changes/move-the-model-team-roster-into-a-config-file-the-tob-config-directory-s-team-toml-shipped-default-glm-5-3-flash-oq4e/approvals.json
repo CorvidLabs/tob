@@ -142,6 +142,69 @@
         "core: REQUIREMENT REQ-core-52": "b914b59fd9adf550ec0dc7cb5467a5c2905ae23d24bfdd0091725189c80f48cf",
         "dashboard: REQUIREMENT REQ-dashboard-1": "a072d58e37ec7b0742301ceb6843bddf97a9d609748d57dba165489c83a7de73"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796785463,
+      "digest": "def87d841cbc52771f77f2db5f548b631f894f5f15c5c177dbf4a08f240bf197",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e",
+        "title": "Move the model-team roster into a config file: the tob config directory's team.toml (shipped default = GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit with current seats and templates); tob guide models, the dashboard roster, and tob onboard's seatsTemplate read it; fix the stale seatsTemplate (still Flint+Qwen3.8) and remaining straggler references. Seat swaps become config edits, never code PRs (Leif, structured interview 2026-12-08)",
+        "description": "Move the model-team roster into a config file: the tob config directory's team.toml (shipped default = GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit with current seats and templates); tob guide models, the dashboard roster, and tob onboard's seatsTemplate read it; fix the stale seatsTemplate (still Flint+Qwen3.8) and remaining straggler references. Seat swaps become config edits, never code PRs (Leif, structured interview 2026-12-08)",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "dashboard",
+          "quest"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/Dashboard.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/Quest.swift",
+          "Sources/TobKit/TeamRoster.swift",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Commands/Dashboard.swift",
+          "Sources/tob/Commands/Quest.swift",
+          "Sources/tob/Onboard.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/DashboardTests.swift",
+          "Tests/TobKitTests/OnboardLiveTests.swift",
+          "Tests/TobKitTests/OnboardTests.swift",
+          "Tests/TobKitTests/TeamRosterTests.swift",
+          "Tests/TobKitTests/WordingDriftTests.swift",
+          "docs/MODELS.md",
+          "docs/ONBOARD.md",
+          "herdr-templates/",
+          "specs/core/history/move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e.md",
+          "specs/core/requirements.md",
+          "specs/dashboard/history/move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e.md",
+          "specs/dashboard/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob guide models, the dashboard roster and onboard's seatsTemplate render from team.toml (config dir, shipped default written on onboard or first read); a seat swap is a config edit with no code change; no source file hardcodes a seat row; all flint/qwen38 stale references gone from the product surface; swift test green"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "84d856ba8996544f0f911c6cd9801cfeed6426794c8d7593e43d8e4471209012",
+        "dashboard": "bbe25198ed0cb230eef2b3f8c8b3d880bd99fdd537fd9d885fb17f5b25899610",
+        "quest": "71592cf275d6b2265c45f96c294f2452c480a6027026b26f4203545cbfc4b42c"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-52": "b914b59fd9adf550ec0dc7cb5467a5c2905ae23d24bfdd0091725189c80f48cf",
+        "dashboard: REQUIREMENT REQ-dashboard-1": "a072d58e37ec7b0742301ceb6843bddf97a9d609748d57dba165489c83a7de73"
+      }
     }
   ],
   "reopenings": [],
@@ -172,6 +235,40 @@
           "target": "requirement",
           "key": "REQ-dashboard-1",
           "content": "**The dashboard roster SHALL render from the config-file team roster (the\ncore module's team.toml), not from a hardcoded constant.** The scorecard\nfilter and name map SHALL derive from the loaded roster's keys and served\nids; a row naming an unserved model SHALL be marked unseated in the render.\n\n**Acceptance Criteria:**\n\n1. DashboardTests pin the render against a fixture roster file (not the\n   constant), including the unseated-marking path.\n2. The team-constant test becomes a default-constant test (shipped default\n   equals the served team).",
+          "previous_content": "The team shown SHALL be (this requirement supersedes the legacy REQ-dash-5, renumbered to the module-prefix convention) the three seated models (Leif, seats set 2026-12-06,\namended 2026-12-07): `GLM-5.3-Flash-oQ4e-mtp` (seat `orchestrator · 2nd\nreview`), `Qwen4-35B-A3B-oQ6e-mtp` (seats `general agent · reviewer · checker ·\ndefault`), and `Ternary-Bonsai-2.5-27B-mlx-2bit` (seat `worker`; the full id —\nthe short name 404s). An `hc` terminal's Pi agent SHALL be mapped to a team\nmember by terminal name, only when the agent is `pi`: names containing `glm` or\nprefixed `orch`/`lead` → GLM; containing `qwen` or prefixed `chk`/`check` →\nQwen; containing `bonsai` or `ternary` → Ternary-Bonsai; anything else → the\ngeneral seat (Qwen4) so an unmatched name degrades to a seated member, never a\nretired key; non-pi agents get no mapping.\n\n**Acceptance Criteria:**\n\n1. `dashboardTeam` lists the three current models with the seats above and no\n   retired member (Flint, Qwen3.8, Inkling, DeepSeek) as current.\n2. Pinned by `testModelKeyFromAgentName` in\n   `Tests/TobKitTests/DashboardTests.swift` (`orch-starling-55` → glm,\n   `chk2-starling-55` → qwen, `w-pi-bonsai` → bonsai, `w-pi-tob` → qwen,\n   `sh` agent → nil).\n3. The rendered name map covers the three served ids."
+        }
+      ],
+      "applied_modules": [
+        "core",
+        "dashboard"
+      ]
+    },
+    {
+      "schema_version": 1,
+      "change_id": "move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e",
+      "actor": "0xLeif",
+      "reason": "Ship preflight findings: declare the quest spec (Quest.swift straggler edits), register TeamRoster.swift in an owning spec's files list, narrow affected_paths to the exact touched file set. Leif authorized via structured interview ('Yes, send back', pi chat 2026-12-08), same clerical re-scope class as the four prior cycles.",
+      "timestamp": 1796785391,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 3,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-52",
+          "content": "**The model-team roster SHALL live in the tob config directory's team.toml;\nproduct code SHALL NOT hardcode seat rows.** The shipped default team (written\nby `tob onboard`, rendered when the file is absent) is\n`GLM-5.3-Flash-oQ4e-mtp` (orchestrator · 2nd review, template\n`glm53-orchestrator`), `Qwen4-35B-A3B-oQ6e-mtp` (general agent · reviewer ·\nchecker · default, templates `qwen4-*`), and `Ternary-Bonsai-2.5-27B-mlx-2bit`\n(worker, template `bonsai-worker`; the full id — the short name 404s). Guide\nand doc surfaces SHALL name exactly the roster the file carries, using the\nids the server publishes; a row naming an unserved model SHALL be rendered as\nunseated, not silently dropped.\n\n**Acceptance Criteria:**\n\n1. `tob guide models` output is byte-derived from the loaded roster (test:\n   edit the file, output follows).\n2. No seat rows are hardcoded in Sources; grep for the served ids finds only\n   the shipped default constant and tests.\n3. swift test green including the new loader tests.",
+          "previous_content": "**The model-team guide surfaces (`tob guide models`, `docs/MODELS.md`) SHALL\nname exactly the currently seated oMLX team and SHALL NOT present a retired\nmodel as a current seat.** A seat is current when its weights exist in\n`~/.omlx/ready/` and the oMLX server serves it; a guide that names a served\nmodel under a different id than the server publishes (e.g. a short name that\n404s) is a guide defect.\n\n**Acceptance Criteria:**\n\n1. `tob guide models` output contains `Ternary-Bonsai-2.5-27B-mlx-2bit` and\n   contains no `flint` seat as current.\n2. `docs/MODELS.md` seats GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp and\n   Ternary-Bonsai-2.5-27B-mlx-2bit with their current herdr templates.\n3. The wording-drift tests assert both the presence of current seats and the\n   absence of retired ones, and `swift test` is green."
+        },
+        {
+          "module": "dashboard",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-dashboard-1",
+          "content": "**The dashboard roster SHALL render from the config-file team roster (the\ncore module's team.toml), not from a hardcoded constant.** The scorecard\nfilter and name map SHALL derive from the loaded roster's keys and served\nids; a row naming an unserved model SHALL be marked unseated in the render.\nAn `hc` terminal's Pi agent SHALL still be mapped to a team member by\nterminal name, only when the agent is `pi`: names containing `glm` or\nprefixed `orch`/`lead` map to the GLM member's key; containing `qwen` or\nprefixed `chk` or `check` map to the Qwen member's key; containing `bonsai` or\n`ternary` map to the Ternary-Bonsai member's key; anything else maps to the\ndefault/general member's key (a seated member, never a retired key); non-pi\nagents get no mapping. The mapping vocabulary is the shipped default\nroster's keys (`glm`, `qwen`, `bonsai`); a roster with other keys still\nrenders its rows, and its agents group only under this default vocabulary.\n\n**Acceptance Criteria:**\n\n1. DashboardTests pin the render against a fixture roster file (not the\n   constant), including the unseated-marking path.\n2. The team-constant test becomes a default-constant test (shipped default\n   equals the served team).\n3. `testModelKeyFromAgentName` pins the mapping: `orch-starling-55` to\n   glm, `chk2-starling-55` to qwen, `w-pi-bonsai` to bonsai, `w-pi-tob` to\n   qwen, `sh` agent to nil.",
           "previous_content": "The team shown SHALL be (this requirement supersedes the legacy REQ-dash-5, renumbered to the module-prefix convention) the three seated models (Leif, seats set 2026-12-06,\namended 2026-12-07): `GLM-5.3-Flash-oQ4e-mtp` (seat `orchestrator · 2nd\nreview`), `Qwen4-35B-A3B-oQ6e-mtp` (seats `general agent · reviewer · checker ·\ndefault`), and `Ternary-Bonsai-2.5-27B-mlx-2bit` (seat `worker`; the full id —\nthe short name 404s). An `hc` terminal's Pi agent SHALL be mapped to a team\nmember by terminal name, only when the agent is `pi`: names containing `glm` or\nprefixed `orch`/`lead` → GLM; containing `qwen` or prefixed `chk`/`check` →\nQwen; containing `bonsai` or `ternary` → Ternary-Bonsai; anything else → the\ngeneral seat (Qwen4) so an unmatched name degrades to a seated member, never a\nretired key; non-pi agents get no mapping.\n\n**Acceptance Criteria:**\n\n1. `dashboardTeam` lists the three current models with the seats above and no\n   retired member (Flint, Qwen3.8, Inkling, DeepSeek) as current.\n2. Pinned by `testModelKeyFromAgentName` in\n   `Tests/TobKitTests/DashboardTests.swift` (`orch-starling-55` → glm,\n   `chk2-starling-55` → qwen, `w-pi-bonsai` → bonsai, `w-pi-tob` → qwen,\n   `sh` agent → nil).\n3. The rendered name map covers the three served ids."
         }
       ],
