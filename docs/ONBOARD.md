@@ -16,13 +16,23 @@ witnessed XP row, the ledger verify — and a printed summary of what was proven
 | Step | Proves | Refusal (R2) |
 |---|---|---|
 | doctor | oMLX reachable, a model listed, tob binaries found (herdr-core present) | plain named reason; no partial setup |
-| seats | the fresh-Mac roster is written (interactive approval or `--yes`) | approval is required without `--yes` in a non-interactive context; a re-run starts clean |
+| seats | the fresh-Mac roster is written — the team roster (`team.toml`) and the seats file generated from it (interactive approval or `--yes`) | approval is required without `--yes` in a non-interactive context; a re-run starts clean; a malformed `team.toml` refuses with a plain message |
 | quest | one real quest through the real backend settles done, the witnessed XP row is recorded, the ledger verify is green | a turn that did not settle green refuses with the reason; a ledger that fails the verify refuses loudly |
 
 ## Where every artifact lives
 
-- the seats file: the fresh-Mac roster (`[seats.<name>]` tables) written to the
-  seats config (`~/.config/tob/tob.toml`, `TOB_SEATS` override);
+- the seats file: the fresh-Mac roster (`[seats.<name>]` tables) generated
+  from the team roster and written to the seats config
+  (`~/.config/tob/tob.toml`, `TOB_SEATS` override);
+- the team roster: `team.toml` in the tob config directory
+  (`~/.config/tob/team.toml`, `TOB_CONFIG_HOME` override) — the shipped
+  default team (GLM-5.3-Flash orchestrator, Qwen4-35B-A3B general seat,
+  Ternary-Bonsai worker). The seats file is generated from this roster: one
+  source for both files. The roster is written only when none exists — an
+  operator's roster is never overwritten. Seat swaps are edits to this file,
+  never code PRs: `tob guide models`, the dashboard roster and `tob onboard`
+  all render from it, and a missing file renders the shipped default while a
+  malformed row refuses loudly.
 - the quest: the first quest driven through the real backend (`--quest <id>` to
   pick one; the default is the first quest);
 - the ledger: the evidence ledger events file and its stored head hash

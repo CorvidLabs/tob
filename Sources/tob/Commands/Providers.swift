@@ -21,7 +21,7 @@ struct Providers: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "providers",
         abstract: "Provider profiles (providers.toml): list them, probe one.",
-        subcommands: [ProvidersList.self, ProvidersTest.self]
+        subcommands: [ProvidersList.self, ProvidersKey.self, ProvidersTest.self]
     )
 }
 
@@ -77,6 +77,93 @@ struct ProvidersList: AsyncParsableCommand {
 
     private func pad(_ s: String, _ width: Int) -> String {
         s.count >= width ? s : s + String(repeating: " ", count: width - s.count)
+    }
+}
+
+/// `tob providers key <name>` — store the named profile's API key in its
+/// origin-namespaced Keychain item, reading the secret from stdin (no echo); the key
+/// never touches argv, env or a config file (design §7, F12 residual).
+struct ProvidersKey: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "key",
+        abstract: "Store the named profile's API key, read from stdin, in its origin-namespaced Keychain item (the key never touches argv)."
+    )
+
+    @Argument(help: "Provider profile name.")
+    var name: String
+
+    // Test seams: real-path tests point these at fakes without touching the machine's
+    // real Keychain (the binary real-path test drives the built `tob` with a fake
+    // `security` on PATH and a piped stdin — the way the command is really called).
+    var securityExecutableOverride: String?
+    var configHomeOverride: URL?
+
+    mutating func run() throws {
+        do {
+            // Load the profile from providers.toml directly (base_url validation only) —
+            // NOT a Keychain-resolving resolve: this command is what creates the item on
+            // first run, so resolving the key here would be circular (design §7 sketch,
+            // Astra delta round 4).
+            let url = configHomeOverride?.appendingPathComponent("providers.toml")
+                ?? ProviderRegistry.defaultURL(env: ProcessInfo.processInfo.environment)
+            let registry = try ProviderRegistry.load(url: url)
+            guard let profile = registry.profiles.first(where: { $0.name == name }) else {
+                throw ProviderRegistryError.unknownProfile(name, url.path)
+            }
+            // Refuse a declared api_key_ref that does not match the profile's own origin
+            // (§3.2), and a keyless profile — the message names the ref line to add.
+            guard let declared = profile.apiKeyRef, !declared.isEmpty else {
+                let expected = ProviderRegistry.originNamespace(baseURL: profile.baseURL, profile: profile.name)
+                throw ProviderRegistryError.invalidProfile(profile.name, "api_key_ref missing — add \(expected) under [providers.\(profile.name)] (§3.2)")
+            }
+            let expected = ProviderRegistry.originNamespace(baseURL: profile.baseURL, profile: profile.name)
+            guard declared == expected else {
+                throw ProviderRegistryError.invalidProfile(profile.name, "api_key_ref \(declared) is not origin-namespaced for this profile — expected \(expected) (§3.2)")
+            }
+            let ref = declared
+            // The secret arrives on stdin, never argv (F12).
+            let secret = Self.readSecretFromStdin()
+            _ = try ProviderRegistry.storeKey(
+                ref: ref,
+                account: profile.name,
+                secret: secret,
+                securityExecutable: securityExecutableOverride
+            )
+            print("stored key for profile \(profile.name) at Keychain item \(ref) (\(ProviderRegistry.maskKey(secret)))")
+        } catch {
+            FileHandle.standardError.write(Data("tob providers key: \(String(describing: error))\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+
+    /// Read the secret from stdin — never argv (F12). Echo is suppressed only when
+    /// stdin is a terminal (the design's "no echo"); a pipe or redirect is not echoed by
+    /// the terminal anyway. Surrounding whitespace (including the trailing newline of
+    /// `echo`) is trimmed; a key is one line.
+    static func readSecretFromStdin() -> String {
+        #if canImport(Darwin)
+        var original: termios?
+        if isatty(STDIN_FILENO) == 1 {
+            var settings = termios()
+            if tcgetattr(STDIN_FILENO, &settings) == 0 {
+                original = settings
+                var quiet = settings
+                quiet.c_lflag &= ~tcflag_t(ECHO)
+                tcsetattr(STDIN_FILENO, TCSAFLUSH, &quiet)
+            }
+        }
+        let data = FileHandle.standardInput.readDataToEndOfFile()
+        if var original {
+            tcsetattr(STDIN_FILENO, TCSAFLUSH, &original)
+            FileHandle.standardError.write(Data("\n".utf8))
+        }
+        let text = String(data: data, encoding: .utf8) ?? ""
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+        #else
+        let data = FileHandle.standardInput.readDataToEndOfFile()
+        let text = String(data: data, encoding: .utf8) ?? ""
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+        #endif
     }
 }
 

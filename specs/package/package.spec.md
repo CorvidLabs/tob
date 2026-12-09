@@ -34,11 +34,7 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## Behavioral Examples
 
-### Scenario: Core behavior
-
-- **Given** precondition
-- **When** action
-- **Then** result
+Help and hint text SHALL match the documented surface (TOB-1, TOB-2).
 
 ## Error Cases
 

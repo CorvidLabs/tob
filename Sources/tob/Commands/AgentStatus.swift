@@ -148,7 +148,8 @@ struct AgentStatus: AsyncParsableCommand {
         if let resolvedPanel, !resolvedPanel.isEmpty {
             let character = roster.first { $0.id == resolvedPanel }
             if character == nil {
-                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(resolvedPanel).description)\n".utf8))
+                let known = CharacterError.knownPanels(in: roster).joined(separator: ", ")
+                FileHandle.standardError.write(Data("agent status: \(CharacterError.unknownPanel(resolvedPanel).description) (known panels: \(known))\n".utf8))
                 throw ExitCode(1)
             }
             let target = character!

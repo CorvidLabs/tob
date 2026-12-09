@@ -25,6 +25,9 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
     case missingClaim
     case missingEvidence
     case chainBreak(String)
+    /// The ledger's final line is torn (a partial row the writer never finished):
+    /// the read reports it, the write quarantines it under the append's lock.
+    case tornLine(String)
     case unreadableLedger(String)
     case rowParse(String)
     case lockFailed(String)
@@ -45,6 +48,8 @@ public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {
             return "ledger append refused: no citation no award (missing evidence)"
         case .chainBreak(let detail):
             return "ledger chain break: \(detail)"
+        case .tornLine(let line):
+            return "ledger torn final line: \(line)"
         case .unreadableLedger(let path):
             return "ledger unreadable: \(path)"
         case .rowParse(let detail):
@@ -157,7 +162,16 @@ public enum EvidenceAwards {
             let beneficiary = event.actor
             let workItem = event.workItem
             let key = "\(beneficiary)|\(event.kind)|\(workItem)"
-            if !seen.insert(key).inserted { continue }
+            if !seen.insert(key).inserted {
+                // F10 (Leif-confirmed): a witnessed settle wins over an earlier
+                // bare (unwitnessed) row for the same (beneficiary, kind, work
+                // item) — the later witnessed evidence replaces the bare 0-XP
+                // row instead of being deduped away behind it.
+                if event.witnessed, let existing = awards.firstIndex(where: { "\($0.beneficiary)|\($0.kind)|\($0.workItem)" == key }), value > awards[existing].value {
+                    awards[existing] = EvidenceAward(beneficiary: beneficiary, kind: event.kind, workItem: workItem, value: value, evidence: event.evidence)
+                }
+                continue
+            }
             awards.append(EvidenceAward(beneficiary: beneficiary, kind: event.kind, workItem: workItem, value: value, evidence: event.evidence))
         }
         return awards
@@ -168,12 +182,12 @@ public enum EvidenceAwards {
 /// `~/.local/share/tob/ledger/events.jsonl` (user-level, outside every repo).
 public final class EvidenceLedger: @unchecked Sendable {
     private let root: URL
-    private let fileManager: FileManager
-    private let lockQueue = DispatchQueue(label: "tob.evidenceledger", qos: .userInitiated)
+    let fileManager: FileManager  // internal: the usage extension (EvidenceLedgerUsage.swift) shares this class's IO
+    let lockQueue = DispatchQueue(label: "tob.evidenceledger", qos: .userInitiated)
 
     /// The cross-process lock file guarding the append-only ledger: one writer
     /// at a time across tob processes (flock(LOCK_EX) on the ledger's lock file).
-    private static let lockFileName = "events.jsonl.lock"
+    static let lockFileName = "events.jsonl.lock"
 
     /// The ledger directory: `~/.local/share/tob/ledger`, overridable with the
     /// `TOB_LEDGER` environment variable (tests pass a temp directory).
@@ -457,13 +471,46 @@ public final class EvidenceLedger: @unchecked Sendable {
         }
         var rawLines = contents.components(separatedBy: "\n")
         if let last = rawLines.last, last.isEmpty { rawLines.removeLast() }
+        let walk = try self.walkLedger(rawLines: rawLines, url: url)
+        // F7: a mid-file chain break keeps the valid prefix visible — the read
+        // reports the break, and the caller (the panel) keeps the rows it did
+        // read instead of erasing them from the panel.
+        if let chainError = walk.chainError { throw chainError }
+        // Pure read: report the torn line; never write (repair is a writer's
+        // job, under the append's flock — see repairTornLineLocked).
+        return EvidenceLedgerRead(events: walk.events, tornLine: walk.tornLine, quarantineURL: nil, lastLine: walk.lastLine)
+    }
+
+    /// F7 (v0.4.0 review MEDIUM): one read that KEEPS the valid prefix of the
+    /// chain when it breaks mid-file and reports the break — the agent status
+    /// panel reads through here so a mid-file break renders the rows it did
+    /// read, next to the honest unverified marker, instead of dropping them.
+    public func readLedgerPreservingValidPrefix() throws -> (events: [EvidenceLedgerEvent], error: Error?) {
+        let url = eventsURL()
+        guard fileManager.fileExists(atPath: url.path) else { return ([], nil) }
+        let contents: String
+        do {
+            contents = try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            throw EvidenceLedgerError.unreadableLedger(url.path)
+        }
+        var rawLines = contents.components(separatedBy: "\n")
+        if let last = rawLines.last, last.isEmpty { rawLines.removeLast() }
+        let walk = try self.walkLedger(rawLines: rawLines, url: url)
+        return (walk.events, walk.chainError)
+    }
+
+    /// The hash-chain walk over the ledger's raw lines: the valid events before
+    /// the break (or before the torn final line), the torn line and the last
+    /// valid line, plus the chain error that stopped the walk (nil when the
+    /// chain held).
+    private func walkLedger(rawLines: [String], url: URL) throws -> LedgerWalk {
         var events: [EvidenceLedgerEvent] = []
         var prevHash = EvidenceLedger.genesisHash()
         var expectedSeq = 1
         var tornLine: String? = nil
-        var quarantineURL: URL? = nil
-        var validLines: [String] = []
         var lastLine: String? = nil
+        var chainError: Error? = nil
         if !rawLines.isEmpty {
             let lastIndex = rawLines.count - 1
             for (index, raw) in rawLines.enumerated() {
@@ -481,10 +528,12 @@ public final class EvidenceLedger: @unchecked Sendable {
                     throw EvidenceLedgerError.rowParse(url.path)
                 }
                 if event.seq != expectedSeq {
-                    throw EvidenceLedgerError.chainBreak("seq \(event.seq) after \(expectedSeq - 1)")
+                    chainError = EvidenceLedgerError.chainBreak("seq \(event.seq) after \(expectedSeq - 1)")
+                    break
                 }
                 if event.prevHash != prevHash {
-                    throw EvidenceLedgerError.chainBreak("prev_hash mismatch at seq \(event.seq)")
+                    chainError = EvidenceLedgerError.chainBreak("prev_hash mismatch at seq \(event.seq)")
+                    break
                 }
                 // Chain from the line AS WRITTEN (REQ-core-38: hash each line
                 // as written, not a re-encoding of it) — legacy rows written
@@ -493,13 +542,25 @@ public final class EvidenceLedger: @unchecked Sendable {
                 prevHash = EvidenceLedger.hash(ofLine: line)
                 expectedSeq += 1
                 events.append(event)
-                validLines.append(line)
                 lastLine = line
             }
         }
-        // Pure read: report the torn line; never write (repair is a writer's
-        // job, under the append's flock — see repairTornLineLocked).
-        return EvidenceLedgerRead(events: events, tornLine: tornLine, quarantineURL: nil, lastLine: lastLine)
+        return LedgerWalk(events: events, tornLine: tornLine, lastLine: lastLine, chainError: chainError)
+    }
+
+    /// The outcome of one ledger walk: the valid events before the break (or
+    /// before the torn final line), the torn line and the last valid line.
+    private struct LedgerWalk {
+        var events: [EvidenceLedgerEvent]
+        var tornLine: String?
+        var lastLine: String?
+        var chainError: Error?
+        init(events: [EvidenceLedgerEvent], tornLine: String? = nil, lastLine: String? = nil, chainError: Error? = nil) {
+            self.events = events
+            self.tornLine = tornLine
+            self.lastLine = lastLine
+            self.chainError = chainError
+        }
     }
 
     /// Verify the ledger: re-walk the hash chain and check it against the
@@ -510,6 +571,12 @@ public final class EvidenceLedger: @unchecked Sendable {
     public func verify() throws -> [EvidenceLedgerEvent] {
         let head = try self.readHead()
         let ledger = try self.readLedger()
+        // F11: a torn final line is REPORTED by the verify, never silently
+        // walked past — the last row never landed whole, so the chain cannot
+        // honestly hold.
+        if let tornLine = ledger.tornLine {
+            throw EvidenceLedgerError.tornLine(tornLine)
+        }
         let events = ledger.events
         // The head is the hash of the last line AS WRITTEN (REQ-core-38), the
         // same bytes a new row chains from.
@@ -518,6 +585,19 @@ public final class EvidenceLedger: @unchecked Sendable {
             throw EvidenceLedgerError.headMismatch("stored head \(head) does not match the recomputed head \(computedHead) at seq \(events.last?.seq ?? 0)")
         }
         return events
+    }
+
+        /// F2 (v0.4.0 review HIGH): the stored head is the anchor the next row
+    /// chains from. A write whose stored head does not match the recomputed
+    /// chain refuses loudly and leaves both files alone — the file is never
+    /// truncated or rewritten behind a chain it did not verify, so a tampered
+    /// chain can never be quietly adopted by the next pay.
+    func assertHeadMatches(_ read: EvidenceLedgerRead) throws {  // internal: shared with the usage extension
+        let computedHead = read.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
+        let storedHead = try self.readHead()
+        guard computedHead == storedHead else {
+            throw EvidenceLedgerError.headMismatch("stored head \(storedHead) does not match the recomputed head \(computedHead) at seq \(read.events.last?.seq ?? 0)")
+        }
     }
 
     /// Append one event to the ledger (tob-only writer): require claim + evidence
@@ -563,6 +643,10 @@ public final class EvidenceLedger: @unchecked Sendable {
                 try self.repairTornLineLocked()
                 read = try self.readLedger()
             }
+            // F2: refuse loudly when the stored head no longer matches the
+            // recomputed chain — the write never happens and the files are left
+            // alone.
+            try self.assertHeadMatches(read)
             let events = read.events
             let seq = (events.last?.seq ?? 0) + 1
             // Chain from the last line AS WRITTEN (REQ-core-38).
@@ -609,104 +693,10 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// process the witness. Dedup rides the one-award-per-(beneficiary, kind,
     /// work item) rule the pay site enforces before calling.
     @discardableResult
-    public func recordUsage(actor: String, workItem: String) throws -> EvidenceLedgerEvent {
-        try self.append(actor: actor, kind: "usage", claim: "correct tob usage", evidence: workItem, workItem: workItem)
-    }
-
-    /// SOURCE 5 (usage-xp-1, review finding 4): one atomic usage pay — dedup,
-    /// the cap count and the append all run under the ledger's serial lock (the
-    /// flock around load→compute→append), so two concurrent tob processes with
-    /// the same claim/verb/target cannot double-pay and a day cannot pass 20
-    /// paid rows through a race. Returns what happened: `.paid` (2 XP row),
-    /// `.duplicate` (this exact write already paid), or `.capped` (0-XP row
-    /// appended).
-    public enum UsagePayOutcome: Sendable, Equatable {
-        case paid, duplicate, capped
-    }
-
-    public func recordUsageOnce(actor: String, workItem: String, day: String) throws -> UsagePayOutcome {
-        // Cheap pre-checks outside the lock keep the common no-pay paths
-        // lock-free; the decision itself is remade inside the locked section.
-        return try lockQueue.sync {
-            let url = self.eventsURL()
-            let dir = url.deletingLastPathComponent()
-            if !self.fileManager.fileExists(atPath: dir.path) { try self.fileManager.createDirectory(at: dir, withIntermediateDirectories: true) }
-            let lockURL = dir.appendingPathComponent(EvidenceLedger.lockFileName, isDirectory: false)
-            let lockFD = try EvidenceLedger.openLockFile(at: lockURL)
-            defer { close(lockFD) }
-            if flock(lockFD, LOCK_EX) != 0 { throw EvidenceLedgerError.lockFailed(lockURL.path) }
-            // Mirror append: repair a torn final line under the lock before any
-            // decision, then read from the repaired file (review finding 2).
-            var read = try self.readLedger()
-            if read.tornLine != nil {
-                try self.repairTornLineLocked()
-                read = try self.readLedger()
-            }
-            let events = read.events
-            if events.contains(where: { $0.actor == actor && $0.kind == "usage" && $0.workItem == workItem && $0.witnessed }) {
-                return .duplicate
-            }
-            let paidToday = events.filter { $0.actor == actor && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
-            let seq = (events.last?.seq ?? 0) + 1
-            let prevHash = read.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
-            if paidToday >= EvidenceLedger.usageDailyCap {
-                let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "capped", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: false)
-                try self.appendLine(Self.line(of: event) + "\n", to: url)
-                try self.writeHead(EvidenceLedger.hash(of: event))
-                return .capped
-            }
-            let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "correct tob usage", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: true)
-            try self.appendLine(Self.line(of: event) + "\n", to: url)
-            try self.writeHead(EvidenceLedger.hash(of: event))
-            return .paid
-        }
-    }
-
-    /// SOURCE 5 (usage-xp-1): the capped row — usage past the 20-row UTC-day
-    /// cap records the honest 0-XP row, plainly marked capped, under the
-    /// ledger's flock.
-    @discardableResult
-    public func recordCappedUsage(actor: String, workItem: String) throws -> EvidenceLedgerEvent {
-        try self.append(actor: actor, kind: "usage", claim: "capped", evidence: workItem, workItem: workItem, witnessed: false)
-    }
-
-    /// SOURCE 5 (usage-xp-1): how many PAID usage rows the actor already has in
-    /// the UTC day containing `date` — the cap check the pay site runs before
-    /// paying. Unwitnessed (capped) rows never count toward the cap.
-    public func paidUsageCount(actor: String, day: String) throws -> Int {
-        let events = try self.loadEvents()
-        return events.filter { event in
-            event.actor == actor
-                && event.kind == "usage"
-                && event.witnessed
-                && EvidenceLedger.utcDay(of: event.ts) == day
-        }.count
-    }
-
-    /// The UTC day (yyyy-mm-dd) of one ledger timestamp.
-    public static func utcDay(of timestamp: String) -> String {
-        return String(timestamp.prefix(10))
-    }
-
-    /// A stable short key for free-text usage targets (REQ-core-41, review
-    /// finding 7): the 12-hex sha256 prefix — same text keys the same, long or
-    /// sensitive prose never lands raw in the hash-chained ledger.
-    public static func shortHash(of text: String) -> String {
-        let digest = SHA256.hash(data: Data(text.utf8))
-        return digest.prefix(6).map { String(format: "%02x", $0) }.joined()
-    }
-
-    /// SOURCE 5 (usage-xp-1): whether the actor already holds a paid usage row
-    /// for this exact work item — the append-time dedup the pay site runs so
-    /// repeating the same write never pays twice (REQ-core-41).
-    public func hasUsageAward(actor: String, workItem: String) throws -> Bool {
-        let events = try self.loadEvents()
-        return events.contains { $0.actor == actor && $0.kind == "usage" && $0.workItem == workItem && $0.witnessed }
-    }
 
     /// Open the ledger's cross-process lock file and return its file
     /// descriptor (the caller closes it; the advisory lock is released on close).
-    private static func openLockFile(at url: URL) throws -> Int32 {
+    static func openLockFile(at url: URL) throws -> Int32 {
         let fd = open(url.path, O_RDWR | O_CREAT, 0o644)
         if fd < 0 { throw EvidenceLedgerError.lockFailed(url.path) }
         return fd
@@ -724,7 +714,7 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// callable while the flock is held (append holds it). Reports what it did
     /// by returning the quarantine path.
     @discardableResult
-    private func repairTornLineLocked() throws -> URL? {
+    func repairTornLineLocked() throws -> URL? {  // internal: shared with the usage extension
         let url = eventsURL()
         guard fileManager.fileExists(atPath: url.path) else { return nil }
         let contents = try String(contentsOf: url, encoding: .utf8)
@@ -746,7 +736,7 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// for writing, seek to the end, one write — append-only (never a
     /// read-modify-write rewrite that races) and never a doubled trailing
     /// newline (the row carries its own newline).
-    private func appendLine(_ line: String, to url: URL) throws {
+    func appendLine(_ line: String, to url: URL) throws {  // internal: shared with the usage extension
         let dir = url.deletingLastPathComponent()
         if !fileManager.fileExists(atPath: dir.path) { try fileManager.createDirectory(at: dir, withIntermediateDirectories: true) }
         if !fileManager.fileExists(atPath: url.path) { try fileManager.createFile(atPath: url.path, contents: nil) }

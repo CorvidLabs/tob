@@ -212,7 +212,15 @@ struct Env: AsyncParsableCommand {
         print("chough:    \(kit.choughBinary)")
         print("specsync:  \(kit.specsyncBinary)")
         print("hc:        \(kit.hcBinary)")
-        print(kit.orchestraSummary)
+        // The orchestra line renders the loaded team roster (team.toml in the
+        // tob config directory); a malformed file refuses loudly, never a
+        // silent default.
+        do {
+            print(try kit.orchestraSummary)
+        } catch {
+            FileHandle.standardError.write(Data("\(error)\n".utf8))
+            throw ExitCode(1)
+        }
     }
 }
 
@@ -643,7 +651,7 @@ struct Guide: AsyncParsableCommand {
     @Argument(help: "Topic: hi | specsync | chough | models (omitted = list all topics)")
     var topic: String?
 
-    mutating func run() {
+    mutating func run() throws {
         guard let topic else {
             print("📘 TOB guidance — pick a topic:")
             print()
@@ -660,7 +668,7 @@ struct Guide: AsyncParsableCommand {
         case "hi": runHIGuide()
         case "specsync": runSpecSyncGuide()
         case "chough": runChoughGuide()
-        case "models": runModelsGuide()
+        case "models": try runModelsGuide()
         default:
             print("Unknown topic: \(topic) (use hi | specsync | chough | models)")
         }
@@ -726,21 +734,32 @@ struct Guide: AsyncParsableCommand {
         print("  • `chough checkpoint` is a gate. Native status decides it. It is not a save point you can roll back.")
     }
 
-    private func runModelsGuide() {
-        let kit = TobKit()
+    private func runModelsGuide() throws {
         print("📘 Local model orchestra")
         print()
-        print(kit.orchestraSummary)
+        // The guide is byte-derived from the loaded roster file: a malformed
+        // team.toml refuses with the plain message and exit 1, never a silent
+        // default that would name seats the file does not carry.
+        let roster: TeamRoster
+        do {
+            roster = try TeamRoster.load(
+                configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment))
+        } catch {
+            FileHandle.standardError.write(Data("\(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        print(TobKit.orchestraSummary(for: roster))
         print()
         print("Launch (tob hc forwards to hc; both are the same Herdr Core):")
-        print("  tob hc run --bg --name w-<issue> --cwd <checkout> flint-worker \"<task>\"")
-        print("  tob hc run --bg --name r-<issue> --cwd <checkout> qwen38-reviewer \"<diff>\"")
-        print("  tob hc run --bg --name r2-<issue> --cwd <checkout> flint-reviewer \"<diff Flint did not write>\"")
-        print("  tob hc run --bg --name r3-<issue> --cwd <checkout> glm53-reviewer \"<second check from another family>\"")
+        for member in roster.members {
+            print("  tob hc run --bg --name w-<issue> --cwd <checkout> \(member.template) \"<task>\"")
+        }
         print()
         print("Pi's subagent package is off. Start agents with hc or tob hc.")
         print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")
-        print("Pi's default chat model is omlx/Qwen4-35B-A3B-oQ6e-mtp. Herdr templates pin their own models.")
+        if let general = roster.members.first(where: { $0.seat.lowercased().contains("default") }) {
+            print("Pi's default chat model is omlx/\(general.modelID). Herdr templates pin their own models.")
+        }
         print("No local model remembers Chough. Put the house rules in the prompt.")
         print("Server status: `tob omlx status` (sections: Server, Memory, Models, Usage, Live, SSD cache; flags: `--url`, `--range`, `--json`).")
         print("Details: docs/MODELS.md")

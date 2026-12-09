@@ -20,6 +20,14 @@ struct Agent: AsyncParsableCommand {
     @Argument(help: "The agent seat/character name; omit for the roster view (name-first: tob agent <name> status | send | stop | do quest).")
     var seatName: String?
 
+    // F3 (v0.4.0 review HIGH): the roster flags also ride the parent, so the
+    // bare-verb roster forms (`tob agent status --json`, `tob agent status
+    // --panel <seat>`, `tob agent status --ascii`) parse through the real parser
+    // — the optional seat positional takes the leading verb token, and the
+    // parent's own options are the flag source the bare-verb form needs.
+    @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
+    var panel: String?
+
     static let configuration = CommandConfiguration(
         commandName: "agent",
         abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
@@ -49,7 +57,7 @@ struct Agent: AsyncParsableCommand {
         let text = try await AgentStatus.render(
             env: ProcessInfo.processInfo.environment,
             seatName: resolvedSeat?.id,
-            panel: nil,
+            panel: panel,
             scorecard: [],
             json: false,
             ascii: false,
@@ -131,6 +139,12 @@ struct PartyCast: AsyncParsableCommand {
         let store = PartyFileStore(root: PartyFileStore.partyStoreRoot(env: env["TOB_PARTIES"]))
         try store.save(file)
         print("wrote \(store.rootURL.appendingPathComponent("\(file.name).toml", isDirectory: false).path) (pinned; \(file.seats.count) seats)")
+        // F11 (design docs/DESIGN-party-layer.md §7–§8): the named degraded path
+        // or the queued review is part of the cast report — never a silent
+        // substitution (the warning is also recorded in the pinned file).
+        if let reviewWarning = file.reviewWarning, !reviewWarning.isEmpty {
+            print(reviewWarning)
+        }
     }
 }
 

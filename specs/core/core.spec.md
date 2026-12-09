@@ -4,6 +4,7 @@ version: 1
 status: draft
 files:
   - Sources/tob/Tob.swift
+  - Sources/TobKit/TeamRoster.swift
   - Packages/RuneCore/Sources/RuneCore/RunePTY.swift
   - Packages/RuneCore/Sources/RuneCore/RuneResult.swift
   - Packages/RuneCore/Sources/RuneCore/RuneSession.swift

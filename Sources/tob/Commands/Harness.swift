@@ -14,7 +14,7 @@ import TobKit
  Examples:
 
      tob hc ls
-     tob hc run --bg --name w-issue --cwd . flint-worker "add the feature"
+     tob hc run --bg --name w-issue --cwd . qwen4-worker "add the feature"
      tob hc read w-issue
      tob hc -- --help
  */
@@ -80,7 +80,7 @@ struct Harness: AsyncParsableCommand {
 struct HarnessRun: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "run", abstract: "Run one seat's task through the harness backend (herdr, rune).")
 
-    @Argument(help: "Seat name, e.g. flint-worker.")
+    @Argument(help: "Seat name, e.g. qwen4.")
     var seat: String
 
     @Argument(help: "Task text.")
@@ -231,7 +231,7 @@ struct SeatList: AsyncParsableCommand {
 struct SeatShow: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "show", abstract: "Resolve one seat by name; refuse unknown or incomplete seats plainly.")
 
-    @Argument(help: "Seat name, e.g. flint-worker.")
+    @Argument(help: "Seat name, e.g. qwen4.")
     var name: String
 
     mutating func run() throws {

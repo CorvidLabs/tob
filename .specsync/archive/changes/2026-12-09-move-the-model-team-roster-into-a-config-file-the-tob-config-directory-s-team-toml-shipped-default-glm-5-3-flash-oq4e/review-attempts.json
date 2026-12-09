@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "7286ab94fca0e608a2dd200f033811a8a82085c8",
+      "contract_digest": "58602897987085bbee76294d47988b3f521c37e540715ad2879001e94da14886",
+      "execution_digest": "d1790486f869b523e473086ba114bff251099067620de24817ee6dc00de3d178",
+      "workspace_digest": "3be0d1e5483a2eac8485347617d3b5a871f2e041880529eafafb5f738ff63f7e",
+      "timestamp": 1796785616
+    }
+  ]
+}

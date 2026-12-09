@@ -8,17 +8,17 @@ kind: doc
 tags: [model:inkling2, family:thinking-machines, role:second-reviewer, needs-review]
 sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/Agents/vault/inbox/2026-11-20-omlx-migration-and-glm-5-3-flash-on-the-m5-ultra.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md, ~/local-ai-bakeoff/onboarding-2026-11-21/ROUND-1-PLAN.md, commands run 2026-11-21: curl -s http://127.0.0.1:8000/health, brew services list, du -sh ~/.omlx/cache, ls -la ~/.omlx/ready/, ls ~/.omlx/models]
 agent_review: {by: omlx/flint-oQ4e (flint-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (GPU-cap wording), fixed in 6297039; pass on re-check; specsync finding discounted, no specs/ expected here}
-updates: [{by: claude-code (Claude Opus 5.5, coordinator), date: 2026-11-21, what: rewrote the API key, SSD cache and Reload sections from measurements and oMLX 0.8.2 source, agent_review: pending}]
+updates: [{by: claude-code (Claude Opus 5.5, coordinator), date: 2026-11-21, what: rewrote the API key, SSD cache and Reload sections from measurements and oMLX 0.8.2 source, agent_review: pending}, {by: pi worker (hc t14z), date: 2026-12-08, what: re-seated the opening and the seated-models table to the current three-model team (GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit) per the team.toml roster, dropped the DeepSeek ready-dir entry, made the four-model memory line historical, marked the retired effort-table rows historical; agent_review: pending}]
 human_review: pending
 ---
 
 # Running oMLX
 
 oMLX is the local OpenAI-compatible server on this Mac. The whole orchestra —
-GLM-5.3-Flash, Qwen3.8 27B, Inkling-2-Mini and Flint — runs on it. This doc covers
-the service, logs, the `~/.omlx/ready` links, adding a model, the API key, the SSD
-cache, the Reload button warning, the thinking-and-effort table, and
-`tob omlx status`.
+GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp and
+Ternary-Bonsai-2.5-27B-mlx-2bit — runs on it. This doc covers the service,
+logs, the `~/.omlx/ready` links, adding a model, the API key, the SSD cache,
+the Reload button warning, the thinking-and-effort table, and `tob omlx status`.
 
 ## The service
 
@@ -29,8 +29,9 @@ cache, the Reload button warning, the thinking-and-effort table, and
 - 2026-11-21, `brew services list` shows `omlx   started   tob  ~/Library/LaunchAgents/sh.brew.omlx.plist`.
 - It serves the model folders linked in `~/.omlx/ready/`; the downloads live in
   `~/.omlx/models/`.
-- All four seated models together use about 307 GiB of the 467 GiB oMLX ceiling.
-  That ceiling sits below Apple's default GPU cap on this Mac (480 GiB). The oMLX
+- The 2026-11-21 four-model team together used about 307 GiB of the 467 GiB
+  oMLX ceiling. That ceiling sits below Apple's default GPU cap on this Mac
+  (480 GiB). The oMLX
   log at 2026-11-13 (with `iogpu.wired_limit_mb` unset) shows 481280 MiB = 470 GiB —
   a value that would lower the default cap further.
 
@@ -49,19 +50,19 @@ curl -s http://127.0.0.1:8000/health
 
 ## The `~/.omlx/ready` links
 
-`~/.omlx/ready/` holds symlinks to verified models only, and oMLX's `--model-dir`
-points there. `ls -la ~/.omlx/ready/` on 2026-11-21 shows:
+`~/.omlx/ready/` holds the verified models oMLX serves (symlinks into
+`~/.omlx/models/` or moved model directories), and oMLX's `--model-dir`
+points there. `ls -la ~/.omlx/ready/` on 2026-12-08 shows:
 
 ```
-flint-oQ4e -> ../models/flint-oQ4e
 GLM-5.3-Flash-oQ4e-mtp -> ../models/GLM-5.3-Flash-oQ4e-mtp
-Inkling-2-Mini-oQ4e-mtp -> ../models/Inkling-2-Mini-oQ4e-mtp
-Qwen3.8-27B-oQ6e-mtp -> ../models/Qwen3.8-27B-oQ6e-mtp
+Qwen4-35B-A3B-oQ6e-mtp
+Ternary-Bonsai-2.5-27B-mlx-2bit
 ```
 
-Downloads live in `~/.omlx/models/` (plus `flint-int4`, which is kept for a
-TensorFold trial and does **not** load in oMLX — see below). A model is served only
-by being symlinked into `~/.omlx/ready/`.
+Downloads live in `~/.omlx/models/`. A model is served only
+by being present in `~/.omlx/ready/` (symlinked into `~/.omlx/models/` or
+moved).
 
 ## Adding a model
 
@@ -81,9 +82,10 @@ Known pitfalls, from the 2026-11-20 migration note:
 - The custom kernels need the Xcode **Metal Toolchain** component
   (`xcodebuild -downloadComponent MetalToolchain`, 839 MB, no sudo). `xcrun -f metal`
   finds a stub even without it — test with `xcrun metal --version`.
-- `RecursiveSI/flint-int4` does **not** load in oMLX:
-  `Expected shape (150144, 256) but received shape (150144, 2048) for …embed_tokens.weight`.
-  Its embeddings are unquantized, but oMLX's VLM loader treats them as 4-bit.
+- Historical note: `RecursiveSI/flint-int4` did **not** load in oMLX
+  (`Expected shape (150144, 256) but received shape (150144, 2048) for …embed_tokens.weight`);
+  its embeddings were unquantized, but oMLX's VLM loader treated them as 4-bit. Both Flint
+  builds were removed from this machine on 2026-12-06.
 
 ## API keys: a main key and an agents' sub key
 
@@ -153,7 +155,9 @@ On 2026-11-21 at 11:06, the log shows Reload: every model was unloaded with "imm
 
 Pi sends its thinking level as `reasoning_effort`, and each model's chat template
 reads it differently. Pi's default level is `medium` (`defaultThinkingLevel` is
-unset in `~/.pi/agent/settings.json`). The Herdr templates use `:high`.
+unset in `~/.pi/agent/settings.json`). The Herdr templates use `:high`. The
+table below records the 2026-11-21 measurements; its Qwen3.8 27B,
+Inkling-2-Mini and Flint rows are historical — those models are retired.
 
 | Model | Values its template accepts | Thinking off? | Pi `medium` (default) means | Pi `:high` (templates) means |
 |---|---|---|---|---|
@@ -201,11 +205,20 @@ shipped behavior:
 
 ## The seated models
 
+The operative roster is `team.toml` in the tob config directory
+(`~/.config/tob/team.toml`, `TOB_CONFIG_HOME` override): `tob guide models`,
+the dashboard and `tob onboard` render from that file, and seat swaps are
+config edits — never code PRs. A missing file renders the shipped default —
+the team below (seats set by Leif 2026-12-06, amended 2026-12-07):
+
 | Model (Pi id) | Seat |
 |---|---|
 | `omlx/GLM-5.3-Flash-oQ4e-mtp` | Orchestrator (`glm53-orchestrator`) and second reviewer (`glm53-reviewer`) |
-| `omlx/Qwen3.8-27B-oQ6e-mtp` | Primary reviewer / everyday chat (`qwen38-reviewer`); checker (`qwen38-checker`) |
-| `omlx/flint-oQ4e` | Worker (`flint-worker`); deep reviewer (`flint-reviewer`) |
+| `omlx/Qwen4-35B-A3B-oQ6e-mtp` | General agent / everyday chat (`qwen4-worker`); primary reviewer (`qwen4-reviewer`); checker (`qwen4-checker`) |
+| `omlx/Ternary-Bonsai-2.5-27B-mlx-2bit` | Worker (`bonsai-worker`); review support (`bonsai-reviewer`) |
 
-Ollama, Nemotron, Gemma, Inkling-2-Mini and Inkling-2-Small are retired
-(2026-11-21, three-model team: GLM, Qwen, Flint).
+Retired — do not launch: Qwen3-Coder-Next (2026-12-07), Flint (2026-12-06),
+Qwen3.8 (2026-12-04), Inkling-2-Mini and Inkling-2-Small (2026-11-21),
+DeepSeek-V4.1-Flash, Ollama, Nemotron and Gemma (2026-11-20). No Herdr
+template runs Claude. The full inventory and measured context windows are in
+[MODELS.md](MODELS.md).

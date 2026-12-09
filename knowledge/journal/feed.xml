@@ -2,9 +2,51 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
 <title>Project journal</title>
 <id>urn:chough:journal</id>
-<updated>2026-12-06T01:40:55Z</updated>
+<updated>2026-12-09T00:50:52Z</updated>
 <author><name>Chough</name></author>
 <link rel="self" href="feed.xml"/>
+  <entry>
+<title>Re-seat the dashboard on the current model team</title>
+<id>urn:chough:journal:2026-12-09-re-seat-the-dashboard-on-the-current-model-team</id>
+<updated>2026-12-09T00:50:52Z</updated>
+<link href="2026-12-09-re-seat-the-dashboard-on-the-current-model-team.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>Update tob&apos;s model guide to the current team</title>
+<id>urn:chough:journal:2026-12-08-update-tob-s-model-guide-to-the-current-team</id>
+<updated>2026-12-08T22:25:58Z</updated>
+<link href="2026-12-08-update-tob-s-model-guide-to-the-current-team.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>Fix F1-F14 findings from Fable&apos;s external review of tob v0.4.0</title>
+<id>urn:chough:journal:2026-12-08-fix-f1-f14-findings-from-fable-s-external-review-of-tob-v0-4-0</id>
+<updated>2026-12-08T00:42:47Z</updated>
+<link href="2026-12-08-fix-f1-f14-findings-from-fable-s-external-review-of-tob-v0-4-0.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>Build the party-conductor change on branch party-harness-driving</title>
+<id>urn:chough:journal:2026-12-06-build-the-party-conductor-change-on-branch-party-harness</id>
+<updated>2026-12-06T20:55:48Z</updated>
+<link href="2026-12-06-build-the-party-conductor-change-on-branch-party-harness.md"/>
+<category term="shipped"/>
+</entry>
+  <entry>
+<title>The 2026-12-05 rewrite orphaned the specsync workflow-v2 baseline cutoff</title>
+<id>urn:chough:journal:2026-12-06-the-2026-12-05-rewrite-orphaned-the-specsync-workflow-v2</id>
+<updated>2026-12-06T03:42:26Z</updated>
+<link href="2026-12-06-the-2026-12-05-rewrite-orphaned-the-specsync-workflow-v2.md"/>
+<category term="learned"/>
+</entry>
+  <entry>
+<title>Take CorvidLabs/tob from private CI on a trusted self-hosted Mac to…</title>
+<id>urn:chough:journal:2026-12-06-take-corvidlabs-tob-from-private-ci-on-a-trusted-self-hosted</id>
+<updated>2026-12-06T01:41:01Z</updated>
+<link href="2026-12-06-take-corvidlabs-tob-from-private-ci-on-a-trusted-self-hosted.md"/>
+<category term="closed"/>
+</entry>
   <entry>
 <title>Hosted-runner flip: the working record</title>
 <id>urn:chough:journal:2026-12-06-hosted-runner-flip-the-working-record</id>
@@ -102,47 +144,5 @@
 <updated>2026-11-28T13:52:25Z</updated>
 <link href="2026-11-28-describe-the-current-objective-before-beginning-work.md"/>
 <category term="closed"/>
-</entry>
-  <entry>
-<title>Describe the current objective before beginning work</title>
-<id>urn:chough:journal:2026-11-27-describe-the-current-objective-before-beginning-work</id>
-<updated>2026-11-27T14:40:16Z</updated>
-<link href="2026-11-27-describe-the-current-objective-before-beginning-work.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>q-5 spec ownership</title>
-<id>urn:chough:journal:2026-11-27-q-5-spec-ownership</id>
-<updated>2026-11-27T14:09:08Z</updated>
-<link href="2026-11-27-q-5-spec-ownership.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>Approval-record corrections: duplicate 0xLeif relays voided, narrowed-scope re-approval ratified</title>
-<id>urn:chough:journal:2026-11-27-approval-record-corrections</id>
-<updated>2026-11-27T04:00:00Z</updated>
-<link href="2026-11-27-approval-record-corrections.md"/>
-<category term="records"/>
-</entry>
-  <entry>
-<title>CI sequencing: hosted-runner flip rides with the visibility switch (Actions budget blocks hosted macOS on a private repo)</title>
-<id>urn:chough:journal:2026-11-27-public-readiness-ci-sequencing</id>
-<updated>2026-11-27T00:00:00Z</updated>
-<link href="2026-11-27-public-readiness-ci-sequencing.md"/>
-<category term=""/>
-</entry>
-  <entry>
-<title>Character layer depth slice</title>
-<id>urn:chough:journal:2026-11-26-character-layer-depth-slice</id>
-<updated>2026-11-26T18:11:18Z</updated>
-<link href="2026-11-26-character-layer-depth-slice.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>Party DPS meter for tob</title>
-<id>urn:chough:journal:2026-11-26-party-dps-meter-for-tob</id>
-<updated>2026-11-26T17:55:57Z</updated>
-<link href="2026-11-26-party-dps-meter-for-tob.md"/>
-<category term="shipped"/>
 </entry>
 </feed>

@@ -56,19 +56,144 @@ final class PartyCastTests: XCTestCase {
         }
     }
 
-    // MARK: - the independence check (REMOVED, Leif decision 3, agent-safety-1)
+    // MARK: - the review edge's independence judgment (F11: recorded, never a refusal)
 
-    /// Review-independence enforcement stays deferred: the cast binds roles to
-    /// seats and does NOT judge model families. Same-family reviewer/worker
-    /// casts succeed; the shape's role coverage is the only hard requirement.
-    func testCastDoesNotJudgeReviewerIndependence() throws {
+    /// Leif decision 3 (agent-safety-1) stands: the cast does not REFUSE on
+    /// review independence — a same-family/same-weights reviewer/worker party
+    /// still casts with full role coverage. Since F11 the judgment is RECORDED:
+    /// the reviewer and worker here run the same weights (flint-oQ4e both), the
+    /// machine holds a distinct model (GLM), so the review is queued for a
+    /// distinct-weights reviewer seat — named, never a silent substitution.
+    func testCastRecordsTheReviewEdgeJudgmentWithoutRefusing() throws {
         let seats = [
             SeatsSeat(name: "glm53", harness: "herdr", template: "glm53-orchestrator", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "orchestrator"),
             SeatsSeat(name: "qwen38", harness: "herdr", template: "qwen38-reviewer", model: "omlx/flint-oQ4e", provider: "omlx", role: "primary-reviewer"),
             SeatsSeat(name: "flint", harness: "herdr", template: "flint-worker", model: "omlx/flint-oQ4e", provider: "omlx", role: "worker"),
         ]
         let file = try PartyCasting.cast(name: "main-three", shape: "three", seats: seats)
-        XCTAssertEqual(file.seats.count, 3, "the independence check is removed: the cast binds the shape's roles")
+        XCTAssertEqual(file.seats.count, 3, "the cast still binds the shape's roles: independence is recorded, not enforced as a refusal")
+        let warning = try XCTUnwrap(file.reviewWarning, "the same-weights review edge is recorded, never silent")
+        XCTAssertTrue(warning.contains("Review queued, not downgraded"), "the machine holds distinct weights: the review queues: \(warning)")
+        XCTAssertTrue(warning.contains("primary-reviewer(qwen38)→worker(flint)"), "the warning names the edge: \(warning)")
+    }
+
+    // MARK: - F11: solo-machine independence (distinct weights, queue-not-downgrade, the named degraded path)
+
+    /// The one-model machine at the API level: three seats, one base model (the
+    /// worker row a quant variant). The cast proceeds degraded-only and records
+    /// the NAMED degraded path (§8): the edge, the substituted level-3
+    /// same-weights review, the mitigations and the sign-off hold.
+    func testCastNamesTheDegradedPathOnASoloMachine() throws {
+        let seats = [
+            SeatsSeat(name: "glm-orch", harness: "herdr", template: "glm53-orchestrator", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "orchestrator"),
+            SeatsSeat(name: "glm-rev", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "primary-reviewer"),
+            SeatsSeat(name: "glm-work", harness: "herdr", template: "glm53-worker", model: "omlx/GLM-5.3-Flash-oQ6e-mtp", provider: "omlx", role: "worker"),
+        ]
+        let file = try PartyCasting.cast(name: "solo-three", shape: "three", seats: seats)
+        XCTAssertEqual(file.seats.count, 3, "the degraded cast proceeds — degraded-only, never dropped")
+        let warning = try XCTUnwrap(file.reviewWarning, "the solo machine's degraded path is recorded, never silent")
+        XCTAssertTrue(warning.contains("Degraded cast"), "the degraded path is named: \(warning)")
+        XCTAssertTrue(warning.contains("one model on this machine"), "the warning says why: \(warning)")
+        XCTAssertTrue(warning.contains("primary-reviewer(glm-rev)→worker(glm-work)"), "the warning names the edge: \(warning)")
+        XCTAssertTrue(warning.contains("level 3"), "the substituted review is recorded as level 3, never a level it is not: \(warning)")
+        XCTAssertTrue(warning.contains("held for sign-off"), "the result is held for sign-off: \(warning)")
+    }
+
+    /// Queue-not-downgrade (§7): the machine holds distinct weights (the
+    /// orchestrator's model), but the only reviewer seat runs the same weights
+    /// as the worker (a quant variant — oQ4e vs oQ6e of one base model is NOT
+    /// distinct weights). The review queues for a distinct-weights reviewer
+    /// seat; it is never downgraded to a same-weights review on budget grounds.
+    func testCastQueuesTheReviewRatherThanDowngradingWhenTheReviewerSeatSharesTheWorkersWeights() throws {
+        let seats = [
+            SeatsSeat(name: "qwen-orch", harness: "herdr", template: "qwen4-worker", model: "omlx/Qwen4-35B-A3B-oQ6e-mtp", provider: "omlx", role: "orchestrator"),
+            SeatsSeat(name: "glm-rev", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "primary-reviewer"),
+            SeatsSeat(name: "glm-work", harness: "herdr", template: "glm53-worker", model: "omlx/GLM-5.3-Flash-oQ6e-mtp", provider: "omlx", role: "worker"),
+        ]
+        let file = try PartyCasting.cast(name: "mixed-three", shape: "three", seats: seats)
+        XCTAssertEqual(file.seats.count, 3, "role coverage is unchanged: the seat stays bound while the review queues")
+        let warning = try XCTUnwrap(file.reviewWarning, "the queued review is recorded, never silent")
+        XCTAssertTrue(warning.contains("Review queued, not downgraded"), "the review queues instead of downgrading: \(warning)")
+        XCTAssertTrue(warning.contains("primary-reviewer(glm-rev)→worker(glm-work)"), "the warning names the edge: \(warning)")
+        XCTAssertTrue(warning.contains("never downgraded on budget grounds"), "the queue keeps the independence: \(warning)")
+    }
+
+    /// Distinct weights keep the review independent: no warning — the happy
+    /// path is unchanged (old inputs still cast clean).
+    func testCastKeepsADistinctWeightsReviewerIndependentWithoutAWarning() throws {
+        let file = try PartyCasting.cast(name: "main-three", shape: "three", seats: try self.flintRoster())
+        XCTAssertNil(file.reviewWarning, "reviewer Qwen3.8 and worker flint run distinct weights: the edge is independent, no warning: \(String(describing: file.reviewWarning))")
+    }
+
+    /// The reviewer fill prefers a distinct-weights candidate: two seats
+    /// declare primary-reviewer, the first sharing the worker's weights (a
+    /// quant variant), the second distinct. The cast binds the distinct one —
+    /// it never downgrades the edge while a distinct-weights seat is available.
+    func testCastPrefersADistinctWeightsReviewerSeatWhenOneIsAvailable() throws {
+        let seats = [
+            SeatsSeat(name: "glm-orch", harness: "herdr", template: "glm53-orchestrator", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "orchestrator"),
+            SeatsSeat(name: "glm-rev", harness: "herdr", template: "glm53-reviewer", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "primary-reviewer"),
+            SeatsSeat(name: "qwen-rev", harness: "herdr", template: "qwen4-reviewer", model: "omlx/Qwen4-35B-A3B-oQ6e-mtp", provider: "omlx", role: "primary-reviewer"),
+            SeatsSeat(name: "glm-work", harness: "herdr", template: "glm53-worker", model: "omlx/GLM-5.3-Flash-oQ6e-mtp", provider: "omlx", role: "worker"),
+        ]
+        let file = try PartyCasting.cast(name: "pref-three", shape: "three", seats: seats)
+        XCTAssertEqual(file.seats.map { $0.role }, ["orchestrator", "primary-reviewer", "worker"], "the assignment order is the shape's")
+        XCTAssertEqual(file.seats[1].seat, "qwen-rev", "the distinct-weights reviewer seat wins over the same-weights first candidate")
+        XCTAssertNil(file.reviewWarning, "the bound edge is independent: no warning")
+    }
+
+    /// A reviewer candidate with no model is unknown, never distinct: the
+    /// distinct-weights preference skips it and binds the genuinely distinct
+    /// candidate instead (the same rule reviewIndependence applies).
+    func testCastSkipsAModellessReviewerCandidateForTheDistinctPreference() throws {
+        let seats = [
+            SeatsSeat(name: "glm-orch", harness: "herdr", template: "glm53-orchestrator", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "orchestrator"),
+            SeatsSeat(name: "glm-work", harness: "herdr", template: "glm53-worker", model: "omlx/GLM-5.3-Flash-oQ4e-mtp", provider: "omlx", role: "worker"),
+            SeatsSeat(name: "mystery-rev", harness: "herdr", template: "qwen4-reviewer", model: nil, provider: "omlx", role: "primary-reviewer"),
+            SeatsSeat(name: "qwen-rev", harness: "herdr", template: "qwen4-reviewer", model: "omlx/Qwen4-35B-A3B-oQ6e-mtp", provider: "omlx", role: "primary-reviewer"),
+        ]
+        let file = try PartyCasting.cast(name: "pref-modelless", shape: "three", seats: seats)
+        XCTAssertEqual(file.seats[1].seat, "qwen-rev", "the model-less candidate never wins the distinct-weights preference")
+    }
+
+    /// Weights identity (design §7: distinct WEIGHTS, not distinct model ids):
+    /// quant/context variants of one base model share an identity; different
+    /// models differ; unknown never counts as distinct.
+    func testWeightsIdentityTreatsQuantVariantsOfOneBaseAsTheSameWeights() {
+        XCTAssertEqual(PartyCasting.weightsIdentity(of: "omlx/GLM-5.3-Flash-oQ4e-mtp"), PartyCasting.weightsIdentity(of: "GLM-5.3-Flash-oQ6e-mtp"), "the 4-bit and 6-bit rows of one base model are the same weights")
+        XCTAssertNotEqual(PartyCasting.weightsIdentity(of: "omlx/GLM-5.3-Flash-oQ4e-mtp"), PartyCasting.weightsIdentity(of: "omlx/Qwen4-35B-A3B-oQ6e-mtp"), "different models are distinct weights")
+        XCTAssertEqual(PartyCasting.reviewIndependence(reviewerModel: "omlx/GLM-5.3-Flash-oQ4e-mtp", workerModel: "omlx/GLM-5.3-Flash-oQ6e-mtp"), .sameWeights, "a quant variant never counts as an independent reviewer")
+        XCTAssertEqual(PartyCasting.reviewIndependence(reviewerModel: "omlx/Qwen4-35B-A3B-oQ6e-mtp", workerModel: "omlx/flint-oQ4e"), .distinctWeights)
+        XCTAssertEqual(PartyCasting.reviewIndependence(reviewerModel: nil, workerModel: nil), .sameWeights, "unknown never counts as different")
+        XCTAssertEqual(PartyCasting.reviewIndependence(reviewerModel: nil, workerModel: "omlx/flint-oQ4e"), .sameWeights, "an unknown model never claims independence")
+    }
+
+    /// Old inputs still load: a party file cast before the review warning
+    /// existed (no `review_warning` key) parses with a nil warning and
+    /// round-trips; a file WITH the warning round-trips through the store.
+    func testPartyFilesWithoutAReviewWarningStillParseAndRoundTrip() throws {
+        let legacy = """
+        name = "main-three"
+
+        [[seat]]
+        role = "worker"
+        character = "flint"
+        seat = "flint"
+        binding_digest = "cc"
+        """
+        let parsed = try PartyFile.parseTOML(legacy)
+        XCTAssertNil(parsed.reviewWarning, "a pre-F11 party file parses with no warning")
+        XCTAssertEqual(parsed.seats.count, 1)
+
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-warning-store-\(UUID().uuidString)", isDirectory: true)
+        let store = PartyFileStore(root: root)
+        let file = PartyFile(name: "solo-three", seats: [
+            PartySeatAssignment(role: "worker", character: "glm-work", seat: "glm-work", bindingDigest: "cc"),
+        ], reviewWarning: "Degraded cast: one model on this machine; the result is held for sign-off.")
+        try store.save(file)
+        let reloaded = try store.load(name: "solo-three")
+        XCTAssertEqual(reloaded?.reviewWarning, file.reviewWarning, "the recorded warning survives the file round trip")
     }
 
     // MARK: - the pinned party file
@@ -120,7 +245,62 @@ final class PartyCastTests: XCTestCase {
         XCTAssertEqual(written?.seats.map { $0.role }, ["orchestrator", "primary-reviewer", "worker"])
     }
 
+    // MARK: - F11: solo-machine independence (the real command path)
+
+    /// F11's repro on the real command path: `tob party cast` on a one-model
+    /// machine (three seats, one base model — one row a quant variant of the
+    /// others). Before the fix the report was only the "wrote …" line: the
+    /// review edge is same weights (level 3, never independent) and the cast
+    /// substituted it silently. After: the report names the degraded path
+    /// (design docs/DESIGN-party-layer.md §7–§8) and the pinned file records it.
+    func testPartyCastCommandNamesTheDegradedPathOnASoloMachine() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-cast-cli-solo-\(UUID().uuidString)", isDirectory: true)
+        let output = try await withEnv(["TOB_PARTIES": root.path, "TOB_SEATS": try self.soloMachineSeatsConfig()]) {
+            try await Self.runPartyCastCapture(["solo-three", "--shape", "three"])
+        }
+        XCTAssertTrue(output.contains("pinned"), "the cast still writes the pinned file: \(output)")
+        XCTAssertTrue(output.contains("Degraded cast"), "the cast report names the degraded path instead of substituting silently: \(output)")
+        XCTAssertTrue(output.contains("held for sign-off"), "the report says the result is held for sign-off: \(output)")
+        let written = try PartyFileStore(root: root).load(name: "solo-three")
+        XCTAssertEqual(written?.seats.count, 3, "the degraded cast proceeds — degraded-only, never dropped")
+    }
+
     // MARK: - helpers
+
+    /// A one-model machine seat roster in a temp `tob.toml`: three seats on one
+    /// base model (the reviewer and worker rows are quant variants of the same
+    /// weights), each declaring a different role.
+    private func soloMachineSeatsConfig() throws -> String {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-cast-seats-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("tob.toml", isDirectory: false)
+        let text = """
+        [seats.glm-work]
+        harness = "herdr"
+        template = "glm53-worker"
+        model = "omlx/GLM-5.3-Flash-oQ6e-mtp"
+        provider = "omlx"
+        role = "worker"
+
+        [seats.glm-orch]
+        harness = "herdr"
+        template = "glm53-orchestrator"
+        model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
+        provider = "omlx"
+        role = "orchestrator"
+
+        [seats.glm-rev]
+        harness = "herdr"
+        template = "glm53-reviewer"
+        model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
+        provider = "omlx"
+        role = "primary-reviewer"
+        """
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url.path
+    }
 
     /// A flint + glm53 + qwen38 seat roster in a temp `tob.toml`, resolved
     /// through the real seats reader (`TOB_SEATS`).

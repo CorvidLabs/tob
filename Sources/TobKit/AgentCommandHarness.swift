@@ -187,8 +187,8 @@ public enum AgentCommandHarness {
 
     /// Resolve a seat's agent runtime into the argv a backend launches for a
     /// template-backed agent turn: the seat's Herdr template's `command:`
-    /// front-matter line, tokenized into an argv (`pi --model omlx/flint-oQ4e:high`
-    /// → `["pi", "--model", "omlx/flint-oQ4e:high"]`), with the executable
+    /// front-matter line, tokenized into an argv (`pi --model omlx/Qwen4-35B-A3B-oQ6e-mtp:high`
+    /// → `["pi", "--model", "omlx/Qwen4-35B-A3B-oQ6e-mtp:high"]`), with the executable
     /// resolved from the environment's PATH when it is not already absolute.
     /// Refuses honestly naming the seat and the template when the template file
     /// is missing or carries no command line — the launch never silently wraps

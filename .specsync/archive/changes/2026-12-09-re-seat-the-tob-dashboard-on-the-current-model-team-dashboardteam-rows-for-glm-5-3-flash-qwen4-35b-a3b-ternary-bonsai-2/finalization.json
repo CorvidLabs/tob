@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2",
+  "implementation_commit": "a5c1bd1499b152f6ba1a46dd28ea9d71ddf27c87",
+  "implementation_tree": "223cd950de3058befaae78c3ba29d2aa7a1bbc38",
+  "contract_digest": "93681ccd9499d121f76a368a57cb2af5cc0f7f379445e82ed69f90383c08a50d",
+  "workspace_digest": "9f1e2a10241a0ba738a9a005df364dbcb62472d91216122a591c460755da4ef7",
+  "closing_digest": "75bb37f5068205138772249c17ea09d62f7d68d242872643f7cdffe5475c3e2a",
+  "review_digest": "2cd5cc1b6fd455ce874d8ea767b06c249d830b54742ac89868544c6ab47dfbd5",
+  "finalization_digest": "d401f91f3f1c2fc628c8ddc6126c4b973312b21a2ead207303bc256d7f22d33a",
+  "timestamp": 1796777436
+}

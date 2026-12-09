@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per",
+  "implementation_commit": "1d9be2911536ccb25f14b835bc7ae5f448c16786",
+  "implementation_tree": "0c61a9a5e9e8013221df4f738e44f1d04536d9e3",
+  "contract_digest": "088ea9b3c46ac486367b33cc7d1c90fafd9adfcd4cd64ddab62e5cde9d97c4af",
+  "workspace_digest": "8c90d7e86a61d8692c2878885e0deaa3f602d49238b830a2e97afd6c5053fe0d",
+  "closing_digest": "a02b4784ca4de9c0c36dd0a27024d1aa0a388233662d3fdfe8549b15a6e82b2c",
+  "review_digest": "fc487778926b898aadcb5da24fcae7242651896ade680bd2fe0041530ef40fbf",
+  "finalization_digest": "a213bbc142c0f6e08e7c182377bbfe0216ce5dd7d0cf8a5e2f87e4f0f0870a89",
+  "timestamp": 1796690560
+}

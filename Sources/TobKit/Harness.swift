@@ -75,7 +75,7 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
 
     /// The resolved agent runtime argv for a template-backed launch: the
     /// runtime the Herdr template's `command:` line names, tokenized into an
-    /// argv (`pi --model omlx/flint-oQ4e:high` → `["pi", "--model", ...]`). The
+    /// argv (`pi --model omlx/Qwen4-35B-A3B-oQ6e-mtp:high` → `["pi", "--model", ...]`). The
     /// rune backend launches this directly (never through a shell wrapping
     /// prose); a plain command run carries no runtime and no task. Herdr
     /// launches take the task through the template itself, so it ignores the

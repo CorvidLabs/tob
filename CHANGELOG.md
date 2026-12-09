@@ -4,6 +4,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
+### Added
+- **team-roster-as-config** — the model team roster lives in `team.toml` in
+  the tob config directory (shipped default: GLM-5.3-Flash-oQ4e-mtp,
+  Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit). `tob guide
+  models`, `tob env`, the dashboard and `tob onboard` render from the loaded
+  roster; a missing file renders the shipped default, a malformed file
+  refuses loudly, and an unserved model renders marked `(unseated)`. Seat
+  swaps are config edits, never code changes. `herdr-templates/` mirrors the
+  machine's live template set. (REQ-core-52/54, REQ-dashboard-1, REQ-quest-1;
+  approved and shipped through the SpecSync lifecycle, Bonsai-reviewed.)
+
+### Fixed
+- **docs: front-door retired-seat sweep** — `README.md` and `docs/OMLX.md` no
+  longer seat Flint, Qwen3.8, or DeepSeek in present tense: the quickstart ids,
+  the roster example (now `team.toml` `[[member]]` format), the launch examples
+  and the orchestra paragraph name the served team (GLM-5.3-Flash-oQ4e-mtp,
+  Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit). Found by Grok's
+  read-only dogfood round 2.
+- **docs: honest install note** — the README no longer claims the repo is
+  public; the curl line is described as working once the repo goes public,
+  with authenticated fetch / build-from-source named for the private interim.
+
 ## [0.5.1] - 2026-12-05
 
 ### Fixed

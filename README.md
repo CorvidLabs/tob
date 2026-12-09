@@ -39,7 +39,7 @@ local ComfyUI or diffusers install, agent orchestration wants Herdr Core and
 the [chough](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
-**Version 0.5.1.** See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.6.0.** See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -68,9 +68,9 @@ Release tags attach a ready-made binary; once a release is published:
 curl -fLSs https://raw.githubusercontent.com/CorvidLabs/tob/main/scripts/install.sh | bash
 ```
 
-> The repository is private today: building from source works now, with
-> `fledge run install` or the build-by-hand steps above; the one-line curl install
-> works once the repository is public (or point `TOB_REPO` at a fork).
+> The raw.githubusercontent curl line works once the repo is public; while it
+> is private, use an authenticated fetch or build from source: `fledge run
+> install` or the build-by-hand steps above.
 
 Make sure `~/.local/bin` is on your `PATH`. Then:
 
@@ -85,7 +85,7 @@ tob env                   # print this machine's tooling summary
 provider check; the seated defaults assume oMLX model ids), and a local agent
 CLI installed as `hc` (herdr-core — a private CorvidLabs repo, not distributed
 with tob; not needed for the standalone verbs below). The seats `tob onboard` writes reference oMLX model
-ids (`flint-oQ4e`, `Qwen3.8-27B-oQ6e-mtp`, `GLM-5.3-Flash-oQ4e-mtp`) with
+ids (`GLM-5.3-Flash-oQ4e-mtp`, `Qwen4-35B-A3B-oQ6e-mtp`, `Ternary-Bonsai-2.5-27B-mlx-2bit`) with
 harness `herdr` — edit `~/.config/tob/tob.toml` to match your own models and
 harness. `tob quest` and `tob vault` work without any of this.
 
@@ -135,10 +135,15 @@ against the five-minute budget.
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
 
-### The agent roster: `~/.config/tob/tob.toml`
+### The agent roster: `~/.config/tob/team.toml` and `~/.config/tob/tob.toml`
 
-`tob agent status` reads the character roster from the user's seats config
-(agent-safety-1 scope 2: the one seats file):
+The model team — the seats `tob guide models`, the dashboard roster and
+`tob onboard` render — lives in `team.toml` in the tob config directory
+(`TOB_CONFIG_HOME` override; a missing file renders the shipped default). Seat
+swaps are config edits, never code changes. `tob onboard` generates the seats
+file from that one roster. The character seats live in the seats file
+(`tob.toml`; `tob agent status` reads its character roster from there,
+agent-safety-1 scope 2: the one seats file):
 
 - **Path:** `~/.config/tob/tob.toml`; the `TOB_SEATS` environment variable
   overrides it (tests and local runs pin it to a temp file).
@@ -151,19 +156,34 @@ against the five-minute budget.
   level 0 with `n/a` stats. A leftover `seats.toml` is refused with a plain
   migration hint, never silently ignored.
 
-```toml
-[seats.flint]
-harness = "herdr"
-template = "flint-worker"
-model = "omlx/flint-oQ4e"
-provider = "omlx"
-role = "worker"
+The served team — the shipped default `team.toml` (`tob onboard` writes it on
+a fresh Mac; the optional `[meta]` table's `retired` line is what
+`tob guide models` prints under the seats):
 
-[seats.qwen38]
-harness = "herdr"
-template = "qwen38-reviewer"
-model = "omlx/Qwen3.8-27B-oQ6e-mtp"
-provider = "omlx"
+```toml
+[[member]]
+key = "glm"
+label = "GLM-5.3-Flash"
+modelID = "GLM-5.3-Flash-oQ4e-mtp"
+seat = "orchestrator · 2nd review"
+template = "glm53-orchestrator"
+role = "orchestrator"
+
+[[member]]
+key = "qwen"
+label = "Qwen4-35B-A3B"
+modelID = "Qwen4-35B-A3B-oQ6e-mtp"
+seat = "general agent · reviewer · checker · default"
+template = "qwen4-worker"
+role = "reviewer"
+
+[[member]]
+key = "bonsai"
+label = "Ternary-Bonsai-2.5-27B"
+modelID = "Ternary-Bonsai-2.5-27B-mlx-2bit"
+seat = "worker"
+template = "bonsai-worker"
+role = "worker"
 ```
 
 ## Everyday commands
@@ -188,10 +208,10 @@ tob image 3d input.png --restyle "a shaded 3D-toy render of a baby bird"
 tob voice speak "hello world"
 
 tob omlx status --json    # local model server: memory, usage, live requests
-tob agent flint status --json    # party DPS: combined generation tok/s of live seats + per-character averages (agent status flags are name-first)
+tob agent qwen status --json     # party DPS: combined generation tok/s of live seats + per-character averages (agent status flags are name-first)
 tob dashboard open        # the live HTML status page
 tob guide                 # copy-pasteable reference for chough/specsync/hi/models
-tob hc run --bg --name w-1 --cwd <checkout> flint-worker "<task>"
+tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 ```
 
 ### Command reference
@@ -243,8 +263,8 @@ replacement.
 An agent character earns 2xp per witnessed correct tob usage:
 
 ```
-tob --as flint quest log q-20 "..."   # one witnessed usage row for flint
-TOB_AS=qwen38 tob quest done q-3-1    # same via the environment variable
+tob --as qwen quest log q-20 "..."    # one witnessed usage row for qwen
+TOB_AS=bonsai tob quest done q-3-1    # same via the environment variable
 ```
 
 - **Writes only pay** — `quest new/side/sub/done/log/sub-done`, `party cast`,
@@ -332,11 +352,13 @@ to 53–77%. See [docs/COMFYUI.md](docs/COMFYUI.md).
 ## The model orchestra
 
 Locally-hosted oMLX models on this Mac at `http://127.0.0.1:8000/v1`: three
-models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, Flint), each with a
-256K window, running as orchestrator, reviewers, checker and worker seats.
-`tob guide models` and `tob omlx status` print the current team; the inventory
-and measured context windows are in [docs/MODELS.md](docs/MODELS.md), and the
-oMLX service itself (keys, SSD cache, logs) is in [docs/OMLX.md](docs/OMLX.md).
+models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B),
+each with a 256K window, running as orchestrator, reviewers, checker and worker
+seats. The roster is the config file `team.toml` in the tob config directory —
+seat swaps are config edits; `tob guide models` and `tob omlx status` print the
+current team, the inventory and measured context windows are in
+[docs/MODELS.md](docs/MODELS.md), and the oMLX service itself (keys, SSD cache,
+logs) is in [docs/OMLX.md](docs/OMLX.md).
 
 ## Rune backend
 
@@ -349,7 +371,7 @@ A seat binds the backend through its `harness` field in the seats config
 (`~/.config/tob/tob.toml`):
 
 ```toml
-[seats.flint-worker]
+[seats.bonsai]
 harness = "rune"   # or "rune-shell"
 ```
 
