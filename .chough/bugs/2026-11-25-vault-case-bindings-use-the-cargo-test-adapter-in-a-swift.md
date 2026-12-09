@@ -3,7 +3,7 @@ kind: bug
 id: 2026-11-25-vault-case-bindings-use-the-cargo-test-adapter-in-a-swift
 aliases: []
 title: vault case bindings use the cargo-test adapter in a swift package
-status: open
+status: verified
 classification: environment
 scope: in-scope
 impact: case-level evidence for the vault module cannot be recorded through the adapter; the bound regressions were run directly (all passing) and full-suite swift test is the project gate
@@ -28,6 +28,8 @@ evidence:
   - 2026-11-25-q-4-3/2026-11-25-tc-vault-index-25f6f7
   - 2026-11-26-2026-11-25-vault-boundary-fixes/2026-11-26-tc-vault-index
   - 2026-11-26-2026-11-25-vault-boundary-fixes/2026-11-26-tc-vault-index-87b135
+  - 2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/2026-12-08-tc-vault-init-idempotence
+  - 2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/2026-12-08-tc-vault-init-idempotence-a69959
 receipts: []
 environment: local-macos-arm64
 revision: 4dcd89a338950553767f8df826b32cf94db3dbee
@@ -37,7 +39,7 @@ actor:
   - terminal: t194
 related: []
 created: 2026-11-25T20:34:43Z
-updated: 2026-11-26T15:43:59Z
+updated: 2026-12-08T21:09:09Z
 ---
 # vault case bindings use the cargo-test adapter in a swift package
 
@@ -51,7 +53,7 @@ Actual: the cargo-test adapter shells out to 'cargo test --locked --test VaultTe
 
 **Why it matters:** case-level evidence for the vault module cannot be recorded through the adapter; the bound regressions were run directly (all passing) and full-suite swift test is the project gate
 
-**Fix:** Not fixed yet.
+**Fix:** All 8 TC-vault-* bindings in .chough/cases/vault.cases.toml use adapter = "command" with swift test --filter and per-test Test Case fragments; zero cargo-test references remain.
 
 ## Log
 
@@ -67,3 +69,6 @@ Actual: the cargo-test adapter shells out to 'cargo test --locked --test VaultTe
 - 2026-11-26T03:23:51Z · evidence: [2026-11-26-tc-vault-index](../sessions/2026-11-26-2026-11-25-vault-boundary-fixes/evidence/2026-11-26-tc-vault-index.md). same adapter mismatch in the vault-boundary-fixes session; bound tests run directly · by pi-t194 (Qwen3.8-27B-oQ6e-mtp, hc t194)
 - 2026-11-26T03:25:11Z · evidence: [2026-11-26-tc-vault-index-87b135](../sessions/2026-11-26-2026-11-25-vault-boundary-fixes/evidence/2026-11-26-tc-vault-index-87b135.md). rerun after the deltas materialized into specs/ (runs not current) · by pi-t194 (Qwen3.8-27B-oQ6e-mtp, hc t194)
 - 2026-11-26T15:43:59Z · Evidence now in its archived session: [2026-11-26-tc-vault-index](../archive/sessions/2026-11-26-2026-11-25-vault-boundary-fixes.md), [2026-11-26-tc-vault-index-87b135](../archive/sessions/2026-11-26-2026-11-25-vault-boundary-fixes.md) · by unknown agent (hc t195)
+- 2026-12-08T21:09:09Z · evidence: [2026-12-08-tc-vault-init-idempotence](../sessions/2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/evidence/2026-12-08-tc-vault-init-idempotence.md) · by unknown agent (hc t14z)
+- 2026-12-08T21:09:09Z · evidence: [2026-12-08-tc-vault-init-idempotence-a69959](../sessions/2026-12-08-fix-vault-case-cargo-adapter-in-swift-repo/evidence/2026-12-08-tc-vault-init-idempotence-a69959.md) · by unknown agent (hc t14z)
+- 2026-12-08T21:09:09Z · status: open -> verified; fix: All 8 TC-vault-* bindings in .chough/cases/vault.cases.toml use adapter = "command" with swift test --filter and per-test Test Case fragments; zero cargo-test references remain.. Fixed by change fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter (archived 2026-12-08): all 8 TC-vault-* bindings switched to the command adapter (swift test --filter); all 8 cases recorded real passed observations at revision c62267c. Leif approved the definition (structured interview) and the ship gate. · by unknown agent (hc t14z)

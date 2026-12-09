@@ -21,11 +21,11 @@ round or as a Chough ticket.
 | Seat | Model | Template | Job |
 |---|---|---|---|
 | Lead / orchestrator | GLM-5.3-Flash | `glm53-lead`, `glm53-orchestrator` | Plan, delegate, check, merge. Never writes product code, never approves. |
-| Worker | Flint | `flint-worker` | Code and tests for one scoped task, in its own clone. |
+| Worker | DeepSeek V4.1 Flash Coder | `deepseek-worker` | Code and tests for one scoped task, in its own clone. |
 | Writer | Qwen3.8, Inkling-2-Mini, Flint (after code), GLM | `<model>-writer` | Its own `agents/<slug>/` folder plus one assigned doc. |
 | Primary reviewer | Qwen3.8 | `qwen38-reviewer` | Read-only diff review. |
 | Second reviewer | Inkling-2-Mini | `inkling2-reviewer` | Another model family, catches what Qwen misses. |
-| Deep reviewer | Flint | `flint-reviewer` | Only code Flint did not write. |
+| Deep reviewer | DeepSeek V4.1 Flash Coder | `deepseek-reviewer` | Only code DeepSeek did not write. |
 | Checker | Qwen3.8 | `qwen38-checker` | Read-only check of records before every human gate. |
 
 The reviewer pair Qwen + Inkling exists because of the 2026-11-20

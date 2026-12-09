@@ -206,7 +206,7 @@ flip `state` and call the matching `chough session` verb. Everything else is
 The knowledge layer has **two distinct stores**, and the report must not conflate
 them.
 
-**(a) The Obsidian vault at `~/Private/notes` — personal, READ-ONLY.**
+**(a) The Obsidian vault at `~/Life/_notes` — personal, READ-ONLY.**
 `Sources/TobKit/Obsidian.swift` (client `ObsidianClient`, init `vault: URL`):
 - `listNotes()` (`:20-39`): recursive `.md` enumeration, hidden/package files
   skipped, sorted by path.
@@ -218,9 +218,9 @@ them.
 
 Wired via `tob notes <list|read|append>` (`main.swift:140-186`) and surfaced in
 `context show` (`main.swift:412-540`, "vault (…)" section lists the 5 most recent
-notes). **This is the user's private vault.** The house rules say `~/Private/notes` is
+notes). **This is the user's private vault.** The house rules say `~/Life/_notes` is
 read-only for tooling. Note that `appendEntry` *can* write to it, so **the proposal
-is to NOT add any quest/write path that targets `~/Private/notes`** — quest reporting
+is to NOT add any quest/write path that targets `~/Life/_notes`** — quest reporting
 goes to `.tob/context/` (gitignored, per-machine), never to the vault.
 
 **(b) "Memory domains" — TOB's own durable, cross-project memory.**
@@ -252,7 +252,7 @@ This is the real per-domain memory. `Sources/tob/main.swift:372-663`
   (`:66-90`).
 - **index format:** none — pure `String.lowercased().range(of:)`, one match per
   file, snippet = ±60 chars around the first hit (`:76-83`), results sorted by path.
-- **scope:** only `~/Private/notes`, only `.md`, only the first hit per file,
+- **scope:** only `~/Life/_notes`, only `.md`, only the first hit per file,
   substring (no word/token, no ranking, no context-window beyond ±60 chars), and it
   **cannot match across files** or by heading.
 - **query path:** `tob context search` → `ObsidianClient.search` → per-file scan.
@@ -305,7 +305,7 @@ reflects the other). `doctor` (`:89-137`) takes `--root` (default
   - `tools/*.py` — image/voice/bench backends.
   - `research/*.md` — the briefs (item 1a). **Tracked.**
   - `docs/` — `MODELS.md` + `images/` sample gallery. **Tracked.**
-- **Vault:** `~/Private/notes` (`TobKit.lifeNotesVault`, `:55-58`) — read-only, item 2a.
+- **Vault:** `~/Life/_notes` (`TobKit.lifeNotesVault`, `:55-58`) — read-only, item 2a.
 - **Chough project:** `~/Development/CorvidLabs/chough` (`:49-52`), the default
   `--root` for `doctor`/`context`'s chough section.
 - **Installed binaries:** `~/.local/bin/{tob,chough,hc,hi,vault,moshi}`;
@@ -390,7 +390,7 @@ delete them (keep `tob hc`, which still exists).
   (one live `hc run … --parent … --label quest=… ; hc wait --children` round-trip),
   and confirm `chough cases check` accepts a quest's criteria list. Building the
   record format first, then the command, is the wrong order.
-- **Do not write to `~/Private/notes` from any quest/knowledge path.** It is the
+- **Do not write to `~/Life/_notes` from any quest/knowledge path.** It is the
   user's private vault and read-only for tooling (house rule + item 2a). Quest
   reporting goes to `.tob/context/` (gitignored), never the vault.
 - **Do not make a quest a second ledger.** It must point at the chough session and

@@ -165,6 +165,56 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertEqual(try ledger.readHead(), EvidenceLedger.hash(of: events[0]), "the stored head is the last row's hash after an append")
     }
 
+    /// F2 (v0.4.0 review HIGH): a write whose stored head does not match the
+    /// recomputed chain refuses loudly and leaves the ledger files alone — the
+    /// stored head is the anchor the next row chains from, so a tampered chain
+    /// can never be quietly adopted by the next pay. All three tamper ways (a
+    /// last-row edit, a truncation, a forged append) end with the verify still
+    /// failing after the refused write.
+    func testWriteRefusesLoudlyWhenStoredHeadMismatchAndVerifyStillFails() throws {
+        let root = try self.ledgerRoot()
+        let home = URL(fileURLWithPath: "/tmp", isDirectory: true)
+        let ledger = EvidenceLedger(env: root, home: home)
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        _ = try ledger.append(actor: "qwen38", kind: "review_verdict", claim: "round 1 verdict delivered", evidence: "review:2026-11-27-party-cast-1")
+        let events = try ledger.loadEvents()
+        let line1 = EvidenceLedger.line(of: events[0])
+        let line2 = EvidenceLedger.line(of: events[1])
+        let eventsURL = EvidenceLedger.eventsURL(env: root, home: home)
+
+        // Tamper way 1: a last-row edit leaves the stored head stale.
+        var row2: [String: Any] = try JSONSerialization.jsonObject(with: Data(line2.utf8)) as! [String: Any]
+        row2["claim"] = "tampered"
+        let tamperedLine = String(data: try JSONSerialization.data(withJSONObject: row2, options: [.sortedKeys]), encoding: .utf8) ?? line2
+        try "\(line1)\n\(tamperedLine)\n".write(to: eventsURL, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify())
+        XCTAssertThrowsError(try ledger.recordCompletion(actor: "flint", workItem: "q-12", claim: "quest q-12 settled by flint", evidence: "quest q-12")) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the write onto a stale head must be refused with a headMismatch, got \(error)")
+            }
+        }
+
+        // Tamper way 2: a truncation leaves the stored head stale too.
+        try "\(line1)\n".write(to: eventsURL, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify())
+        XCTAssertThrowsError(try ledger.recordCompletion(actor: "flint", workItem: "q-13", claim: "quest q-13 settled by flint", evidence: "quest q-13")) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the write onto a truncated chain must be refused with a headMismatch, got \(error)")
+            }
+        }
+
+        // Tamper way 3: a forged appended row that chains correctly is still not
+        // the stored head — the write must refuse and the verify must keep failing.
+        let forged = "{\"actor\":\"qwen38\",\"claim\":\"forged\",\"evidence\":\"review:2026-11-27-party-cast-1\",\"kind\":\"review_verdict\",\"prev_hash\":\"\(EvidenceLedger.hash(of: events[1]))\",\"seq\":3,\"ts\":\"2026-11-27T22:20:04Z\",\"witness\":\"\(EvidenceLedger.witness())\",\"witnessed\":true,\"work_item\":\"review:2026-11-27-party-cast-1\"}\n"
+        try "\(line1)\n\(line2)\n\(forged)".write(to: eventsURL, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify())
+        XCTAssertThrowsError(try ledger.recordUsage(actor: "flint", workItem: "usage:quest-log:q-12")) { error in
+            guard let headMismatch = error as? EvidenceLedgerError, case .headMismatch = headMismatch else {
+                return XCTFail("the write onto a forged chain must be refused with a headMismatch, got \(error)")
+            }
+        }
+    }
+
     // MARK: - refusals
 
     func testAppendRefusesMissingClaimEvidenceAndActor() throws {
@@ -247,6 +297,23 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events[0].workItem, "chough:2026-11-27-party-cast-1")
         XCTAssertEqual(events[0].evidence, "chough:2026-11-27-party-cast-1")
+    }
+
+    // MARK: - F10: a witnessed settle wins over an earlier bare row
+
+    /// F10 (Leif-confirmed): a witnessed settle wins over an earlier bare
+    /// (unwitnessed) row for the same (beneficiary, kind, work item) — the
+    /// panel's award and the XP it feeds agree.
+    func testWitnessedSettleWinsOverEarlierBareRowForTheSameWorkItem() throws {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "\u{2695}", modelId: "omlx/flint-oQ4e", seat: "flint")
+        let bare = EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "unwitnessed", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash(), witnessed: false)
+        let settle = EvidenceLedgerEvent(seq: 2, ts: "2026-11-27T22:20:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.hash(of: bare), witnessed: true)
+        let awards = EvidenceAwards.awards(forEvents: [bare, settle])
+        XCTAssertEqual(awards.count, 1)
+        XCTAssertEqual(awards[0].value, 40, "the witnessed settle pays, not the earlier bare row")
+        let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 0)
+        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [bare, settle])
+        XCTAssertEqual(state.xp, 40, "the panel's XP agrees with the winning award")
     }
 
     // MARK: - awards are fixed in the binary
@@ -545,6 +612,50 @@ final class EvidenceLedgerTests: XCTestCase {
         }
         XCTAssertTrue(unwitnessedList.contains("seq 2 kind completion"))
         XCTAssertTrue(unwitnessedList.contains("unwitnessed"))
+    }
+
+    // MARK: - F11: a torn final line is reported, never silently walked past
+
+    /// F11 (v0.4.0 review LOW): a torn final line — a partial row the writer
+    /// never finished — is REPORTED by the verify (the chain cannot honestly
+    /// hold), and the read keeps the valid prefix readable.
+    func testVerifyReportsATornFinalLineInsteadOfSilentlyPassing() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        let events = try ledger.loadEvents()
+        let url = EvidenceLedger.eventsURL(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        let line1 = EvidenceLedger.line(of: events[0])
+        // A torn final line: a partial row the writer never finished.
+        try "\(line1)\n{\"actor\":\"flint\",\"kind\":\"usage\"".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try ledger.verify()) { error in
+            guard let ledgerError = error as? EvidenceLedgerError, case .tornLine(let line) = ledgerError else { return XCTFail("the torn final line must fail the verify with a tornLine, got \(error)") }
+            XCTAssertFalse(line.isEmpty)
+        }
+    }
+
+    // MARK: - F7: a mid-file chain break keeps the valid prefix visible
+
+    /// F7 (v0.4.0 review MEDIUM): a mid-file chain break keeps the valid prefix
+    /// readable (the agent status panel reads through the preserving read, so a
+    /// break renders the rows it did read, next to the honest unverified marker,
+    /// instead of erasing the ledger from the panel).
+    func testReadLedgerPreservingValidPrefixKeepsTheValidPrefixOnBreak() throws {
+        let root = try self.ledgerRoot()
+        let ledger = EvidenceLedger(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        _ = try ledger.append(actor: "flint", kind: "completion", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1")
+        let events = try ledger.loadEvents()
+        let line1 = EvidenceLedger.line(of: events[0])
+        let forged = """
+        {"actor":"qwen38","claim":"tampered","evidence":"review:2026-11-27-party-cast-1","kind":"review_verdict","prev_hash":"deadbeef","seq":2,"ts":"2026-11-27T22:20:04Z","witness":"\(EvidenceLedger.witness())"}
+        """
+        try "\(line1)\n\(forged)\n".write(to: EvidenceLedger.eventsURL(env: root, home: URL(fileURLWithPath: "/tmp", isDirectory: true)), atomically: true, encoding: .utf8)
+        let read = try ledger.readLedgerPreservingValidPrefix()
+        XCTAssertEqual(read.events.count, 1, "the valid prefix stays readable past a mid-file break")
+        XCTAssertNotNil(read.error)
+        XCTAssertThrowsError(try ledger.verify()) { error in
+            guard let chainBreak = error as? EvidenceLedgerError, case .chainBreak = chainBreak else { return XCTFail("the mid-file break must fail the verify with a chainBreak, got \(error)") }
+        }
     }
 
     // MARK: - helpers

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "update-tob-s-model-guide-orchestrasummary-and-docs-models-md-to-the-current-seated-team-replace-the-retired-flint-seat",
+  "implementation_commit": "bb9e41a4f7bbf960e49aaf65560de6495b91e7fe",
+  "implementation_tree": "47763619ff69d992670f971530ca121ec1d58377",
+  "contract_digest": "853d33ee56dceb095c761f01b903ea52605b9f4e45e65aaaa55d528fe85ecbcb",
+  "workspace_digest": "12f378b119c08815d3c16827775b638521db480cf23bbda74eb81266daa1038d",
+  "closing_digest": "5cd053cd736c064f64161d2fb0ecb95cde23b87f2f2a7636b64e9710f025fb40",
+  "review_digest": "27908c458bf9dd288b8e345043eb1d094f6c456c44ea6b28956ee8e082eec9bc",
+  "finalization_digest": "d95c37d983e3049d46a4ff71e838b58b6b8534c599b31435d4487be788b9474e",
+  "timestamp": 1796768740
+}

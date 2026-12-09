@@ -198,15 +198,27 @@ public struct PartySeatAssignment: Sendable, Equatable {
 public struct PartyFile: Sendable, Equatable {
     public let name: String
     public let seats: [PartySeatAssignment]
+    /// The cast's recorded review warning (F11, v0.4.0 review; design
+    /// docs/DESIGN-party-layer.md §7–§8, the solo-machine independence note):
+    /// the NAMED degraded path on a one-model machine, or the QUEUED review
+    /// when the review edge's reviewer seat cannot serve distinct weights —
+    /// never a silent substitution. nil in party files cast before the warning
+    /// existed; old inputs still parse and compare.
+    public let reviewWarning: String?
 
-    public init(name: String, seats: [PartySeatAssignment]) {
+    public init(name: String, seats: [PartySeatAssignment], reviewWarning: String? = nil) {
         self.name = name
         self.seats = seats
+        self.reviewWarning = reviewWarning
     }
 
     /// Render the pinned party file as TOML.
     public func toTOML() -> String {
-        var lines: [String] = ["name = \"\(name)\"", ""]
+        var lines: [String] = ["name = \"\(name)\""]
+        if let reviewWarning, !reviewWarning.isEmpty {
+            lines.append("review_warning = \"\(Self.escapeTOML(reviewWarning))\"")
+        }
+        lines.append("")
         for seat in seats {
             lines.append("[[seat]]")
             lines.append("role = \"\(seat.role)\"")
@@ -218,10 +230,14 @@ public struct PartyFile: Sendable, Equatable {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    /// Parse a pinned party file back: the top-level `name` and the `[[seat]]`
-    /// array-of-tables entries.
+    /// Parse a pinned party file back: the top-level `name`, the optional
+    /// top-level `review_warning`, and the `[[seat]]` array-of-tables entries.
+    /// A file cast before the review warning existed simply has no
+    /// `review_warning` key: it parses with `reviewWarning` nil (old inputs
+    /// still load).
     public static func parseTOML(_ text: String) throws -> PartyFile {
         var name: String? = nil
+        var reviewWarning: String? = nil
         var seats: [PartySeatAssignment] = []
         var current = ParsedSeat()
         for rawLine in text.components(separatedBy: "\n") {
@@ -239,6 +255,8 @@ public struct PartyFile: Sendable, Equatable {
             switch key {
             case "name":
                 name = value
+            case "review_warning":
+                reviewWarning = value
             case "role":
                 current.role = value
             case "character":
@@ -253,7 +271,13 @@ public struct PartyFile: Sendable, Equatable {
         }
         if !current.role.isEmpty || !current.seat.isEmpty { seats.append(Self.seatAssignment(from: current)) }
         guard let resolved = name else { throw PartyError.castRefused("party file has no name") }
-        return PartyFile(name: resolved, seats: seats)
+        return PartyFile(name: resolved, seats: seats, reviewWarning: reviewWarning)
+    }
+
+    /// Escape a TOML basic string value: the recorded review warning carries
+    /// free text (model ids, role names, punctuation).
+    static func escapeTOML(_ value: String) -> String {
+        value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
     }
 
     /// The one `[[seat]]` table as a mutable parse scratch value, then its
@@ -350,6 +374,22 @@ public final class PartyFileStore: @unchecked Sendable {
     }
 }
 
+/// The review edge's independence between a reviewer seat's and a worker
+/// seat's models, judged on WEIGHTS (F11, v0.4.0 review; design
+/// docs/DESIGN-party-layer.md §7: level 2 is same family with distinct weights
+/// — a quant or context variant of the same weights is level 3, never level 2;
+/// and unknown never counts as different).
+public enum ReviewIndependence: Sendable, Equatable {
+    /// The reviewer and the worker run distinct weights: the review edge can
+    /// be an independent review (a different model reviews the work).
+    case distinctWeights
+    /// The reviewer and the worker run the same weights — the same model id,
+    /// or a quant/context variant of one base model — or either model is
+    /// unknown: the review is level 3 (fresh-context, diff-only, same weights),
+    /// never counted as independent.
+    case sameWeights
+}
+
 /// The cast: bind a shape's roles to configured seats and refuse loudly when a
 /// hard requirement cannot be met (TOB-6).
 public enum PartyCasting {
@@ -391,9 +431,98 @@ public enum PartyCasting {
         }
     }
 
+    /// The weights identity of a model id (F11; design §7: distinct WEIGHTS,
+    /// not distinct model ids): the provider prefix and the quantization /
+    /// runtime-variant markers stripped, so the 4-bit and 6-bit rows of one
+    /// base model (docs/MODELS.md) share one identity and never count as an
+    /// independent reviewer pair. An unknown (nil/empty) model has the empty
+    /// identity and never counts as distinct.
+    public static func weightsIdentity(of model: String?) -> String {
+        guard var id = model?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty else { return "" }
+        if let slash = id.lastIndex(of: "/") { id = String(id[id.index(after: slash)...]) }
+        let variantMarkers: Set<String> = [
+            "oq1e", "oq2e", "oq3e", "oq4e", "oq5e", "oq6e", "oq7e", "oq8e", "oq16e",
+            "mtp", "mlx", "q2", "q3", "q4", "q5", "q6", "q7", "q8",
+            "2bit", "3bit", "4bit", "5bit", "6bit", "8bit", "16bit",
+            "fp16", "fp32", "bf16", "int4", "int8", "nvfp4", "awq", "gptq", "gguf", "dv",
+        ]
+        let tokens = id.lowercased().split(whereSeparator: { !($0.isLetter || $0.isNumber) }).map(String.init)
+        return tokens.filter { !variantMarkers.contains($0) }.joined(separator: "-")
+    }
+
+    /// The review edge's independence between the reviewer's and the worker's
+    /// models (F11; design §7). Unknown (nil/empty) model ids never count as
+    /// distinct: a pair whose relationship cannot be identified is recorded as
+    /// same weights, never claimed independent on "unknown".
+    public static func reviewIndependence(reviewerModel: String?, workerModel: String?) -> ReviewIndependence {
+        let reviewer = weightsIdentity(of: reviewerModel)
+        let worker = weightsIdentity(of: workerModel)
+        guard !reviewer.isEmpty, !worker.isEmpty else { return .sameWeights }
+        return reviewer == worker ? .sameWeights : .distinctWeights
+    }
+
+    /// The seat that fills a shape role (F11): the review role prefers a
+    /// candidate whose weights are distinct from the worker's — the cast never
+    /// downgrades the review edge to a same-weights reviewer while a
+    /// distinct-weights candidate is available. Every other role takes the
+    /// first declaring seat, in roster order (unchanged).
+    private static func preferredReviewerSeat(for role: String, candidates: [SeatsSeat], workerModel: String?) -> SeatsSeat? {
+        guard role == "primary-reviewer",
+              let workerModel,
+              !weightsIdentity(of: workerModel).isEmpty,
+              candidates.count > 1 else {
+            return candidates.first
+        }
+        let workerIdentity = weightsIdentity(of: workerModel)
+        // An unknown model has the empty identity and never counts as distinct
+        // (the same rule reviewIndependence applies): preferring it would bind an
+        // unverifiable reviewer while the warning still reports a queue that
+        // never happened.
+        return candidates.first(where: {
+            let id = weightsIdentity(of: $0.model)
+            return !id.isEmpty && id != workerIdentity
+        }) ?? candidates.first
+    }
+
+    /// The cast's recorded review warning (F11; design §7–§8, the
+    /// solo-machine independence note), nil when the review edge is independent
+    /// or the party holds no review edge:
+    /// - the NAMED degraded path on a one-model machine — the edge cannot be
+    ///   met by construction, the substituted review runs fresh-context,
+    ///   diff-only, by the same weights (level 3, same family, mitigated) and
+    ///   the result is held for sign-off (§8: the cast proceeds degraded-only,
+    ///   never silently);
+    /// - the QUEUED review where the machine holds distinct weights but the
+    ///   bound reviewer shares the worker's weights — the review waits for a
+    ///   distinct-weights reviewer seat; independence is never downgraded on
+    ///   budget grounds (§7).
+    static func reviewWarning(assignments: [PartySeatAssignment], seats: [SeatsSeat]) -> String? {
+        guard let reviewer = assignments.first(where: { $0.role == "primary-reviewer" }),
+              let worker = assignments.first(where: { $0.role == "worker" }),
+              let reviewerSeat = seats.first(where: { $0.name == reviewer.seat }),
+              let workerSeat = seats.first(where: { $0.name == worker.seat }) else { return nil }
+        guard reviewIndependence(reviewerModel: reviewerSeat.model, workerModel: workerSeat.model) == .sameWeights else { return nil }
+        let edge = "review edge \(reviewer.role)(\(reviewer.seat))→\(worker.role)(\(worker.seat))"
+        let models = "\(reviewer.seat) runs \(reviewerSeat.model ?? "unknown"), \(worker.seat) runs \(workerSeat.model ?? "unknown")"
+        let weightsFact = "the same weights (the same model id or a quant/context variant of one base model) is level 3, never level 2"
+        let identities = Set(seats.compactMap { seat -> String? in
+            let id = weightsIdentity(of: seat.model)
+            return id.isEmpty ? nil : id
+        })
+        if identities.count <= 1 {
+            let machine = identities.count == 1 ? "one model on this machine" : "the roster declares no model ids"
+            return "Degraded cast: \(machine); \(edge) cannot reach an independent review — \(models): \(weightsFact); the substituted review runs fresh-context, diff-only, by the same weights, recorded level 3, same family, never counted as independent (mitigations: smaller diffs, tob-run deterministic checks, an earlier human gate); the result is held for sign-off."
+        }
+        return "Review queued, not downgraded: \(edge) needs distinct weights — \(models): \(weightsFact); this machine holds distinct weights, so the review waits for a distinct-weights reviewer seat instead of downgrading — independence is never downgraded on budget grounds."
+    }
+
     /// Cast one party: assign each shape role to a configured seat that declares
-    /// it (review-independence enforcement stays deferred, Leif decision 3) before
-    /// returning the pinned party file.
+    /// it before returning the pinned party file. The cast does not REFUSE on
+    /// review independence (Leif decision 3, agent-safety-1, stands), but since
+    /// F11 (v0.4.0 review, approved delta) it keeps the review edge honest:
+    /// distinct weights are computed, a same-weights reviewer never counts as
+    /// independent, and the degraded path or the queued review is recorded on
+    /// the party file and named in the cast report — never silently substituted.
     public static func cast(name: String, shape: String, seats: [SeatsSeat]) throws -> PartyFile {
         // Config-driven only: a shape's roles are filled from seats that declare
         // them in the one seats config. A shape role with no declaring seat refuses
@@ -410,18 +539,26 @@ public enum PartyCasting {
                 throw PartyError.castRefused("seat \(seat.name) declares unknown role \(seat.role ?? "nil") — the canonical role vocabulary is orchestrator, primary-reviewer, worker, advisor")
             }
         }
+        // F11 (design §7): the review edge is judged on weights, so the worker
+        // seat the shape binds resolves first — the reviewer fill then keeps
+        // distinct weights instead of downgrading the edge.
+        let workerSeat = seats.first(where: { normalizedRole($0.role ?? "") == "worker" })
         for role in shapeRolesList {
-            guard let seat = seats.first(where: { !taken.contains($0.name) && normalizedRole($0.role ?? "") == role }) else {
+            let candidates = seats.filter { !taken.contains($0.name) && normalizedRole($0.role ?? "") == role }
+            guard let seat = preferredReviewerSeat(for: role, candidates: candidates, workerModel: workerSeat?.model) else {
                 throw PartyError.castRefused("role \(role) has no configured seat in the roster (TOB-6) — declare it in the seats config")
             }
             taken.insert(seat.name)
             assignments.append(PartySeatAssignment(role: role, character: seat.name, seat: seat.name, bindingDigest: PartyFileStore.bindingDigest(seat: seat)))
         }
 
-        // Review-independence enforcement is REMOVED (Leif decision 3,
-        // agent-safety-1): the cast checks that each role in the shape has a
-        // seat and refuses otherwise; independence stays deferred.
+        // F11 (design §7–§8): the recorded review warning — the named degraded
+        // path on a one-model machine, or the queued review where the machine
+        // holds distinct weights but the bound reviewer shares the worker's.
+        // Role coverage stays the only hard refusal (Leif decision 3 stands);
+        // the independence judgment is recorded, never silent.
+        let warning = reviewWarning(assignments: assignments, seats: seats)
 
-        return PartyFile(name: name, seats: assignments)
+        return PartyFile(name: name, seats: assignments, reviewWarning: warning)
     }
 }

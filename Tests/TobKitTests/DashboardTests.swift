@@ -2,6 +2,48 @@ import XCTest
 @testable import TobKit
 
 final class DashboardTests: XCTestCase {
+    /// REQ-dashboard-1 AC2: the team-constant test is now a default-constant
+    /// test — the shipped default equals the served team, with no retired
+    /// member — and the dashboard rows map from the roster, not a constant.
+    func testShippedDefaultEqualsTheServedTeam() {
+        XCTAssertEqual(
+            TeamRoster.defaultTeam.map(\.modelID),
+            ["GLM-5.3-Flash-oQ4e-mtp", "Qwen4-35B-A3B-oQ6e-mtp", "Ternary-Bonsai-2.5-27B-mlx-2bit"]
+        )
+        XCTAssertEqual(TeamRoster.defaultTeam.map(\.key), ["glm", "qwen", "bonsai"])
+        XCTAssertFalse(TeamRoster.defaultTeam.map(\.modelID).contains { $0.lowercased().contains("flint") || $0.contains("Qwen3.8") || $0.lowercased().contains("inkling") || $0.lowercased().contains("deepseek") })
+        let members = dashboardTeamMembers(from: TeamRoster.shippedDefault)
+        XCTAssertEqual(members.map(\.modelID), TeamRoster.defaultTeam.map(\.modelID))
+        XCTAssertEqual(members.map(\.key), ["glm", "qwen", "bonsai"])
+        XCTAssertEqual(members.first?.seat, "orchestrator · 2nd review")
+    }
+
+    /// REQ-dashboard-1 AC1: the render is pinned against a fixture roster
+    /// file (not the constant) — the page follows the file's members, and a
+    /// member the server does not serve is marked "(unseated)", never dropped.
+    func testRenderFollowsAFixtureRosterAndMarksUnseated() {
+        let fixture = TeamRoster(
+            members: [
+                TeamMember(key: "atlas", label: "Atlas-70B", modelID: "Atlas-70B-oQ4e", seat: "worker · fixture", template: "atlas-worker", role: "worker"),
+                TeamMember(key: "hera", label: "Hera-9B", modelID: "Hera-9B-oQ8e", seat: "checker · fixture", template: "hera-checker", role: "checker"),
+            ],
+            retired: "fixture retired line"
+        )
+        var snapshot = DashboardSnapshot()
+        // The server serves only the first fixture member.
+        snapshot.servedModels = ["Atlas-70B-oQ4e"]
+        let html = DashboardRenderer.html(snapshot, roster: fixture)
+        XCTAssertTrue(html.contains("Atlas-70B"), "the fixture member renders")
+        XCTAssertTrue(html.contains("worker · fixture"), "the fixture seat line renders")
+        XCTAssertTrue(html.contains("Hera-9B"), "the unserved member renders, never dropped")
+        XCTAssertTrue(html.contains("(unseated)"), "the unserved member is marked (unseated)")
+        XCTAssertFalse(html.contains("GLM-5.3-Flash-oQ4e-mtp"), "the render follows the file, not the shipped constant")
+        // With the served list unknown (empty), nothing is marked — the
+        // render never guesses the server's state.
+        let unknown = DashboardRenderer.html(DashboardSnapshot(), roster: fixture)
+        XCTAssertFalse(unknown.contains("(unseated)"))
+    }
+
     func testModelKeyFromAgentName() {
         func agent(_ name: String, _ kind: String = "pi") -> DashboardAgent {
             DashboardAgent(address: "t1", name: name, agent: kind, state: "working", cwd: "~")
@@ -10,7 +52,9 @@ final class DashboardTests: XCTestCase {
         XCTAssertEqual(dashboardModelKey(for: agent("rs1-glm53")), "glm")
         XCTAssertEqual(dashboardModelKey(for: agent("chk2-starling-55")), "qwen")
         XCTAssertEqual(dashboardModelKey(for: agent("rv55-qwen38")), "qwen")
-        XCTAssertEqual(dashboardModelKey(for: agent("w-pi-tob")), "flint")
+        XCTAssertEqual(dashboardModelKey(for: agent("w-pi-bonsai")), "bonsai")
+        XCTAssertEqual(dashboardModelKey(for: agent("ternary-worker")), "bonsai")
+        XCTAssertEqual(dashboardModelKey(for: agent("w-pi-tob")), "qwen", "an unmatched pi name degrades to the general seat, never a retired key")
         XCTAssertNil(dashboardModelKey(for: agent("dashboard", "sh")))
     }
 
@@ -92,27 +136,32 @@ final class DashboardTests: XCTestCase {
         |---|---|---|---|---|
         | Flint | 9 | 98% → (90% conf, n=9) | 35% ↑ (70% conf, n=2) | clean (worst 95%, n=7) |
         | Gemma-4-31B | 3 | 91% ↓ (80% conf, n=3) | 0% (80% conf, n=1) | clean |
+        | Ternary-Bonsai-2.5-27B | 5 | 85% ↑ (70% conf, n=5) | — | clean |
         | GLM-5.3-Flash | 8 | 99% → (90% conf, n=8) | — | **1 violation** (worst 0%, n=7) |
 
         ## How each area is scored
         """
         let rows = dashboardParseScorecard(text, areas: ["Tool calls", "Chough", "Swift"])
-        XCTAssertEqual(rows.map(\.name), ["Flint", "GLM-5.3-Flash"])
-        XCTAssertEqual(rows[0].values, [98, 35, nil])
+        XCTAssertEqual(rows.map(\.name), ["Ternary-Bonsai-2.5-27B", "GLM-5.3-Flash"], "retired (Flint) and non-team (Gemma) rows are dropped")
+        XCTAssertEqual(rows[0].values, [85, nil, nil])
         XCTAssertEqual(rows[1].values, [99, nil, nil])
         XCTAssertEqual(rows[1].gates, "1 violation (worst 0%, n=7)")
+        // The filter derives from the roster's tokens: a fixture roster keeps
+        // only its own members' rows.
+        let fixtureRows = dashboardParseScorecard(text, areas: ["Tool calls"], teamNames: ["GLM-5.3-Flash", "GLM"])
+        XCTAssertEqual(fixtureRows.map(\.name), ["GLM-5.3-Flash"], "the fixture roster's tokens decide the filter")
     }
 
     func testParseRecallKeepsFirstUncachedRun() {
         let text = """
-        {"model": "flint-oQ4e", "target": 200000, "correct": true, "seconds": 169.8}
-        {"model": "flint-oQ4e", "target": 200000, "correct": true, "seconds": 6.0}
-        {"model": "GLM-5.3-Flash-oQ6e-mtp", "target": 128000, "correct": false, "seconds": 98.1}
+        {"model": "Ternary-Bonsai-2.5-27B-mlx-2bit", "target": 200000, "correct": true, "seconds": 169.8}
+        {"model": "Ternary-Bonsai-2.5-27B-mlx-2bit", "target": 200000, "correct": true, "seconds": 6.0}
+        {"model": "GLM-5.3-Flash-oQ4e-mtp", "target": 128000, "correct": false, "seconds": 98.1}
         not json
         """
         let r = dashboardParseRecall(text)
         XCTAssertEqual(r.count, 2)
-        XCTAssertEqual(r[0], DashboardRecall(model: "flint-oQ4e", target: 200000, correct: true, seconds: 169.8))
+        XCTAssertEqual(r[0], DashboardRecall(model: "Ternary-Bonsai-2.5-27B-mlx-2bit", target: 200000, correct: true, seconds: 169.8))
         XCTAssertFalse(r[1].correct)
     }
 
@@ -121,7 +170,7 @@ final class DashboardTests: XCTestCase {
         XCTAssertTrue(DashboardRenderer.chip("working").contains("● working"))
         XCTAssertTrue(DashboardRenderer.heatCell(84).contains(">84<"))
         XCTAssertEqual(DashboardRenderer.heatCell(nil), "<td class=muted>—</td>")
-        let bars = DashboardRenderer.barChart([("Flint", 50), ("GLM", 100)], unit: "tok/s") { "\(Int($0))" }
+        let bars = DashboardRenderer.barChart([("Bonsai", 50), ("GLM", 100)], unit: "tok/s") { "\(Int($0))" }
         XCTAssertTrue(bars.contains("width:50.0%") && bars.contains("width:100.0%") && bars.contains(">100<"))
         XCTAssertTrue(DashboardRenderer.sparkline([(1, 2)], label: "Memory", unit: "GiB") { "\($0)" }.contains("Collecting"))
     }

@@ -24,16 +24,16 @@ changes. Changes archived before the journal began are in [.specsync/archive/cha
 
 Newest posts:
 
+- [Re-seat the dashboard on the current model team](journal/2026-12-09-re-seat-the-dashboard-on-the-current-model-team.md) (2026-12-09, shipped)
+- [Update tob's model guide to the current team](journal/2026-12-08-update-tob-s-model-guide-to-the-current-team.md) (2026-12-08, shipped)
+- [Fix F1-F14 findings from Fable's external review of tob v0.4.0](journal/2026-12-08-fix-f1-f14-findings-from-fable-s-external-review-of-tob-v0-4-0.md) (2026-12-08, shipped)
+- [Build the party-conductor change on branch party-harness-driving](journal/2026-12-06-build-the-party-conductor-change-on-branch-party-harness.md) (2026-12-06, shipped)
+- [The 2026-12-05 rewrite orphaned the specsync workflow-v2 baseline cutoff](journal/2026-12-06-the-2026-12-05-rewrite-orphaned-the-specsync-workflow-v2.md) (2026-12-06, learned)
+- [Take CorvidLabs/tob from private CI on a trusted self-hosted Mac to…](journal/2026-12-06-take-corvidlabs-tob-from-private-ci-on-a-trusted-self-hosted.md) (2026-12-06, closed)
 - [Hosted-runner flip: the working record](journal/2026-12-06-hosted-runner-flip-the-working-record.md) (2026-12-06, shipped)
 - [Extract the rune session engine into a local SwiftPM package](journal/2026-12-06-extract-the-rune-session-engine-into-a-local-swiftpm-package.md) (2026-12-06, closed)
 - [Fix the 2026-12-05 verification-sweep findings](journal/2026-12-05-fix-the-2026-12-05-verification-sweep-findings.md) (2026-12-05, shipped)
 - [Implement REQ-core-50 provider registry slice 1](journal/2026-12-05-implement-req-core-50-provider-registry-slice-1.md) (2026-12-05, closed)
-- [Describe the current objective before beginning work](journal/2026-12-04-describe-the-current-objective-before-beginning-work-d16b14.md) (2026-12-04, closed)
-- [Describe the current objective before beginning work](journal/2026-12-04-describe-the-current-objective-before-beginning-work-46807b.md) (2026-12-04, closed)
-- [Describe the current objective before beginning work](journal/2026-12-04-describe-the-current-objective-before-beginning-work-a707c2.md) (2026-12-04, closed)
-- [Describe the current objective before beginning work](journal/2026-12-04-describe-the-current-objective-before-beginning-work.md) (2026-12-04, closed)
-- [Describe the current objective before beginning work](journal/2026-12-03-describe-the-current-objective-before-beginning-work.md) (2026-12-03, shipped)
-- [Implement the approved ci-sync-test-gated-author-and-cross-run-dedup…](journal/2026-11-29-implement-the-approved-ci-sync-test-gated-author-and-cross-run.md) (2026-11-29, closed)
 
 ## Where things live
 
@@ -46,9 +46,8 @@ Newest posts:
 
 ## Open bugs
 
-2 open bugs, blocking first, then newest.
+1 open bug, blocking first, then newest.
 
-- [2026-11-25-vault-case-bindings-use-the-cargo-test-adapter-in-a-swift](../.chough/bugs/2026-11-25-vault-case-bindings-use-the-cargo-test-adapter-in-a-swift.md) vault case bindings use the cargo-test adapter in a swift package (open)
 - [2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared](../.chough/bugs/2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared.md) leak guard flags the repo's own directory name in declared affected paths (open)
 
 ## Rules, skills and decisions
@@ -71,6 +70,7 @@ Each module's lessons stay in its lesson source:
 
 - ci: `specs/ci/context.md` (not present), 0 lessons
 - core: [specs/core/context.md](../specs/core/context.md), 0 lessons
+- daemon: `specs/daemon/context.md` (not present), 0 lessons
 - dashboard: [specs/dashboard/context.md](../specs/dashboard/context.md), 0 lessons
 - image: [specs/image/context.md](../specs/image/context.md), 0 lessons
 - omlx: [specs/omlx/context.md](../specs/omlx/context.md), 0 lessons
@@ -85,9 +85,9 @@ Lessons that span projects:
 
 Lesson bundles of the newest 3 archived changes:
 
-- [retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the](../.specsync/archive/changes/2026-12-05-retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the/lesson-bundle.md), Retire the stale pre-switch acceptance criteria and wording so REQ-ci-1 and the workflow comments ship true at the visibility flip: REQ-ci-1's acceptance criteria re-pointed at the post-switch state (hosted-only runners, fork-PR approval as the day-one gate), PRE/POST-SWITCH comments removed from release.yml and chough-labels.yml, the ci.yml toolchain note corrected, and docs/DEVELOPERS.md's CI section describing hosted runners
-- [extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore](../.specsync/archive/changes/2026-12-05-extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore/lesson-bundle.md), Extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore
-- [fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams](../.specsync/archive/changes/2026-12-05-fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams/lesson-bundle.md), Fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams
+- [re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2](../.specsync/archive/changes/2026-12-09-re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2/lesson-bundle.md), Re-seat the tob dashboard on the current model team: dashboardTeam rows for GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B-mlx-2bit; dashboardModelKey classifies bonsai/ternary agents; name map and scorecard filter updated; DashboardTests updated. Fixes the reviewer's MINOR-5 from the guide change
+- [update-tob-s-model-guide-orchestrasummary-and-docs-models-md-to-the-current-seated-team-replace-the-retired-flint-seat](../.specsync/archive/changes/2026-12-08-update-tob-s-model-guide-orchestrasummary-and-docs-models-md-to-the-current-seated-team-replace-the-retired-flint-seat/lesson-bundle.md), Update tob's model guide (orchestraSummary and docs/MODELS.md) to the current seated team: replace the retired Flint seat with Ternary-Bonsai-2.5-27B-mlx-2bit, correct the context-window wording, and lock the new seats in the wording-drift tests. Fixes Grok's 2026-12-08 MAJOR-2
+- [fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter](../.specsync/archive/changes/2026-12-08-fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter/lesson-bundle.md), Fix the vault-case cargo-adapter bindings (bug 2026-11-25): switch the TC-vault-* case bindings from the cargo-test adapter, which always records not-run in this Swift package, to the command adapter running swift test --filter with expect_output fragments; verify a real passed observation and record it on the bug
 
 ## Snapshots and briefs
 

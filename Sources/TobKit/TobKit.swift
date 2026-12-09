@@ -27,21 +27,31 @@ public struct TobKit {
         "macOS \(ProcessInfo.processInfo.operatingSystemVersionString) on \(hostName)"
     }
 
-    /// Seated local oMLX models — the current model team.
-    /// All on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).
-    /// Ollama and Nemotron are retired; no Herdr template runs Claude.
+    /// Seated local oMLX models — the current model team, rendered from the
+    /// team roster file (`team.toml` in the tob config directory, the shipped
+    /// default when the file is missing): one line per member, then the
+    /// retired line from the file's `[meta] retired`. Seat rows are never
+    /// hardcoded here (the approved change moved the roster into the config
+    /// file; seat swaps are config edits). A malformed file is a loud refusal:
+    /// the property throws `TeamRosterError` and the command surfaces print the
+    /// plain message and exit non-zero — never a silent fallback.
     public var orchestraSummary: String {
-        """
-        orchestra (oMLX at http://127.0.0.1:8000/v1; three models, three families, since 2026-11-21):
-          orchestrator: omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-orchestrator; qwen38-checker before every human gate
-          second reviewer (other family): omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-reviewer (start it only while no other GLM work runs)
-          primary reviewer / everyday chat: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen38-reviewer; pair with glm53-reviewer
-          checker: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen38-checker
-          worker: omlx/flint-oQ4e — template flint-worker; flint-reviewer deep-reviews a diff Flint did not write
-          council: one model per family: GLM-5.3-Flash (Zhipu), Qwen4-35B-A3B (Alibaba), and Flint (Recursive)
-          context: 256K windows (262,144); see docs/MODELS.md
-          retired: Inkling-2-Mini and Inkling-2-Small (2026-11-21); Ollama, Nemotron and Gemma (2026-11-20); no Herdr template runs Claude
-        """
+        get throws {
+            try TobKit.orchestraSummary(
+                for: TeamRoster.load(
+                    configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment)))
+        }
+    }
+
+    /// The guide render of one loaded roster: a header, one line per member
+    /// (`seat: model — template`), and the retired line the roster carries.
+    /// Pure over the roster so tests pin it against fixture files.
+    public static func orchestraSummary(for roster: TeamRoster) -> String {
+        let header = "orchestra (oMLX at http://127.0.0.1:8000/v1; \(roster.members.count) models; roster: team.toml in the tob config directory — seat swaps are config edits):"
+        let seats = roster.members.map { member in
+            "  \(member.seat): omlx/\(member.modelID) — template \(member.template)"
+        }
+        return ([header] + seats + ["  retired: \(roster.retired)"]).joined(separator: "\n")
     }
 
     // MARK: - Image models

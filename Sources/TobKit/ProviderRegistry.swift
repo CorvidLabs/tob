@@ -14,13 +14,21 @@ import Foundation
 ///   model id present in the `/models` response;
 /// - a 401 body is never logged or printed;
 /// - every failure is a plain message and a non-zero exit (TOB-6).
-public enum ProviderRegistryError: Error, CustomStringConvertible {
+public enum ProviderRegistryError: Error, Equatable, CustomStringConvertible {
     case missingFile(String)
     case unreadableFile(String)
     case invalidLine(Int, String)
     case invalidProfile(String, String)
     case unknownProfile(String, String)
     case missingKeyRef(String, String)
+    /// A key input that is empty or spans lines is refused before `security` runs.
+    case multiLineKey
+    case emptyKeyInput
+    /// The macOS `security` tool is missing or failed to launch.
+    case securityToolMissing
+    case securityRunFailed
+    /// The store's read-back did not prove the write (the item is left unverified).
+    case storeUnverified(String)
 
     public var description: String {
         switch self {
@@ -35,7 +43,17 @@ public enum ProviderRegistryError: Error, CustomStringConvertible {
         case .unknownProfile(let name, let path):
             return "providers: no profile named \(name) in \(path)"
         case .missingKeyRef(let ref, let origin):
-            return "providers: key ref \(ref) names no Keychain item (origin \(origin)) — store it with `tob providers key` when that ships, or create the item manually (TOB-6)"
+            return "providers: key ref \(ref) names no Keychain item (origin \(origin)) — store it with `tob providers key \(origin.split(separator: "/").last.map(String.init) ?? origin)`, or create the item manually (TOB-6)"
+        case .multiLineKey:
+            return "provider key: a key is one line — multi-line input is refused"
+        case .emptyKeyInput:
+            return "provider key: the entered key is empty"
+        case .securityToolMissing:
+            return "provider key: the macOS security tool was not found on PATH"
+        case .securityRunFailed:
+            return "provider key: the security tool failed to run"
+        case .storeUnverified(let ref):
+            return "provider key: the store of \(ref) could not be verified by reading it back — nothing claims stored"
         }
     }
 }
@@ -91,8 +109,10 @@ public struct ProviderRegistry: Sendable, Equatable {
             return URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: true)
                 .appendingPathComponent("providers.toml", isDirectory: false)
         }
-        return URL(fileURLWithPath: NSString(string: "~/.config/tob").expandingTildeInPath, isDirectory: true)
-            .appendingPathComponent("providers.toml", isDirectory: false)
+        // The home honors the HOME environment (real-path tests run tob under a
+        // fake HOME); expandingTildeInPath alone would follow the passwd entry.
+        let home = TobKit.resolvedHomeDirectory(in: env)
+        return home.appendingPathComponent(".config/tob/providers.toml", isDirectory: false)
     }
 
     /// Parse the TOML subset the schema needs: `[providers.<key>]` tables,
@@ -275,9 +295,13 @@ public struct ProviderRegistry: Sendable, Equatable {
             guard let baseRaw = baseURLs[key] else {
                 throw ProviderRegistryError.invalidProfile(key, "missing base_url (§3.1: every profile needs an endpoint)")
             }
-            guard let base = URL(string: baseRaw), let scheme = base.scheme, scheme == "http" || scheme == "https" else {
+            guard var base = URL(string: baseRaw), let scheme = base.scheme, scheme == "http" || scheme == "https" else {
                 throw ProviderRegistryError.invalidProfile(key, "base_url must be an http(s) URL, got \(baseRaw)")
             }
+            // A trailing slash is trimmed so the origin namespace and probe paths stay stable.
+            var trimmed = base.absoluteString
+            while trimmed.hasSuffix("/") { trimmed.removeLast() }
+            if let trimmedURL = URL(string: trimmed), trimmedURL.absoluteString.hasPrefix(scheme) { base = trimmedURL }
             try Self.validateOrigin(base, profile: key)
             let profile = ProviderProfile(
                 name: names[key] ?? key,
@@ -337,6 +361,95 @@ public struct ProviderRegistry: Sendable, Equatable {
         return "tob.\(displayHost):\(port)/\(profile)"
     }
 
+    public static func storeKey(
+        ref: String,
+        account: String,
+        secret: String,
+        securityExecutable: String? = nil
+    ) throws -> String {
+        let trimmed = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw ProviderRegistryError.emptyKeyInput }
+        guard !trimmed.contains(where: { $0 == "\n" || $0 == "\r" }) else {
+            throw ProviderRegistryError.multiLineKey
+        }
+        guard let security = securityExecutable ?? OmlxClient.resolveTool("security") else {
+            throw ProviderRegistryError.securityToolMissing
+        }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: security)
+        // `-w` with NO value: the tool prompts for the password instead of taking it as
+        // an argument — the secret never rides argv (F12).
+        process.arguments = ["add-generic-password", "-U", "-s", ref, "-a", account, "-w"]
+        let input = Pipe()
+        process.standardInput = input
+        do {
+            try process.run()
+        } catch {
+            throw ProviderRegistryError.securityRunFailed
+        }
+        #if canImport(Darwin)
+        // A child that exits early must surface as a short write, not SIGPIPE: write(2)
+        // is used below because FileHandle.write raises an Objective-C exception on a
+        // broken pipe.
+        signal(SIGPIPE, SIG_IGN)
+        #endif
+        let payload = Data((trimmed + "\n" + trimmed + "\n").utf8)
+        let wroteAll = writeExactly(to: input.fileHandleForWriting, payload)
+        input.fileHandleForWriting.closeFile()
+        guard wroteAll else { throw ProviderRegistryError.storeUnverified(ref) }
+        process.waitUntilExit()
+        // The read-back is the proof, not the exit code (measured above).
+        let stored = try lookupKey(ref: ref, securityExecutable: security)
+        guard case .value(let storedValue) = stored, storedValue == trimmed else {
+            throw ProviderRegistryError.storeUnverified(ref)
+        }
+        return trimmed
+    }
+
+    /// Read the key stored under `ref` (`security find-generic-password -s <ref> -w`):
+    /// `.missing` when no item (or nothing readable) is there, `.empty` for the measured
+    /// empty-value trap, `.value` otherwise. The value is trimmed of the tool's trailing
+    /// newline, as OmlxClient.keychainAPIKey already does.
+    public static func lookupKey(ref: String, securityExecutable: String? = nil) throws -> StoredProviderKey {
+        guard let security = securityExecutable ?? OmlxClient.resolveTool("security") else {
+            throw ProviderRegistryError.securityToolMissing
+        }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: security)
+        process.arguments = ["find-generic-password", "-s", ref, "-w"]
+        let out = Pipe()
+        let err = Pipe()
+        process.standardOutput = out
+        process.standardError = err
+        do {
+            try process.run()
+        } catch {
+            throw ProviderRegistryError.securityRunFailed
+        }
+        process.waitUntilExit()
+        // Drain the pipes first: they hold the output whatever the exit status.
+        let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard process.terminationStatus == 0 else { return .missing }
+        return trimmed.isEmpty ? .empty : .value(trimmed)
+    }
+
+    /// Write every byte of `payload` to `handle`, tolerating a broken pipe as a short
+    /// write (the caller has already installed SIG_IGN for SIGPIPE).
+    private static func writeExactly(to handle: FileHandle, _ payload: Data) -> Bool {
+        let total = payload.count
+        var offset = 0
+        while offset < total {
+            let written = payload.withUnsafeBytes { raw -> Int in
+                guard let base = raw.baseAddress else { return 0 }
+                return write(handle.fileDescriptor, base.advanced(by: offset), total - offset)
+            }
+            if written <= 0 { break }
+            offset += written
+        }
+        return offset == total
+    }
+
     /// The real key resolver: Keychain via `security find-generic-password`.
     /// The key never touches argv or env; failures name the ref, never the key.
     public static func defaultKeyResolver(_ ref: String) throws -> String {
@@ -364,6 +477,12 @@ public struct ProviderRegistry: Sendable, Equatable {
 // MARK: - probe (§6/§12 council rules)
 
 /// The probe result: what `tob providers test` reports.
+public enum StoredProviderKey: Sendable, Equatable {
+    case missing
+    case empty
+    case value(String)
+}
+
 public struct ProviderProbeResult: Sendable, Equatable {
     public let ok: Bool
     public let summary: String
@@ -416,8 +535,11 @@ public enum ProviderProbe {
             return ProviderProbeResult(ok: false, summary: "providers: no HTTP response from \(profile.baseURL.absoluteString)", modelAvailability: [:])
         }
         if http.statusCode == 401 || http.statusCode == 403 {
-            // The body may echo a masked key — never logged or printed (§6).
-            return ProviderProbeResult(ok: false, summary: "providers: unauthenticated at \(profile.baseURL.absoluteString) (HTTP \(http.statusCode))", modelAvailability: [:])
+            // F12 (v0.4.0 review): the 401 line names the MASKED key only —
+            // enough to tell which key was rejected, never enough to use it.
+            // The response body, which may echo the key, is never printed (§6/TOB-4).
+            let masked = ProviderRegistry.maskKey(key)
+            return ProviderProbeResult(ok: false, summary: "providers: unauthenticated at \(profile.baseURL.absoluteString) (HTTP \(http.statusCode), key \(masked))", modelAvailability: [:])
         }
         if (300...399).contains(http.statusCode) {
             // The redirect guard passed nil: URLSession hands back the 3xx itself.
@@ -501,5 +623,20 @@ enum RedirectGuardError: Error, CustomStringConvertible {
         case .crossOriginRedirect(let where_):
             return "providers: cross-origin redirect refused at \(where_) — a credential never reaches another origin (§3.3)"
         }
+    }
+}
+
+extension ProviderRegistry {
+    // MARK: - masking (TOB-4: tob never prints a secret)
+
+    /// The masked form of a key for output: `"(not set)"` for no key, a fixed-width mask
+    /// that reveals nothing — not even the length — for short values, and the last four
+    /// characters after a fixed mask for real keys (enough to tell which key was
+    /// rejected, never enough to use it).
+    public static func maskKey(_ key: String?) -> String {
+        guard let key, !key.isEmpty else { return "(not set)" }
+        let characters = Array(key)
+        guard characters.count >= 8 else { return "••••••••" }
+        return "••••" + String(characters.suffix(4))
     }
 }

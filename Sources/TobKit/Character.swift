@@ -26,7 +26,7 @@ public enum CharacterError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .unknownPanel(let name):
-            return "unknown character panel: \(name) (known panels: glm53, qwen38, flint)"
+            return "unknown character panel: \(name)"
         case .missingScorecard(let path):
             return "scorecard not found: \(path) (pass --scorecard <path>)"
         case .unreadableScorecard(let path):
@@ -356,5 +356,13 @@ public struct Character: Sendable, Equatable, Codable {
         self.glyph = glyph
         self.modelId = modelId
         self.seat = seat
+    }
+}
+
+public extension CharacterError {
+    /// The panels that are known on this machine: the configured roster's
+    /// character ids, sorted — derived, never a hand-list that drifts (F13).
+    static func knownPanels(in roster: [Character]) -> [String] {
+        roster.map { $0.id }.sorted()
     }
 }

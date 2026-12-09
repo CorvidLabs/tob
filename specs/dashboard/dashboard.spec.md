@@ -33,11 +33,9 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 ## Behavioral Examples
 
-### Scenario: Core behavior
-
-- **Given** precondition
-- **When** action
-- **Then** result
+The party cast SHALL keep members' distinct independence weights, SHALL queue rather
+than downgrade when a seat is unavailable, and the degraded path SHALL be named in the
+output rather than silently substituted.
 
 ## Error Cases
 

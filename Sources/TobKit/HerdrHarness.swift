@@ -53,6 +53,15 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
     private var launchOutcomes: [String: Outcome] = [:]
     /// Send-turn outcome per session address, keyed by turn number.
     private var turnOutcomes: [String: [Int: Outcome]] = [:]
+    /// Turns this process itself submitted (`send`) or launched (`spawn`) and
+    /// has not observed yet — the conductor's own live round (F4). `hc` may
+    /// number a turn's settle independently of the send response's turn (a
+    /// fresh session's first send can report the banner turn while the settle
+    /// lands one turn later), so a wait on the process's own unobserved round
+    /// still observes the backend live through that one-turn drift; a *later*
+    /// invocation asking about that turn once the terminal has advanced gets
+    /// the honest recorded `.unobserved` instead of the current state.
+    private var liveRoundTurns: [String: Set<Int>] = [:]
 
     public init(client: HcClient, environment: [String: String] = ProcessInfo.processInfo.environment, sendTimeout: TimeInterval? = nil, sessionStore: HarnessSessionStore? = nil) {
         self.client = client
@@ -95,6 +104,11 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         queue.sync { () -> Void in
             if let outcome { self.launchOutcomes[sessionID] = outcome }
         }
+        if let turnNumber = plan.turn {
+            // The launch turn is this process's own live round (F4): a wait on
+            // it observes the backend live, even through a one-turn settle drift.
+            markLiveRound(session: sessionID, turn: turnNumber)
+        }
 
         return (sessionID, HarnessTurn(session: sessionID, turn: plan.turn))
     }
@@ -132,6 +146,9 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             throw HarnessError.decodingFailed(executable: client.executable, arguments: args, output: result.standardOutput)
         }
         let turn = decoded.turn
+        // The sent turn is this process's own live round (F4): until a wait
+        // observes it, its handle belongs to the sending round.
+        markLiveRound(session: session, turn: turn)
         return HarnessTurn(session: session, turn: turn)
     }
 
@@ -188,6 +205,28 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             }
             return outcome
         }
+        let askedTurn = turn.turn!
+        // F4 (v0.4.0 review): a turn no tob process waited on is `.unobserved`
+        // — the typed outcome says so instead of guessing. When the backend
+        // reports the session's current turn past the asked turn and this
+        // process did not submit the asked turn as its own live round, `hc wait`
+        // would settle on the terminal's *current* state and attribute it to a
+        // turn that passed without tob ever observing it — the reconnect case's
+        // fabrication ("a second tob invocation asks about a past turn and gets
+        // the recorded result, not the terminal's current state"). Record and
+        // return the honest `.unobserved` for that exact turn. The live round
+        // (this process's own send/spawn, unsettled) still observes, through a
+        // one-turn settle drift at most.
+        if let current = (try? self.latestTurn(turn.session)) ?? nil, current > askedTurn,
+           !(self.isLiveRound(session: turn.session, turn: askedTurn) && current <= askedTurn + 1) {
+            let honest = Outcome.unobserved
+            queue.sync { () -> Void in
+                if self.turnOutcomes[turn.session] == nil { self.turnOutcomes[turn.session] = [:] }
+                self.turnOutcomes[turn.session]?[askedTurn] = honest
+            }
+            try sessionStore.saveTurn(session: turn.session, turn: askedTurn, outcome: honest)
+            return honest
+        }
         // No tob process ever settled this turn (no spawn/send settle reached
         // it): the honest answer is `.unobserved`, never an invented state — so
         // ask the backend, honouring the conductor-side deadline (B3).
@@ -236,7 +275,17 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             if case HarnessError.hcExitedNonZero(let executable, let exitCode, let output) = error {
                 if output.contains("not_found") {
                     // The terminal is gone: nothing was ever observed for this
-                    // turn, so the honest answer is `.unobserved`.
+                    // turn, so the honest answer is `.unobserved` — recorded for
+                    // the session (F4: a turn no tob process waited on records
+                    // `.unobserved`), so a later invocation reads the recorded
+                    // answer back instead of observing again.
+                    if let turnNumber = turn.turn {
+                        queue.sync { () -> Void in
+                            if self.turnOutcomes[turn.session] == nil { self.turnOutcomes[turn.session] = [:] }
+                            self.turnOutcomes[turn.session]?[turnNumber] = .unobserved
+                        }
+                        try sessionStore.saveTurn(session: turn.session, turn: turnNumber, outcome: .unobserved)
+                    }
                     return .unobserved
                 }
                 throw HarnessError.hcExitedNonZero(executable: executable, exitCode: exitCode, output: output)
@@ -271,6 +320,25 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         let result = try client.run(["kill", session, "--json"], environment: environment)
         guard result.exitCode == 0 else {
             throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
+    }
+
+    // MARK: - live round tracking (F4)
+
+    /// Mark a turn as this process's own live round: submitted (`send`) or
+    /// launched (`spawn`) here, not observed yet.
+    private func markLiveRound(session: String, turn: Int) {
+        queue.sync { () -> Void in
+            if self.liveRoundTurns[session] == nil { self.liveRoundTurns[session] = [] }
+            self.liveRoundTurns[session]?.insert(turn)
+        }
+    }
+
+    /// Whether this process submitted or launched `turn` of `session` and has
+    /// not observed it yet (F4).
+    private func isLiveRound(session: String, turn: Int) -> Bool {
+        queue.sync { () -> Bool in
+            liveRoundTurns[session]?.contains(turn) ?? false
         }
     }
 
