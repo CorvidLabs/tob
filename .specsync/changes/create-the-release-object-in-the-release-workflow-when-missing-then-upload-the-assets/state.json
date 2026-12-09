@@ -7,10 +7,11 @@
   "title": "Create-the-release-object-in-the-release-workflow-when-missing-then-upload-the-assets",
   "description": "create-the-release-object-in-the-release-workflow-when-missing-then-upload-the-assets",
   "kind": "bug_fix",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "360da47701d10c37ed5bc9e018798dd51763f3c5",
   "created_at": 1796840272,
-  "updated_at": 1796840327,
+  "updated_at": 1796840350,
   "affected_specs": [
     "ci"
   ],

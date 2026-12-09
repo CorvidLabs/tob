@@ -6,4 +6,4 @@ artifact: tasks
 # Tasks
 
 - [x] T1: release.yml creates the release object when missing; rg-verified.
-- [ ] T2: check --commit, review (ask Leif first), ship.
+- [x] T2: check --commit, review (Leif asked via structured interview before the review record), ship.

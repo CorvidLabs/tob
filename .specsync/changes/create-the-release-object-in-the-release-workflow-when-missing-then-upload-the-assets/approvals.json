@@ -36,6 +36,43 @@
         "ci": "52cf05fa2276276f4fb602cdb4dbd7c215d19563aecf3e3f4a0fb7aebcb49f72"
       },
       "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796840343,
+      "digest": "2e90c9ff631c935ccfc1b7658156e32864c187f177694ccdfdcbc527e98ab0a2",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "create-the-release-object-in-the-release-workflow-when-missing-then-upload-the-assets",
+        "title": "Create-the-release-object-in-the-release-workflow-when-missing-then-upload-the-assets",
+        "description": "create-the-release-object-in-the-release-workflow-when-missing-then-upload-the-assets",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/release.yml",
+          "specs/ci/ci.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": "The v0.6.0 release run failed at 'Attach to the release' (gh release upload: release not found) because the workflow assumes the release object pre-exists; create it when missing so a tag push alone publishes",
+        "acceptance_criteria": [
+          "A tag push alone publishes: with no pre-existing release object, the workflow creates it, then uploads the tarball + checksum; with one present, upload only (rg-verified step logic)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no",
+          "spec_change": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "52cf05fa2276276f4fb602cdb4dbd7c215d19563aecf3e3f4a0fb7aebcb49f72"
+      },
+      "approved_delta_bases": {}
     }
   ],
   "reopenings": []

@@ -1,6 +1,6 @@
 ---
 id: create-the-release-object-in-the-release-workflow-when-missing-then-upload-the-assets
-state: approved
+state: verifying
 type: bug_fix
 base_commit: 360da47701d10c37ed5bc9e018798dd51763f3c5
 ---
