@@ -28,6 +28,24 @@
       "requirement_ids": [
         "REQ-ci-1"
       ]
+    },
+    {
+      "timestamp": 1796831849,
+      "commit": "cc167dd9ab8e262c935b66d118f9a21e322fffdc",
+      "contract_digest": "d314ac23655fd7c54d183502fa461f8ec1b624c8791eda66bf24352dc407f375",
+      "execution_digest": "f9a4a13d82f385323efa9a475d6138bcf2ce549ef389e183b49d90e778b208e3",
+      "workspace_digest": "13273dc006a6fc661e5cda1e5bb065a479c764488892958f60b6927724b81cdb",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
     }
   ]
 }
