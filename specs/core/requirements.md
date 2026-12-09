@@ -1098,7 +1098,7 @@ Acceptance Criteria:
   live seat from the PartyDps sampler, per backend.
 - The full test suite stays green.
 
-### REQ-core-53
+### REQ-core-59
 
 The harness bench SHALL run the same model, the same task and the same timeout
 on each backend (herdr, then rune), one seat at a time from a temporary seats

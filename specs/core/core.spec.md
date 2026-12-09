@@ -46,7 +46,6 @@ files:
   - Sources/TobKit/Chough.swift
   - Sources/TobKit/Harness.swift
   - Sources/TobKit/AgentCommandHarness.swift
-  - Sources/tob/Commands/Daemon.swift
   - Sources/TobKit/HerdrHarness.swift
   - Sources/TobKit/Seat.swift
   - Sources/TobKit/SpecSync.swift
