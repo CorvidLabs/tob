@@ -124,6 +124,26 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: no requirement evidence for REQ-quest-1; add a row for it to the `## Requirement evidence` table in .specsync/changes/move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e/testing.md"
+    },
+    {
+      "timestamp": 1796785485,
+      "commit": "1dc812115eb37698b83999dbcab29e8b254cbfcc",
+      "contract_digest": "def87d841cbc52771f77f2db5f548b631f894f5f15c5c177dbf4a08f240bf197",
+      "execution_digest": "dd859b9b8b9bc5d0eb9e98c760e1235e3770347e422c743b00c2981b7a532656",
+      "workspace_digest": "3be0d1e5483a2eac8485347617d3b5a871f2e041880529eafafb5f738ff63f7e",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec dashboard --spec quest",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-52",
+        "REQ-dashboard-1",
+        "REQ-quest-1"
+      ]
     }
   ]
 }
