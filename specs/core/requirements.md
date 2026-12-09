@@ -1064,7 +1064,7 @@ model under a different id than the server publishes (e.g. a short name that
 3. The wording-drift tests assert both the presence of current seats and the
    absence of retired ones, and `swift test` is green.
 
-### REQ-core-52
+### REQ-core-53
 
 The party conductor SHALL launch seats through `tob harness run`, so the
 seat's `harness` binding is the backend that starts the seat; the conductor's
