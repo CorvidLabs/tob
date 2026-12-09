@@ -13,7 +13,7 @@ guard enforcement). Applied to specs when the change clears.
 Recorded here per the change's acceptance criterion 4; the tool layer that
 enforces them is a separate follow-up ticket, not this change.
 
-### REQ-records-standards-1 — approval binding
+### REQ-core-57 — approval binding
 
 A recorded human approval SHALL bind to exactly one change by digest: the
 record carries the change id, the approved delta digests at approval time,
@@ -31,7 +31,7 @@ approval: the record is void and is a gate violation.
 - Re-approval after a send-back binds to the new definition's digests; the
   prior approval's record stays in history, marked superseded.
 
-### REQ-records-standards-2 — verification evidence
+### REQ-core-58 — verification evidence
 
 A verification claim SHALL store, with the change that makes it: the raw
 summary line of the test runner (e.g. `Executed N tests, with M failures`),

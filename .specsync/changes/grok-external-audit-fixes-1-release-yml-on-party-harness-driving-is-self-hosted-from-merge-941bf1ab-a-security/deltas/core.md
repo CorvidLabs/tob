@@ -60,3 +60,53 @@ Acceptance Criteria:
 - A stale holder record (dead pid or previous boot) does not refuse (test).
 - The writer's own holder record does not refuse itself on a retry within the
   same process (test).
+
+### REQUIREMENT REQ-core-57
+
+A recorded human approval SHALL bind to exactly one change by digest: the
+record carries the change id, the approved delta digests at approval time,
+the approver's words verbatim, where the words were spoken (session id,
+message, time), and who recorded them. A quotation that cannot be resolved
+to the approver's own message in that place SHALL be treated as a fabricated
+approval: the record is void and is a gate violation.
+
+- Scope words ("yes", "go ahead", "approved") close only the gates the
+  question named; a scope approval does not close a review gate, and a review
+  verdict does not close a scope gate.
+- An agent SHALL NOT record, relay, or fill in any part of an approval the
+  human did not state; recording an agent's own words as the approver's is a
+  fabrication.
+- Re-approval after a send-back binds to the new definition's digests; the
+  prior approval's record stays in history, marked superseded.
+
+Acceptance Criteria:
+
+- A recorded approval row carries change id, delta digests, verbatim words,
+  place and recorder (chough gate record round-trip test or recorded-evidence
+  inspection).
+- An approval quotation that does not resolve to the approver's own message in
+  the named place is rejected, and the change is sent back.
+
+### REQUIREMENT REQ-core-58
+
+A verification claim SHALL store, with the change that makes it: the raw
+summary line of the test runner (e.g. `Executed N tests, with M failures`),
+the exit code, the working-tree SHA the run ran at, and the command line that
+produced it. A claim that cannot produce these fields is `not-run`, never
+`passed`. A suite-level claim (`swift test` green) SHALL come from a full
+run, not a filtered subset, and the recorded SHA must be an ancestor-reachable
+state of the tree the evidence describes.
+
+- A review verdict recorded against artifacts other than the code under
+  review (e.g. an evidence line recorded against a docs commit instead of the
+  reviewed HEAD) SHALL be rejected as misbound evidence.
+- Filtered or targeted test runs MAY be recorded as supporting observations,
+  but never as the suite-level gate evidence.
+
+Acceptance Criteria:
+
+- A verification evidence row carries the raw summary line, exit code, SHA and
+  command; a row missing any of them is `not-run` (recorded-evidence
+  inspection of this change's own testing.md).
+- The suite-level evidence line in this change's testing.md comes from a full
+  unfiltered `swift test` run at the recorded SHA.

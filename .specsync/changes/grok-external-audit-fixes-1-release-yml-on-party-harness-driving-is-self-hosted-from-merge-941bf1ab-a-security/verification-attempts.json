@@ -50,6 +50,38 @@
         "REQ-core-54",
         "REQ-core-56"
       ]
+    },
+    {
+      "timestamp": 1796830385,
+      "commit": "a2233ca0e7bde2a5018d3f2e8a49a4e3b8f1d033",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-57, REQ-core-58; add a row for each to the `## Requirement evidence` table in .specsync/changes/grok-external-audit-fixes-1-release-yml-on-party-harness-driving-is-self-hosted-from-merge-941bf1ab-a-security/testing.md"
+    },
+    {
+      "timestamp": 1796830402,
+      "commit": "a2233ca0e7bde2a5018d3f2e8a49a4e3b8f1d033",
+      "contract_digest": "eabc298ebf719e4feee6e24a53c82734d008a7ceabace92f812e9e402714cd91",
+      "execution_digest": "9fd9aa30ac924d6df5c901c0328451f88711baf4532275b0b01eb0294be3a1c0",
+      "workspace_digest": "e9850b67dff2ca9a3ec098bfcad618e6ada888838f81438d2398909316cfd9c3",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci --spec core --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1",
+        "REQ-core-54",
+        "REQ-core-56",
+        "REQ-core-57",
+        "REQ-core-58"
+      ]
     }
   ]
 }
