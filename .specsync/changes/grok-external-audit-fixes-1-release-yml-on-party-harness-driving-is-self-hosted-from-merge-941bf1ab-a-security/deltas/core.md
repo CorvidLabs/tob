@@ -10,13 +10,6 @@ and SHALL be listed with its state by `tob agent status`. Any tob command that
 needs the daemon SHALL start it on demand, idempotently: when the daemon is
 already running a second start is a no-op, not an error.
 
-Clarified by live finding (t1r9, the bench-kit worker dispatch): a herdr
-template launch that lands blocked on pi's Trust-project-folder dialog SHALL
-fail fast with an honest message naming the seat, the session id and the cwd
-to trust - the seat is never left silently blocked with the task undelivered.
-Once the dialog is answered the task SHALL reach the worker as its first user
-turn (the delivery order the rune path already pins: template body, then
-task). The trust dialog itself is never auto-answered by tob code.
 
 Hardened by the Grok external audit (2026-12-07): the daemon rune socket
 serves commands as the daemon's user, so a connection whose peer identity
@@ -29,11 +22,6 @@ session's status. All other REQ-core-54 acceptance criteria are unchanged.
 
 Acceptance Criteria:
 
-- A herdr template launch whose terminal is blocked on the trust dialog makes
-  `tob harness run` exit non-zero fast with a message naming the seat, the
-  session id and the cwd to trust (rg + fake-client test verified).
-- The herdr path's task delivery order is pinned by a fake-client test:
-  template body first, task second - the same order the rune path pins.
 - A rune seat spawned via the daemon survives its caller: after the spawning
   process exits, the session still runs and answers, and `tob agent status`
   shows it with its state — pinned by a test where the spawn happens in one
@@ -54,6 +42,8 @@ Acceptance Criteria:
   refuses the bind with a plain error (unit test).
 - The real seats configuration is not modified by this change, and `hc`'s
   behavior is unchanged.
+
+## Added
 
 ### REQUIREMENT REQ-core-56
 

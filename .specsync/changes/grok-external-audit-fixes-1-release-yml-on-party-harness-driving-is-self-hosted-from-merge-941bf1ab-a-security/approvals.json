@@ -148,6 +148,107 @@
         "core: REQUIREMENT REQ-core-54": "55c53fb77e326cb439849955da4456b404f2c9cc12f3891c2290368e1b0ca45a",
         "core: REQUIREMENT REQ-core-56": "5d9873e6c0b9220cea00113b9f9671ed26afe25ae920c0c232885b4adfc7ef12"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796830068,
+      "digest": "eabc298ebf719e4feee6e24a53c82734d008a7ceabace92f812e9e402714cd91",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "grok-external-audit-fixes-1-release-yml-on-party-harness-driving-is-self-hosted-from-merge-941bf1ab-a-security",
+        "title": "Grok external-audit fixes: (1) release.yml on party-harness-driving is self-hosted from merge 941bf1ab — a security regression; restore macos-15; (2) add a hosted-runner CI guard that fails if release.yml is not macos-15 or if the repo is public and any workflow says self-hosted; (3) daemon rune socket hardening — serve() continues when getpeereid fails and chmod(0600) result is ignored; real second-process persistence test; (4) approval binding — a quote binds to one change digest, scope words cannot close review, raw swift test summary+SHA+exit stored with the change; (5) one-writer-per-checkout — launcher refuses a cwd held by another live agent",
+        "description": "Grok external-audit fixes: (1) release.yml on party-harness-driving is self-hosted from merge 941bf1ab — a security regression; restore macos-15; (2) add a hosted-runner CI guard that fails if release.yml is not macos-15 or if the repo is public and any workflow says self-hosted; (3) daemon rune socket hardening — serve() continues when getpeereid fails and chmod(0600) result is ignored; real second-process persistence test; (4) approval binding — a quote binds to one change digest, scope words cannot close review, raw swift test summary+SHA+exit stored with the change; (5) one-writer-per-checkout — launcher refuses a cwd held by another live agent",
+        "kind": "operations",
+        "affected_specs": [
+          "ci",
+          "core"
+        ],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "Sources/TobKit/DaemonRune.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/PartyHarnessTests.swift",
+          "docs/DEVELOPERS.md",
+          "specs/ci/history",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "1) release.yml selects macos-15 on this branch and main (rg verified) and the workflow comment matches. 2) A new hosted-runner CI guard job fails when release.yml deviates from macos-15 or when the repository is public while any workflow names self-hosted (pinned by a test or explicit rg check in the workflow). 3) DaemonRune.serve closes the connection when getpeereid fails; chmod failure is thrown, not ignored; a second-process persistence test exists (spawn in one process, status/read in another). 4) The approval-binding rules are recorded as requirements in the change that lands them (specsync/chough layer) — quote binds one digest, scope-words cannot close review, swift test summary+SHA+exit stored in verification. 5) tob harness run refuses a cwd whose git directory is held by another live agent (one-writer rule), with a test. 6) Full swift test suite green; lint clean; real tob.toml md5 unchanged."
+        ],
+        "dependencies": [
+          "tob-harness-run-on-a-herdr-template-launch-when-the-launched-terminal-is-blocked-on-pi-s-trust-project-folder"
+        ],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "0b0611a00ff51f271d79a2258bab43a802bbf69750df5dbbce016022955abab5",
+        "core": "c006bcbe136ade38597ad246aeae244c5487e6b42c079fc5b4f6122eaafd34b2"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "30aef27366b71d431b231e72087e38b049b5d080bfb3deea265b885eb2852325",
+        "core: REQUIREMENT REQ-core-54": "e125d6e7a49256a6a4644f87872437167556d67648399a27bcecdf82da313c50",
+        "core: REQUIREMENT REQ-core-56": "5d9873e6c0b9220cea00113b9f9671ed26afe25ae920c0c232885b4adfc7ef12"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796830316,
+      "digest": "eabc298ebf719e4feee6e24a53c82734d008a7ceabace92f812e9e402714cd91",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "grok-external-audit-fixes-1-release-yml-on-party-harness-driving-is-self-hosted-from-merge-941bf1ab-a-security",
+        "title": "Grok external-audit fixes: (1) release.yml on party-harness-driving is self-hosted from merge 941bf1ab — a security regression; restore macos-15; (2) add a hosted-runner CI guard that fails if release.yml is not macos-15 or if the repo is public and any workflow says self-hosted; (3) daemon rune socket hardening — serve() continues when getpeereid fails and chmod(0600) result is ignored; real second-process persistence test; (4) approval binding — a quote binds to one change digest, scope words cannot close review, raw swift test summary+SHA+exit stored with the change; (5) one-writer-per-checkout — launcher refuses a cwd held by another live agent",
+        "description": "Grok external-audit fixes: (1) release.yml on party-harness-driving is self-hosted from merge 941bf1ab — a security regression; restore macos-15; (2) add a hosted-runner CI guard that fails if release.yml is not macos-15 or if the repo is public and any workflow says self-hosted; (3) daemon rune socket hardening — serve() continues when getpeereid fails and chmod(0600) result is ignored; real second-process persistence test; (4) approval binding — a quote binds to one change digest, scope words cannot close review, raw swift test summary+SHA+exit stored with the change; (5) one-writer-per-checkout — launcher refuses a cwd held by another live agent",
+        "kind": "operations",
+        "affected_specs": [
+          "ci",
+          "core"
+        ],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "Sources/TobKit/DaemonRune.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/PartyHarnessTests.swift",
+          "docs/DEVELOPERS.md",
+          "specs/ci/history",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "1) release.yml selects macos-15 on this branch and main (rg verified) and the workflow comment matches. 2) A new hosted-runner CI guard job fails when release.yml deviates from macos-15 or when the repository is public while any workflow names self-hosted (pinned by a test or explicit rg check in the workflow). 3) DaemonRune.serve closes the connection when getpeereid fails; chmod failure is thrown, not ignored; a second-process persistence test exists (spawn in one process, status/read in another). 4) The approval-binding rules are recorded as requirements in the change that lands them (specsync/chough layer) — quote binds one digest, scope-words cannot close review, swift test summary+SHA+exit stored in verification. 5) tob harness run refuses a cwd whose git directory is held by another live agent (one-writer rule), with a test. 6) Full swift test suite green; lint clean; real tob.toml md5 unchanged."
+        ],
+        "dependencies": [
+          "tob-harness-run-on-a-herdr-template-launch-when-the-launched-terminal-is-blocked-on-pi-s-trust-project-folder"
+        ],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "0b0611a00ff51f271d79a2258bab43a802bbf69750df5dbbce016022955abab5",
+        "core": "d15ca025a132bb56d6d612f03334b63643031467b734a682341ca5d074d8e39b"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "30aef27366b71d431b231e72087e38b049b5d080bfb3deea265b885eb2852325",
+        "core: REQUIREMENT REQ-core-54": "e125d6e7a49256a6a4644f87872437167556d67648399a27bcecdf82da313c50"
+      }
     }
   ],
   "reopenings": []

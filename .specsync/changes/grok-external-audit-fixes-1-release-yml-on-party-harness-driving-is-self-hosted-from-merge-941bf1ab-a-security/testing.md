@@ -27,3 +27,9 @@ artifact: testing
   pre-existing machine state.
 - Lint: `python3 tools/lint_limits.py` → `lint: clean — every file under 800
   lines, every function at complexity 15 or under` (exit 0).
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|---|---|
+| REQ-ci-1 | `rg -n "macos-15|self-hosted" .github/workflows/release.yml .github/workflows/ci.yml` shows release.yml pinned to macos-15 and the guard job (jobs.guard) failing non-macos-15 / public+self-hosted; jobs.guard documented in specs/ci/ci.spec.md. Guard logic reviewed in-tree at `aca2b4e7cce12de3c55252cbcb11e3c949dda1bd`. |
