@@ -337,6 +337,45 @@ public enum AgentCommandHarness {
         }
     }
 
+    /// The `tob harness run` launch semantics as one shared seam (REQ-core-52,
+    /// party-harness-driving): the seat's `harness` binding decides the backend,
+    /// the launch is the Harness trait's spawn plus the launch-turn wait, and
+    /// the outcome is the backend's honest answer. The conductor's party,
+    /// quest and send legs AND the `tob harness run` command both launch
+    /// through here — no conductor path shells out to `hc run` directly; the
+    /// herdr backend's own `hc` stays inside HerdrHarness (Leif's scope
+    /// approval: the conductor never calls `hc run`, HerdrHarness keeps its
+    /// `hc`).
+    ///
+    /// - `sessionName` is the spawn-time session name (the conductor legs pass
+    ///   the tob-owned `tob-<seat>` spawn name; `tob harness run` names the
+    ///   session its template or seat name, as it always has). The default is
+    ///   the seat's spawn name.
+    /// - `runtime` is the resolved agent runtime argv for a template-backed
+    ///   launch (the rune backend); a Herdr launch ignores it (the task goes
+    ///   through the template itself).
+    public static func launchThroughHarnessRun<H: Harness>(
+        harness: H,
+        seat: SeatsSeat,
+        task: String,
+        cwd: URL?,
+        timeout: TimeInterval?,
+        runtime: [String]? = nil,
+        sessionName: String? = nil
+    ) throws -> (sessionID: String, outcome: Outcome) where H.SessionID == String, H.TurnHandle == HarnessTurn, H.SpawnOptions == HarnessSpawnOptions {
+        let name = sessionName ?? spawnName(for: seat)
+        let options = HarnessSpawnOptions(
+            background: true,
+            timeout: timeout,
+            template: seat.template,
+            runtime: runtime,
+            sessionTag: name
+        )
+        let (sessionID, launchHandle) = try harness.spawn(name: name, task: task, cwd: cwd, options: options)
+        let outcome = try harness.wait(launchHandle, timeout: timeout)
+        return (sessionID, outcome)
+    }
+
     /// Spawn a named task session through the seat's backend and return the
     /// session id plus its launch handle (the task-less-launch shape returns a
     /// turn-less handle, which the caller waits for the honest `.noTurn`).
@@ -448,26 +487,34 @@ public enum AgentCommandHarness {
     ) throws -> (sessionID: String, outcome: Outcome) where H.SessionID == String, H.TurnHandle == HarnessTurn, H.SpawnOptions == HarnessSpawnOptions {
         let live = try liveRefs(harness: harness, seat: seat)
         var sessionID = ""
-        var launchHandle: HarnessTurn?
         if let first = live.first {
             sessionID = first.address
         } else {
             guard let template = seat.template, !template.isEmpty else {
                 throw AgentDrivingError.seatWithoutTemplate(seat: seat.name)
             }
-            // What the launch runs: the Herdr backend runs the prose launch task
-            // through `hc run <template> <task>`; a resolved runtime (the rune
-            // backend) takes the launch — the runtime spawns with NO task text and
-            // the task text goes out as the session's first send after the launch.
-            // A task-less launch (the runtime's) then delivers the task via send.
+            // The conductor's spawn-if-needed launch runs through the shared
+            // `tob harness run` launch seam: the seat's `harness` binding
+            // decides the backend and the launch is the Harness trait's spawn
+            // plus the launch-turn wait — no conductor path shells out to
+            // `hc run` directly (the herdr backend's own `hc` stays inside
+            // HerdrHarness). What the launch runs: the Herdr backend runs the
+            // prose launch task through `hc run <template> <task>`; a resolved
+            // runtime (the rune backend) takes the launch — the runtime spawns
+            // with NO task text and the task text goes out as the session's
+            // first send after the launch. A task-less launch (the runtime's)
+            // then delivers the task via send.
             let spawnTask: String = runtime != nil ? "" : launchTask
-            let spawnOptions = HarnessSpawnOptions(background: true, template: template, runtime: runtime, sessionTag: AgentCommandHarness.spawnName(for: seat))
-            let spawn = try spawn(harness: harness, name: AgentCommandHarness.spawnName(for: seat), task: spawnTask, cwd: cwd, options: spawnOptions)
-            sessionID = spawn.0
-            launchHandle = spawn.1
-        }
-        if let launchHandle {
-            _ = try wait(harness: harness, turn: launchHandle, timeout: timeout)
+            let launched = try launchThroughHarnessRun(
+                harness: harness,
+                seat: seat,
+                task: spawnTask,
+                cwd: cwd,
+                timeout: timeout,
+                runtime: runtime,
+                sessionName: AgentCommandHarness.spawnName(for: seat)
+            )
+            sessionID = launched.sessionID
         }
         let sendHandle = try send(harness: harness, session: sessionID, text: sendText)
         let outcome = try wait(harness: harness, turn: sendHandle, timeout: timeout)

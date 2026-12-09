@@ -1,0 +1,54 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796620177,
+      "digest": "84d0ed266db1fe977ea83e000630b224ae0b964e39ea0c85fde8efc4dd26cc76",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the",
+        "title": "CI runner flip to self-hosted: ci.yml and chough-labels.yml runs-on lines move to [self-hosted, macOS, ARM64] now that the repo is private and CorvidLabs is out of hosted Actions minutes (Leif directed the switch in pi chat 2026-12-06); release.yml stays on hosted macos-15 to keep the release trust boundary; REQ-ci-1 amended to its two-phase form (private allows self-hosted, public flips back hosted-only in the same change as the visibility switch); developer docs updated to match",
+        "description": "CI runner flip to self-hosted: ci.yml and chough-labels.yml runs-on lines move to [self-hosted, macOS, ARM64] now that the repo is private and CorvidLabs is out of hosted Actions minutes (Leif directed the switch in pi chat 2026-12-06); release.yml stays on hosted macos-15 to keep the release trust boundary; REQ-ci-1 amended to its two-phase form (private allows self-hosted, public flips back hosted-only in the same change as the visibility switch); developer docs updated to match",
+        "kind": "operations",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/chough-labels.yml",
+          ".github/workflows/ci.yml",
+          "CONTRIBUTING.md",
+          "docs/DEVELOPERS.md",
+          "specs/ci/history",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "ci.yml and chough-labels.yml select [self-hosted, macOS, ARM64] for every job while the repo is private; release.yml keeps macos-15; no pull_request_target/workflow_run introduced; third-party actions stay SHA-pinned; docs/DEVELOPERS.md and CONTRIBUTING.md updated to describe the two-phase runner policy; the public flip-back duty recorded in the requirement"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "9f83f92f7ac91374d4ffe53fb4706bceb5c84fd5af8986e2c08b9aaed093415d"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "ae71785746a32afb613875c71b98a0f0a323010067a48607cf72ae333373485f"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796620410,
+      "digest": "ffcd6daa393943d27199d690b3ad3e514d65558e4230065982069b492264a26a",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

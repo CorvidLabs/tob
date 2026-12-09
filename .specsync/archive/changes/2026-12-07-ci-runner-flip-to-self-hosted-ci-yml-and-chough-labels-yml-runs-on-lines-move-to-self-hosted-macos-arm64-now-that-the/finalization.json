@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the",
+  "implementation_commit": "a590a7c2b23abda64aa18b368defe10682bf3ffe",
+  "implementation_tree": "358a6f610bd404df35035be842f54b0c26d94bbc",
+  "contract_digest": "84d0ed266db1fe977ea83e000630b224ae0b964e39ea0c85fde8efc4dd26cc76",
+  "workspace_digest": "68f08938b8fdfc626f6087608434594f9c5eb36d90e7aac16afa1fc03f932580",
+  "closing_digest": "ffcd6daa393943d27199d690b3ad3e514d65558e4230065982069b492264a26a",
+  "review_digest": "663ac18b24a314bb5a1d41d3fde53ee20712921297d8c30dca06e0e452627b7b",
+  "finalization_digest": "0f19f4a592a118810f84e3132faba0776aea9ad2d1c3ccca85150f1d9e1833de",
+  "timestamp": 1796620411
+}

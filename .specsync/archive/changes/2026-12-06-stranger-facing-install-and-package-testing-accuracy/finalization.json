@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "stranger-facing-install-and-package-testing-accuracy",
+  "implementation_commit": "14778a93ca58261427162c647204085bffad7a2b",
+  "implementation_tree": "fe9aa5275b5e0bfd5a814ede2dc794be3bdd4a53",
+  "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+  "workspace_digest": "6716d729cc570077a2686efeed213d11cf3410092cc9dcfc34aefa3cbb181fb8",
+  "closing_digest": "15213125c124063608227b1c8083e63eaf34f981e6d4973c45bd5e2a38429640",
+  "review_digest": "04c17ae765f680806fbec3242213a4f91244bf6804fdd2e288889f62841fb210",
+  "finalization_digest": "79c015aad4420d924e05cca4a761e319a2acc7b0fe6ebbf33a641b7a0ff4d868",
+  "timestamp": 1796579541
+}

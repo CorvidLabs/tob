@@ -22,32 +22,38 @@ Acceptance criteria:
 - The tools-version comment and the header comment state the package's purpose and that
   dependencies come over HTTPS (`https://github.com/…`).
 
-### REQ-pkg-2 — Products and targets
+### REQ-package-2
 
 The package SHALL define exactly these products and targets:
 
 - product `TobKit` (library) ← target `TobKit`;
 - product `tob` (executable) ← target `tob`, which depends on `TobKit` only;
-- test target `TobKitTests`, depending on `TobKit`.
+- test target `TobKitTests`, depending on `TobKit` and `tob`.
 
 TobKit's declared dependencies SHALL be exactly: `AppState`, `Scribe`, `Plugin`
 (Leif's packages), `Logging` (from `swift-log`), and `ArgumentParser` (from
-`swift-argument-parser`).
+`swift-argument-parser`) — plus the in-repo `RuneCore` path package
+(`Packages/RuneCore`, part of tob's own source; Leif's 2026-12-06 ruling A).
 
-Acceptance criteria:
+Acceptance Criteria:
 - `swift build` produces both the `tob` executable and the `TobKit` library.
 - No target depends on a product not listed above; the executable never links the
   external packages directly (everything goes through `TobKit`). Satisfies TOB-7
   (Swift package is the build unit for the whole CLI).
+- TobKit's dependency list is exactly the five external products (`AppState`, `Scribe`, `Plugin`, `Logging`, `ArgumentParser`) plus `RuneCore`; `TobKitTests` depends on `TobKit` and `tob`; `tob` depends on `TobKit` only (pinned by a manifest-read test or by review of `Package.swift`).
 
-### REQ-pkg-3 — Dependency URLs and pins
+### REQ-package-3
 
-**All package dependencies SHALL be `https://github.com/…` URLs pinned to exact tags,
-never local paths and never version ranges.** (Leif, 2026-11-21: "never local path deps"
-and "tagged versions only"; Leif, 2026-11-27: HTTPS for tob's deps, so a stranger
-without a GitHub SSH key can build.) Concretely, every entry in `Package.swift`'s
-`dependencies` array SHALL use `.package(url: "https://github.com/…", exact: "<tag>")`,
-and the current pins are:
+**All external package dependencies SHALL be `https://github.com/…` URLs pinned to
+exact tags, never local paths and never version ranges.** (Leif, 2026-11-21: "never
+local path deps" and "tagged versions only"; Leif, 2026-11-27: HTTPS for tob's deps,
+so a stranger without a GitHub SSH key can build; Leif, 2026-12-06, ruling A on the
+stranger-accuracy stop: the in-repo path package `Packages/RuneCore` is part of tob's
+own source, not an external dependency, so the SHALL covers external dependencies
+only.) Concretely, every external entry in `Package.swift`'s `dependencies` array
+SHALL use `.package(url: "https://github.com/…", exact: "<tag>")`, the in-repo
+package is declared as `.package(path: "Packages/RuneCore")`, and the current pins
+are:
 
 | Dependency | URL | Pin |
 |------------|-----|-----|
@@ -63,11 +69,12 @@ declared explicitly at the same exact tags so SwiftPM fetches them over HTTPS at
 pinned versions; CI (`.github/workflows/ci.yml`) does no URL rewriting — there is no
 `git config url.insteadOf` rule.
 
-Acceptance criteria:
-- `rg '\.package\(' Package.swift` shows only HTTPS-URL + `exact:` entries — no
-  `.package(path:)`, no `from:`, no `…` range, no bare version.
-- Bumping a dependency means changing one `exact:` tag (and `Package.resolved`), never
-  introducing a path or range.
+Acceptance Criteria:
+- `rg '\.package\(' Package.swift` shows only HTTPS-URL + `exact:` entries plus the
+  one in-repo `.package(path: "Packages/RuneCore")` — no other `.package(path:)`, no
+  `from:`, no `…` range, no bare version.
+- Bumping an external dependency means changing one `exact:` tag (and
+  `Package.resolved`), never introducing a path or range.
 - CI builds cleanly on a fresh hosted-runner checkout over HTTPS
   (`.github/workflows/ci.yml`, "Checkout tob" + "Build"); no SSH key and no
   `insteadOf` rewriting is involved.
@@ -106,13 +113,16 @@ Acceptance Criteria:
 
 ## Constraints
 
-- **HTTPS for GitHub dependencies.** Every dependency repo is public, so all
-  dependency URLs are `https://github.com/…` (REQ-pkg-3, Leif 2026-11-27) and a
-  build needs no GitHub SSH key; CI carries no `insteadOf` mapping.
+- **HTTPS for external GitHub dependencies.** Every external dependency repo is
+  public, so all external dependency URLs are `https://github.com/…`
+  (REQ-package-3, Leif 2026-11-27) and a build needs no GitHub SSH key; CI
+  carries no `insteadOf` mapping.
 - **Reproducible builds.** Exact tags + committed lock file mean the same source
-  resolves the same dependency bits everywhere (REQ-pkg-3, REQ-pkg-4).
-- **No local-path dependencies, ever.** Even for a temporary local experiment, the
-  committed manifest must not gain a `.package(path:)` entry (REQ-pkg-3).
+  resolves the same dependency bits everywhere (REQ-package-3, REQ-pkg-4).
+- **No local-path external dependencies.** Even for a temporary local experiment,
+  the committed manifest must not gain a `.package(path:)` entry for an external
+  dependency; the in-repo path package `Packages/RuneCore` is tob's own source
+  (REQ-package-3, Leif's 2026-12-06 ruling A).
 - **macOS 15+ floor.** The package may use any API available on macOS 15; no conditional
   compilation for older OSes is required.
 

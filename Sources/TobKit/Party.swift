@@ -12,6 +12,8 @@ import CryptoKit
 public enum PartyError: Error, Equatable, CustomStringConvertible {
     case castRefused(String)
     case bindingMismatch(seat: String, castDigest: String, currentDigest: String)
+    case unknownParty(name: String, root: String)
+    case switchRefused(String)
 
     public var description: String {
         switch self {
@@ -19,7 +21,156 @@ public enum PartyError: Error, Equatable, CustomStringConvertible {
             return "party cast refused: \(detail)"
         case .bindingMismatch(let seat, let castDigest, let currentDigest):
             return "party spawn refused: seat \(seat)'s binding changed since cast — cast-time digest \(castDigest), current digest \(currentDigest) (re-cast the party, or restore the seat's tob.toml binding)"
+        case .unknownParty(let name, let root):
+            return "no party file named \(name) at \(root) (cast one with: tob party cast \(name))"
+        case .switchRefused(let detail):
+            return "party harness switch refused: \(detail)"
         }
+    }
+}
+
+// MARK: - one-command party backend switch
+
+/**
+ `tob party harness <party> herdr|rune` — the one command that switches the
+ whole party between the herdr and rune backends (party-harness-driving,
+ REQ-core-52): every seat of the party is bound to the requested backend in
+ the seats file (the seat's `harness` binding IS the backend — the conductor
+ legs resolve it per seat), the party file's cast-time binding digests are
+ refreshed so the pinned cast stays valid, and the live backend is printed by
+ name. A mixed party — seats resolving to different backends — refuses
+ plainly, naming the seats and their conflicting bindings: the switch never
+ guesses across a conflict. The switch is idempotent: a party already on the
+ requested backend reports the live backend without a rewrite.
+ */
+public enum PartyHarnessSwitching {
+    /// The outcome of one switch: the party, the live backend by name, the
+    /// party's seat names, and whether the switch rewrote bindings.
+    public struct SwitchResult: Sendable, Equatable {
+        public let party: String
+        public let backend: String
+        public let seats: [String]
+        public let switched: Bool
+
+        public init(party: String, backend: String, seats: [String], switched: Bool) {
+            self.party = party
+            self.backend = backend
+            self.seats = seats
+            self.switched = switched
+        }
+    }
+
+    /// Switch the whole party to `backend` (herdr or rune): resolve every party
+    /// seat, refuse a mixed party naming the seats and their conflicting
+    /// bindings, rewrite each seat's `harness` binding in the seats file,
+    /// refresh the party file's binding digests, and report the live backend
+    /// by name resolved back from the rewritten config.
+    public static func switchParty(
+        name: String,
+        to backend: String,
+        partiesRoot: URL,
+        seatsFile: URL,
+        environment: [String: String]
+    ) throws -> SwitchResult {
+        let target = backend.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard target == "herdr" || target == "rune" else {
+            throw PartyError.switchRefused("backend '\(backend)' is not a backend — the switch takes herdr or rune")
+        }
+        let store = PartyFileStore(root: partiesRoot)
+        guard let file = try store.load(name: name) else {
+            throw PartyError.unknownParty(name: name, root: store.rootURL.path)
+        }
+        guard !file.seats.isEmpty else {
+            throw PartyError.switchRefused("party \(name) names no seats — there is nothing to switch")
+        }
+        let home = SeatsConfig.configHome(in: environment)
+        let roster = try SeatsConfig.seats(inHome: home, env: seatsFile.path)
+        var resolved: [(seat: SeatsSeat, kind: String)] = []
+        for assignment in file.seats {
+            guard let seat = roster.first(where: { $0.name == assignment.seat }) else {
+                throw PartyError.switchRefused("party \(name) names seat \(assignment.seat), which is not in the seats config at \(seatsFile.path) — the switch resolves every party seat before it switches anything")
+            }
+            resolved.append((seat, try AgentCommandHarness.backendKind(for: seat, environment: environment)))
+        }
+        let kinds = resolved.map { $0.kind }
+        guard let current = kinds.first else {
+            throw PartyError.switchRefused("party \(name) names no seats — there is nothing to switch")
+        }
+        guard kinds.allSatisfy({ $0 == current }) else {
+            let detail = resolved
+                .map { "\($0.seat.name) (binding \($0.seat.harness.isEmpty ? "unbound" : $0.seat.harness), live \($0.kind))" }
+                .joined(separator: ", ")
+            throw PartyError.switchRefused("party \(name) is mixed — \(detail) — the switch refuses a mixed party; align the seats' bindings first, then switch the whole party at once")
+        }
+        let seats = resolved.map { $0.seat.name }
+        if current == target {
+            return SwitchResult(party: name, backend: target, seats: seats, switched: false)
+        }
+        if target == "herdr", !AgentCommandHarness.herdrInstallPresent(in: environment) {
+            throw PartyError.switchRefused("the herdr install is absent (no hc on PATH, no TOB_HC, no ~/.local/bin/hc) — party \(name) cannot switch to herdr: every seat would resolve to rune. Install herdr, or switch the party to rune")
+        }
+        guard let content = try? String(contentsOf: seatsFile, encoding: .utf8) else {
+            throw PartyError.switchRefused("the seats config at \(seatsFile.path) is unreadable — the switch rewrites the seats' bindings in place and cannot")
+        }
+        var rewritten = content
+        for seatName in seats {
+            rewritten = try rewriteHarnessBinding(in: rewritten, seat: seatName, to: target, seatsFile: seatsFile)
+        }
+        try rewritten.write(to: seatsFile, atomically: true, encoding: .utf8)
+        // Refresh the party file's cast-time binding digests so the pinned cast
+        // stays valid against the rewritten bindings.
+        let updatedRoster = try SeatsConfig.seats(inHome: home, env: seatsFile.path)
+        var updatedSeats: [PartySeatAssignment] = []
+        for assignment in file.seats {
+            guard let seat = updatedRoster.first(where: { $0.name == assignment.seat }) else {
+                throw PartyError.switchRefused("seat \(assignment.seat) vanished from the seats config at \(seatsFile.path) after the rewrite — the party file was not refreshed")
+            }
+            updatedSeats.append(PartySeatAssignment(
+                role: assignment.role,
+                character: assignment.character,
+                seat: assignment.seat,
+                bindingDigest: PartyFileStore.bindingDigest(seat: seat)
+            ))
+        }
+        try store.save(PartyFile(name: file.name, seats: updatedSeats))
+        // The live backend is resolved back from the rewritten config, by name.
+        var liveKinds: [String] = []
+        for seatName in seats {
+            guard let seat = updatedRoster.first(where: { $0.name == seatName }) else {
+                throw PartyError.switchRefused("seat \(seatName) vanished from the seats config at \(seatsFile.path) after the rewrite")
+            }
+            liveKinds.append(try AgentCommandHarness.backendKind(for: seat, environment: environment))
+        }
+        let live = liveKinds.allSatisfy({ $0 == liveKinds.first }) ? (liveKinds.first ?? target) : liveKinds.joined(separator: "/")
+        return SwitchResult(party: name, backend: live, seats: seats, switched: true)
+    }
+
+    /// Rewrite one seat's `harness` binding inside its `[seats.<name>]` table:
+    /// the existing `harness = ...` line is replaced in place, or the binding is
+    /// inserted right after the table header. No other table is touched (the
+    /// `[daemon]` and `[[daemon.jobs]]` tables and every other seat pass
+    /// through untouched).
+    static func rewriteHarnessBinding(in content: String, seat: String, to backend: String, seatsFile: URL) throws -> String {
+        let header = "[seats.\(seat)]"
+        var lines = content.components(separatedBy: "\n")
+        guard let headerIndex = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines) == header }) else {
+            throw PartyError.switchRefused("seat \(seat) has no \(header) table in the seats config at \(seatsFile.path) — the switch rewrites the seat's binding in place and cannot find the table")
+        }
+        var tableEnd = lines.count
+        for index in (headerIndex + 1)..<lines.count {
+            let line = lines[index].trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.hasPrefix("[") { tableEnd = index; break }
+        }
+        if let bindingIndex = ((headerIndex + 1)..<tableEnd).first(where: { index in
+            let line = lines[index].trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = line.split(separator: "=", maxSplits: 1).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+            return key == "harness"
+        }) {
+            lines[bindingIndex] = "harness = \"\(backend)\""
+        } else {
+            lines.insert("harness = \"\(backend)\"", at: headerIndex + 1)
+        }
+        return lines.joined(separator: "\n")
     }
 }
 

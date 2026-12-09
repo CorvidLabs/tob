@@ -1,0 +1,380 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796576192,
+      "commit": "4a67c8c90f0566c639a02eab0cbe05334c098d87",
+      "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "execution_digest": "1c380910e4afce517b5e8e9b2275209379be68897b3a7c8eecebf934fd5951b6",
+      "workspace_digest": "ad046350c83229cc686b18dcd0a4f972e337d2611c18d7e62bfaf11f72fe6707",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796576194,
+      "commit": "723fcf26624fe1e97c2b360458a6ad8b6e854c1e",
+      "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "execution_digest": "1c380910e4afce517b5e8e9b2275209379be68897b3a7c8eecebf934fd5951b6",
+      "workspace_digest": "845aa278ddb51764e5009fa1fc035bfab021b51af5b40e439e51b90bf184c26d",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796577543,
+      "commit": "e71a0a2ea23cf4bf0a95d2192ec2da0e07edf3ce",
+      "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "execution_digest": "1c380910e4afce517b5e8e9b2275209379be68897b3a7c8eecebf934fd5951b6",
+      "workspace_digest": "cf6b96cd501b1f7e473bb850c76729e75fe52162f2ee554fe4409fcd89a29f26",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796577626,
+      "commit": "e71a0a2ea23cf4bf0a95d2192ec2da0e07edf3ce",
+      "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "execution_digest": "1c380910e4afce517b5e8e9b2275209379be68897b3a7c8eecebf934fd5951b6",
+      "workspace_digest": "cf6b96cd501b1f7e473bb850c76729e75fe52162f2ee554fe4409fcd89a29f26",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796577627,
+      "commit": "e5aff4077f646eae730461f8fff9ea67411f56c7",
+      "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "execution_digest": "1c380910e4afce517b5e8e9b2275209379be68897b3a7c8eecebf934fd5951b6",
+      "workspace_digest": "cf6b96cd501b1f7e473bb850c76729e75fe52162f2ee554fe4409fcd89a29f26",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796577694,
+      "commit": "1f087e37da471ace3859834f6468b89869cc61d5",
+      "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "execution_digest": "f76e0d395cd47204cbaa36ec1e0121c1d7a7d67704ed74605f9fec12d828982b",
+      "workspace_digest": "ec030e4c432b423617832df08a51ff448e42443509fe95896aea9cc078bc5aab",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796577696,
+      "commit": "4dc69fd75ed46e75f01758c0a581dfd24f4dd10b",
+      "contract_digest": "1e04fb66bcb08dba90ccccc4b6b28113af321f74a13dafacff818c4ae24bb2c9",
+      "execution_digest": "f76e0d395cd47204cbaa36ec1e0121c1d7a7d67704ed74605f9fec12d828982b",
+      "workspace_digest": "a2a738bdc95cd58ba216db2fb15b4daa27a1c67eb8b7e170e004dba50ba336ea",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796578255,
+      "commit": "fdeca5482394b5925665ac55812c5f420662ca2b",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-package-2; add a row for it to the `## Requirement evidence` table in .specsync/changes/stranger-facing-install-and-package-testing-accuracy/testing.md"
+    },
+    {
+      "timestamp": 1796578261,
+      "commit": "fdeca5482394b5925665ac55812c5f420662ca2b",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "6ee60a0be6246e9b1b8d9cbd09f030b96f6a179f56b27960cf5472c98a38c227",
+      "workspace_digest": "e2132da2161adcc05c07d115f69d9d0e2829d082a723382e633f81ab35249a0b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796578263,
+      "commit": "bc712b85484bba58d686acc3dcea88bfe3e8d642",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "6ee60a0be6246e9b1b8d9cbd09f030b96f6a179f56b27960cf5472c98a38c227",
+      "workspace_digest": "7ee92222f7ca915ba8e32e39b6d62e6f3b8feafe766260451f470d6b056fd47c",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796578645,
+      "commit": "3aba0457d5e8ba98c48e08d604b80eae825683ba",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "83a3c7393d6857695daaf279196fa42059fb4d83677db95e8bd3fc6bac50a77e",
+      "workspace_digest": "d9dd10fd934da40122411984eb08cf8b97b080b8c68536fa803c5c4beb3e9850",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796578647,
+      "commit": "356bfcc9a19f356d0a6fdb443763ffcfa3e8adf7",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "83a3c7393d6857695daaf279196fa42059fb4d83677db95e8bd3fc6bac50a77e",
+      "workspace_digest": "7dd73a0d55dc5487a20f6970b8ff367a2b921c09070e17c03826223fc06b5030",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796578996,
+      "commit": "fbc480e84bb3d56d758fa77a2a6672b9684fefef",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "24932dbcf2fb67bbcb29810f835982593b6ab93d14796339931015bb0261b12f",
+      "workspace_digest": "977c9763f231143b3cf33296205a033e1199e81f8fbc9576d1e1a17cd9749754",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796578999,
+      "commit": "be8950c9f698fcc1e2315a42b1023520faa85bda",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "24932dbcf2fb67bbcb29810f835982593b6ab93d14796339931015bb0261b12f",
+      "workspace_digest": "6716d729cc570077a2686efeed213d11cf3410092cc9dcfc34aefa3cbb181fb8",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
+    },
+    {
+      "timestamp": 1796578999,
+      "commit": "14778a93ca58261427162c647204085bffad7a2b",
+      "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+      "execution_digest": "24932dbcf2fb67bbcb29810f835982593b6ab93d14796339931015bb0261b12f",
+      "workspace_digest": "6716d729cc570077a2686efeed213d11cf3410092cc9dcfc34aefa3cbb181fb8",
+      "acceptance_input_digest": "4b161aa7933a5d90d11befc166a8402a9967e0bbede196c0624988c899e7c119",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "README.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "bb181e89e5ce679f4fcd81312895cdbcb254389d1ed1cbc6e51cfe2b8eeffc9d",
+            "entry_digest": "9874b50e8a22d1c1d6fd63308fa4744da40c7930db7f9526d997111edccbaa34",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/package/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5689648fb4e892e5edc0410c467cd3d2e0e7a1318aca27c23ef9c8c5ca8b2e32",
+            "entry_digest": "77af3a493378c4e4b06a5c4fb335afe0b8554a44d480558b93cc98f83db5778f",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/release-0-3-1-prep.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+            "entry_digest": "5ba8d6e9f0dbdfe605576829cba563d7eb9c4ed54e16253ad08cee9c5d0def8b",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "50ef639df82fdea55f1951b89e1fecec5c6fa4669f1193366b2d8f2d0c74f81f",
+            "entry_digest": "020bbb31bf413625e092e8bc7f93a93e48686f9e895599799e2c086d281c4b23",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/release-0-4-1-version-pins-agree.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "545aa100690fa6886ac452ef0a6d3180f80dd2ae0cd753ac31f08c40ecbe3866",
+            "entry_digest": "7ae1cf0b2c89061a3132ec12baa0d1861eb4af408dc8bae8c603000dfa147f3f",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/history/stranger-facing-install-and-package-testing-accuracy.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "bd294934911696c35ea27842e90583327d9975c8f68acb93b969d8457986edbc",
+            "entry_digest": "27faebafb34b801c7a29f42b2c6486aed47bbd32aa71efee0bb8271bf54b33b9",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/package.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "249d58df02840ff6f97fff8e39bb22e84eb37c2f5114e888e5c7b34d191060da",
+            "entry_digest": "63c8dc6213be5aeff62147f533602f0e0647cd8aab2eaf5ddd8af20925889e93",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "3db9d606833fd776e95c0aad4dcc295691e0f1880e43b01c825caf273cbe55b9",
+            "entry_digest": "e69380c8c90e4dde508c95984899a2beb66ab1a0008363a5399954ac5130cc55",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "41761a864c5494542d04258a9a47cb027fca1cfddb1223474690e53fdba970f3",
+            "entry_digest": "dd53561b04324c774e95f9e8c54a1846bbf301f1bd702a9fd53df2f65826ebca",
+            "owners": [
+              "package"
+            ]
+          },
+          {
+            "path": "specs/package/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f867905ea4628593215e45a123bcd3dd1e0975f515fa5297b3abc0ca9b641981",
+            "entry_digest": "27db3f2dca3c1a51ef13a2a25a267be1e2e231a7ddfccebb950bda944b83a3d6",
+            "owners": [
+              "package"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec package",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-package-2",
+        "REQ-package-3"
+      ]
+    }
+  ]
+}

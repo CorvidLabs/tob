@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "stranger-facing-install-and-package-testing-accuracy",
+  "reviewer": "qwen38-reviewer",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "14778a93ca58261427162c647204085bffad7a2b",
+  "contract_digest": "9b8fad03a94f32235473af051daf832d04a7734ec95fdc358901d36b00221acd",
+  "execution_digest": "24932dbcf2fb67bbcb29810f835982593b6ab93d14796339931015bb0261b12f",
+  "workspace_digest": "6716d729cc570077a2686efeed213d11cf3410092cc9dcfc34aefa3cbb181fb8",
+  "timestamp": 1796579532
+}
