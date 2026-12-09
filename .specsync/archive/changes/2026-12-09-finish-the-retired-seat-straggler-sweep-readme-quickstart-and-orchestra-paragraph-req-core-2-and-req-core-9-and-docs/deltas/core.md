@@ -20,7 +20,7 @@ Acceptance Criteria:
 - It prints the fixed canonical paths from `TobKit` (see REQ-core-10) and the orchestra
   block describing the team the roster serves (the shipped default is
   GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit on
-  oMLX at `http://127.0.0.1/v1` — see REQ-core-52), including the retired-models note.
+  oMLX at `http://127.0.0.1:8000/v1` — see REQ-core-52), including the retired-models note.
 - The orchestra block's model names match the loaded roster and `tob omlx status`;
   no retired model appears in the served-team lines (the retired note naming them is
   required).

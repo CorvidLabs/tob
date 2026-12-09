@@ -49,12 +49,10 @@ the `chough`, `specsync`, and `hc` binaries, and the model-orchestra summary.
 Acceptance Criteria:
 - Output starts with `🍎 TobKit v0.5.1` followed by the environment summary.
 - It prints the fixed canonical paths from `TobKit` (see REQ-core-10) and the orchestra
-  block describing the team the roster serves (the shipped default is
-  GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit on
-  oMLX at `http://127.0.0.1/v1` — see REQ-core-52), including the retired-models note.
-- The orchestra block's model names match the loaded roster and `tob omlx status`;
-  no retired model appears in the served-team lines (the retired note naming them is
-  required).
+  block describing the three-model team (GLM-5.3-Flash, Qwen4-35B-A3B, Flint) on
+  oMLX at `http://127.0.0.1:8000/v1`, including the retired-models note.
+- The orchestra block's model names match the live seats' models and `tob omlx
+  status`; the retired Qwen3.8-27B naming does not appear.
 - It makes no network calls. Satisfies TOB-1, TOB-5.
 
 ### REQ-core-3 — `tob projects`
@@ -175,16 +173,13 @@ Acceptance criteria:
 (`hi`, `specsync`, `chough`, `models`). Each topic page states that the corresponding
 binary is run directly — `tob` does not forward `chough`, `specsync`, or `hi` — while
 `tob status` and `tob doctor` still call them when building dashboards. `tob guide models`
-prints the orchestra summary from the loaded roster plus `tob hc run …` launch examples
-for the seated templates (the shipped default names `glm53-orchestrator`,
-`qwen4-worker`, and `bonsai-worker`), the note that Pi's subagent package is off, and a
-pointer to `tob omlx status` and `docs/MODELS.md`.
+prints the orchestra summary plus `tob hc run …` launch examples for the templates
+(`flint-worker`, `qwen38-reviewer`, `flint-reviewer`, `inkling2-reviewer`), the note that
+Pi's subagent package is off, and a pointer to `tob omlx status` and `docs/MODELS.md`.
 
-Acceptance Criteria:
-- `tob guide models` output includes the served models from the loaded roster and
+Acceptance criteria:
+- `tob guide models` output includes the three seated models and
   `http://127.0.0.1:8000/v1`.
-- Every launch example names a template present in `herdr-templates/`; no retired
-  template (`flint-*`, `qwen38-*`, `deepseek-*`) appears in a launch example.
 - An unknown topic prints `Unknown topic: <t> (use hi | specsync | chough | models)`.
 - No guide text claims that `tob` forwards chough, specsync, or hi. Satisfies TOB-1.
 
@@ -1071,4 +1066,30 @@ unseated, not silently dropped.
 2. No seat rows are hardcoded in Sources; grep for the served ids finds only
    the shipped default constant and tests.
 3. swift test green including the new loader tests.
+
+### REQ-core-53
+
+The party conductor SHALL launch seats through `tob harness run`, so the
+seat's `harness` binding is the backend that starts the seat; the conductor's
+own path SHALL NOT shell out to `hc run` conventions. One command SHALL switch
+the whole party between the herdr and rune backends and SHALL print which
+backend is live, honoring each seat's binding and refusing a mixed round
+honestly. Rune sessions the conductor starts SHALL be owned by the tob daemon:
+they SHALL survive the tob process that requested the launch, and a later tob
+process SHALL be able to read and stop them. One identical task SHALL be run
+on each backend with party tok/s recorded from the same sampler `tob agent
+status` uses (PartyDps).
+
+Acceptance Criteria:
+- The conductor's party launch path starts seats through `tob harness run`
+  semantics with the seat's `harness` binding as the backend; no `hc run`
+  call remains in the conductor's path.
+- The switch command flips the party between herdr and rune, prints the live
+  backend by name, and refuses a mixed party with a plain message naming the
+  seats and their bindings.
+- A rune session started by the conductor is still readable and stoppable by
+  a tob process started after the requesting one exited (daemon-owned).
+- One identical task runs on each backend; the party report records tok/s per
+  live seat from the PartyDps sampler, per backend.
+- The full test suite stays green.
 

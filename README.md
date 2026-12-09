@@ -68,9 +68,9 @@ Release tags attach a ready-made binary; once a release is published:
 curl -fLSs https://raw.githubusercontent.com/CorvidLabs/tob/main/scripts/install.sh | bash
 ```
 
-> The repo is public, so the curl line works as-is (or set `TOB_REPO` to a
-> fork). Building from source works anywhere too: `fledge run install` or
-> the build-by-hand steps above.
+> The raw.githubusercontent curl line works once the repo is public; while it
+> is private, use an authenticated fetch or build from source: `fledge run
+> install` or the build-by-hand steps above.
 
 Make sure `~/.local/bin` is on your `PATH`. Then:
 
