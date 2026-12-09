@@ -1,0 +1,131 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796600733,
+      "digest": "c884b86871ccc09d2861c153c5e76bf73bdc6d5fe22311306d43803b72ae8d54",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto",
+        "title": "Persistent rune workers owned by the tob daemon: the daemon owns rune sessions that survive the tob process and auto-starts on demand; rune launches deliver the seat template body as the agent first message (closing the gap the bench checker found: herdr prepends the body, rune execd only the runtime argv); tob agent status shows the unified party view with rune and herdr seats, name, backend, state and per-session tok/s from PiSessionUsageSampler. Herdr Core stays first-class; hc untouched.",
+        "description": "Persistent rune workers owned by the tob daemon: the daemon owns rune sessions that survive the tob process and auto-starts on demand; rune launches deliver the seat template body as the agent first message (closing the gap the bench checker found: herdr prepends the body, rune execd only the runtime argv); tob agent status shows the unified party view with rune and herdr seats, name, backend, state and per-session tok/s from PiSessionUsageSampler. Herdr Core stays first-class; hc untouched.",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Packages/RuneCore",
+          "Sources/TobKit",
+          "Sources/tob"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "1. A rune seat launched through the tob daemon keeps working after the launching tob process exits, and tob agent status lists it with its state. 2. The daemon auto-starts on demand: a tob command that needs the daemon starts it idempotently if it is not running (a second start is a no-op, not an error). 3. tob agent status shows one row per live seat across both backends with: name, backend (rune or herdr), state, and per-session tok/s from PiSessionUsageSampler; herdr rows come from hc, rune rows from the daemon-owned rune sessions. 4. A rune seat launched with a template delivers that template body as the agent's first message (the same behavior herdr's dispatch has); a unit or integration test pins it. 5. The real seats config is not modified by this change; hc behavior is unchanged. 6. Tests cover the daemon session lifecycle (spawn, status after caller exit, stop) and the unified status aggregation with fake backends."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "3123a6c476f4ee87059421fa467af55d7b582cb975122d949e771b1a72b4d120"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796627758,
+      "digest": "47f9adc53820e60025cedfb3fc7ceaacf3839df6bb6940691c387617ffe15373",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto",
+        "title": "Persistent rune workers owned by the tob daemon: the daemon owns rune sessions that survive the tob process and auto-starts on demand; rune launches deliver the seat template body as the agent first message (closing the gap the bench checker found: herdr prepends the body, rune execd only the runtime argv); tob agent status shows the unified party view with rune and herdr seats, name, backend, state and per-session tok/s from PiSessionUsageSampler. Herdr Core stays first-class; hc untouched.",
+        "description": "Persistent rune workers owned by the tob daemon: the daemon owns rune sessions that survive the tob process and auto-starts on demand; rune launches deliver the seat template body as the agent first message (closing the gap the bench checker found: herdr prepends the body, rune execd only the runtime argv); tob agent status shows the unified party view with rune and herdr seats, name, backend, state and per-session tok/s from PiSessionUsageSampler. Herdr Core stays first-class; hc untouched.",
+        "kind": "feature",
+        "affected_specs": [
+          "core",
+          "daemon",
+          "dashboard",
+          "image",
+          "omlx",
+          "quest",
+          "vault"
+        ],
+        "affected_paths": [
+          "Packages/RuneCore",
+          "Sources/TobKit",
+          "Sources/tob"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "1. A rune seat launched through the tob daemon keeps working after the launching tob process exits, and tob agent status lists it with its state. 2. The daemon auto-starts on demand: a tob command that needs the daemon starts it idempotently if it is not running (a second start is a no-op, not an error). 3. tob agent status shows one row per live seat across both backends with: name, backend (rune or herdr), state, and per-session tok/s from PiSessionUsageSampler; herdr rows come from hc, rune rows from the daemon-owned rune sessions. 4. A rune seat launched with a template delivers that template body as the agent's first message (the same behavior herdr's dispatch has); a unit or integration test pins it. 5. The real seats config is not modified by this change; hc behavior is unchanged. 6. Tests cover the daemon session lifecycle (spawn, status after caller exit, stop) and the unified status aggregation with fake backends."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "3123a6c476f4ee87059421fa467af55d7b582cb975122d949e771b1a72b4d120",
+        "daemon": "9594687757cc823a2003fff1c85d2f88885515af8011a151512092ed37969ee0",
+        "dashboard": "54080ed196ab052a573b4bbf74cf05addca4747715293024e6725f1a7a48038b",
+        "image": "e6cb60e399b7f43e6195a06901152a162f86ec15f07b00764440ac1a5c3dde8c",
+        "omlx": "88a902fac3e5c503b7f2b09db268426294b36756877ddd27a3f4a9d169b2a75d",
+        "quest": "4cf99f5c610ebc7b2a795a770af62d2e9b49d9a5282f761bb2a8a92cf658c0e7",
+        "vault": "adb4dae38157a25c556fea17510eaa246ef4f4fa9c0af009ca9e2bdd23f362c2"
+      },
+      "approved_delta_bases": {
+        "daemon: SPEC SECTION Public API": "cc71ef79d765e5ec9de952544728dea36579e1947e8d8c7522eb7726ba7caf1c",
+        "dashboard: SPEC SECTION Public API": "e4b4818c2ff4d214c7c5148524b4636b73b9f268d39a4e730dc3fd1558e775af",
+        "image: SPEC SECTION Public API": "1606a56e3fec6bdd01946bafd173b979d8c7068dee7ae2acc237ea892e5c9c33",
+        "omlx: SPEC SECTION Public API": "93a9eef46c2c46fa0def9d9d4e07b53866daba8b54830fcd6cb756d7ab53d2eb",
+        "quest: SPEC SECTION Public API": "bd6eedea2d2ecfe41063ad3bddca977fe7646b0a6fade5ff38077c0cadf65379",
+        "vault: SPEC SECTION Public API": "4c6b744a08f589c83fc10df2cb70bcd658bb8a6e7b1f12f5d4b4856c8e6de16e"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796627793,
+      "digest": "b476bd68d60a3ff2e59fc0ed1bfa1f8588fb563282a4e4754dcab35ac48cf8fe",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto",
+      "actor": "leif",
+      "reason": "declare the owning modules for every production source the change touches",
+      "timestamp": 1796627703,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-core-54",
+          "content": "The tob daemon SHALL own persistent rune sessions: a rune seat launched\nthrough the daemon SHALL keep working after the launching tob process exits,\nand SHALL be listed with its state by `tob agent status`. Any tob command that\nneeds the daemon SHALL start it on demand, idempotently: when the daemon is\nalready running a second start is a no-op, not an error.\n\nAcceptance Criteria:\n- A rune seat spawned via the daemon survives its caller: after the spawning\n  process exits, the session still runs and answers, and `tob agent status`\n  shows it with its state.\n- `tob daemon` start is idempotent: starting an already-running daemon is a\n  no-op that exits 0; a stopped daemon is started transparently by the first\n  command that needs it.\n- `tob agent status` prints one row per live seat across both backends with\n  columns: name, backend (rune or herdr), state, and tok/s. Herdr rows come\n  from `hc ls` sampling; rune rows come from the daemon's rune sessions.\n- Each row's tok/s comes from that session itself (PiSessionUsageSampler over\n  the driven pi session JSONL), never from oMLX machine-wide counters; a\n  session with no rate yet prints a missing marker, not a guess.\n- A rune launch with a template delivers the template body as the agent's\n  first message, matching herdr's dispatch behavior; a test pins it.\n- The real seats configuration is not modified by this change, and `hc`'s\n  behavior is unchanged.\n\nRationale: piece 2 of the rune party flip. The bench proved rune parity on\nrates but exposed that rune launches skip the template body, and rune sessions\ndied with their caller. Both must land before bench 2 and before any seat\ndefaults flip."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    }
+  ]
+}

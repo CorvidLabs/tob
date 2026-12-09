@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "e9c8ee71a96f1696f97ec06a78a13ae95ec4e935",
+      "contract_digest": "d314ac23655fd7c54d183502fa461f8ec1b624c8791eda66bf24352dc407f375",
+      "execution_digest": "f9a4a13d82f385323efa9a475d6138bcf2ce549ef389e183b49d90e778b208e3",
+      "workspace_digest": "13273dc006a6fc661e5cda1e5bb065a479c764488892958f60b6927724b81cdb",
+      "timestamp": 1796832072
+    }
+  ]
+}

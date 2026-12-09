@@ -399,6 +399,40 @@ public final class RuneSession: @unchecked Sendable {
         return Int((monotonicNow() - lastOutputAt) * 1000.0.rounded())
     }
 
+    /**
+     * Pump the PTY once, non-blocking: read whatever bytes are ready into the
+     * transcript and update the session's own state (lastOutputAt, prompt
+     * detection), exactly as the send loop would. Returns whether bytes
+     * arrived. Between `start()` and the first `send()` nothing else reads the
+     * PTY, so a caller waiting for a booting runtime to go quiet pumps here —
+     * without this the boot window's output is invisible and idleMs stays nil
+     * (qwen4 review of the 2026-12-06 bench change).
+     */
+    @discardableResult
+    public func pump() -> Bool {
+        guard started, !childFinished, !stopping, master >= 0 else { return false }
+        var pfd = pollfd()
+        pfd.fd = master
+        pfd.events = 1
+        let rc = poll(&pfd, 1, 0)
+        guard rc > 0 else { return false }
+        var buf: [UInt8] = Array(repeating: 0, count: Self.readChunkBytes)
+        let n = buf.withUnsafeMutableBufferPointer { read(master, $0.baseAddress!, Self.readChunkBytes) }
+        guard n > 0 else { return false }
+        let chunk = Data(bytes: buf[0..<Int(n)])
+        let decoded = decoder.decode(chunk)
+        if !decoded.isEmpty {
+            rawTranscript += decoded
+            let clean = RuneTextSanitizer.stripANSI(from: decoded)
+            cleanTranscript += clean
+            transcriptText = rawTranscript
+            transcriptBytes = transcriptByteCount(of: rawTranscript)
+            lastOutputAt = monotonicNow()
+            promptDetected = RunePromptScanner.promptAtEnd(cleanTranscript)
+        }
+        return !decoded.isEmpty
+    }
+
     /// Whether the child was still talking when the in-flight send landed, and
     /// is therefore within the settle window now.
     public var childBusy: Bool? {

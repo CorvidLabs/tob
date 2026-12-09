@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto",
+  "reviewer": "leif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "3b60e83a94e891871541c469132a47cf544147ba",
+  "contract_digest": "47f9adc53820e60025cedfb3fc7ceaacf3839df6bb6940691c387617ffe15373",
+  "execution_digest": "7ebac8ad29d5f48d03d4aace38c679cba8e8469cb1cee4a3eb1ec0da95e1f374",
+  "workspace_digest": "65795193be200fe468432db2d544a215869f910e9f3e652c688047fe6afc0393",
+  "timestamp": 1796627780,
+  "relayed_by": {
+    "decided_by": "leif",
+    "words": "Yes — ship it (Recommended)",
+    "where": "pi chat 2026-12-06 (ticket-B scope approval: 'Approve scope (Recommended)' + 'One worker, T1–T4 (Recommended)'); harvest re-verified by orchestrator at tip",
+    "recorded_by": "pi orchestrator (Qwen4-35B, this session)"
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796831817,
+      "digest": "d314ac23655fd7c54d183502fa461f8ec1b624c8791eda66bf24352dc407f375",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "title": "Switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "description": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "specs/ci/ci.spec.md",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Guard job runs self-hosted; private phase fails when release.yml names a hosted macos runner; public phase fails when any runs-on names self-hosted; all workflows name the self-hosted runner while private (rg-verified in-tree)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no",
+          "spec_change": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "eab284992cc1c57c3db5a9977091058f357dee7dd748552c0a676fb557d238e2"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "84f4811b1e708735ee5e97701a350567b5cb6460d53b4e4364468fca460aa7db"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796831824,
+      "digest": "d314ac23655fd7c54d183502fa461f8ec1b624c8791eda66bf24352dc407f375",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "title": "Switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "description": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "specs/ci/ci.spec.md",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Guard job runs self-hosted; private phase fails when release.yml names a hosted macos runner; public phase fails when any runs-on names self-hosted; all workflows name the self-hosted runner while private (rg-verified in-tree)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no",
+          "spec_change": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "eab284992cc1c57c3db5a9977091058f357dee7dd748552c0a676fb557d238e2"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "84f4811b1e708735ee5e97701a350567b5cb6460d53b4e4364468fca460aa7db"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796831832,
+      "digest": "d314ac23655fd7c54d183502fa461f8ec1b624c8791eda66bf24352dc407f375",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "title": "Switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "description": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "specs/ci/ci.spec.md",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Guard job runs self-hosted; private phase fails when release.yml names a hosted macos runner; public phase fails when any runs-on names self-hosted; all workflows name the self-hosted runner while private (rg-verified in-tree)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no",
+          "spec_change": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "eab284992cc1c57c3db5a9977091058f357dee7dd748552c0a676fb557d238e2"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "84f4811b1e708735ee5e97701a350567b5cb6460d53b4e4364468fca460aa7db"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796832083,
+      "digest": "afeeff62b8f3538fe99e51e82414c00f2b0d30e3b37cb33233d51877a16a0a15",
+      "note": "Same-PR finalization closing digest"
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796835912,
+      "digest": "d314ac23655fd7c54d183502fa461f8ec1b624c8791eda66bf24352dc407f375",
+      "note": "Leif's verbatim words (pi chat, 2026-12-09): 'OHHH OMG PLEASE SWITCH ALL TO SELF-HOSTED ... we fucked up and switched to github hosted, but didn't make the repo public and then that burned all of our actions so this is our fault and the repo tob caused it.. when we going public?' \u2014 then, to the ship gate asked separately: 'yes'. Recorded by pi/omlx/Qwen4-35B-A3B-oQ6e-mtp (terminal t14z), pi chat session, 2026-12-09; scope: this change only (self-hosted CI while private + two-phase guard amendment).",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "title": "Switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "description": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
+        "kind": "feature",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/ci.yml",
+          ".github/workflows/release.yml",
+          "specs/ci/ci.spec.md",
+          "specs/ci/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Guard job runs self-hosted; private phase fails when release.yml names a hosted macos runner; public phase fails when any runs-on names self-hosted; all workflows name the self-hosted runner while private (rg-verified in-tree)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no",
+          "spec_change": "yes"
+        }
+      }
+    }
+  ],
+  "reopenings": []
+}

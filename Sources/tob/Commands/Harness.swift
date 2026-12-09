@@ -108,6 +108,17 @@ struct HarnessRun: AsyncParsableCommand {
         }
 
         let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        // One writer per checkout (REQ-core-56): refuse a checkout another
+        // live agent already holds — checked from the git directory, not a
+        // lock an agent may skip. Degrades honestly when the dir cannot be
+        // probed. The record is released when the run ends.
+        do {
+            try GitWriterGuard.claim(cwd: cwdURL, environment: env)
+        } catch let error as GitWriterGuard.GuardError {
+            FileHandle.standardError.write(Data("harness run refused: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        defer { GitWriterGuard.release(cwd: cwdURL, environment: env) }
         // The launch runs through the shared `tob harness run` launch seam
         // (`AgentCommandHarness.launchThroughHarnessRun`): the seat's `harness`
         // binding decides the backend, the launch is the Harness trait's spawn
@@ -147,7 +158,13 @@ struct HarnessRun: AsyncParsableCommand {
         case .done:
             print("\(sessionID) done")
         case .blocked:
-            print("\(sessionID) blocked")
+            // The honest blocked outcome (t1r9 live finding): name the seat,
+            // the session id and the cwd to trust — the seat is never left
+            // silently blocked with the task undelivered. Exit 9 (REQ-core-54:
+            // the trust dialog is a human/security boundary, never
+            // auto-answered by tob code; the caller pre-trusts or
+            // re-dispatches).
+            print("\(sessionID) blocked — seat \(resolved.name) is waiting on pi's Trust-project-folder dialog; trust the cwd \(cwdURL.path) (or re-dispatch). The task delivers as the first user turn once the dialog is answered.")
             throw ExitCode(9)
         case .error(let reason):
             print("harness run: \(sessionID) error: \(reason)")

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "switch-tob-ci-from-github-hosted-macos-15-runners-to-self-hosted-corvidlabs-ci-mac-runner-labels-4-runs-on-lines-across",
+  "implementation_commit": "fc1f886c9a05201e86c1c37a36029d0a046261d6",
+  "implementation_tree": "251458f6038074e25c2bf448a6ceb4b93a8aa995",
+  "contract_digest": "d0a7464815a545347d5a686830c576aca9838e596694310379e57680849a7d0c",
+  "workspace_digest": "65795193be200fe468432db2d544a215869f910e9f3e652c688047fe6afc0393",
+  "closing_digest": "1415b3148e9e93d781fe716330c589d4bbf0c163c364f5f49b760c861ab0af83",
+  "review_digest": "2493821840ce05e88c2128b3c9cf95c74956bd0f16ac7f81ddc8b86930403754",
+  "finalization_digest": "b66cb8e08263c7a9370e47211646cec76b3f8b81c0e5d80107f0d15897891207",
+  "timestamp": 1796627841
+}

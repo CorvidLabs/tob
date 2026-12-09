@@ -55,6 +55,10 @@ public struct AgentSample: Codable, Sendable, Equatable {
     public let tokens: Int?
     public let gpuPercent: Double?
     public var status: String?
+    /// The session's working directory (the `cwd` `hc ls` reports): the input
+    /// of the per-session tok/s sample (PiSessionUsageSampler over the pi
+    /// session JSONL the session drives).
+    public let cwd: String?
 
     public init(
         terminal: String,
@@ -64,7 +68,8 @@ public struct AgentSample: Codable, Sendable, Equatable {
         tokPerSecond: Double? = nil,
         tokens: Int? = nil,
         gpuPercent: Double? = nil,
-        status: String? = nil
+        status: String? = nil,
+        cwd: String? = nil
     ) {
         self.terminal = terminal
         self.name = name
@@ -74,6 +79,7 @@ public struct AgentSample: Codable, Sendable, Equatable {
         self.tokens = tokens
         self.gpuPercent = gpuPercent
         self.status = status
+        self.cwd = cwd
     }
 }
 
@@ -120,6 +126,26 @@ public struct PartySeatDps: Codable, Sendable, Equatable {
         self.terminal = terminal
         self.name = name
         self.model = model
+        self.tokPerSecond = tokPerSecond
+    }
+}
+
+/// One live seat in the unified party view (REQ-core-54): its name, which
+/// backend owns it (herdr or rune), its activity state, and the session's
+/// own generation tok/s — sampled from the pi session record the seat
+/// drives (PiSessionUsageSampler), never from an oMLX machine-wide counter;
+/// nil when the session has no rate yet (the renderer prints the missing
+/// marker, never a guess).
+public struct PartySeat: Codable, Sendable, Equatable {
+    public let name: String
+    public let backend: String
+    public let state: String
+    public let tokPerSecond: Double?
+
+    public init(name: String, backend: String, state: String, tokPerSecond: Double?) {
+        self.name = name
+        self.backend = backend
+        self.state = state
         self.tokPerSecond = tokPerSecond
     }
 }
@@ -346,12 +372,86 @@ public struct AgentSampler {
                     tokPerSecond: tokPerSecond,
                     tokens: nil,
                     gpuPercent: nil,
-                    status: state
+                    status: state,
+                    cwd: entry["cwd"] as? String
                 )
             )
         }
         return samples
     }
+}
+
+// MARK: - the unified party view (REQ-core-54)
+
+/**
+ The unified party view: one row per live seat across both backends. The
+ herdr rows come from the existing `hc ls` sampling; the rune rows come from
+ the daemon's rune sessions. Every row's tok/s is sampled from the session's
+ own pi session record (PiSessionUsageSampler) — never from the oMLX
+ machine-wide counter — and a session with no rate yet is nil: the renderer
+ prints the missing marker, never a guess.
+ */
+
+/// Merge the herdr samples and the daemon rune statuses into one party table
+/// (REQ-core-54): name, backend, state, tok/s.
+public func partySeats(
+    herdr: [AgentSample],
+    rune: [DaemonRuneStatus],
+    env: [String: String]
+) -> [PartySeat] {
+    var seats: [PartySeat] = []
+    for sample in herdr {
+        let tps = sessionTps(cwd: sample.cwd, startedAt: nil, env: env)
+        seats.append(
+            PartySeat(name: sample.name, backend: "herdr", state: sample.status ?? "unknown", tokPerSecond: tps)
+        )
+    }
+    for status in rune {
+        let tps = sessionTps(cwd: status.cwd, startedAt: status.startedAt, env: env)
+        seats.append(PartySeat(name: status.name, backend: "rune", state: status.state, tokPerSecond: tps))
+    }
+    return seats
+}
+
+/// The tok/s of the session a seat drives: the session's own pi session
+/// record (PiSessionUsageSampler), sampled over the session's lifetime. The
+/// rune rows carry the daemon's spawn time (the session's start); the herdr
+/// rows have no start, so the session's record is the newest session file in
+/// the session's cwd slug directory (a live session is the newest writer in
+/// its cwd). A missing session file, an unreadable record, or a record with no
+/// generation time is nil — the missing marker, never a guess.
+private func sessionTps(cwd: String?, startedAt: Date?, env: [String: String]) -> Double? {
+    guard let cwd, !cwd.isEmpty else { return nil }
+    let cwdURL = URL(fileURLWithPath: cwd, isDirectory: true)
+    let since = startedAt ?? Date(timeIntervalSince1970: 0)
+    guard let sessionFile = PiSessionUsageSampler.newestSessionFile(
+        cwd: cwdURL,
+        after: since,
+        sessionsRoot: PiSessionUsageSampler.sessionsRoot(environment: env)
+    ) else { return nil }
+    guard let usage = try? PiSessionUsageSampler.sample(sessionFile: sessionFile, since: since) else { return nil }
+    return usage.generationTps
+}
+
+/// The party table for `tob agent status`: one row per live seat across both
+/// backends (name, backend, state, tok/s); a missing rate prints a dash,
+/// never a guess.
+public func renderPartyTable(_ seats: [PartySeat]) -> String {
+    var lines: [String] = []
+    let herdrCount = seats.filter { $0.backend == "herdr" }.count
+    let runeCount = seats.filter { $0.backend == "rune" }.count
+    lines.append("party: \(seats.count) live seat(s) (herdr \(herdrCount), rune \(runeCount))")
+    lines.append("  name              backend  state    tok/s")
+    for seat in seats.sorted(by: { $0.backend < $1.backend || ($0.backend == $1.backend && $0.name < $1.name) }) {
+        let rate = seat.tokPerSecond.map { formatTps($0) } ?? "-"
+        lines.append(
+            "  \(seat.name.padding(toLength: 16, withPad: " ", startingAt: 0)) "
+            + "\(seat.backend.padding(toLength: 8, withPad: " ", startingAt: 0)) "
+            + "\(seat.state.padding(toLength: 10, withPad: " ", startingAt: 0)) "
+            + "\(rate)"
+        )
+    }
+    return lines.joined(separator: "\n")
 }
 
 public enum PartyDpsError: Error {

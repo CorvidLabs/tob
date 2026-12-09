@@ -24,7 +24,13 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-9**  tob's tests exercise the real behaviour, such as the command handlers and the real search backend, not only pure helpers.
 - **TOB-10**  Agent characters earn XP for correct tob usage: a tob command that writes pays the character named by --as <seat> (or TOB_AS), never a read, never an unnamed human; one award per (seat, verb, target) with a 20-row daily cap beyond which usage records honestly unpaid.
 - **TOB-11**  tob should be the daemon and then it drive all of it
+- **TOB-12**  tob shows me which agents are working and lets me cap how many may work at once
+- **TOB-13**  tob keeps a queue of work that I add to with one command and the daemon runs
+- **TOB-14**  the agents do quests and talk and work with their party through tob
 
+## Source 2026-12-09 — control plane (Leif, pi chat)
+
+On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
 
 ## Amendment 2026-11-27 — tob serves other people's Macs too (Leif, pi chat t14z)
 

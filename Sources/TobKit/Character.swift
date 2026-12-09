@@ -247,10 +247,15 @@ public struct CharacterState: Sendable, Equatable {
 public struct CharacterPanelJSON: Sendable, Equatable, Codable {
     public let characters: [CharacterPanelJSONEntry]
     public let dps: PartyDps?
+    /// The unified party table (REQ-core-54): one row per live seat across
+    /// both backends (name, backend, state, tok/s); nil when the roster view
+    /// does not render it (a single-panel view) or no backend answered.
+    public let partySeats: [PartySeat]?
 
-    public init(characters: [CharacterPanelJSONEntry], dps: PartyDps? = nil) {
+    public init(characters: [CharacterPanelJSONEntry], dps: PartyDps? = nil, partySeats: [PartySeat]? = nil) {
         self.characters = characters
         self.dps = dps
+        self.partySeats = partySeats
     }
 }
 

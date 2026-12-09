@@ -55,9 +55,17 @@ final class HarnessFakeHcTests: XCTestCase {
           wait)
             if [ "$FAKE_HC_MODE" = "hang" ]; then
               printf '{"children":[],"ended":false,"exit_code":null,"reason":"working","status":"working","turn":3}\n'
+            elif [ "$FAKE_HC_MODE" = "message" ]; then
+              printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":null,"turn":3}\n'
+            elif [ "$FAKE_HC_MODE" = "message-working" ]; then
+              printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":"working","turn":3}\n'
+            elif [ "$FAKE_HC_MODE" = "message-error" ]; then
+              printf '{"children":[],"ended":false,"exit_code":null,"reason":"message","status":"error","turn":3}\n'
             elif [ "$FAKE_HC_MODE" = "missing" ]; then
               printf '{"error":{"kind":"not_found","message":"no terminal","hint":"see hc ls --all"}}' >&2
               exit 3
+            elif [ "$FAKE_HC_MODE" = "trust-blocked" ]; then
+              printf '{"children":[],"ended":true,"exit_code":0,"reason":"status","status":"blocked","turn":3}\n'
             elif [ "$FAKE_HC_MODE" = "exit3" ]; then
               printf '{"children":[],"ended":true,"exit_code":3,"reason":"exit","status":null,"turn":3}\n'
             else
@@ -134,6 +142,76 @@ final class HarnessFakeHcTests: XCTestCase {
         XCTAssertEqual(outcome, .error("timed out waiting for turn 3"), "an unsettled backend turn is the honest timeout error")
     }
 
+    /// A wait the agent's report message ended (`ended:false, reason:message`)
+    /// is the turn's settle — done, not a timeout (caught live in the
+    /// 2026-12-06 harness bench).
+    func testFakeHcWaitEndedByTheAgentMessageSettlesDone() throws {
+        fakeHcMode = "message"
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: fakeHcMode, refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-3",
+            task: "/bin/sh -c 'read line'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen38-reviewer")
+        )
+        XCTAssertEqual(sessionID, "t9f", "the fake hc names the canned session")
+
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(outcome, .done, "the agent's report message ends the wait as the turn's settle, not a timeout")
+    }
+
+    /// A message-ended wait whose program is still working (a mid-turn note,
+    /// status working) is an interruption, not a settle: unobserved, and never
+    /// persisted as a done (qwen4 review of the bench change).
+    func testFakeHcWaitMessageWhileStillWorkingIsNotAPersistedDone() throws {
+        fakeHcMode = "message-working"
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: fakeHcMode, refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-4",
+            task: "/bin/sh -c 'read line'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen38-reviewer")
+        )
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(outcome, .unobserved, "a mid-turn message is not the turn's settle")
+        // And it must not persist: a later wait on the same turn re-asks hc.
+        let replay = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(replay, .unobserved, "the unobserved answer is not replayed from the store; the store must not hold it")
+    }
+
+    /// A message-ended wait whose program errored is an error outcome, never a
+    /// done (glm53 review finding A: unrecognized status must not fall through
+    /// to done).
+    func testFakeHcWaitMessageWithErrorStatusIsAnError() throws {
+        fakeHcMode = "message-error"
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: fakeHcMode, refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-5",
+            task: "/bin/sh -c 'read line'",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen38-reviewer")
+        )
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        guard case .error = outcome else {
+            return XCTFail("a message-ended wait with status error must be an error outcome, got \(outcome)")
+        }
+    }
+
     /// The send wait is bounded by the conductor-side timeout handed to the
     /// backend and maps an unsettled turn to a timeout error, never to a done.
     func testFakeHcSendWaitTimesOutWhenTheBackendDoesNotSettle() throws {
@@ -170,6 +248,61 @@ final class HarnessFakeHcTests: XCTestCase {
 
         let outcome = try harness.wait(HarnessTurn(session: "t9f", turn: 3), timeout: 5)
         XCTAssertEqual(outcome, .error("turn exited with code 3"), "a non-zero turn exit is an error, not a done")
+    }
+
+    // MARK: - the trust-dialog fail-fast + delivery-order pins (t1r9 live finding)
+
+    /// A herdr template launch whose terminal is blocked (pi's Trust-project-
+    /// folder dialog) surfaces the honest `.blocked` outcome fast — the seat is
+    /// never left silently blocked with the task undelivered, and the caller
+    /// (tob harness run) maps it to exit 9 with a message naming the seat,
+    /// the session id and the cwd to trust. The dialog is never auto-answered
+    /// by tob code.
+    func testFakeHcTemplateLaunchBlockedOnTrustDialogSurfacesBlockedOutcome() throws {
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: "trust-blocked", refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-trust",
+            task: "the dispatched task text",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen4-worker")
+        )
+        XCTAssertEqual(sessionID, "t9f", "the fake hc names the canned session")
+
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(outcome, .blocked, "a trust-dialog-blocked turn is the honest blocked outcome, not a timeout or done")
+        // The conductor maps it to exit 9 (Agent.exitCode(for:)); no tob code
+        // answers the dialog — the outcome carries no invented "done".
+    }
+
+    /// The delivery-order pin: the herdr launch payload is [template, task] —
+    /// the template body first, the task second — the same order the rune path
+    /// pins, so a dialog-swallowed task can never pass silently again.
+    func testFakeHcTemplateLaunchDeliversBodyThenTask() throws {
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: "ok", refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        _ = try harness.spawn(
+            name: "herd-fake-order",
+            task: "the dispatched task text",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen4-worker")
+        )
+
+        let logged = try String(contentsOf: argsFileURL, encoding: .utf8)
+        let runLine = logged.split(separator: "\n").first { $0.contains(" run ") || $0.hasPrefix("run ") } ?? ""
+        guard let templateRange = runLine.range(of: "qwen4-worker"),
+              let taskRange = runLine.range(of: "the dispatched task text") else {
+            return XCTFail("the launch argv must carry the template and the task; logged: \(logged)")
+        }
+        XCTAssertLessThan(templateRange.lowerBound, taskRange.lowerBound, "the template body is delivered before the task")
     }
 
     // MARK: - the advisor round against the fake backend

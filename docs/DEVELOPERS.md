@@ -110,12 +110,17 @@ Sources/
     Logging.swift       (Scribe-backed TobLogger)
     Hc.swift            (Herdr Core forwarding)
     Omlx.swift          (oMLX status client: server, memory, models, usage, SSD cache)
+    DaemonRune.swift    (daemon-rune socket transport: request/response wire types)
+    DaemonRuneClient.swift (client ops over the socket: spawn/read/kill/status)
+    DaemonHandle.swift  (idempotent daemon auto-start: probe, start, converge)
+    TemplateBodyLoader.swift (seat template body: installed home first, repo mirror fallback)
   tob/
     Tob.swift           (argument-parser CLI: the command tree and handlers)
+    Daemon.swift        (tob daemon run/rune ops: owns persistent rune sessions)
 Packages/
   RuneCore/             (local SwiftPM package: the rune session engine — PTY, sessions, parsers, screen, tables)
 Tests/
-  TobKitTests/          (XCTest: command handlers, oMLX parsing, vault/quest/HC — 522 tests)
+  TobKitTests/          (XCTest: command handlers, oMLX parsing, vault/quest/HC — 586 tests)
 tools/
   image-gen.py          (Python/diffusers image generation backend)
   voice-kokoro.py       (Kokoro-82M speech)

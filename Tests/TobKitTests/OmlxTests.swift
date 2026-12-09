@@ -83,7 +83,30 @@ final class OmlxEndpointTests: XCTestCase {
     }
 
     func testBaseURLDefaultsAndOverrides() {
+        // An explicit string wins over `$TOB_OMLX_URL`. These default and
+        // explicit-string assertions hold when the environment does not pin
+        // the endpoint.
+        unsetenv("TOB_OMLX_URL")
+        defer { unsetenv("TOB_OMLX_URL") }
         XCTAssertEqual(OmlxClient.baseURL(from: nil).absoluteString, "http://127.0.0.1:8000")
         XCTAssertEqual(OmlxClient.baseURL(from: "http://localhost:9999").absoluteString, "http://localhost:9999")
+    }
+
+    /// `$TOB_OMLX_URL` pins the endpoint when no explicit string is passed, so
+    /// tests can point live probes at a dead port. An explicit string, including
+    /// `--url`, wins over that variable.
+    func testBaseURLHonorsTheEnvironmentOverride() {
+        for (value, expected) in [("http://127.0.0.1:9", "http://127.0.0.1:9"),
+                                  ("127.0.0.1:9", "http://127.0.0.1:9")] {
+            setenv("TOB_OMLX_URL", value, 1)
+            defer { unsetenv("TOB_OMLX_URL") }
+            XCTAssertEqual(OmlxClient.baseURL(from: nil).absoluteString, expected,
+                           "the environment override applies when no explicit string is passed")
+            XCTAssertEqual(OmlxClient.baseURL(from: "http://ignored.example:1").absoluteString, "http://ignored.example:1",
+                           "an explicit string wins over the environment override")
+        }
+        unsetenv("TOB_OMLX_URL")
+        XCTAssertEqual(OmlxClient.baseURL(from: nil).absoluteString, "http://127.0.0.1:8000",
+                       "without the override the default applies")
     }
 }

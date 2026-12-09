@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto",
+  "implementation_commit": "3b60e83a94e891871541c469132a47cf544147ba",
+  "implementation_tree": "f0398a04a63334b941a8fb19620254a70e66332e",
+  "contract_digest": "47f9adc53820e60025cedfb3fc7ceaacf3839df6bb6940691c387617ffe15373",
+  "workspace_digest": "65795193be200fe468432db2d544a215869f910e9f3e652c688047fe6afc0393",
+  "closing_digest": "b476bd68d60a3ff2e59fc0ed1bfa1f8588fb563282a4e4754dcab35ac48cf8fe",
+  "review_digest": "6c3e2b2eedede791450e55cf6b54ce9454d1000685e37a0d9889212e93265f01",
+  "finalization_digest": "e785589e9be2a99bf617c9d7f7b0f6fdcbab89d77a86e057d7ad87dfe8be725b",
+  "timestamp": 1796627793
+}

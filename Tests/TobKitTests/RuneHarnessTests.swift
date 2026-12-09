@@ -102,6 +102,55 @@ final class RuneHarnessTests: XCTestCase {
         try harness.kill(defaultSessionID)
     }
 
+    /// The agent-runtime boot wait: a runtime whose TUI prints a boot banner,
+    /// goes quiet, and only then reads its input gets the task AFTER boot quiet —
+    /// not typed into a booting child (the 2026-12-06 bench's false done). The
+    /// fake runtime prints, sleeps past the settle window, then answers, which
+    /// under the old immediate delivery would have settled on the banner's quiet.
+    func testRealPtyAgentRuntimeLaunchWaitsForBootQuietBeforeDeliveringTheTask() throws {
+        let harness = RuneHarness()
+        let answerFile = FileManager.default.temporaryDirectory.appendingPathComponent("tob-rune-boot-\(UUID().uuidString)", isDirectory: false)
+        // A fake agent runtime: boot banner, a quiet pause longer than the
+        // settle window, then read the typed task and answer through the file.
+        let script = """
+        #!/bin/sh
+        printf 'runtime booting…\\n'
+        sleep 2
+        printf 'runtime ready\\n'
+        IFS= read -r line
+        printf 'RUNTIME-ANSWER:%s\\n' "$line" | tee \(answerFile.path)
+        sleep 300
+        """
+        let scriptURL = FileManager.default.temporaryDirectory.appendingPathComponent("tob-rune-fake-runtime-\(UUID().uuidString).sh")
+        try script.write(to: scriptURL, atomically: true, encoding: .utf8)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["0755", scriptURL.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-boot",
+            task: "the launch task text",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true, runtime: [scriptURL.path])
+        )
+        XCTAssertEqual(sessionID, "rune-harness-boot")
+        let startedAt = Date()
+        let outcome = try harness.wait(launchHandle, timeout: 60)
+        // The boot wait must detect quiet as soon as the runtime's boot output
+        // settles (~3 s here), not burn its bound: a 30 s-plus elapsed means
+        // the wait never saw the boot (qwen4 review of the bench change).
+        let elapsed = Date().timeIntervalSince(startedAt)
+        XCTAssertLessThan(elapsed, 15, "boot quiet must be detected from the pumped PTY, not by burning the bound (took \(elapsed)s)")
+        XCTAssertEqual(outcome, .done, "the launch task delivered after boot quiet settles done: \(outcome)")
+        let answer = try String(contentsOfFile: answerFile.path, encoding: .utf8)
+        XCTAssertTrue(answer.contains("RUNTIME-ANSWER:the launch task text"), "the runtime read the typed task after its boot, not during it: \(answer)")
+        try harness.kill(sessionID)
+        try? FileManager.default.removeItem(at: answerFile)
+        try? FileManager.default.removeItem(at: scriptURL)
+    }
+
     /// ONE FIX (ci-freeze-diagnostic): the tagged session's exec env is built in
     /// the parent and handed to the child through execve — the parent never
     /// writes the tag onto its own environment (the old setenv-in-parent was the
@@ -437,6 +486,8 @@ final class RuneHarnessTests: XCTestCase {
         echo "FAKE-AGENT-READY"
         read -r line
         echo "FAKE-GOT:$line"
+        read -r line
+        echo "FAKE-GOT:$line"
         """
         try script.write(to: agentPath, atomically: true, encoding: .utf8)
         let chmod = Process()
@@ -467,8 +518,73 @@ final class RuneHarnessTests: XCTestCase {
         XCTAssertEqual(launchOutcome, .done, "the template-runtime launch task's send settled done through the real PTY child")
 
         let transcript = try harness.read(sessionID)
-        XCTAssertTrue(transcript.text.contains("FAKE-GOT:hello-fake-agent"), "the task text reached the template's runtime via send: \(transcript.text)")
+        XCTAssertTrue(transcript.text.contains("FAKE-GOT:You are a fake agent."), "the template body reached the runtime as the first send (REQ-core-54): \(transcript.text)")
+        XCTAssertTrue(transcript.text.contains("FAKE-GOT:hello-fake-agent"), "the task text reached the template's runtime as the second send: \(transcript.text)")
 
+        try harness.kill(sessionID)
+    }
+
+    /// T1 (REQ-core-54): a template-backed rune launch delivers the template
+    /// body as the agent's first message and the task as the second — matching
+    /// Herdr's template dispatch (the 2026-12-06 bench found the rune launch
+    /// skipped the body and ran the bare task, so the seats ran without their
+    /// template persona). The fake runtime records the messages in the order
+    /// it received them.
+    func testRealPtyTemplateLaunchDeliversBodyThenTask() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("rune-harness-body-\(UUID().uuidString)", isDirectory: true)
+        let templatesHome = home.appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        try FileManager.default.createDirectory(at: templatesHome, withIntermediateDirectories: true)
+        let agentBin = home.appendingPathComponent("fake-agent-bin", isDirectory: true)
+        try FileManager.default.createDirectory(at: agentBin, withIntermediateDirectories: true)
+        let agentPath = agentBin.appendingPathComponent("fake-agent", isDirectory: false)
+        let orderFile = home.appendingPathComponent("order.txt", isDirectory: false)
+        // A fake agent runtime: boot banner, then record the messages in the
+        // order it receives them (the template body first, the task second) and
+        // echo each one (the settle rules settle on the child's output).
+        let script = """
+        #!/bin/sh
+        echo "runtime booting"
+        sleep 1
+        echo "runtime ready"
+        IFS= read -r first
+        echo "FIRST:$first" > \(orderFile.path)
+        echo "got: $first"
+        IFS= read -r second
+        echo "SECOND:$second" >> \(orderFile.path)
+        echo "got: $second"
+        sleep 300
+        """
+        try script.write(to: agentPath, atomically: true, encoding: .utf8)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["0755", agentPath.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        let templatePath = templatesHome.appendingPathComponent("body-tpl.md", isDirectory: false)
+        try """
+        ---
+        name: body-tpl
+        description: a template with a body
+        command: \(agentPath.path)
+        ---
+        the template body: read the two files and answer
+        """.write(to: templatePath, atomically: true, encoding: .utf8)
+
+        let harness = RuneHarness(templatesHome: templatesHome)
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "rune-harness-body",
+            task: "the launch task text",
+            cwd: nil,
+            options: HarnessSpawnOptions(background: true, template: "body-tpl")
+        )
+        let launchOutcome = try harness.wait(launchHandle, timeout: 60)
+        XCTAssertEqual(launchOutcome, .done, "the body-then-task launch settled done through the real PTY child")
+        let order = try String(contentsOfFile: orderFile.path, encoding: .utf8)
+        XCTAssertTrue(order.contains("FIRST:the template body: read the two files and answer"), "the template body was the agent's first message: \(order)")
+        XCTAssertTrue(order.contains("SECOND:the launch task text"), "the task was the agent's second message: \(order)")
         try harness.kill(sessionID)
     }
 
@@ -555,6 +671,8 @@ final class RuneHarnessTests: XCTestCase {
         let script = """
         #!/bin/sh
         echo "FAKE-AGENT-READY"
+        read -r line
+        echo "FAKE-GOT:$line"
         read -r line
         echo "FAKE-GOT:$line"
         while true; do sleep 1; done

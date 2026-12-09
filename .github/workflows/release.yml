@@ -1,8 +1,10 @@
-# Release: build tob in release mode and attach a tar.gz + SHA-256 checksum
-# as release assets. Runs on an ephemeral hosted runner (macos-15) — release
-# builds never touch this Mac: a trojanized tag must not be able to publish
-# compromised binaries from a trusted machine. Public repos get free macOS
-# minutes.
+# Release: build tob in release mode and attach a tar.gz + SHA-256 checksum.
+# Runner policy is two-phase (REQ-ci-1): while the repository is private the
+# release runs on the self-hosted CI Mac (the hosted Actions budget is
+# exhausted); at the visibility switch this moves back to a hosted runner —
+# a trojanized tag must not publish compromised binaries from a trusted
+# machine once strangers can open pull requests. The guard job in ci.yml
+# enforces both phases.
 name: Release
 
 on:
@@ -11,12 +13,13 @@ on:
 
 jobs:
   release:
-    runs-on: macos-15
+    # Self-hosted while the repository is private (Leif, 2026-12-09: the
+    # hosted Actions budget is exhausted and hosted release builds on a
+    # private repo burn paid minutes for nothing). The visibility switch
+    # (REQ-ci-1 two-phase) moves this back to a hosted runner.
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 30
-    env:
-      # macos-15's default toolchain is Xcode 16.4 (Swift 6.1), which cannot
-      # resolve Package.resolved (swift-log needs tools 6.2). Pin Xcode 26.3.
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    # The CI Mac's installed Xcode, same as the build job. No DEVELOPER_DIR pin.
     permissions:
       contents: write
     steps:

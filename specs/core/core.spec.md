@@ -37,6 +37,7 @@ files:
   - Sources/tob/Onboard.swift
   - Sources/tob/Surface.swift
   - Sources/TobKit/RuneHarness.swift
+  - Sources/TobKit/PiSessionUsage.swift
   - Sources/TobKit/ProjectScan.swift
   - Sources/TobKit/TobKit.swift
   - Sources/TobKit/Logging.swift
@@ -51,6 +52,9 @@ files:
   - Sources/TobKit/HumanIntent.swift
   - Sources/TobKit/Character.swift
   - Sources/TobKit/PartyDps.swift
+  - Sources/TobKit/DaemonRuneClient.swift
+  - Sources/TobKit/DaemonHandle.swift
+  - Sources/TobKit/TemplateBodyLoader.swift
   - Sources/TobKit/Party.swift
   - Sources/TobKit/Council.swift
   - Sources/TobKit/EvidenceLedger.swift

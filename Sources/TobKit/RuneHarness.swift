@@ -40,6 +40,11 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     /// the tob repo's `herdr-templates/`): `<home>/.config/herdr-core/templates`.
     /// Injectable for tests; the `HOME`-derived default in production.
     public let templatesHome: URL
+    /// The repo mirror this backend falls back to when the templates home has
+    /// no copy of a template (the tob repo's `herdr-templates/`): `nil` means
+    /// no mirror (home only). Injectable for tests; the workspace-derived
+    /// default in production.
+    public let templatesMirror: URL?
 
     private let queue = DispatchQueue(label: "tob.runeharness")
     private var sessions: [String: RuneSession] = [:]
@@ -48,7 +53,20 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     /// success, never a re-signal of a reaped pid (REQ-core-42).
     private var stoppedSessions: Set<String> = []
     private var launchTasks: [String: String] = [:]
+    /// The template body for each pending agent-runtime launch task (REQ-core-54):
+    /// the body is the session's first send, the task the second — mirroring
+    /// Herdr's template dispatch, which delivers the body as the agent's first
+    /// message. An empty body (a template with no body) sends the task only.
+    private var launchBodies: [String: String] = [:]
     private var launchOutcomes: [String: Outcome] = [:]
+    /// Sessions whose launch command is an agent runtime (a template or a
+    /// resolved runtime argv), not a shell command: a runtime boots a TUI that
+    /// must be up before the task text is typed into it, so the launch-task
+    /// delivery waits for boot quiet first (the 2026-12-06 bench caught the
+    /// missing wait: the task was typed into a booting pi, the boot output's
+    /// own quiet settled the launch as a false done, and the child died with
+    /// the owning process before doing any work).
+    private var agentRuntimeSessions: Set<String> = []
     private var turnOutcomes: [String: [Int: Outcome]] = [:]
     private var nextTurn: [String: Int] = [:]
     /// The last turn that settled on each session: session id → whether that
@@ -59,9 +77,10 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     /// session's latest turn, not from an older one.
     private var lastTurnSettledBySession: [String: Bool] = [:]
 
-    public init(sessionStore: HarnessSessionStore? = nil, templatesHome: URL? = nil) {
+    public init(sessionStore: HarnessSessionStore? = nil, templatesHome: URL? = nil, templatesMirror: URL? = nil) {
         self.sessionStore = sessionStore
         self.templatesHome = templatesHome ?? TobKit.resolvedHomeDirectory(in: ProcessInfo.processInfo.environment).appendingPathComponent(".config/herdr-core/templates", isDirectory: true)
+        self.templatesMirror = templatesMirror ?? TemplateBodyLoader.mirrorDirectory(in: ProcessInfo.processInfo.environment)
     }
 
     // MARK: - spawn
@@ -91,14 +110,21 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         // turn); a task-bearing launch runs the task — the resolved runtime argv
         // for a template-backed agent launch, else the task as a shell command.
         let command: [String]
+        var isAgentRuntime = false
+        /// The template body for a template-backed launch (REQ-core-54): the
+        /// agent's first message, the task the second.
+        var body: String?
         if taskText.isEmpty {
-            if let runtime = options?.runtime, !runtime.isEmpty { command = runtime }
-            else if let template = options?.template, !template.isEmpty { command = try AgentCommandHarness.runtimeArgv(forTemplate: template, templatesHome: templatesHome, environment: ProcessInfo.processInfo.environment, seat: trimmedName) }
+            if let runtime = options?.runtime, !runtime.isEmpty { command = runtime; isAgentRuntime = true }
+            else if let template = options?.template, !template.isEmpty { command = try AgentCommandHarness.runtimeArgv(forTemplate: template, templatesHome: templatesHome, environment: ProcessInfo.processInfo.environment, seat: trimmedName); isAgentRuntime = true }
             else { command = ["/bin/sh", "-c", ""] }
         } else if let runtime = options?.runtime, !runtime.isEmpty {
             command = runtime
+            isAgentRuntime = true
         } else if let template = options?.template, !template.isEmpty {
             command = try AgentCommandHarness.runtimeArgv(forTemplate: template, templatesHome: templatesHome, environment: ProcessInfo.processInfo.environment, seat: trimmedName)
+            isAgentRuntime = true
+            body = try TemplateBodyLoader.body(forTemplate: template, templatesHome: templatesHome, mirror: templatesMirror, seat: trimmedName)
         } else {
             command = Self.launchCommand(for: taskText)
         }
@@ -113,6 +139,7 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         }
         queue.sync {
             sessions[sessionID] = session
+            if isAgentRuntime { agentRuntimeSessions.insert(sessionID) }
             // The new child replaces any teardown record for this id: a respawn
             // of a deterministic session id (the tob-owned spawn name) after a
             // kill must not stay shadowed by the previous teardown's stopped
@@ -126,7 +153,7 @@ public final class RuneHarness: Harness, @unchecked Sendable {
             saveLaunch(session: sessionID, outcome: .noTurn, turn: nil)
             return (sessionID, HarnessTurn(session: sessionID, turn: nil))
         }
-        queue.sync { launchTasks[sessionID] = task }
+        queue.sync { launchTasks[sessionID] = task; launchBodies[sessionID] = body }
         saveLaunch(session: sessionID, outcome: nil, turn: nil)
         return (sessionID, HarnessTurn(session: sessionID, turn: nil))
     }
@@ -206,6 +233,33 @@ public final class RuneHarness: Harness, @unchecked Sendable {
             let pendingTask: String? = queue.sync { launchTasks[turn.session] }
             if let task = pendingTask, !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 let sessionObject = try liveSessionObject(for: turn.session)
+                // An agent runtime's TUI must be up before the task is typed
+                // into it: wait for boot quiet (output has arrived and stayed
+                // quiet one settle window), bounded, then deliver the task.
+                let isRuntime: Bool = queue.sync { agentRuntimeSessions.contains(turn.session) }
+                if isRuntime {
+                    try Self.awaitBootQuiet(
+                        sessionObject,
+                        boundSeconds: Self.bootQuietBoundSeconds(forWaitTimeout: timeout)
+                    )
+                    // REQ-core-54: the template body is the agent's first
+                    // message (matching Herdr's template dispatch); the task
+                    // is the second send. An empty body (a template with no
+                    // body) delivers the task only, exactly as before.
+                    if let body = queue.sync { launchBodies[turn.session] }, !body.isEmpty {
+                        let bodyReply = try sessionObject.send(
+                            text: body,
+                            settleMs: RuneSession.defaultSettleMs,
+                            timeoutMs: Self.timeoutMs(for: timeout),
+                            waitForRegex: nil,
+                            noWait: false,
+                            noNewline: false
+                        )
+                        guard bodyReply.status == .ok else {
+                            throw RuneHarnessError.launchFailed(sessionID: turn.session, error: bodyReply.error ?? "the launch body did not settle")
+                        }
+                    }
+                }
                 let reply = try sessionObject.send(
                     text: task,
                     settleMs: RuneSession.defaultSettleMs,
@@ -263,6 +317,14 @@ public final class RuneHarness: Harness, @unchecked Sendable {
         queue.sync { () -> Void in
             stoppedSessions.insert(session)
             sessions[session] = nil
+            // A reused session id must not inherit the old child's runtime
+            // flag: the next launch on this name re-decides it (qwen4 review
+            // of the 2026-12-06 bench change).
+            agentRuntimeSessions.remove(session)
+            // A reused session id must not inherit the old launch's body or
+            // task: the next launch on this name re-decides both.
+            launchBodies.removeValue(forKey: session)
+            launchTasks.removeValue(forKey: session)
         }
     }
 
@@ -304,6 +366,33 @@ public final class RuneHarness: Harness, @unchecked Sendable {
     }
 
     // MARK: - backend helpers
+
+    /// The bound on waiting for an agent runtime's boot quiet before the
+    /// launch task is delivered: past it the task is sent anyway (a runtime
+    /// that never prints would otherwise hang the launch forever). The bound
+    /// is budgeted against the caller's own wait timeout, never added to it.
+    static func bootQuietBoundSeconds(forWaitTimeout timeout: TimeInterval?) -> Double {
+        let ceiling = Double(RuneHarness.bootQuietBoundCeilingSeconds)
+        guard let timeout, timeout > 0 else { return ceiling }
+        return min(ceiling, max(1, timeout / 2))
+    }
+
+    static let bootQuietBoundCeilingSeconds: Double = 30
+
+    /// Wait until the runtime's PTY has produced output and stayed quiet one
+    /// settle window (the TUI is up and idle), the child exited, or the bound
+    /// expired — whichever comes first. The session's PTY is pumped here:
+    /// between `start()` and the first send nothing else reads it, so without
+    /// pumping, boot output is invisible and the wait can never see quiet.
+    static func awaitBootQuiet(_ session: RuneSession, boundSeconds: Double) throws {
+        let deadline = Date().addingTimeInterval(boundSeconds)
+        while Date() < deadline {
+            _ = session.pump()
+            if session.childFinished { return }
+            if let idle = session.idleMs, session.transcriptBytes > 0, idle >= RuneSession.defaultSettleMs { return }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+    }
 
     /// The conductor-side wait bound for one turn, in the backend's settle
     /// timeout units (milliseconds): the requested seconds (the `tob agent …

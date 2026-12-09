@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-harness-run-on-a-herdr-template-launch-when-the-launched-terminal-is-blocked-on-pi-s-trust-project-folder",
+  "implementation_commit": "f86dcb0062f974f7c5bd0e5c0287ae77aaa4c32e",
+  "implementation_tree": "7fa9d706bd77c74c821e9e862f5a54d0c0a725ee",
+  "contract_digest": "24ab0afb89ded223510830f1d8a91ab98cd471e1b429ecacdbdf9aee76464ff4",
+  "workspace_digest": "4f114745a90321c46e161c2f12f2e66211cd17e1297858201418c766211ad5d0",
+  "closing_digest": "f157a205e723cd54304a134886e4ea6d7d8114f919affadfbf485445499b395b",
+  "review_digest": "556fb2c608322d7dbf50666931c845f435706d4a1b7b0fbf1fc85af51ff05ec4",
+  "finalization_digest": "c6ca045cf4c8a484382b02ee8ffc2b477e90d1523a8b6bbbdbbc9274d42d8c4b",
+  "timestamp": 1796830033
+}

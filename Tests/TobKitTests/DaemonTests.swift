@@ -1,5 +1,10 @@
 import XCTest
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 @testable import TobKit
 
 // MARK: - stub harness
@@ -645,6 +650,108 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(table.contains("j"))
         XCTAssertTrue(table.contains("daily@10:00"))
         XCTAssertTrue(table.contains("done"))
+    }
+
+    // MARK: - idempotent daemon auto-start (REQ-core-54)
+
+    /// T3: `DaemonHandle.ensureRunning` starts the daemon on demand when the
+    /// socket is absent, and a second start is a no-op that exits 0 — two
+    /// concurrent ensures converge on exactly one daemon (the daemon's own
+    /// lock is the final guard against duplicates; a losing start exits 0).
+    func testDaemonHandleStartsAndTwoConcurrentEnsuresStartOneDaemon() throws {
+        guard let binary = realTobBinary else {
+            fatalError("the built tob binary is not next to the xctest bundle")
+        }
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let tomlDir = dir.appendingPathComponent(".config/tob", isDirectory: true)
+        try FileManager.default.createDirectory(at: tomlDir, withIntermediateDirectories: true)
+        // A short state directory: the daemon-rune socket path is bounded to
+        // 104 bytes by the Unix socket, and the test temp directories exceed it.
+        let stateDir = "/tmp/tbd-\(UUID().uuidString.prefix(8))"
+        try FileManager.default.createDirectory(atPath: stateDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: stateDir) }
+        try """
+        [daemon]
+        tick_seconds = 30
+        state_directory = "\(stateDir)"
+        """.write(to: tomlDir.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+        // Point the daemon at the test's config via TOB_CONFIG_HOME: configHome
+        // falls back to the process HOME, so without this the daemon would read
+        // the real user's tob.toml (no [daemon] section) and its socket would
+        // land in the long temp-home default state directory (the socket path
+        // is bounded to 104 bytes, and the test temp directories exceed it).
+        let env: [String: String] = ["HOME": dir.path, "TOB_CONFIG_HOME": tomlDir.path]
+        let config = try DaemonConfig.load(env: env)
+        let socketURL = DaemonCore.runeSocketURL(env: env, config: config)
+        let lockURL = DaemonCore.lockFileURL(env: env, config: config)
+        let logURL = dir.appendingPathComponent("daemon.log", isDirectory: false)
+
+        let handle = DaemonHandle(socketURL: socketURL, env: env, binaryURL: binary, logURL: logURL, waitSeconds: 20)
+        XCTAssertFalse(handle.isRunning(), "the daemon must be absent before the first ensure")
+
+        // Two concurrent ensures: each starts the daemon when absent; the
+        // daemon's lock is the final guard against duplicates.
+        let group = DispatchGroup()
+        group.enter()
+        DispatchQueue.global().async {
+            _ = handle.ensureRunning()
+            group.leave()
+        }
+        group.enter()
+        DispatchQueue.global().async {
+            _ = handle.ensureRunning()
+            group.leave()
+        }
+        group.wait()
+        XCTAssertTrue(handle.isRunning(), "after the concurrent ensures the daemon is serving")
+
+        // The lock names exactly one live daemon: the second start lost the
+        // race and exited 0 as a no-op, not as a second resident process.
+        guard let pid = DaemonLock.heldPid(at: lockURL) else {
+            return XCTFail("the daemon lock must name a pid after the ensures")
+        }
+        XCTAssertTrue(DaemonLock.isAlive(pid), "the daemon named by the lock must be alive")
+
+        // A direct second start on the running daemon is the no-op exit 0.
+        let (status, stdout, stderr) = try runRealCommand(["daemon", "run"], environment: env)
+        XCTAssertEqual(status, 0, "a second start on the running daemon must exit 0; stderr: \(stderr)")
+        XCTAssertTrue(stdout.contains("already running"), "the no-op start names the running daemon: \(stdout)")
+        // The lock still names the first daemon: the no-op did not replace it.
+        XCTAssertEqual(DaemonLock.heldPid(at: lockURL), pid, "the no-op start must not replace the lock holder")
+
+        // Clean up: stop the daemon the test started.
+        kill(Int32(pid), SIGTERM)
+        while DaemonLock.isAlive(pid) {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        XCTAssertFalse(handle.isRunning(), "the stopped daemon must not serve")
+    }
+
+    /// T3: the auto-start degrades plainly when the daemon cannot come up —
+    /// `ensureRunning` returns false and never hangs past its bound (a
+    /// config refusal exits the daemon early, so the socket never appears).
+    func testDaemonHandleEnsureRunningReturnsFalseWhenTheDaemonRefusesAndStopsAtTheBound() throws {
+        guard let binary = realTobBinary else {
+            fatalError("the built tob binary is not next to the xctest bundle")
+        }
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let tomlDir = dir.appendingPathComponent(".config/tob", isDirectory: true)
+        try FileManager.default.createDirectory(at: tomlDir, withIntermediateDirectories: true)
+        try """
+        [daemon]
+        tick_seconds = abc
+        """.write(to: tomlDir.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+        let env: [String: String] = ["HOME": dir.path, "TOB_CONFIG_HOME": tomlDir.path]
+        let config = try? DaemonConfig.load(env: env)
+        let socketURL = DaemonCore.runeSocketURL(env: env, config: config)
+        let logURL = dir.appendingPathComponent("daemon.log", isDirectory: false)
+
+        let handle = DaemonHandle(socketURL: socketURL, env: env, binaryURL: binary, logURL: logURL, waitSeconds: 3)
+        let started = handle.ensureRunning()
+        XCTAssertFalse(started, "a daemon that refuses its config must not come up")
+        XCTAssertFalse(handle.isRunning(), "the refused daemon must not be serving")
     }
 
     // MARK: - real command entry (REQ-daemon-4)

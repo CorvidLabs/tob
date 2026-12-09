@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "switch-tob-ci-from-github-hosted-macos-15-runners-to-self-hosted-corvidlabs-ci-mac-runner-labels-4-runs-on-lines-across",
+      "reviewer": "leif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "fc1f886c9a05201e86c1c37a36029d0a046261d6",
+      "contract_digest": "d0a7464815a545347d5a686830c576aca9838e596694310379e57680849a7d0c",
+      "execution_digest": "140db0bc0aa27edf44ce78d1730dd77ae5bda42015d83cf3949ca5c345e772b8",
+      "workspace_digest": "65795193be200fe468432db2d544a215869f910e9f3e652c688047fe6afc0393",
+      "timestamp": 1796627833,
+      "relayed_by": {
+        "decided_by": "leif",
+        "words": "switch to self-hosted.... cuz corvidlabs is out of github hosted actions.. thanks",
+        "where": "pi chat, 2026-12-06 (direction); superseded on the branch by the ci-module change that shipped via PR #103 (REQ-ci-1 two-phase, release.yml kept hosted)",
+        "recorded_by": "pi orchestrator (Qwen4-35B, this session)"
+      }
+    }
+  ]
+}

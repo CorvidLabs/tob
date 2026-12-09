@@ -1,0 +1,52 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1796652620,
+      "digest": "24ab0afb89ded223510830f1d8a91ab98cd471e1b429ecacdbdf9aee76464ff4",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-harness-run-on-a-herdr-template-launch-when-the-launched-terminal-is-blocked-on-pi-s-trust-project-folder",
+        "title": "Tob harness run on a herdr template launch: when the launched terminal is blocked on pi's Trust-project-folder permission dialog the run must fail fast with an honest message naming the cwd (instead of leaving the seat blocked with the task undelivered), and the task must be delivered as the first user message once the dialog is answered — live-found on the bench-kit worker dispatch (t1r9, Qwen3-Coder-Next-80B): the worker answered the trust dialog itself and never received the task",
+        "description": "tob harness run on a herdr template launch: when the launched terminal is blocked on pi's Trust-project-folder permission dialog the run must fail fast with an honest message naming the cwd (instead of leaving the seat blocked with the task undelivered), and the task must be delivered as the first user message once the dialog is answered — live-found on the bench-kit worker dispatch (t1r9, Qwen3-Coder-Next-80B): the worker answered the trust dialog itself and never received the task",
+        "kind": "operations",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "Tests/TobKitTests/HerdrHarnessTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "1) When a herdr template launch's terminal is blocked on the trust dialog, tob harness run exits non-zero fast (within the wait budget) with a message naming the seat, the session id and the cwd to trust — the seat is not left silently blocked with the task undelivered. 2) The task text is delivered to the worker as its first user turn after the dialog is answered (pinned by a fake-client test asserting body/task ordering on the herdr path). 3) No change to the rune path or to hc itself. 4) Full swift test suite green; lint clean; real tob.toml md5 unchanged."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "796de0b3c8b080c06129a465275145ef3f770518f02e56f1137770947af6f724"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-54": "55c53fb77e326cb439849955da4456b404f2c9cc12f3891c2290368e1b0ca45a"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796830033,
+      "digest": "f157a205e723cd54304a134886e4ea6d7d8114f919affadfbf485445499b395b",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
