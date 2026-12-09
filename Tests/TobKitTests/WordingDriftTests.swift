@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import TobKit
 
 /**
  F14 (v0.4.0 review, the F13 class): wording drift in the shipped help, hint and
@@ -19,6 +20,10 @@ import XCTest
    capital F, seat names are lowercase).
  - Seat examples in `--help`: `tob harness run` and `tob seat show` name a
    current seat, not the retired flint-worker.
+ - Front-door docs: README.md and docs/OMLX.md name the shipped default
+   roster's served ids and templates and present no retired seat or template
+   as current (Grok dogfood round 2, 2026-12-08, found the drift; this test
+   reads the repo's docs rather than driving the binary).
  */
 final class WordingDriftTests: XCTestCase {
 
@@ -234,5 +239,53 @@ final class WordingDriftTests: XCTestCase {
                 "\(arguments.joined(separator: " ")) names a current seat as its example; output: \(run.stdout)"
             )
         }
+    }
+
+    // MARK: - front-door docs
+
+    /// Grok dogfood round 2 (2026-12-08, MAJOR-1): the front-door docs carried
+    /// present-tense retired-seat text — the README quickstart and the
+    /// docs/OMLX.md opening seated Flint/Qwen3.8/DeepSeek-era teams while the
+    /// binary rendered the loaded roster correctly. The docs are shipped
+    /// surface: pin the shipped default roster (REQ-core-52) in both files —
+    /// every member's served id and template — and pin that no retired seat
+    /// or template is presented as current. Dated historical sections
+    /// (measurement tables, the doc's own review record) may still name
+    /// retired models; docs/OMLX.md's retired note is the roster's own retired
+    /// list, which is required, not drift.
+    func testFrontDoorDocsSeatTheCurrentTeam() throws {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // TobKitTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // repo root
+        let readme = try String(
+            contentsOf: repoRoot.appendingPathComponent("README.md"), encoding: .utf8)
+        let omlxDoc = try String(
+            contentsOf: repoRoot.appendingPathComponent("docs/OMLX.md"), encoding: .utf8)
+
+        for (name, text) in [("README.md", readme), ("docs/OMLX.md", omlxDoc)] {
+            for member in TeamRoster.defaultTeam {
+                XCTAssertTrue(
+                    text.contains(member.modelID),
+                    "\(name) names the served model \(member.modelID) (REQ-core-52)")
+                XCTAssertTrue(
+                    text.contains(member.template),
+                    "\(name) names the current template \(member.template) (REQ-core-52)")
+            }
+            XCTAssertTrue(text.contains("team.toml"), "\(name) names team.toml as the roster file")
+            let lower = text.lowercased()
+            XCTAssertFalse(lower.contains("flint-worker"), "\(name) presents no retired flint-worker seat")
+            XCTAssertFalse(lower.contains("qwen38"), "\(name) presents no retired qwen38 template")
+            XCTAssertFalse(lower.contains("deepseek-worker"), "\(name) presents no retired deepseek-worker seat")
+            XCTAssertFalse(lower.contains("deepseek-reviewer"), "\(name) presents no retired deepseek-reviewer seat")
+        }
+
+        // The README carries no historical sections: it names no retired model
+        // at all (the retired list lives in the roster's retired line and in
+        // docs/MODELS.md's history).
+        let readmeLower = readme.lowercased()
+        XCTAssertFalse(readmeLower.contains("flint"), "README names no retired Flint")
+        XCTAssertFalse(readmeLower.contains("qwen3.8"), "README names no retired Qwen3.8")
+        XCTAssertFalse(readmeLower.contains("deepseek"), "README names no retired DeepSeek")
     }
 }
