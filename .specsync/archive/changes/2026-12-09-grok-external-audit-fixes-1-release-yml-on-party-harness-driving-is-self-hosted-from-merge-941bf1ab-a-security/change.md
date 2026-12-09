@@ -1,6 +1,6 @@
 ---
 id: grok-external-audit-fixes-1-release-yml-on-party-harness-driving-is-self-hosted-from-merge-941bf1ab-a-security
-state: verifying
+state: archived
 type: operations
 base_commit: 8e1d1e1024668c28ce87b971cbc27b0a061f40be
 ---

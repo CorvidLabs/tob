@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "grok-external-audit-fixes-1-release-yml-on-party-harness-driving-is-self-hosted-from-merge-941bf1ab-a-security",
+  "implementation_commit": "9b2743e4452aa71a5ac38035694db5b8d3d81c47",
+  "implementation_tree": "dbdd35137df8de9d6c1001bc881fdb9dfade71f5",
+  "contract_digest": "eabc298ebf719e4feee6e24a53c82734d008a7ceabace92f812e9e402714cd91",
+  "workspace_digest": "ad70c26d59a1f7d497ab87733be0108ac7665f604b5966f7169beef93e082361",
+  "closing_digest": "78ea656a27b4e5eafac7fd73f146981d17f60966341528dbb636d5ab6a80d09b",
+  "review_digest": "c2e0124c236faa88c2a950b8b26507c89d85b29ac3811e4861ce2faa5b44349f",
+  "finalization_digest": "73f196c09adaa100e16bb0737e914a7b29fad4b82ba08bb9e069e8c7227b120b",
+  "timestamp": 1796830441
+}

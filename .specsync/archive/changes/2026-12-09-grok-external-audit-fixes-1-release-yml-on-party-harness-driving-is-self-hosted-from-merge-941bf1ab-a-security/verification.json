@@ -1,0 +1,768 @@
+{
+  "timestamp": 1796830405,
+  "commit": "9b2743e4452aa71a5ac38035694db5b8d3d81c47",
+  "contract_digest": "eabc298ebf719e4feee6e24a53c82734d008a7ceabace92f812e9e402714cd91",
+  "execution_digest": "9fd9aa30ac924d6df5c901c0328451f88711baf4532275b0b01eb0294be3a1c0",
+  "workspace_digest": "ad70c26d59a1f7d497ab87733be0108ac7665f604b5966f7169beef93e082361",
+  "acceptance_input_digest": "7fc421c619808986dab638dcd6c7588a155ab9b67e05b1f914c2013ffeeb82f3",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c9f8efa9b7ecb4f26aaf9450fcebad3098529dea1d77e32c2a096807ea009d3f",
+        "entry_digest": "4972f34a066b3251f11d0bb06da520e47eee6bae75a641f776cb381910b58ab1",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": ".github/workflows/release.yml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "b9d2c40c37c8b07694f1b5c1815c646152a66a73bbbfad29876ae20f032f00d9",
+        "entry_digest": "794b2aaeb1c598dcce70dd359bc585eaeb2e2ef477f1cb7496948300618891b2",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "Sources/TobKit/DaemonRune.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "39c872e6548507d2ff3a7c8da18af3d9adab2dd41590d1decb955a52c9032609",
+        "entry_digest": "f5e5c5b1f5422d8cef3eed403c1552d858a66033ffbeb35977609cff90450560",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Sources/tob/Commands/Harness.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fa82d75a92b686448207c01d978184b577d6994b762c56717a0db1c3a20f0be9",
+        "entry_digest": "4941979ef44c7ffb39d3b99c2ec479232659f658a51e316e380e84691d0a0470",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/HarnessFakeHcTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3273843d21dc930aa96037ab97fe6a19ca713777d0314ee349e96dd6dfd472c0",
+        "entry_digest": "63f71e63517e334ea0560e491696758088f7560b42aaf96f623ac94facdefdde",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/PartyHarnessTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "10cb57e07bfd65ce20d989346ab70515744b5c95a6ce80cffc7671d7bbfb505a",
+        "entry_digest": "cb504eb5ebe55b192a21f36641e1e4142e68d2867da4cd4ea065d295aebfcf57",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "docs/DEVELOPERS.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "6459d4cda2e5032bd96741e43ca7543b17622a533987998d29c4f7e7af899c08",
+        "entry_digest": "b72bb2c092217d3a74c5818b5812ab8e700fa5bb0a479312daf060c5ccda031d",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/ci/ci.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f79350338189b122d7bd4a4cd5ae1e5bef17dc0a028ee5f3ba57fe291255be8d",
+        "entry_digest": "13d98810aeb9c3c8fe4d7c44dcd2841f6835c1802e5fa2b7a7464991f30f32b9",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/history",
+        "kind": "non_file",
+        "mode": 0,
+        "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "entry_digest": "442ccc48e75d4216741113234a2d222124b3ab1b12f158e6894ed91ab1bfc24a",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/ci/history/ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "d3f78888f2193e256ea00551ab3e28a4589cd8e96dbfbc91c2d5a210f08f1982",
+        "entry_digest": "5a10d14d6c5b7d3a3306d13a7379ec073db1555e5b3a62e20a18738b7d5b868a",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/history/ci-two-phase-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "95fe7e02aa3e5cfd4e87a10f96624e514fa01189062325051c83317700f38ef4",
+        "entry_digest": "fa3723203983c9f8526f3f0c516d12b40c411039a43507f081ad22e422188e36",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/history/fix-ci-req-canonical-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "b60015448b49484fa7d0da78a4841650db29372f1c4bfca7d80383b177ecd943",
+        "entry_digest": "f4a3d6cc328237126171fa2109d9a198af62d409d1b24c35c4c88d8f1b14959b",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/history/grok-external-audit-fixes-1-release-yml-on-party-harness-driving-is-self-hosted-from-merge-941bf1ab-a-security.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7c67a9ea792efa597174f2f9f14b354e4f5d5ff92a768b223183e0cc1cb7e782",
+        "entry_digest": "e0cd2f2e38bad34027ff128860e0e9947e0ad8855b2aaef7c0dc6dd24dc2fc6f",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/history/public-readiness-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "67ff7fb93da082c7eb2cbe044522f176e034fd44d2bc453309c6c1d3032d07a7",
+        "entry_digest": "84092f49e93ed52ba65c6f3462fca637613ba32a7223f0d036e62614ecefe44e",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/history/retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4e5c19dbd3d7a2a00cb810f0459d526a0e6678841fbf6000ea09f14ff50aa73e",
+        "entry_digest": "e55d3a89ddc88e6f07c5a9087c6ea986397ddf5b7db518772d0b626b5af184e5",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/history/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "faed708821c04142cc724ea070380ecaf7d04cab500f77c439bfa0f43555e2db",
+        "entry_digest": "49da3e6953848c5d9db7aceb9d0cf9a5c0c8d80a803a0b6105b953d8722c7de6",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/history/tracka-leftovers-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8b6be2886e24d1375f5d7e2d3edd12094549e7262e9667a770ec16325801874c",
+        "entry_digest": "994d6eccf0ba73dd6036008b2a7baf54baa48659e384b55fea05a6a63f2c4ec8",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/ci/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "627de683a6fd8acc0db99f0cb3bd08e8ba3e207912956c97ea4b2ed38d268f03",
+        "entry_digest": "273dfe38a2397f889831a9d1478feb0699e838de5b739d0afce770bc6e853800",
+        "owners": [
+          "ci"
+        ]
+      },
+      {
+        "path": "specs/core/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "54644f8f1d5ec173f5eee02afdfadd60c243f82c5de5a4f95c2283b41a28a142",
+        "entry_digest": "ed8d778d3a29b6abb834254d46c3fb8d45bc04aa5461ba1f33c53b336d621e07",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/core.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fcd166869f1a014a1ad651b8eb38c254313d9f77cb984ca4201b8ed2fa9243d7",
+        "entry_digest": "0dac12a97f61346511e7619e24c50e9df600f48eac9d5bc5e7bdbae0f946926c",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/agent-characters-earn-xp-for-correct-tob-usage-writes-only-pay-as-tob-as-attribution-dedup-20-row-daily-cap-2-xp-per.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "14b471ae90b6901e021732f9411a801e05fd3f399705420f6ac258ad4bad8128",
+        "entry_digest": "4d9ad6b40f1f3ebeac64eb0367b4a62d89dbe8b9d99d2e03c15cf7c3a193af3e",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/agent-safety-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "47ed08fa85906d5e4989ec73d8747022a894be6e62642606ddd115dc1588e20b",
+        "entry_digest": "e3d56f84f5cb350c2305875b70a55d85ae627b90453156217591dc36e4860da0",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/astra-and-fable-become-real-characters-persona-advisor-templates-with-identity-and-review-philosophy-agent-profiles.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "241409d1dc3a7a89f947ddd31c176b6527f0a316656e2a30b418c11ffe4122d8",
+        "entry_digest": "682466ffe8f774292dfa538064875a9f5b90bdba91ff7a2fc5fe2c793979ac9b",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/character-layer-depth-slice-skill-bands-pinned-to-unrounded-evidence-means-xp-level-economy-computed-from-scorecard.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "316765ecb2be262f898bbd5f261a0e62316c001174817a8af24a83e1bb427030",
+        "entry_digest": "9e76b43137527970b2471389191ff3ceaaadd8c7195f4b3b96c516b8d42b2ee7",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/character-swift-split-by-responsibility-core-types-stay-in-character-swift-scorecard-math-compute-into.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "06045404a2f3dfb031e545e3ba03b18cdc1b6de8662122d7e993d8ec75ba911d",
+        "entry_digest": "fd408bef7c8805abdd1b50820ff28b6f26635085f0cf98a9825902c3be184cf3",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/ci-sync-test-gated-author-and-cross-run-dedup.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "cb3a70499eb90c50ac3c3b2cfbae590888ad1ffb3676bbf68ac7004e11c73468",
+        "entry_digest": "966b862ccd18af1a0f8e1186c0dbdd2fec086610a48290321537fc9282b22dd7",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/comfyui-backed-image-commands-stop-their-own-queued-prompt-on-cancel-or-timeout-and-never-touch-another-client-s-job.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a47c9e4c1463ea1084550a70167ec21d6d2e7b496e2fa6fe3dfaf6a6b94bb218",
+        "entry_digest": "69bb65b681fc9d7c220b4dd38e9c2668e58f13e469c749f73818e29601c6efc5",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/comfyui-swift-split-by-responsibility-the-embedded-workflow-template-json-gets-its-own-embedded-data-exempt-file-the.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4ada1273edb2daa66fc0071e5777e272ba67e2eaf7c71b3d31b0f61c577f51fb",
+        "entry_digest": "638ee7b25d0b7d26fd2a14ea1aa0f6bfa0b361a3de4cacf7c51c0218f5622601",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/extract-the-rune-session-engine-into-a-local-swiftpm-package-packages-runecore.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a8930592847bc9401c62c0b2d1d1e5bb962e8333e4c7f20e161f2aa4d613f96b",
+        "entry_digest": "1af2f4684a9ef5c7a47e3b20e0ffad0ef93983d39fa4dda9db4058c3b8dbc80d",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/failure-lines-vault-read-image-3d-comfyui-isnt-running-go-to-stderr-keeping-stdout-clean.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8665b03e1f641483e1db11473c005aa2c6f94edb4a694d8524cb695ac87eb954",
+        "entry_digest": "f7923068c200d49102ef242036d298f34d7f5de714266a21e3ba24a7ccd1b930",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/fair-harness-bench-run-herdr-and-rune-one-at-a-time-on-the-same-model-task-and-timeout-with-a-temporary-seats-file.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ad748df4b3ee18a7404798ca5fec387c369df8e071fca308d24d87d162aa8e07",
+        "entry_digest": "f310dcb45a871b451fe56b28ad36cb569a771d5d25fa177ec09d5519b55eface",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/final-split-batch-file-runeparsers-swift-into-four-files-text-sanitizer-screen-detectors-tables-and-runesession-swift.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9b4e9606776513cfb7645f0518cd9a78e80c19961887f20cff947c527d59613b",
+        "entry_digest": "b0ff20fa52ffdc06bde2dd2c89a9417bb555045fe21113ed0caecbe8004581b1",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/fix-the-2026-12-05-verification-sweep-findings-readme-command-surface-accuracy-and-doc-diagrams.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2b75ab6b49f4b3f3611769ed3911321586c830dc7e4832c64b197085c141af30",
+        "entry_digest": "7d1bf7d9174311dd9010689894bbb97e2239e1b3bae519ad927da0107fa52617",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/grok-external-audit-fixes-1-release-yml-on-party-harness-driving-is-self-hosted-from-merge-941bf1ab-a-security.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7c67a9ea792efa597174f2f9f14b354e4f5d5ff92a768b223183e0cc1cb7e782",
+        "entry_digest": "ff1f8c87385be7e8f98d425353386df185af7a775dfde56c29646d63332c1145",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/harness-run-honors-the-tob-seats-seats-file-override-and-the-providers-file-resolves-from-home.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4bbaec8f7def4dbeeae554d7cd37b458f3b95509e20d68f1f13fda0ccea1eec1",
+        "entry_digest": "7e4c73d3759ff307e8c2d73ae3fb58e82db1d60212dd1848b4da6cf3643bc1f2",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/image-3d-restyle-finds-its-own-binary-via-bundle-main-executableurl-and-probes-comfyui-before-the-restyle.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "14da8ad55690734be90dbab5c83f031af976c415f10afbdb5a17a68d95939f93",
+        "entry_digest": "25c08f1cedd13f5c90ed1b82640b55f2eb2dc4f820a7a7997b1dc270d480b7a7",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/image-generate-forwards-sigterm-sigint-to-its-python-child-so-a-cancelled-generation-stops.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "bc39e5db262550ac3d7845d5caae01f803d5b7222253c01f01ccf62958cccd01",
+        "entry_digest": "a3569fa97765407a3a1f8c1fd4c71655e345962a95d6947b1ff7634f75b7fd75",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/live-end-to-end-suite-one-command-drives-real-sessions-through-the-present-backend-cast-send-do-quest-poll-stop-status.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5f533ce05de26002d6dd09f8913066c30e8963255cb868b733c69427f6495b6a",
+        "entry_digest": "50f151a1c8ccf0da597b6795b27570fe172ff685a23e3dda3197452f806120dd",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/onboard-providers-template-carries-the-base-url-the-strict-registry-requires.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "db5c4abc53f9a64f4f30ec12c150601f73f65bb4a317825c59109774311cef49",
+        "entry_digest": "8059759e66c9ab244339aaece80dbad4d4d5ebf529c87787f36e6f01bb3cbd74",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/one-version-constant-for-the-tob-cli-and-tobkit-so-the-two-can-never-drift.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8f9c1bf2c6fa8b0c4a79ce9d0816ad804067356a78c9ed93c3d6ac552dddb51c",
+        "entry_digest": "27aff1fbbcca1218cc10166035f16b476842419e82b3059cccf2854a98e29a17",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/party-cast-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "1e1a9a1a4224aab547f94af9e6bd53aed58ff6d8a9c46e3524a259c35cfe2ada",
+        "entry_digest": "f4d9f78a32cdf393063d40994d23be3e0e15ad8ede9b24a031bda6dc9b9dd24e",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/party-conductor-launches-through-the-harness-backend.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "590d90c90d666d771a9b24c8db06e4b77203afe327de908b0f8115a7e2dc574a",
+        "entry_digest": "db04cc4e4ffd46dde95f66391668113b856acab3d40d40046435922467958ad1",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/party-dps-meter-aggregate-per-seat-and-per-character-token-generation-rate.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7e056aab60f930957e382d2820c5b5e5f0ae858a8aa4398939005c176b63081d",
+        "entry_digest": "06a8de0c743c364fe9d59f20ff495015dbe821148056eb8a89db0a8f8eb43d37",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fa19fadda1b43877433b1e6a9c9506262da8c9ad4908210e2d72df3083f66653",
+        "entry_digest": "f644866596ce2930e786c8546f61280ddbe812f26d29e1b988627d29e76ceca7",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/provider-r7-slice-note.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a1f1b216ef3232afddde7d16026027407e6aee8cf6c12a23d0380127880d799d",
+        "entry_digest": "9fa0015eecddc515bdcff29812220699361774dc93c7ca8b4568be01f7d98dae",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/provider-registry-slice-1-providers-toml-read-validate-resolve-by-profile-name-tob-providers-list-and-test-with-the.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2e9feff93bc4113f3c54c6837d0b38dfa0786ccb74e0dc7c3a0c1f7bc6685598",
+        "entry_digest": "9fdf2d0182b27be1def6fe24d62a8fdf4f6365d7cba28c4479d2acf9007f5fdf",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/provider-s12-content-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "92ae240c39d0277d91de8de1c91291828bb08c5f37d1b01008379dd19cd8e0de",
+        "entry_digest": "5261eae548070846c1471ad7bff096f8afd1087c6c07f65d4f2dc304ae9da156",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/provider-s12-wording-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fa19a63fad15ecd809a632cc5a1e9dfc811677fa4c4d7fbd10d0bb03c1497938",
+        "entry_digest": "d01a055c464f88cff30bbe15b0b1d26f8803b9831d437b47cc335d49e56d3bf6",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/public-readiness-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "67ff7fb93da082c7eb2cbe044522f176e034fd44d2bc453309c6c1d3032d07a7",
+        "entry_digest": "d7daa45fd5fa2d832e7d14604868d5bf78cd27a30fdfbab9ead26fe976a4f631",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/quest-q-5-give-tob-swift-source-files-one-owning-spec-so-the-unscoped-specsync-check-exits-0.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "637741e1a593d909d5e3047a797ea2a5b2706262d5bc875196af855fef1e08ef",
+        "entry_digest": "068bc71f029a5ed2ed7987de8b7ef216703ce05a830ac4158472fc4e5f4ce3d8",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/quest-writes.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "feb9c0de503ed04feee9c97f5812ff0c59d270a682ab7b01218c1a5142818fcf",
+        "entry_digest": "740af87cdbab69c776da2767cec048ab46840530ca3878a7a1334ad7da44ec5a",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/readvaultnote-resolves-symlinks-and-refuses-paths-outside-the-resolved-agents-the-refusal-says-refused-not-create-the.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "56f34130f60c17ae5bfbde58951850e0ea4b795c1bd7738f77eef5be8bfb9902",
+        "entry_digest": "3bf9d08e46c03357d3848bbe90cdd90147a76c99852bbd3e8e73d00eaed6ad14",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/release-0-3-1-prep.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c83d7c06b6230ba2d2bda96e42c2042ebace2fc829b7547a3f10a10ad3335baa",
+        "entry_digest": "79bbac1de4c5e15adec0e4fdd54317b3526c872fc9642b9891b57acb4ed18d84",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/release-0-4-0-prep-version-bump-to-0-4-0-with-spec-readme-and-changelog-agreement.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "50ef639df82fdea55f1951b89e1fecec5c6fa4669f1193366b2d8f2d0c74f81f",
+        "entry_digest": "4d2fcd07adf113b2500b41d9ca4c07ef0a2bc234b5f40ed1b717a9470df3b4fe",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/release-0-4-1-version-pins-agree.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "545aa100690fa6886ac452ef0a6d3180f80dd2ae0cd753ac31f08c40ecbe3866",
+        "entry_digest": "6ee2435584e6c96627515239734e74259a8df7e8c4024d4884dae3466a06308d",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/restore-req-core-25-full-acceptance-criteria-union.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f6ec65f0347053c0c79d996da0aa5639154158d20b7de5629127dae774579815",
+        "entry_digest": "19070ceb0a0b08c771839fe742122a3c67a947155b88aa5dcd601dd331c6a90b",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/rune-backend-shalls-agent-verbs-default-timeout-kill.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "e27668ec1977cd3c7e3023a22de336079aa6d889f97a64dfd3d582a84c572126",
+        "entry_digest": "abce5075d60e4f8abe1c8d736460e78c90bbc8186b91fa4fd831cb10a308465b",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/rune-harness-backend-the-swift-port-satisfying-the-harness-trait-spawn-send-read-wait-ls-kill-with-parity-to-the-ruby.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "33fdc3a97c0dcfbccb0c9d850771f38a5dc0a2cdb72904d4d20843964c93d880",
+        "entry_digest": "99dbed890c2994eebea381db673bd2df1a2b5bb2e14c706be47e45d65acf3c0e",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/seats-harness.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "99f8ec9b36932728b08cc71c8e2fd01ded9bc2536823c4c9c96c3aec46324f38",
+        "entry_digest": "8dea4831a65d9a0f781cfaea5a0caf99797cb1e8c2bdce4880c8d3f31142ab76",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/stranger-first-surface-a-tob-onboard-command-that-takes-a-fresh-apple-silicon-mac-with-a-local-model-server-to-a.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4ca70b2c9ef57da278447dfcb3656786e62b8b70273c6933fa4c7a53a69ccc1b",
+        "entry_digest": "98c0300e703322d6b200e0d54b25cf55e6fe0c5cf086aff37942ddf90b93bb06",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/the-five-findings-from-the-fresh-external-review-of-main-at-eefeb1c-name-first-command-shape-matching-the-docs-one.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f0a50ebb6ad08a9731151d3ed227c8820e7ac9713cbcf5ec944ae66d24a43cc3",
+        "entry_digest": "3fcb0faea4122a57088d0a6116aaa558288081489aa951adc3f0c9a2ade08362",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/the-usage-pay-site-stops-re-parsing-argv-with-heuristics-beside-the-real-argumentparser-parse-the-command-structure.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "671e99c3ee30de2d5bc6f6206fa515d18ee4131426658326635d9fb200c88324",
+        "entry_digest": "416ff4904743268b353285bbf254bb9818cf053b4fb73f609b9a6984d468163c",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-agent-status-renders-character-panels-from-existing-scorecard-and-session-records-per-the-approved-character-layer.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "648cba11eab2282b7947e52e78d1d5670a00b264fcb7856a1b399011f457dfe9",
+        "entry_digest": "88f9e0b66208f64ec0f16b412ab4af65926cccacf50f48e7ac6b508d18238f9f",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5017a5d3f2183cf1b971296a77ba187c3ef4eb03d52031e727f1626f086b75f1",
+        "entry_digest": "7235165c3c9b246135f3a466e9a4e7d2d874d464b7ae0de640b5a90062d60368",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-doctor-exits-1-when-chough-or-specsync-is-unavailable-or-the-project-root-is-missing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "56e4f9f78c414193fa62df97a6c5aad9c7465c0d8860eab32a7a44f3328e36c0",
+        "entry_digest": "b4ba96fc59705f7c87db44ecfcb21d6c0d263d933cfeaa891225204b4d3744bb",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-harness-run-on-a-herdr-template-launch-when-the-launched-terminal-is-blocked-on-pi-s-trust-project-folder.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8ddd1668294ab23db25cfcbbdd3321f200e12766a48bad2f70e96735356904a0",
+        "entry_digest": "bd262c85996caf7687d0c787bbd01ccb1f9ec59ee5bee5a585f12e6d2150e50d",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-quest-new-rejects-an-empty-goal-and-quest-loop-max-ticks-0-runs-no-tick.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "d2e479f628da6bf3ad6b81416eb763d870fe616b6d0f18fd951954fbc0e89da1",
+        "entry_digest": "27396297c5a721f714ac77c0ee51f9ec9bd250da89a64b831090c85a2d584a85",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tob-swift-split-by-verb-family-sources-tob-commands-gets-one-file-per-family-agent-swift-quest-swift-vaultledger-swift.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a28d5e66ee282fa026cd5c3ec0c14ffddfda25093a4109cd59ded868967c2d57",
+        "entry_digest": "b28275e7807ce9eee87173097e9008a276eade18d707906ed978c144286a53bd",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/tracka-leftovers-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8b6be2886e24d1375f5d7e2d3edd12094549e7262e9667a770ec16325801874c",
+        "entry_digest": "65834f00c8df32ff7b77fb6c197b79a0c4dbf5743b93f8c83b3bf1e0d79cd99b",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/vault-index-skips-symlinked-and-non-regular-notes-readvaultnote-re-resolves-the-note-path-right-before-opening-it.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "be19a3c0fa2faa04544fc972864e9f202ee1b24381a9868efa643dfad988ff4a",
+        "entry_digest": "b06616965bf66e7157e2ef94786569bd4252730b9abf1036d734a07c41fd5f28",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/history/xp-sources-1.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "69a9a81174c0285bc3dc25c36e9a00e6ad67f3d88e18db804d375c81a0259c53",
+        "entry_digest": "70b6a9dfab193ea6247ec4f03c812b56200ec91e0e68222e78ee4d36eb171cb4",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f676930d1c609d17bc27127429612cc0409026fbea5c7524ca5ee6f37a37b048",
+        "entry_digest": "e77f5408d0f09ac262bbb70614948c6a021da1159e5786daaada5095ae4564d0",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "aab9fe646e3c0c3301ad8d787bed6627cc1a5ffb3590c9d0d66d08722569eca5",
+        "entry_digest": "a50d374d2a0695ead20051f8cf4eec5e25cc460f60cf6e8a1ddbd9c74872cecc",
+        "owners": [
+          "core"
+        ]
+      },
+      {
+        "path": "specs/core/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "b31ba28f4de2a2cc81e0b7599000fa0e2b0687e041150051912fe86d17b8af74",
+        "entry_digest": "78a1a4379103a18d44516b59e6400d221b9ad0120ff83992b33df85fe5ae996c",
+        "owners": [
+          "core"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec ci --spec core --spec daemon",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-ci-1",
+    "REQ-core-54",
+    "REQ-core-56",
+    "REQ-core-57",
+    "REQ-core-58"
+  ]
+}
