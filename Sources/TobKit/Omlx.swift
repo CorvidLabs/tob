@@ -336,17 +336,28 @@ public actor OmlxClient {
         self.apiKey = apiKey
     }
 
-    /// The oMLX base URL: `http://127.0.0.1:8000` unless overridden.
+    /// The oMLX base URL: `$TOB_OMLX_URL` if set (tests pin it to a dead port so
+    /// live probes fail fast instead of wedging on a busy server), else the
+    /// explicit string, else `http://127.0.0.1:8000`.
     public static func baseURL(from string: String?) -> URL {
+        if let fromEnvironment = ProcessInfo.processInfo.environment["TOB_OMLX_URL"],
+           !fromEnvironment.isEmpty {
+            return normalizedBaseURL(fromEnvironment) ?? URL(string: "http://127.0.0.1:8000")!
+        }
         let fallback = URL(string: "http://127.0.0.1:8000")!
-        var withScheme = (string ?? "http://127.0.0.1:8000").trimmingCharacters(in: .whitespacesAndNewlines)
+        return normalizedBaseURL(string) ?? fallback
+    }
+
+    private static func normalizedBaseURL(_ string: String?) -> URL? {
+        guard let string, !string.isEmpty else { return nil }
+        var withScheme = string.trimmingCharacters(in: .whitespacesAndNewlines)
         let lowered = withScheme.lowercased()
         if !lowered.hasPrefix("http://") && !lowered.hasPrefix("https://") {
             withScheme = "http://" + withScheme
         }
         var urlString = withScheme
         while urlString.hasSuffix("/") { urlString.removeLast() }
-        return URL(string: urlString) ?? fallback
+        return URL(string: urlString)
     }
 
     /// The oMLX API key: `$OMLX_API_KEY`, else the macOS Keychain item `omlx`.

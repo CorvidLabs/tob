@@ -1243,6 +1243,14 @@ final class CharacterTests: XCTestCase {
             effective["TOB_LEDGER"] = URL(fileURLWithPath: NSTemporaryDirectory())
                 .appendingPathComponent("tob-ledger-test-\(UUID().uuidString)", isDirectory: true).path
         }
+        // Keep live probes off the real oMLX: the party-DPS probe (oMLX usage +
+        // hc samples) against a busy one-request-at-a-time server wedged CI for
+        // 15 minutes twice (PR #105/#106, 2026-12-09). Unless a test overrides
+        // TOB_OMLX_URL it points at a closed port, so the probe fails fast and
+        // the panel renders without the DPS section.
+        if effective["TOB_OMLX_URL"] == nil {
+            effective["TOB_OMLX_URL"] = "http://127.0.0.1:9"
+        }
         let vars = effective
         var saved: [String: String?] = [:]
         for (name, value) in vars {
