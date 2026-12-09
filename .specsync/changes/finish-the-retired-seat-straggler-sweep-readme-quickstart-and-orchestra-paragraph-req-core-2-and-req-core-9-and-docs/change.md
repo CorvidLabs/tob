@@ -1,6 +1,6 @@
 ---
 id: finish-the-retired-seat-straggler-sweep-readme-quickstart-and-orchestra-paragraph-req-core-2-and-req-core-9-and-docs
-state: verifying
+state: approved
 type: feature
 base_commit: 700b685430f27613b9dd58272fe93380d373eb01
 ---

@@ -42,7 +42,84 @@
         "core: REQUIREMENT REQ-core-2": "be40231be3d7f6bd3dda1b8a3ff8c148174f9bd1ac9a7cd28a9f70cdadfb86e9",
         "core: REQUIREMENT REQ-core-9": "62ba7f6778088ff30af69a7d557dbcaffff80a576e0be9da6561facd116c2583"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796794053,
+      "digest": "63e39b5098213ba5a79245cae9d927b1497a3984b6c7dbbe1dda82b17c006fd7",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "finish-the-retired-seat-straggler-sweep-readme-quickstart-and-orchestra-paragraph-req-core-2-and-req-core-9-and-docs",
+        "title": "Finish the retired-seat straggler sweep: README quickstart and orchestra paragraph, REQ-core-2 and REQ-core-9, and docs/OMLX.md must describe the current served team (GLM-5.3-Flash, Qwen4-35B, Ternary-Bonsai) and team.toml roster, matching REQ-core-52 and the binary; found by Grok dogfood round 2",
+        "description": "Finish the retired-seat straggler sweep: README quickstart and orchestra paragraph, REQ-core-2 and REQ-core-9, and docs/OMLX.md must describe the current served team (GLM-5.3-Flash, Qwen4-35B, Ternary-Bonsai) and team.toml roster, matching REQ-core-52 and the binary; found by Grok dogfood round 2",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "CHANGELOG.md",
+          "README.md",
+          "Tests/TobKitTests/WordingDriftTests.swift",
+          "docs/OMLX.md",
+          "specs/core/"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Zero present-tense retired-seat references outside docs history/archives/tests/retired-lists: README quickstart names the current served models and shows a team.toml-based example; REQ-core-2 and REQ-core-9 agree with REQ-core-52 and the measured tob guide models output; docs/OMLX.md describes the current three-model orchestra; swift test green with an unchanged or higher count; WordingDriftTests updated where they pin the changed text"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "86c83d9ed766d118d09a6fe605db929d980b62f06c8d972cd3d7fa88b6b2a3a7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-2": "be40231be3d7f6bd3dda1b8a3ff8c148174f9bd1ac9a7cd28a9f70cdadfb86e9",
+        "core: REQUIREMENT REQ-core-9": "62ba7f6778088ff30af69a7d557dbcaffff80a576e0be9da6561facd116c2583"
+      }
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "finish-the-retired-seat-straggler-sweep-readme-quickstart-and-orchestra-paragraph-req-core-2-and-req-core-9-and-docs",
+      "actor": "0xLeif",
+      "reason": "CHANGELOG.md (the [Unreleased] entry the change's docs artifact declares, fixed after Bonsai's review MAJOR) falls outside declared paths. Leif's 'Fix now + release' pick covers the changelog line; journal files committed separately.",
+      "timestamp": 1796794050,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-2",
+          "content": "`tob env` SHALL print the machine's local tooling environment: the `TobKit` name and\nversion (`TobKit 0.5.1`), the one-line environment summary (macOS version + hostname),\nthe workspace path (`~/Development/_tob`), the vault root (`~/Vault`, the `tob vault`\nroot, `TOB_VAULT` override), the paths of\nthe `chough`, `specsync`, and `hc` binaries, and the model-orchestra summary.\n\nAcceptance Criteria:\n- Output starts with `🍎 TobKit v0.5.1` followed by the environment summary.\n- It prints the fixed canonical paths from `TobKit` (see REQ-core-10) and the orchestra\n  block describing the team the roster serves (the shipped default is\n  GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit on\n  oMLX at `http://127.0.0.1/v1` — see REQ-core-52), including the retired-models note.\n- The orchestra block's model names match the loaded roster and `tob omlx status`;\n  no retired model appears in the served-team lines (the retired note naming them is\n  required).\n- It makes no network calls. Satisfies TOB-1, TOB-5.",
+          "previous_content": "`tob env` SHALL print the machine's local tooling environment: the `TobKit` name and\nversion (`TobKit 0.5.1`), the one-line environment summary (macOS version + hostname),\nthe workspace path (`~/Development/_tob`), the vault root (`~/Vault`, the `tob vault`\nroot, `TOB_VAULT` override), the paths of\nthe `chough`, `specsync`, and `hc` binaries, and the model-orchestra summary.\n\nAcceptance Criteria:\n- Output starts with `🍎 TobKit v0.5.1` followed by the environment summary.\n- It prints the fixed canonical paths from `TobKit` (see REQ-core-10) and the orchestra\n  block describing the three-model team (GLM-5.3-Flash, Qwen4-35B-A3B, Flint) on\n  oMLX at `http://127.0.0.1:8000/v1`, including the retired-models note.\n- The orchestra block's model names match the live seats' models and `tob omlx\n  status`; the retired Qwen3.8-27B naming does not appear.\n- It makes no network calls. Satisfies TOB-1, TOB-5."
+        },
+        {
+          "module": "core",
+          "operation": "modified",
+          "target": "requirement",
+          "key": "REQ-core-9",
+          "content": "`tob guide` SHALL print a copy-pasteable reference. With no topic it lists the four topics\n(`hi`, `specsync`, `chough`, `models`). Each topic page states that the corresponding\nbinary is run directly — `tob` does not forward `chough`, `specsync`, or `hi` — while\n`tob status` and `tob doctor` still call them when building dashboards. `tob guide models`\nprints the orchestra summary from the loaded roster plus `tob hc run …` launch examples\nfor the seated templates (the shipped default names `glm53-orchestrator`,\n`qwen4-worker`, and `bonsai-worker`), the note that Pi's subagent package is off, and a\npointer to `tob omlx status` and `docs/MODELS.md`.\n\nAcceptance Criteria:\n- `tob guide models` output includes the served models from the loaded roster and\n  `http://127.0.0.1:8000/v1`.\n- Every launch example names a template present in `herdr-templates/`; no retired\n  template (`flint-*`, `qwen38-*`, `deepseek-*`) appears in a launch example.\n- An unknown topic prints `Unknown topic: <t> (use hi | specsync | chough | models)`.\n- No guide text claims that `tob` forwards chough, specsync, or hi. Satisfies TOB-1.",
+          "previous_content": "`tob guide` SHALL print a copy-pasteable reference. With no topic it lists the four topics\n(`hi`, `specsync`, `chough`, `models`). Each topic page states that the corresponding\nbinary is run directly — `tob` does not forward `chough`, `specsync`, or `hi` — while\n`tob status` and `tob doctor` still call them when building dashboards. `tob guide models`\nprints the orchestra summary plus `tob hc run …` launch examples for the templates\n(`flint-worker`, `qwen38-reviewer`, `flint-reviewer`, `inkling2-reviewer`), the note that\nPi's subagent package is off, and a pointer to `tob omlx status` and `docs/MODELS.md`.\n\nAcceptance criteria:\n- `tob guide models` output includes the three seated models and\n  `http://127.0.0.1:8000/v1`.\n- An unknown topic prints `Unknown topic: <t> (use hi | specsync | chough | models)`.\n- No guide text claims that `tob` forwards chough, specsync, or hi. Satisfies TOB-1."
+        }
+      ],
+      "applied_modules": [
+        "core"
+      ]
+    }
+  ]
 }
