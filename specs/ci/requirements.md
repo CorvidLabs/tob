@@ -8,20 +8,25 @@ Requirements for the repository's GitHub Actions workflows and release installer
 
 ### REQ-ci-1
 
-Enforced by CI, not prose: a dedicated job on a GitHub-hosted runner SHALL
-fail when `release.yml` does not select `macos-15`, and SHALL fail when the
-repository is public while any workflow names a self-hosted runner. The
-two-phase policy is unchanged; this adds the enforcement gate the merge
-941bf1ab proved necessary (prose did not stop release.yml landing self-hosted
-on party-harness-driving).
+Enforced by CI, not prose: a dedicated guard job SHALL fail when the
+repository is public while any workflow names a self-hosted runner, and —
+while the repository is private — SHALL fail when `release.yml` runs on a
+GitHub-hosted runner (the 2026-12-09 Actions-budget exhaustion proved that
+hosted release builds on a private repo burn paid minutes for nothing: Leif
+switched all tob CI back to the self-hosted runner). The two-phase policy is
+unchanged: self-hosted while private, hosted-only at the visibility switch;
+the guard enforces both phases.
 
 Acceptance Criteria:
 
-- The guard job runs on a hosted runner on every push and pull_request.
-- With release.yml at any non-macos-15 value the job fails (verified once by
-  an intentional dry-run or by rg-in-workflow logic).
+- The guard job runs on the self-hosted runner (never a hosted runner, which
+  the exhausted budget refuses to start) on every push and pull_request.
+- With the repository private and `release.yml` on a hosted runner, the job
+  fails (rg-in-workflow logic, verified in-tree).
 - With the repository public and any self-hosted runs-on present, the job
   fails.
+- All workflows that build, test, label or release name the self-hosted
+  runner while the repository is private.
 
 ### REQ-ci-2
 

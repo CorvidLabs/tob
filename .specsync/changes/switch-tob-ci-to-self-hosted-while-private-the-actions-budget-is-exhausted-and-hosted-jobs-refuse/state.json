@@ -7,10 +7,11 @@
   "title": "Switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
   "description": "switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse",
   "kind": "feature",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "fb24b5d39230501a0335971cabf6e727306aaf63",
   "created_at": 1796831534,
-  "updated_at": 1796831824,
+  "updated_at": 1796831845,
   "affected_specs": [
     "ci"
   ],
