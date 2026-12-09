@@ -1,6 +1,6 @@
 ---
 id: move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e
-state: verifying
+state: approved
 type: feature
 base_commit: 673ac7551bf9e34781c13e43b6f1f4734da88ade
 ---
