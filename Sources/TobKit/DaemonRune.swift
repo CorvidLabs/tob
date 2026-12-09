@@ -377,6 +377,23 @@ where Backend.SessionID == String, Backend.TurnHandle == HarnessTurn, Backend.Tr
         self.socketURL = socketURL
     }
 
+    /// Seam for the hardening tests (REQ-core-54 acceptance: "unit test"):
+    /// the peer-credential read. Default is the real `getpeereid`; a test
+    /// injects nil to stand in for an unverifiable peer.
+    var peerIdentity: (Int32) -> (uid_t, gid_t)? = { fd in
+        var uid: uid_t = 0, gid: gid_t = 0
+        guard getpeereid(fd, &uid, &gid) == 0 else { return nil }
+        return (uid, gid)
+    }
+
+    /// Seam for the hardening tests: the socket-file permission restrict.
+    /// Default is the real `chmod`; a test injects failure to prove the bind
+    /// refuses and unlinks (a failed chmod leaves the socket group/other
+    /// reachable — the daemon must never serve from it).
+    var restrictPermissions: (String, mode_t) -> Bool = { path, mode in
+        chmod(path, mode) == 0
+    }
+
     /// Bind the socket and start serving on a background thread. A stale socket
     /// file (a crashed daemon's) is unlinked so the bind succeeds.
     public func start() throws {
@@ -411,7 +428,7 @@ let dirURL = socketURL.deletingLastPathComponent()
             // Only this user may talk to the socket: it executes commands. A
             // failed chmod leaves the socket at the umask default (group/other
             // reachable), which this socket must never be: the bind refuses.
-            guard chmod(socketURL.path, 0o600) == 0 else {
+            guard restrictPermissions(socketURL.path, 0o600) else {
                 let err = errno
                 close(fd)
                 unlink(socketURL.path)
@@ -478,8 +495,7 @@ let dirURL = socketURL.deletingLastPathComponent()
         // connection whose peer identity CANNOT be determined (getpeereid
         // failed): an unverifiable peer gets no service, never the benefit of
         // the doubt (Grok audit 2026-12-07; REQ-core-54).
-        var peerUID: uid_t = 0, peerGID: gid_t = 0
-        guard getpeereid(connectionFD, &peerUID, &peerGID) == 0 else { return }
+        guard let (peerUID, peerGID) = peerIdentity(connectionFD) else { return }
         if peerUID != getuid() { return }
         var buffer = Data()
         var scratch = [UInt8](repeating: 0, count: 1 << 20)

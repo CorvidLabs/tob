@@ -5,6 +5,12 @@ import XCTest
 /// (Grok audit 2026-12-07).
 final class GitWriterGuardTests: XCTestCase {
 
+    /// The unix-socket path is bounded (108 bytes); the seam tests bind under
+    /// /tmp with a short name.
+    private func shortSocketURL() -> URL {
+        URL(fileURLWithPath: "/tmp/tobgw-\(UUID().uuidString.prefix(8)).sock", isDirectory: false)
+    }
+
     private func tempRoot() -> URL {
         URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("tob-writer-guard-\(UUID().uuidString)", isDirectory: true)
@@ -21,10 +27,10 @@ final class GitWriterGuardTests: XCTestCase {
         return root
     }
 
-    private func holderJSON(pid: Int32, cwd: String) throws -> Data {
+    private func holderJSON(pid: Int32, cwd: String, bootID: String? = nil) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        return try encoder.encode(GitWriterGuard.Holder(pid: pid, cwd: cwd, recordedAt: Date()))
+        return try encoder.encode(GitWriterGuard.Holder(pid: pid, cwd: cwd, recordedAt: Date(), bootID: bootID))
     }
 
     func testClaimThenSecondLiveHolderRefuses() throws {
@@ -76,6 +82,28 @@ final class GitWriterGuardTests: XCTestCase {
                        "the dead holder's record was pruned")
     }
 
+    /// A record from a PREVIOUS boot whose pid is now reused by a live
+    /// process must not refuse (REQ-core-56: records are scoped by pid and
+    /// boot id) — the boot-id mismatch prunes it (F8).
+    func testPreviousBootPidReuseDoesNotRefuse() throws {
+        let checkout = try makeCheckout()
+        let env = ProcessInfo.processInfo.environment
+        let gitDir = GitWriterGuard.gitDirectory(forCwd: checkout, environment: env)!
+        let dir = gitDir.appendingPathComponent("tob-writers", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        // A LIVE pid (this process) whose record claims a foreign boot id.
+        let livePid = ProcessInfo.processInfo.processIdentifier
+        let record = dir.appendingPathComponent("\(livePid).json")
+        try holderJSON(pid: livePid, cwd: "/old/boot", bootID: "not-this-boot").write(to: record)
+
+        // claim() succeeds: the previous-boot record is pruned, then this
+        // process's own record (same pid, THIS boot) takes the checkout.
+        try GitWriterGuard.claim(cwd: checkout, environment: env, selfPid: livePid)
+        let second = try GitWriterGuard.liveHolders(in: dir, selfPid: livePid)
+        XCTAssertTrue(second.isEmpty, "after the prune + own-record, no foreign holder remains")
+    }
+
     func testOwnRecordDoesNotRefuseItselfOnRetry() throws {
         let checkout = try makeCheckout()
         let env = ProcessInfo.processInfo.environment
@@ -105,21 +133,48 @@ final class GitWriterGuardTests: XCTestCase {
 
     // MARK: - REQ-core-54 socket hardening
 
-    /// A chmod failure on the socket file refuses the bind: the guard runs
-    /// with a socket path inside an unwritable... actually chmod on a fresh
-    /// socket succeeds; to prove the refusal path without root games, the
-    /// test uses a path whose chmod cannot succeed: a socket name that is
-    /// also an existing DIRECTORY (chmod(2) on it succeeds, so instead the
-    /// bind itself fails first). The honest proof for the chmod-throw line is
-    /// the code review note in the change's testing.md; here we pin the
-    /// getpeereid failure path instead, which is unit-testable.
-    func testPeerIdentityCheckClosesOnFailure() {
-        // The serve() path with a failing getpeereid cannot be driven without
-        // a real socket; the code change makes the failure path close (guard
-        // instead of if). This test pins the transport-level behavior: a
-        // connection from the daemon's own user is served (the existing
-        // lifecycle tests cover it), and the source-level guard is verified
-        // by rg in the change's evidence. Kept as a documentation test.
-        XCTAssertTrue(true, "the getpeereid-failure close is pinned by the source check in testing.md (serve has no path that reads past a failed getpeereid)")
+    /// A chmod failure on the socket file refuses the bind (real test, F4):
+    /// with the permission restrict injected to fail, start() throws the
+    /// plain "restricting ... failed" error and the socket file is unlinked —
+    /// no group/other-reachable socket is ever left serving.
+    func testChmodFailureRefusesTheBindAndUnlinks() throws {
+        let owner = DaemonRuneSessions(backend: PartyHarnessStubBackend(transcriptText: "x"), socketURL: shortSocketURL())
+        owner.restrictPermissions = { _, _ in false }
+        XCTAssertThrowsError(try owner.start()) { error in
+            guard case DaemonRuneError.requestFailed(let message) = error else {
+                return XCTFail("expected the plain chmod refusal, got \(error)")
+            }
+            XCTAssertTrue(message.contains("restricting the daemon rune socket"), "the refusal names the failed restrict: \(message)")
+        }
+        XCTAssertFalse(owner.isServing, "the bind refused: nothing is serving")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: owner.socketURL.path), "the socket file is unlinked, never left at the umask default")
+    }
+
+    /// A connection whose peer identity cannot be determined is closed unread
+    /// (real test, F4): with the peer-identity read injected to fail, a client
+    /// that connects and sends gets immediate EOF and never a response — the
+    /// unverifiable peer gets no service.
+    func testUnverifiablePeerIsClosedUnread() throws {
+        let owner = DaemonRuneSessions(backend: PartyHarnessStubBackend(transcriptText: "secret"), socketURL: shortSocketURL())
+        owner.peerIdentity = { _ in nil }
+        try owner.start()
+        defer { owner.stop() }
+
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0 else { return XCTFail("socket() failed") }
+        defer { close(fd) }
+        let addr = try DaemonRuneTransport.makeAddress(owner.socketURL.path)
+        var mutableAddr = addr
+        let rv = withUnsafePointer(to: &mutableAddr) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sa in
+                connect(fd, sa, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        XCTAssertEqual(rv, 0, "the connect succeeds at the transport level")
+        // The unverifiable peer is closed unread: a read returns 0 (EOF) or
+        // -1 (ECONNRESET) immediately — never the transcript bytes.
+        var byte: UInt8 = 0
+        let n = read(fd, &byte, 1)
+        XCTAssertLessThanOrEqual(n, 0, "an unverifiable peer must be closed unread — got \(n) byte(s), which would be service")
     }
 }
