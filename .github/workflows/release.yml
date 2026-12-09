@@ -1,7 +1,10 @@
 # Release: build tob in release mode and attach a tar.gz + SHA-256 checksum.
-# Release builds never touch the CorvidLabs CI Mac: a trojanized tag must not
-# be able to publish compromised binaries from a trusted machine (REQ-ci-1).
-# A hosted-runner guard job in ci.yml enforces this runner choice.
+# Runner policy is two-phase (REQ-ci-1): while the repository is private the
+# release runs on the self-hosted CI Mac (the hosted Actions budget is
+# exhausted); at the visibility switch this moves back to a hosted runner —
+# a trojanized tag must not publish compromised binaries from a trusted
+# machine once strangers can open pull requests. The guard job in ci.yml
+# enforces both phases.
 name: Release
 
 on:
