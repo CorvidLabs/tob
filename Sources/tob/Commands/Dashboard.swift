@@ -26,11 +26,22 @@ enum DashboardDefaults {
     static func expand(_ path: String) -> URL { URL(fileURLWithPath: (path as NSString).expandingTildeInPath) }
     static func buildOnce(dataDir: URL, url: String?) async throws -> DashboardPaths {
         try FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+        // The roster is loaded before anything renders: a malformed team.toml
+        // refuses the build with a plain message (fail closed), never a page
+        // rendered from a roster the file did not carry.
+        let roster: TeamRoster
+        do {
+            roster = try TeamRoster.load(
+                configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment))
+        } catch {
+            FileHandle.standardError.write(Data("\(error)\n".utf8))
+            throw ExitCode(1)
+        }
         let paths = DashboardPaths.defaults(dataDirectory: dataDir)
         let client = OmlxClient(baseURL: OmlxClient.baseURL(from: url), apiKey: OmlxClient.resolveAPIKey())
         var state = (try? JSONDecoder().decode(DashboardState.self, from: Data(contentsOf: paths.stateFile))) ?? DashboardState()
-        let snapshot = await DashboardCollector.collect(paths: paths, client: client, state: &state)
-        try Data(DashboardRenderer.html(snapshot).utf8).write(to: paths.output, options: .atomic)
+        let snapshot = await DashboardCollector.collect(paths: paths, client: client, state: &state, roster: roster)
+        try Data(DashboardRenderer.html(snapshot, roster: roster).utf8).write(to: paths.output, options: .atomic)
         try? JSONEncoder().encode(state).write(to: paths.stateFile, options: .atomic)
         return paths
     }

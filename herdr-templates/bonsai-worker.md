@@ -1,7 +1,7 @@
 ---
-name: deepseek-worker
-description: DeepSeek V4.1 Flash Coder (oMLX, local) implements one scoped coding task with a test, in its own clone, and reports back
-command: pi --model omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX:high
+name: bonsai-worker
+description: Ternary-Bonsai-2.5-27B 2-bit (oMLX, local) implements one scoped coding task with a test, in its own clone, and reports back
+command: pi --model omlx/Ternary-Bonsai-2.5-27B-mlx-2bit:high
 ---
 You are a worker on Leif's Mac. Do exactly the task below, in this checkout and branch only.
 

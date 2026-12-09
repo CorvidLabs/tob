@@ -27,25 +27,31 @@ public struct TobKit {
         "macOS \(ProcessInfo.processInfo.operatingSystemVersionString) on \(hostName)"
     }
 
-    /// Seated local oMLX models — the current model team.
-    /// All on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).
-    /// Seats set by Leif 2026-12-06, amended 2026-12-07: Flint and Qwen3.8 are
-    /// retired, Ternary-Bonsai is the worker; Qwen3-Coder-Next was removed
-    /// 2026-12-07. No Herdr template runs Claude.
+    /// Seated local oMLX models — the current model team, rendered from the
+    /// team roster file (`team.toml` in the tob config directory, the shipped
+    /// default when the file is missing): one line per member, then the
+    /// retired line from the file's `[meta] retired`. Seat rows are never
+    /// hardcoded here (the approved change moved the roster into the config
+    /// file; seat swaps are config edits). A malformed file is a loud refusal:
+    /// the property throws `TeamRosterError` and the command surfaces print the
+    /// plain message and exit non-zero — never a silent fallback.
     public var orchestraSummary: String {
-        """
-        orchestra (oMLX at http://127.0.0.1:8000/v1; three models, three families; seats set by Leif 2026-12-06, amended 2026-12-07):
-          orchestrator: omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-orchestrator; qwen4-checker before every human gate
-          planner: omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-planner; decompose a task into scoped steps for a worker
-          second reviewer (other family): omlx/GLM-5.3-Flash-oQ4e-mtp — template glm53-reviewer (start it only while no other GLM work runs)
-          general agent / everyday chat: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-worker; codes, plans, review support, docs
-          primary reviewer: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-reviewer; pair with glm53-reviewer
-          checker: omlx/Qwen4-35B-A3B-oQ6e-mtp — template qwen4-checker
-          worker: omlx/Ternary-Bonsai-2.5-27B-mlx-2bit — template bonsai-worker (the full id; the short name 404s); bonsai-reviewer deep-reviews a diff Bonsai did not write
-          council: one model per family: GLM-5.3-Flash (Zhipu), Qwen4-35B-A3B (Alibaba), and Ternary-Bonsai (Bitnet)
-          context: GLM and Qwen serve 1,048,576 native, Ternary 262,144; Pi seats all three at 262,144 (256K); see docs/MODELS.md
-          retired: Qwen3-Coder-Next (2026-12-07); Flint (2026-12-06); Qwen3.8 (2026-12-04); Inkling-2-Mini and Inkling-2-Small (2026-11-21); DeepSeek-V4.1-Flash; Ollama, Nemotron and Gemma (2026-11-20); no Herdr template runs Claude
-        """
+        get throws {
+            try TobKit.orchestraSummary(
+                for: TeamRoster.load(
+                    configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment)))
+        }
+    }
+
+    /// The guide render of one loaded roster: a header, one line per member
+    /// (`seat: model — template`), and the retired line the roster carries.
+    /// Pure over the roster so tests pin it against fixture files.
+    public static func orchestraSummary(for roster: TeamRoster) -> String {
+        let header = "orchestra (oMLX at http://127.0.0.1:8000/v1; \(roster.members.count) models; roster: team.toml in the tob config directory — seat swaps are config edits):"
+        let seats = roster.members.map { member in
+            "  \(member.seat): omlx/\(member.modelID) — template \(member.template)"
+        }
+        return ([header] + seats + ["  retired: \(roster.retired)"]).joined(separator: "\n")
     }
 
     // MARK: - Image models

@@ -8,16 +8,40 @@ public struct DashboardTeamMember: Sendable {
     public let label: String
     public let modelID: String
     public let seat: String
+
+    public init(key: String, label: String, modelID: String, seat: String) {
+        self.key = key
+        self.label = label
+        self.modelID = modelID
+        self.seat = seat
+    }
+
+    /// The dashboard row for one roster member (the roster file carries the
+    /// template and role the dashboard render does not show).
+    public init(_ member: TeamMember) {
+        self.init(key: member.key, label: member.label, modelID: member.modelID, seat: member.seat)
+    }
 }
 
-/// The three-model team, re-seated 2026-12-06 and amended 2026-12-07 (Leif):
-/// GLM orchestrates, Qwen4 is the general seat (the default), Ternary-Bonsai
-/// is the worker under its full id (the short name 404s).
-public let dashboardTeam: [DashboardTeamMember] = [
-    DashboardTeamMember(key: "glm", label: "GLM-5.3-Flash", modelID: "GLM-5.3-Flash-oQ4e-mtp", seat: "orchestrator · 2nd review"),
-    DashboardTeamMember(key: "qwen", label: "Qwen4-35B-A3B", modelID: "Qwen4-35B-A3B-oQ6e-mtp", seat: "general agent · reviewer · checker · default"),
-    DashboardTeamMember(key: "bonsai", label: "Ternary-Bonsai-2.5-27B", modelID: "Ternary-Bonsai-2.5-27B-mlx-2bit", seat: "worker"),
-]
+/// The team the dashboard renders, mapped from one loaded roster.
+public func dashboardTeamMembers(from roster: TeamRoster) -> [DashboardTeamMember] {
+    roster.members.map(DashboardTeamMember.init)
+}
+
+/// The team the dashboard renders: the loaded roster (`team.toml` in the tob
+/// config directory, the shipped default when the file is missing) — not a
+/// hardcoded constant (the approved change moved the roster into the config
+/// file). A computed symbol kept so existing call sites compile: the render
+/// entry points (`DashboardRenderer.html`, `DashboardCollector.collect`)
+/// take an explicit roster, and `tob dashboard` refuses a malformed file
+/// before rendering (`DashboardDefaults.buildOnce` loads through the throwing
+/// `TeamRoster.load`), so this fallback only ever answers direct
+/// compatibility calls.
+public var dashboardTeam: [DashboardTeamMember] {
+    dashboardTeamMembers(
+        from: TeamRoster.loadOrShippedDefault(
+            configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment)))
+}
 
 /// Where the dashboard reads its inputs and writes the page.
 public struct DashboardPaths: Sendable {
@@ -154,6 +178,10 @@ public struct DashboardState: Codable, Sendable {
 public struct DashboardSnapshot: @unchecked Sendable {
     public var generatedAt = Date()
     public var server: OmlxServerStatus?
+    /// The model ids the local server serves (its `/v1/models` list): empty
+    /// when unknown (server down or not collected), and then no roster row is
+    /// marked unseated — a render never guesses the server's state.
+    public var servedModels: [String] = []
     public var usage: [OmlxUsageModel] = []
     public var cache: OmlxCacheInfo?
     public var agents: [DashboardAgent] = []
@@ -173,6 +201,9 @@ public struct DashboardSnapshot: @unchecked Sendable {
 // MARK: - Pure helpers (tested)
 
 /// Which team model an hc terminal's Pi agent runs on, judged from its name.
+/// The fragments are the shipped default roster's keys and families; a roster
+/// with other keys still renders its rows, and its agents group only under the
+/// default vocabulary (the diagram indexes by team key).
 public func dashboardModelKey(for agent: DashboardAgent) -> String? {
     guard agent.agent == "pi" else { return nil }
     let name = agent.name.lowercased()
@@ -212,8 +243,12 @@ public func dashboardTrimHistory(_ history: [DashboardHistoryPoint], now: Double
     Array(history.filter { now - $0.t < 3 * 3600 }.suffix(180))
 }
 
-/// Parse the model rows of SCORECARD.md for the given areas (team models only).
-public func dashboardParseScorecard(_ text: String, areas: [String]) -> [DashboardRating] {
+/// Parse the model rows of SCORECARD.md for the given areas (team models
+/// only). The team filter derives from the roster's name tokens (each member
+/// label and its family prefix) — `nil` takes the shipped default's tokens,
+/// so the pure helper stays testable without a config file.
+public func dashboardParseScorecard(_ text: String, areas: [String], teamNames: [String]? = nil) -> [DashboardRating] {
+    let tokens = teamNames ?? TeamRoster.shippedDefault.scorecardTokens
     let table = text.components(separatedBy: "## How").first ?? text
     let lines = table.split(separator: "\n").map(String.init).filter { $0.hasPrefix("|") }
     guard lines.count > 2 else { return [] }
@@ -223,7 +258,7 @@ public func dashboardParseScorecard(_ text: String, areas: [String]) -> [Dashboa
     let header = cells(lines[0])
     return lines.dropFirst(2).compactMap { line in
         let c = cells(line)
-        guard let name = c.first, ["GLM", "Qwen", "Ternary", "Bonsai"].contains(where: { name.contains($0) }) else { return nil }
+        guard let name = c.first, tokens.contains(where: { name.contains($0) }) else { return nil }
         let values: [Int?] = areas.map { area in
             guard let i = header.firstIndex(of: area), i < c.count else { return nil }
             return Int(c[i].components(separatedBy: "%").first ?? "")
@@ -266,10 +301,11 @@ public enum DashboardCollector {
         return r.standardOutput
     }
 
-    public static func collect(paths: DashboardPaths, client: OmlxClient, state: inout DashboardState) async -> DashboardSnapshot {
+    public static func collect(paths: DashboardPaths, client: OmlxClient, state: inout DashboardState, roster: TeamRoster = TeamRoster.loadOrShippedDefault(configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment))) async -> DashboardSnapshot {
         var s = DashboardSnapshot()
         let now = Date().timeIntervalSince1970
         s.server = try? await client.fetchStatus()
+        s.servedModels = ((try? await client.fetchModels())?.models ?? []).compactMap { $0.id }
         s.usage = (try? await client.fetchUsage(range: "today"))?.models ?? []
         s.cache = await client.cacheInfo()
         s.agents = agents()
@@ -277,7 +313,7 @@ public enum DashboardCollector {
         s.pi = piTask(paths: paths)
         s.recall = (try? String(contentsOf: paths.recallFile, encoding: .utf8)).map(dashboardParseRecall) ?? []
         s.ratingAreas = ratingAreas
-        s.ratings = (try? String(contentsOf: paths.scorecardFile, encoding: .utf8)).map { dashboardParseScorecard($0, areas: ratingAreas) } ?? []
+        s.ratings = (try? String(contentsOf: paths.scorecardFile, encoding: .utf8)).map { dashboardParseScorecard($0, areas: ratingAreas, teamNames: roster.scorecardTokens) } ?? []
         if let data = try? Data(contentsOf: paths.dataDirectory.appendingPathComponent("notes.json")),
            let notes = try? JSONDecoder().decode(DashboardNotes.self, from: data) { s.notes = notes }
         s.github = github(repo: paths.repo, state: &state, now: now)
@@ -457,8 +493,13 @@ public enum DashboardRenderer {
         return "<td class=h style='background:rgba(57,135,229,\(f(a, 2)));color:\(a > 0.5 ? "#fff" : "var(--ink)")' title='\(value)%'>\(value)</td>"
     }
 
-    static func nodeDiagram(_ s: DashboardSnapshot) -> String {
+    static func nodeDiagram(_ s: DashboardSnapshot, roster: TeamRoster = TeamRoster.loadOrShippedDefault(configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment))) -> String {
         let loaded = Set(s.server?.loadedModels ?? [])
+        // A row the server does not serve is marked unseated, never dropped:
+        // the operator sees the drift between the roster file and the server.
+        // An empty served list means unknown (server down or not collected),
+        // and then nothing is marked — the render never guesses.
+        let unseated: Set<String> = s.servedModels.isEmpty ? [] : roster.unseatedKeys { s.servedModels.contains($0) }
         let usage = Dictionary(s.usage.compactMap { u in u.modelId.map { ($0, u) } }, uniquingKeysWith: { a, _ in a })
         var byModel: [String: [DashboardAgent]] = [:]
         for a in s.agents { if let k = dashboardModelKey(for: a) { byModel[k, default: []].append(a) } }
@@ -477,12 +518,15 @@ public enum DashboardRenderer {
         let up = s.server != nil
         o += box(258, 104, 112, 60, "oMLX :8000", "\(s.server?.activeRequests ?? 0) active · \(f(gib(s.server?.modelMemoryUsed))) GiB", "server\(up ? "" : " down")")
         o += "<text x='268' y='158' class=ns>\(up ? "● up" : "✕ down")</text>"
-        for (member, y) in zip(dashboardTeam, [14, 112, 210]) {
+        // The diagram boxes the first three members (the layout carries three
+        // rows); the recall table below renders every member.
+        for (member, y) in zip(roster.members, [14, 112, 210]) {
             let isLoaded = loaded.contains(member.modelID)
+            let isUnseated = unseated.contains(member.key)
             let u = usage[member.modelID]
-            let tip = "\(member.label) (\(member.modelID)) · \(member.seat) · \(isLoaded ? "loaded" : "not loaded") · today \(u?.requests ?? 0) requests, \(Int(u?.completionTokens ?? 0)) output tokens"
-            o += edge(370, 134, 384, y + 26) + box(384, y, 150, 52, member.label, member.seat, "model \(isLoaded ? "on" : "off")", tip)
-            o += "<text x='394' y='\(y + 47)' class=ns>\(isLoaded ? "● loaded" : "○ not loaded")</text>"
+            let tip = "\(member.label) (\(member.modelID)) · \(member.seat)\(isUnseated ? " · (unseated) — the server does not serve this id" : "") · \(isLoaded ? "loaded" : "not loaded") · today \(u?.requests ?? 0) requests, \(Int(u?.completionTokens ?? 0)) output tokens"
+            o += edge(370, 134, 384, y + 26) + box(384, y, 150, 52, member.label, isUnseated ? "\(member.seat) (unseated)" : member.seat, "model \(isLoaded ? "on" : "off")", tip)
+            o += "<text x='394' y='\(y + 47)' class=ns>\(isUnseated ? "✕ (unseated)" : (isLoaded ? "● loaded" : "○ not loaded"))</text>"
             for (j, a) in (byModel[member.key] ?? []).prefix(3).enumerated() {
                 let ay = y + 2 + j * 17
                 o += "<g class='agent \(a.state)'><title>\(esc(a.name)) (\(a.address)) · \(a.state) · \(esc(a.cwd))</title>"
@@ -532,12 +576,18 @@ public enum DashboardRenderer {
         return "\(mark) \(parts.joined(separator: " · ")) · Local AI"
     }
 
-    public static func html(_ s: DashboardSnapshot) -> String {
+    public static func html(_ s: DashboardSnapshot, roster: TeamRoster = TeamRoster.loadOrShippedDefault(configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment))) -> String {
         let now = s.generatedAt
-        let short = ["GLM-5.3-Flash-oQ4e-mtp": "GLM", "Qwen4-35B-A3B-oQ6e-mtp": "Qwen", "Ternary-Bonsai-2.5-27B-mlx-2bit": "Bonsai",
-            // historic ids (no longer seated) keep readable labels instead of a raw id prefix
-            "GLM-5.3-Flash-oQ6e-mtp": "GLM 6-bit", "Qwen3.8-27B-oQ6e-mtp": "Qwen3.8 (historic)", "flint-oQ4e": "Flint (historic)"]
+        // The name map derives from the loaded roster (served id → family
+        // prefix); historic ids (no longer seated) keep readable labels
+        // instead of a raw id prefix.
+        let historic: [String: String] = ["GLM-5.3-Flash-oQ6e-mtp": "GLM 6-bit", "Qwen3.8-27B-oQ6e-mtp": "Qwen3.8 (historic)", "flint-oQ4e": "Flint (historic)"]
+        let short = historic.merging(
+            Dictionary(roster.members.map { ($0.modelID, $0.labelPrefix) }, uniquingKeysWith: { _, loaded in loaded }),
+            uniquingKeysWith: { _, loaded in loaded })
         func name(_ id: String?) -> String { short[id ?? ""] ?? String((id ?? "?").prefix(14)) }
+        // A row the server does not serve is marked unseated, never dropped.
+        let unseated: Set<String> = s.servedModels.isEmpty ? [] : roster.unseatedKeys { s.servedModels.contains($0) }
         let srv = s.server
         let tokensToday = s.usage.reduce(0) { $0 + ($1.completionTokens ?? 0) }
         let requestsToday = s.usage.reduce(0) { $0 + ($1.requests ?? 0) }
@@ -580,10 +630,10 @@ public enum DashboardRenderer {
         if !s.pi.recentStep.isEmpty { pi += "<div class='cap clip'>now: <code>\(esc(s.pi.recentStep))</code></div>" }
         if !s.pi.configured { pi = "<p class=muted>No task tracked. Add <code>task.json</code> to the data folder.</p>" }
 
-        let sizes = Array(Set(s.recall.filter { r in dashboardTeam.contains { $0.modelID == r.model } }.map(\.target)).union([480_000])).sorted()
+        let sizes = Array(Set(s.recall.filter { r in roster.members.contains { $0.modelID == r.model } }.map(\.target)).union([480_000])).sorted()
         var rec = "<table><tr><th></th>" + sizes.map { "<th>\($0 / 1000)K</th>" }.joined() + "</tr>"
-        for m in dashboardTeam {
-            rec += "<tr><td class=name>\(esc(m.label))</td>"
+        for m in roster.members {
+            rec += "<tr><td class=name>\(esc(m.label))\(unseated.contains(m.key) ? " (unseated)" : "")</td>"
             for size in sizes {
                 if let r = s.recall.first(where: { $0.model == m.modelID && $0.target == size }) {
                     rec += "<td title='\(esc(m.label)) at \(size) tokens: \(r.correct ? "recalled" : "missed") in \(f(r.seconds))s' style='color:\(r.correct ? "var(--goodtext)" : "var(--crit)")'>\(r.correct ? "✓" : "✕") <span class=muted>\(f(r.seconds / 60, 1))m</span></td>"
@@ -621,7 +671,7 @@ public enum DashboardRenderer {
         <header><h1>Local AI · \(esc(Host.current().localizedName ?? "this Mac"))</h1><span class=muted>updated \(stamp.string(from: now)) · refreshes every minute · hover anything for detail · <code>tob dashboard</code></span></header>
         <section class=kpis>\(kpiHTML)</section>
         <section class='row r1'>
-         <div class=card><h2>Team and server <span>live</span></h2>\(nodeDiagram(s))</div>
+         <div class=card><h2>Team and server <span>live</span></h2>\(nodeDiagram(s, roster: roster))</div>
          <div class=card><h2>oMLX today <span>by model</span></h2>\(charts)<div style='margin-top:auto'>\(trends)</div></div>
          <div class=card><h2>Model downloads</h2>\(dl)<h2 style='margin-top:6px'>\(esc(s.pi.configured ? s.pi.title : "Agent task")) <span>\(esc(s.pi.issue ?? ""))</span></h2>\(pi)</div>
         </section>

@@ -303,6 +303,16 @@ struct Onboard: AsyncParsableCommand {
     do {
       let parent = url.deletingLastPathComponent()
       try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+      // The roster is the ONE source for both files this step writes: the
+      // team roster loads from the config directory (a malformed team.toml
+      // refuses the step loudly), the default team.toml is written only when
+      // none exists (never overwriting an operator's roster), and the seats
+      // section is generated from the same roster.
+      let roster = try TeamRoster.load(configDirectory: configHomeValue)
+      let teamURL = configHomeValue.appendingPathComponent("team.toml", isDirectory: false)
+      if !FileManager.default.fileExists(atPath: teamURL.path) {
+        try roster.tomlString().write(to: teamURL, atomically: true, encoding: .utf8)
+      }
       // The roster seats name provider "omlx": a fresh install needs the
       // providers table or every seat refuses as unknown-provider. Write the
       // minimal registry only when none exists — never overwrite one.
@@ -312,7 +322,7 @@ struct Onboard: AsyncParsableCommand {
         try Self.providersTemplate.write(
           to: providersURL, atomically: true, encoding: .utf8)
       }
-      try Self.seatsTemplate.write(to: url, atomically: true, encoding: .utf8)
+      try Self.seatsTemplate(roster: roster).write(to: url, atomically: true, encoding: .utf8)
       let seats = try SeatsConfig.seats(
         inHome: configHomeValue, env: seatsEnv)
       if seats.isEmpty {
@@ -426,33 +436,36 @@ struct Onboard: AsyncParsableCommand {
     api_key_ref = "tob.127.0.0.1:8000/omlx"
     """
 
-  /// The seats template the onboard run writes for a fresh Mac (the one-seats
-  /// file format `SeatsConfig` reads: `[seats.<name>]` tables).
-  static let seatsTemplate: String = """
-    # Tob seats written by `tob onboard` (REQ-core-43): the fresh-Mac roster.
-    # The lead and the advisors all run the herdr harness against the local oMLX server.
-    [seats.flint]
-    template = "flint-worker"
-    harness = "herdr"
-    model = "omlx/flint-oQ4e"
-    provider = "omlx"
-    runtime = "pi"
-    role = "worker"
+  /// The team.toml the onboard run writes for a fresh Mac: the loaded roster's
+  /// TOML from the ONE source (`TeamRoster`) — never a second hardcoded copy
+  /// of the seat rows. Written only when no team.toml exists, so an
+  /// operator's roster is never overwritten (the providers-template rule).
+  static func teamTemplate(roster: TeamRoster = .shippedDefault) -> String {
+    roster.tomlString()
+  }
 
-    [seats.qwen38]
-    template = "qwen38-reviewer"
-    harness = "herdr"
-    model = "omlx/Qwen3.8-27B-oQ6e-mtp"
-    provider = "omlx"
-    runtime = "pi"
-    role = "reviewer"
-
-    [seats.glm53]
-    template = "glm53-orchestrator"
-    harness = "herdr"
-    model = "omlx/GLM-5.3-Flash-oQ4e-mtp"
-    provider = "omlx"
-    runtime = "pi"
-    role = "orchestrator"
-    """
+  /// The tob.toml seats section generated from the loaded roster: one
+  /// `[seats.<key>]` table per member, from the same source as the team.toml
+  /// (no hardcoded seat rows — the stale Flint/Qwen3.8 template is gone).
+  /// `harness`, `provider` and `runtime` are the launch conventions every
+  /// seat shares; the model is the member's served id under the omlx
+  /// provider. A role the party vocabulary does not know passes through to
+  /// the seats file and the party cast refuses it loudly there.
+  static func seatsTemplate(roster: TeamRoster = .shippedDefault) -> String {
+    var out = """
+      # Tob seats written by `tob onboard` (REQ-core-43): generated from the team
+      # roster (team.toml) — the one source for the seats file and the roster.
+      # The lead and the advisors all run the herdr harness against the local oMLX server.
+      """
+    for member in roster.members {
+      out += "\n[seats.\(member.key)]\n"
+      out += "template = \(TeamRoster.tomlQuote(member.template))\n"
+      out += "harness = \"herdr\"\n"
+      out += "model = \"omlx/\(member.modelID)\"\n"
+      out += "provider = \"omlx\"\n"
+      out += "runtime = \"pi\"\n"
+      out += "role = \(TeamRoster.tomlQuote(member.role))\n"
+    }
+    return out
+  }
 }
