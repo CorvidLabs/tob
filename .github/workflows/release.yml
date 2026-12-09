@@ -46,4 +46,12 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${GITHUB_REF_NAME}" "${{ steps.pkg.outputs.asset }}" "${{ steps.pkg.outputs.checksum }}"
+        # A tag push alone publishes (REQ-ci-3): create the release object
+        # when missing (the v0.6.0 run failed here with "release not found"),
+        # then upload the assets. A pre-existing object goes straight to
+        # upload; an already-uploaded asset still fails visibly rather than
+        # silently overwriting.
+        run: |
+          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || \
+            gh release create "${GITHUB_REF_NAME}" --title "tob ${GITHUB_REF_NAME#v}" --notes "Release ${GITHUB_REF_NAME}."
+          gh release upload "${GITHUB_REF_NAME}" "${{ steps.pkg.outputs.asset }}" "${{ steps.pkg.outputs.checksum }}"
