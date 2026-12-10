@@ -7,18 +7,17 @@
   "title": "Agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
   "description": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
   "kind": "bug_fix",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "67980dc613141ada9e8a06fc3ce9b966b3ceaa33",
   "created_at": 1796864707,
-  "updated_at": 1796864715,
-  "affected_specs": [
-    "core"
-  ],
+  "updated_at": 1796865001,
+  "affected_specs": [],
   "affected_paths": [
     "Sources/tob/Commands/Agent.swift,Tests/TobKitTests/AgentCommandHarnessTests.swift,specs/core/requirements.md"
   ],
-  "no_spec_change": false,
-  "no_spec_change_rationale": "Grok round-3 minor 2: tob agent <unknown> status silently renders the roster; refuse with the seat named and the known seats listed",
+  "no_spec_change": true,
+  "no_spec_change_rationale": "TOB-6 (every failure exits non-zero with a plain message that says what to do next) already governs the behavior; this aligns the agent command with the existing criterion — no spec text changes",
   "acceptance_criteria": [
     "tob agent nosuchseat status exits 1 with a message naming 'nosuchseat' and listing the known seats; tob agent status (roster) and tob agent <known-seat> status are unchanged"
   ],
