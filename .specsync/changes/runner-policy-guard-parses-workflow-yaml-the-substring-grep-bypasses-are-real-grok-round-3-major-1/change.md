@@ -1,6 +1,6 @@
 ---
 id: runner-policy-guard-parses-workflow-yaml-the-substring-grep-bypasses-are-real-grok-round-3-major-1
-state: approved
+state: verifying
 type: bug_fix
 base_commit: eb8184f46cf1ba72b82754cec412637237d29544
 ---
