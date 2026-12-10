@@ -1,6 +1,6 @@
 ---
 id: daemon-runs-card-review-fixes-error-chip-newest-first
-state: verifying
+state: archived
 type: feature
 base_commit: 54be197f066da4cabc5635bb2287f8fb8b8944b0
 ---

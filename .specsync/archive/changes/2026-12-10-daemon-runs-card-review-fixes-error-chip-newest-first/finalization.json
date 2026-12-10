@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "daemon-runs-card-review-fixes-error-chip-newest-first",
+  "implementation_commit": "e1390a89207f1d37bc361b2a5445d6254b11bf14",
+  "implementation_tree": "80ae10e5c369c120cc06409b2a9643731de67b84",
+  "contract_digest": "3cb05f964a79eaa3a59c56c4d7d4d917fb61734fb982a4d0225103c8c0dc030b",
+  "workspace_digest": "b381b12228024c1c278a12fc779a655a37dcda74cc9dbf3add54dc8fb8fecbe2",
+  "closing_digest": "802f1fa765f36cc4f9cbd635c6eba5c5021d3e3329ac364de83e3f8d19dd045f",
+  "review_digest": "44fa6036d39e87fd2aa32ea7e8d9d769ba46ceb1efc01ab8611197ccd6a94d3c",
+  "finalization_digest": "652d45d0b855bd99472ee80c57db7d582ea88ba2c680e94dc847ee30550d7a5c",
+  "timestamp": 1796941450
+}
