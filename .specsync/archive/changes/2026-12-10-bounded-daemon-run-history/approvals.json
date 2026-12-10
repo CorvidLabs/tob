@@ -38,6 +38,13 @@
       "approved_delta_bases": {
         "daemon: REQUIREMENT REQ-daemon-5": "367df5fe387242c8bf6a85931c186cfd7bb299eba2dce88c18f4088398b691ef"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796938039,
+      "digest": "088b5619e162fa3c1fdfae81e07aa5501df69d772c1818314f92c3da5eec5b4d",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

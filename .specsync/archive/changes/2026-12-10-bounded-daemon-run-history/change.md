@@ -1,6 +1,6 @@
 ---
 id: bounded-daemon-run-history
-state: verifying
+state: archived
 type: feature
 base_commit: 6d493fc7f9f87bf7f71efcc0e7db7d50d18f6a0b
 ---
