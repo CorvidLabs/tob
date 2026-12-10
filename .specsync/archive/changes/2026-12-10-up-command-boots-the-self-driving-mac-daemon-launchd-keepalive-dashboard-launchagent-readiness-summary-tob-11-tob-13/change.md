@@ -1,6 +1,6 @@
 ---
 id: up-command-boots-the-self-driving-mac-daemon-launchd-keepalive-dashboard-launchagent-readiness-summary-tob-11-tob-13
-state: verifying
+state: archived
 type: feature
 base_commit: 54cdefb6d297f5a9a995a3b51145f36d3074e442
 ---
