@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "up-command-boots-the-self-driving-mac-daemon-launchd-keepalive-dashboard-launchagent-readiness-summary-tob-11-tob-13",
+  "implementation_commit": "d6a77ff9f3501cbc39e421384ff0636dd2fa7a75",
+  "implementation_tree": "fb5e2014c95e1784fdb54e9338e19e6a5001c3a9",
+  "contract_digest": "01b842664f3b0a49621118221074f08b7c52c340a2f7c70da8c246060075260f",
+  "workspace_digest": "d2388662412f5d9c3c54050042e46b7f5ed3e68cbae3f17dcb12a30483ec509e",
+  "closing_digest": "024615919794ce9eb260563f99e503f1bf6aca443ab20e0d4d35e01fbc1fde32",
+  "review_digest": "1f5bc1fc7e252b45b46934496054b019e66918e8bbb95f156acdc32d0f71d55a",
+  "finalization_digest": "05ee37680b1d9ffa2c565d29029a7a5ee7ace6a24513b5c2fef342cada106bad",
+  "timestamp": 1796884554
+}

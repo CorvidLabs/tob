@@ -113,6 +113,12 @@ struct DashboardInstall: ParsableCommand {
     var binary: String = "~/.local/bin/tob"
 
     mutating func run() throws {
+        try Self.install(binary: binary, dataDir: dataDir, interval: interval)
+    }
+
+    /// The install itself, callable without ArgumentParser's parse guard
+    /// (tob up reuses it so the two LaunchAgents cannot drift).
+    static func install(binary: String, dataDir: String, interval: Int) throws {
         let bin = DashboardDefaults.expand(binary).path
         guard FileManager.default.isExecutableFile(atPath: bin) else { throw ValidationError("No executable tob at \(bin).") }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
@@ -130,7 +136,19 @@ struct DashboardInstall: ParsableCommand {
         let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
         try data.write(to: DashboardDefaults.plist, options: .atomic)
         _ = DashboardDefaults.launchctl(["bootout", "\(DashboardDefaults.domain)/\(DashboardDefaults.label)"])
-        guard let r = DashboardDefaults.launchctl(["bootstrap", DashboardDefaults.domain, DashboardDefaults.plist.path]), r.exitCode == 0 else {
+        // Bootstrapping right after a bootout of a RUNNING agent can fail
+        // transiently (the old instance is still reaping — caught live:
+        // `tob up` run 2 failed while a direct `dashboard install` one
+        // second later succeeded). Retry with a short backoff.
+        var bootstrapped = false
+        for attempt in 0..<3 {
+            if let r = DashboardDefaults.launchctl(["bootstrap", DashboardDefaults.domain, DashboardDefaults.plist.path]), r.exitCode == 0 {
+                bootstrapped = true
+                break
+            }
+            if attempt < 2 { Thread.sleep(forTimeInterval: 1) }
+        }
+        guard bootstrapped else {
             throw ValidationError("launchctl bootstrap failed for \(DashboardDefaults.plist.path).")
         }
         print("Installed \(DashboardDefaults.label): runs \(bin) dashboard every \(max(interval, 10)) s, starts at login, restarts if it stops.")
