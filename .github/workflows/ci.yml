@@ -100,7 +100,7 @@ jobs:
             # runs-on (block lists, quoting, folded scalars, matrices, .yaml)
             # and fails closed on anything unresolvable. PyYAML probe first:
             # a missing parser exits 2 with a plain install hint.
-            python3 -c "import yaml" 2>/dev/null || { echo "::error title=Runner policy guard::PyYAML is missing on this runner — install it (python3 -m pip install pyyaml); the guard fails closed without it."; exit 1; }
+            python3 -c "import yaml" 2>/dev/null || { echo "::error title=Runner policy guard::PyYAML is missing on this runner — install it (python3 -m pip install pyyaml); the guard fails closed without it."; exit 2; }
             python3 scripts/runner-policy.py --phase private --files .github/workflows
           else
             echo "Repository is public: the next step checks that no workflow runs self-hosted."

@@ -126,12 +126,19 @@ def evaluate(file_path, phase):
         # file is scanned on its own.
         if "uses" in body:
             continue
-        # A job with no runs-on: GitHub runs it on ubuntu-latest — hosted.
         raw = body.get("runs-on")
         if raw is None:
+            # GitHub defaults a missing runs-on to ubuntu-latest, so the
+            # private phase rejects it; the public phase fails closed too —
+            # an unlabeled job is not a provable hosted label set, and the
+            # two phases stay symmetric (corvid-agent PR-#111 nit).
             if phase == "private":
                 violations.append(
                     f"{file_path}: job '{job_name}' has no runs-on — GitHub defaults it to ubuntu-latest (hosted), which violates the private phase (self-hosted everywhere)"
+                )
+            else:
+                violations.append(
+                    f"{file_path}: job '{job_name}' has no runs-on — not a provable GitHub-hosted label set; the guard fails closed (REQ-ci-1 two-phase)"
                 )
             continue
 
