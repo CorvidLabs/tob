@@ -1,6 +1,6 @@
 ---
 id: trust-blocked-maps-the-nested-status-state-from-the-live-terminal
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 54cdefb6d297f5a9a995a3b51145f36d3074e442
 ---
