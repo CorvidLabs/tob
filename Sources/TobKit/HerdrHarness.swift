@@ -351,8 +351,10 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
 
     /// Map a decoded `hc run --json` onto the launch handle and the outcome to
     /// record for it (design §2.1): a refused launch (`first_message.sent == false`)
-    /// settles the launch handle as an error outcome carrying the refusal reason;
-    /// a launched turn comes back with its turn number and no recorded launch
+    /// settles the launch handle as an error outcome carrying the refusal reason —
+    /// unless the terminal is already `blocked` (pi's trust dialog; hc refuses
+    /// to type into it), which settles `.blocked` and reaches the exit-9 branch
+    /// (Grok round-3 MAJOR 2); a launched turn comes back with its turn number and no recorded launch
     /// outcome (the first send that starts work settles that turn); a plain
     /// command run has no launch turn and settles `.noTurn`.
     static func launchPlan(from decoded: HarnessRunResult) -> (turn: Int?, outcome: Outcome?) {

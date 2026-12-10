@@ -279,8 +279,19 @@ final class HarnessFakeHcTests: XCTestCase {
 
         let outcome = try harness.wait(launchHandle, timeout: 5)
         XCTAssertEqual(outcome, .blocked, "the live trust-dialog shape (hc run exits 0 with sent:false and the terminal blocked) is the honest blocked outcome — not an error, not a timeout")
+
         // The conductor maps it to exit 9 (Agent.exitCode(for:)); no tob code
         // answers the dialog — the outcome carries no invented "done".
+    }
+
+    /// The LATE-blocked shape (the shipped trust-blocked wait mode): a launch
+    /// that was sent (sent: true) but whose wait settles on status blocked —
+    /// e.g. the dialog appears between send and settle — also surfaces
+    /// `.blocked`, never a timeout or done.
+    func testFakeHcWaitSettlingOnBlockedStatusSurfacesBlockedOutcome() throws {
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: "trust-blocked", refuseSeat: fakeHcRefuseSeat)
+        let outcome = try harness.wait(HarnessTurn(session: "t9f", turn: 3), timeout: 5)
+        XCTAssertEqual(outcome, .blocked, "a wait settling on status blocked is the honest blocked outcome")
     }
 
     /// The delivery-order pin: the herdr launch payload is [template, task] —
