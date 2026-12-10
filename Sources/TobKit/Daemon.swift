@@ -576,7 +576,11 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
                 slot: Self.slot(for: job, now: now, calendar: calendar),
                 job: job.name
             )
-            state.lastOutcomes[job.name] = record
+            // lastOutcomes stays job-less: the dictionary key already names the
+            // job, and the doc contract says the flat history carries it instead.
+            state.lastOutcomes[job.name] = DaemonRunRecord(
+                at: finished, outcome: result.outcome, slot: record.slot
+            )
             // q-10: the flat, bounded timeline the status table and the dashboard
             // render, appended after every job so a crash mid-run keeps it.
             state.record(record)

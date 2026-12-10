@@ -1013,6 +1013,7 @@ final class DaemonTests: XCTestCase {
             state.history[1].slot,
             Calendar.current.date(byAdding: .day, value: 2, to: today(atHour: 10, minute: 0))
         )
+        XCTAssertNil(state.lastOutcomes["notion-delta"]?.job, "the REAL run path keeps lastOutcomes job-less: the dictionary key names the job, the history carries it (corvid-agent, PR #120)")
     }
 
     /// The cap: a long-lived daemon cannot grow the state file without bound, and
@@ -1118,6 +1119,48 @@ final class DaemonTests: XCTestCase {
         XCTAssertNotNil(doneIndex)
         XCTAssertNotNil(errorIndex)
         XCTAssertTrue(doneIndex! < errorIndex!, "a timeline reads oldest first: \(table)")
+    }
+
+    /// The "five newest" SHALL has a cut: seven saved records render five, the
+    /// two oldest are dropped, and the header says "last 5 of 7" (corvid-agent,
+    /// PR #120: the 2-record pin never exercised the suffix).
+    func testStatusTableRendersOnlyTheFiveNewestOfMany() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let seatsFile = dir.appendingPathComponent("tob.toml")
+        try """
+        [seats.librarian]
+        harness = "herdr"
+        template = "vault-librarian"
+        runtime = "pi"
+        model = "omlx/m"
+        provider = "test"
+
+        [daemon]
+        tick_seconds = 30
+
+        [[daemon.jobs]]
+        name = "j"
+        seat = "librarian"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "x"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+        try "[providers.test]\n".write(
+            to: dir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        let env: [String: String] = ["TOB_CONFIG_HOME": dir.path]
+        let config = try DaemonConfig.load(env: env)
+        let stateURL = dir.appendingPathComponent("daemon-state.json")
+        var many = DaemonState()
+        let older = Date(timeIntervalSince1970: 1_800_000_000)
+        for i in 0..<7 {
+            many.record(DaemonRunRecord(at: older.addingTimeInterval(Double(i) * 60), outcome: "done", job: "job-\(i)"))
+        }
+        try many.save(url: stateURL)
+        let capped = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        XCTAssertTrue(capped.contains("last 5 of 7"), capped)
+        XCTAssertFalse(capped.contains("job-0") || capped.contains("job-1"), "only the five newest render: \(capped)")
+        XCTAssertTrue(capped.contains("job-2") && capped.contains("job-6"), capped)
     }
 
     private func firstIndex(of needle: String, in lines: [String]) -> Int? {
