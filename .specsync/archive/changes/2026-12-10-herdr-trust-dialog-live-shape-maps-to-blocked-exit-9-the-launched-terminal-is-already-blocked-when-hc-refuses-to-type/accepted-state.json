@@ -7,11 +7,11 @@
   "title": "Herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
   "description": "herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
   "kind": "bug_fix",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "ac7b1346df8da1872f8567b97b741c5af8b0ad89",
   "created_at": 1796863137,
-  "updated_at": 1796863348,
+  "updated_at": 1796863374,
   "affected_specs": [
     "core"
   ],

@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "6d61a41736cda59d2f6083450319c75451676b08",
+  "contract_digest": "c063ce45dfd3b5b9ddc38dc3a12a479c66d9fa9c7e695483902ef5fc2425ddfc",
+  "execution_digest": "f54e2a599efe9d2f96a475da04bc40772660086f1d1688f893fd58a0a7e3910c",
+  "workspace_digest": "65113f7ae47dfe598d1a3f1edfee57a7ff3cba906dbe11e38aeef2015094ae85",
+  "timestamp": 1796863355
+}

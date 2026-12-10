@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
+  "slug": "herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
+  "title": "Herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
+  "description": "herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
+  "kind": "bug_fix",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "ac7b1346df8da1872f8567b97b741c5af8b0ad89",
+  "created_at": 1796863137,
+  "updated_at": 1796863375,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/HerdrHarness.swift",
+    "Tests/TobKitTests/HarnessFakeHcTests.swift",
+    "specs/core/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": "Grok dogfood round 3 MAJOR 2: the live trust-dialog shape (hc run exits 0 with first_message.sent:false and the terminal already blocked) mapped to .error/exit 1, never reaching the exit-9 branch; map it to .blocked and pin the live shape in the fake-hc test",
+  "acceptance_criteria": [
+    "The live trust-dialog shape (hc run exits 0, sent:false, state blocked) surfaces as .blocked — tob harness run exits 9 with seat/session/cwd named; fake-hc test replays the live shape; delivery-order pin unchanged"
+  ],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no",
+    "spec_change": "yes"
+  }
+}

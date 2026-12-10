@@ -1,6 +1,6 @@
 ---
 id: herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type
-state: verifying
+state: archived
 type: bug_fix
 base_commit: ac7b1346df8da1872f8567b97b741c5af8b0ad89
 ---
