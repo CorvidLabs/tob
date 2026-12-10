@@ -163,11 +163,10 @@ jobs:
                 *) echo "::error title=Fixture replay::$name has an unknown expectation '$expect'"; rc=1;;
               esac
             done < <(python3 -c 'import json,sys
-import sys
-d=json.load(open(sys.argv[1]))
-d=d if isinstance(d,list) else [d]
-assert d, "empty expectations"
-[print(e["phase"]+"\t"+e["expect"]) for e in d]' "$fixture/expected.json") || { echo "::error title=Fixture replay::$name has unparsable or empty expected.json"; rc=1; }
+              d=json.load(open(sys.argv[1]))
+              d=d if isinstance(d,list) else [d]
+              assert d, "empty expectations"
+              [print(e["phase"]+"\t"+e["expect"]) for e in d]' "$fixture/expected.json") || { echo "::error title=Fixture replay::$name has unparsable or empty expected.json"; rc=1; }
           done
           exit $rc
 
