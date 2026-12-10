@@ -7,11 +7,11 @@
   "title": "Party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
   "description": "party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "0b8625081b74be8ffd5e1c60ff515df197057b0e",
   "created_at": 1796921530,
-  "updated_at": 1796921773,
+  "updated_at": 1796922588,
   "affected_specs": [
     "core"
   ],

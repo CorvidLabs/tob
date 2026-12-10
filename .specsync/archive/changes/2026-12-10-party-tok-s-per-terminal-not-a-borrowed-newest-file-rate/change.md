@@ -1,6 +1,6 @@
 ---
 id: party-tok-s-per-terminal-not-a-borrowed-newest-file-rate
-state: verifying
+state: archived
 type: feature
 base_commit: 0b8625081b74be8ffd5e1c60ff515df197057b0e
 ---

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
+  "slug": "party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
+  "title": "Party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
+  "description": "party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "0b8625081b74be8ffd5e1c60ff515df197057b0e",
+  "created_at": 1796921530,
+  "updated_at": 1796922590,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/PartyDps.swift",
+    "Sources/TobKit/PiSessionUsage.swift",
+    "Tests/TobKitTests/PartyDpsTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Two terminals sharing one cwd each render their own session's rate; a non-pi terminal (zsh, grok) renders the missing marker, never a borrowed rate; all other REQ-core-54 criteria unchanged"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
