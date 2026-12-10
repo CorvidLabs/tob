@@ -1145,6 +1145,15 @@ the exit-9 branch is the honest one, and the fake-client test SHALL replay
 the live shape (`sent: false` + `state: blocked`), not an invented
 `sent: true` + later blocked wait.
 
+Hardened by the Grok external audit (2026-12-07): the daemon rune socket
+serves commands as the daemon's user, so a connection whose peer identity
+CANNOT be determined (`getpeereid` fails) SHALL be closed unread, not served;
+the socket file's `chmod(0o600)` failure SHALL be an error, never an ignored
+result. The daemon-ownership acceptance criterion "keeps working after the
+launching tob process exits" SHALL be pinned by a real second-process test:
+one process spawns through the daemon socket, a different process reads the
+session's status. All other REQ-core-54 acceptance criteria are unchanged.
+
 Acceptance Criteria:
 
 - A herdr template launch whose terminal is blocked on the trust dialog makes
@@ -1153,6 +1162,26 @@ Acceptance Criteria:
   `sent: false` + `state: blocked` shape).
 - The herdr path's task delivery order is pinned by a fake-client test:
   template body first, task second - the same order the rune path pins.
+- A rune seat spawned via the daemon survives its caller: after the spawning
+  process exits, the session still runs and answers, and `tob agent status`
+  shows it with its state — pinned by a test where the spawn happens in one
+  process and the status read in a different process.
+- `tob daemon` start is idempotent: starting an already-running daemon is a
+  no-op that exits 0; a stopped daemon is started transparently by the first
+  command that needs it.
+- `tob agent status` prints one row per live seat across both backends with
+  columns: name, backend (rune or herdr), state, and tok/s. Herdr rows come
+  from `hc ls` sampling; rune rows come from the daemon's rune sessions.
+- Each row's tok/s comes from that session itself (PiSessionUsageSampler over
+  the driven pi session JSONL), never from oMLX machine-wide counters; a
+  session with no rate yet prints a missing marker, not a guess.
+- A rune launch with a template delivers the template body as the agent's
+  first message, matching herdr's dispatch behavior; a test pins it.
+- The daemon socket peer-check: a connection whose peer identity cannot be
+  determined is closed unread (unit test); a chmod failure on the socket file
+  refuses the bind with a plain error (unit test).
+- The real seats configuration is not modified by this change, and `hc`'s
+  behavior is unchanged.
 
 ### REQ-core-56
 
