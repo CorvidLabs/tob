@@ -262,6 +262,19 @@ final class WordingDriftTests: XCTestCase {
         let clause = String(spec[clauseStart.lowerBound..<spec.index(clauseStart.lowerBound, offsetBy: 300, limitedBy: spec.endIndex)!])
         XCTAssertFalse(clause.contains("`flint`"), "the worker clause never names the retired flint seat: \(clause.prefix(160))")
         XCTAssertTrue(clause.contains("seats-config seat name"), "the worker clause names the seats-config vocabulary: \(clause.prefix(160))")
+        // The clause and the shipped help must agree (corvid-agent, PR #118):
+        // the clause's example seats appear in Quest's help text, and the
+        // retired `qwen` roster key does not.
+        let help = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Sources/tob/Commands/Quest.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(help.contains("e.g. qwen4 | bonsai | none"), "the sub help's seat examples match the spec clause: the help must carry the same vocabulary")
+        XCTAssertFalse(help.contains("e.g. qwen |"), "the help never names the retired roster key `qwen` as a seat")
     }
 
     // MARK: - front-door docs
