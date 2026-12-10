@@ -255,7 +255,7 @@ No tob agent-facing command may import `HcClient` or the rune types directly; it
 
 - **`tob agent status`** — asks the Harness (`ls` + `read`/`status`) whether the agent's session is
   alive and what it is doing. It must not shell out.
-- **Quest subquests** — `tob quest sub q-<n> <goal> --worker <qwen|flint|none>` spawns a driving
+- **Quest subquests** — `tob quest sub q-<n> <goal> --worker <qwen|bonsai|none>` spawns a driving
   session per sub through the trait, waits its settle outcome, reads its transcript, and
   **freezes / preserves** it on block; the human decides to kill it (adopted F12, harness). The worker
   choice is an orchestrator seat, not a backend choice.

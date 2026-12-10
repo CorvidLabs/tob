@@ -21,12 +21,12 @@ round or as a Chough ticket.
 | Seat | Model | Template | Job |
 |---|---|---|---|
 | Lead / orchestrator | GLM-5.3-Flash | `glm53-lead`, `glm53-orchestrator` | Plan, delegate, check, merge. Never writes product code, never approves. |
-| Worker | DeepSeek V4.1 Flash Coder | `deepseek-worker` | Code and tests for one scoped task, in its own clone. |
-| Writer | Qwen3.8, Inkling-2-Mini, Flint (after code), GLM | `<model>-writer` | Its own `agents/<slug>/` folder plus one assigned doc. |
-| Primary reviewer | Qwen3.8 | `qwen38-reviewer` | Read-only diff review. |
-| Second reviewer | Inkling-2-Mini | `inkling2-reviewer` | Another model family, catches what Qwen misses. |
-| Deep reviewer | DeepSeek V4.1 Flash Coder | `deepseek-reviewer` | Only code DeepSeek did not write. |
-| Checker | Qwen3.8 | `qwen38-checker` | Read-only check of records before every human gate. |
+| Worker / general agent | Qwen4-35B-A3B | `qwen4-worker` | Code and tests for one scoped task, in its own clone. |
+| Writer | Qwen4-35B-A3B | `qwen4-writer` | Its own `agents/<slug>/` folder plus one assigned doc. |
+| Primary reviewer | Qwen4-35B-A3B | `qwen4-reviewer` | Read-only diff review. |
+| Second reviewer | GLM-5.3-Flash | `glm53-reviewer` | Another model family, catches what Qwen misses. |
+| Intern, coding and review | Ternary-Bonsai-2.5 | `bonsai-worker`, `bonsai-reviewer` | Small, tightly-scoped coding tasks; review of a diff the Bonsai seat did not write. |
+| Checker | Qwen4-35B-A3B | `qwen4-checker` | Read-only check of records before every human gate. |
 
 The reviewer pair Qwen + Inkling exists because of the 2026-11-20
 known-answer tests: together they found all six R1 items and their misses do
@@ -74,7 +74,7 @@ prints before anything else. Deltas live only at
 `.specsync/changes/<id>/deltas/<module>.md`. The lead writes the records and
 commits, then starts the worker in that same checkout and does not edit while
 the worker runs. Nothing commits while `chough change ready <id>` exits 1.
-Before any human gate, `qwen38-checker` re-reads the records.
+Before any human gate, `qwen4-checker` re-reads the records.
 
 ## The hc commands
 

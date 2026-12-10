@@ -13,7 +13,7 @@ struct AgentStatus: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
 
-    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default ~/Development/_tob/docs/evidence/flint-scores.jsonl).")
+    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default ~/Development/_tob/docs/evidence/scores.jsonl).")
     var scorecard: [String] = []
 
     @Flag(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
@@ -46,7 +46,7 @@ struct AgentStatus: AsyncParsableCommand {
         let kit = TobKit()
         var scorecardPaths: [URL] = []
         if scorecard.isEmpty {
-            scorecardPaths.append(kit.tobWorkspace.appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false))
+            scorecardPaths.append(kit.tobWorkspace.appendingPathComponent("docs/evidence/scores.jsonl", isDirectory: false))
         }
         for raw in scorecard {
             scorecardPaths.append(URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: false))

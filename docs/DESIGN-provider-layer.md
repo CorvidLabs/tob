@@ -1,7 +1,7 @@
 ---
 title: "Provider layer design — any OpenAI-compatible AI endpoint as a provider profile"
 date: 2026-11-24
-author_model: omlx/flint-oQ4e
+author_model: omlx/flint-oQ4e (2026-11-24; the authoring model, retired 2026-12-06 — provenance, not a current seat)
 family: Recursive
 role: worker / designer
 kind: design
@@ -39,7 +39,7 @@ window.
    `/api/status`, `/v1/models/status`, `/admin/api/usage`), surfaced as `tob omlx status`
    (`--url`, `--range`, `--json`).
 3. **The Herdr templates** pin seat → model: `glm53-orchestrator` → `omlx/GLM-5.3-Flash-oQ4e-mtp`,
-   `qwen38-checker` → `omlx/Qwen4-35B-A3B-oQ6e-mtp`, `deepseek-worker` → `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX`, and so on.
+   `qwen4-checker` → `omlx/Qwen4-35B-A3B-oQ6e-mtp`, `bonsai-worker` → `omlx/Ternary-Bonsai-2.5-27B-mlx-2bit`, and so on.
 
 The provider layer therefore answers: *any OpenAI-compatible AI endpoint as a provider
 profile* — oMLX, Ollama, llama.cpp, cloud — represented uniformly, bound per seat, and
@@ -75,7 +75,7 @@ This change delivers the design only. It does not add the registry, the CLI, or 
       "apiKey": "!security find-generic-password -s omlx-agents -w",
       "models": [
         { "id": "Qwen3.8-27B-oQ6e-mtp", "contextWindow": 262144, "maxTokens": 32768, ... },
-        { "id": "flint-oQ4e", "contextWindow": 262144, "maxTokens": 65536, ... },
+        { "id": "Qwen4-35B-A3B-oQ6e-mtp", "contextWindow": 262144, "maxTokens": 32768, ... },
         { "id": "GLM-5.3-Flash-oQ4e-mtp", "contextWindow": 262144, "maxTokens": 65536, ... }
       ]
     }
@@ -109,7 +109,7 @@ api_key_ref = "tob.127.0.0.1:8000/omlx"   # Keychain item (origin-namespaced §3
 [providers.omlx.models]
 "GLM-5.3-Flash-oQ4e-mtp" = { context_window = 262144, max_tokens = 65536 }
 "Qwen3.8-27B-oQ6e-mtp" = { context_window = 262144, max_tokens = 32768 }
-"flint-oQ4e" = { context_window = 262144, max_tokens = 65536 }
+"Qwen4-35B-A3B-oQ6e-mtp" = { context_window = 262144, max_tokens = 32768 }
 ```
 
 ### 3.1 Fields
@@ -202,10 +202,10 @@ origin its explicitly bound profile names, with that profile's key.
 |---|---|---|---|---|
 | Lead / orchestrator | `glm53-orchestrator` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
 | Second reviewer (other family) | `glm53-reviewer` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
-| Primary reviewer / everyday chat / checker | `qwen38-reviewer`, `qwen38-checker` | `omlx/Qwen3.8-27B-oQ6e-mtp` | `omlx` | `Qwen3.8-27B-oQ6e-mtp` |
-| Worker | `deepseek-worker` | `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` | `omlx` | `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` |
-| Deep reviewer | `deepseek-reviewer` | `omlx/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` | `omlx` | `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX` |
-| Writer / agent-docs | `qwen38-writer` | `omlx/Qwen4-35B-A3B-oQ6e-mtp` | `omlx` | `Qwen4-35B-A3B-oQ6e-mtp` |
+| General agent / primary reviewer / everyday chat / checker | `qwen4-worker`, `qwen4-reviewer`, `qwen4-checker` | `omlx/Qwen4-35B-A3B-oQ6e-mtp` | `omlx` | `Qwen4-35B-A3B-oQ6e-mtp` |
+| Worker (intern, coding) | `bonsai-worker` | `omlx/Ternary-Bonsai-2.5-27B-mlx-2bit` | `omlx` | `Ternary-Bonsai-2.5-27B-mlx-2bit` |
+| Deep reviewer (intern, review) | `bonsai-reviewer` | `omlx/Ternary-Bonsai-2.5-27B-mlx-2bit` | `omlx` | `Ternary-Bonsai-2.5-27B-mlx-2bit` |
+| Writer / agent-docs | `qwen4-writer` | `omlx/Qwen4-35B-A3B-oQ6e-mtp` | `omlx` | `Qwen4-35B-A3B-oQ6e-mtp` |
 | Orchestration lead | `glm53-lead` | `omlx/GLM-5.3-Flash-oQ4e-mtp` | `omlx` | `GLM-5.3-Flash-oQ4e-mtp` |
 
 Mapping rules:
@@ -413,7 +413,7 @@ api_key_ref = "tob.127.0.0.1:8000/omlx"   # origin-namespaced (§3.2)
 [providers.omlx.models]
 "GLM-5.3-Flash-oQ4e-mtp" = { context_window = 262144, max_tokens = 65536 }
 "Qwen3.8-27B-oQ6e-mtp" = { context_window = 262144, max_tokens = 32768 }
-"flint-oQ4e" = { context_window = 262144, max_tokens = 65536 }
+"Qwen4-35B-A3B-oQ6e-mtp" = { context_window = 262144, max_tokens = 32768 }
 ```
 
 - `base_url = http://127.0.0.1:8000/v1`, `api_key_ref = tob.127.0.0.1:8000/omlx` — the agents'
@@ -424,8 +424,8 @@ api_key_ref = "tob.127.0.0.1:8000/omlx"   # origin-namespaced (§3.2)
   name (Fable delta round 2).
 - No literal keys anywhere in the repo, docs or config.
 - Orchestra seats map: `glm53-orchestrator` / `glm53-reviewer` → `omlx` / `GLM-5.3-Flash-oQ4e-mtp`;
-  `qwen38-checker` / `qwen38-reviewer` → `omlx` / `Qwen3.8-27B-oQ6e-mtp`; `deepseek-worker` /
-  `deepseek-reviewer` → `omlx` / `DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-MLX`.
+  `qwen4-worker` / `qwen4-reviewer` / `qwen4-checker` → `omlx` / `Qwen4-35B-A3B-oQ6e-mtp`;
+  `bonsai-worker` / `bonsai-reviewer` → `omlx` / `Ternary-Bonsai-2.5-27B-mlx-2bit`.
 - `tob omlx status` already implements the oMLX client surface; the omlx profile's client reuses the `OmlxClient` implementation — but the status surface stays OUT of provider resolution: it is a human machine-status tool that keeps the `$OMLX_API_KEY` / Keychain `omlx` (main key) surface and its `/admin/api/usage` call; it is not a model-facing client, and agents are not expected to run it.
 
 ### 8.2 Cloud — worked example

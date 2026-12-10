@@ -9,7 +9,7 @@ spec: dashboard.spec.md
 The real automated tests that exist today for the dashboard module:
 
 - `Tests/TobKitTests/DashboardTests.swift` — `DashboardTests` (run with `swift test`, also in CI `.github/workflows/ci.yml`):
-  - `testModelKeyFromAgentName` — terminal-name → team-model mapping; `orch-starling-55` → glm, `chk2-starling-55` → qwen, `w-pi-tob` → flint, non-pi → nil (REQ-dash-5).
+  - `testModelKeyFromAgentName` — terminal-name → team-model mapping; `orch-starling-55` → glm, `chk2-starling-55` → qwen, `w-pi-tob` → qwen, non-pi → nil (REQ-dash-5).
   - `testDownloadRateAndETA` — speed/ETA math; nil previous → no speed; shrinking folder → no speed (REQ-dash-3).
   - `testDownloadStatusReadsOnlyTheLastRun` — status judged from the lines after the last `START` (REQ-dash-2, REQ-dash-3).
   - `testRateWindowKeepsFifteenMinutesAndUsesTheOldestAsBaseline` — 15-minute window, oldest sample as baseline, burst averaging (REQ-dash-3).
