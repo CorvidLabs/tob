@@ -1,6 +1,6 @@
 ---
 id: grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked
-state: draft
+state: verifying
 type: bug_fix
 base_commit: 54cdefb6d297f5a9a995a3b51145f36d3074e442
 ---
@@ -17,7 +17,7 @@ grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked
 
 ## Acceptance Criteria
 
-- <!-- TODO: add observable acceptance criteria -->
+- A remote reusable-workflow call fails the guard in both phases (fixture verified); local ./ callees pass with their callee checked; the 12-fixture metadata replay is green and cannot pass vacuously
 
 ## No-spec Rationale
 

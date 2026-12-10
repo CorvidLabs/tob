@@ -1,4 +1,42 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796881253,
+      "digest": "6d3b4cfea7bd13606bff57d82cc20d154f218b8f6ea2e5a1eee6fa431a8fe7a5",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
+        "title": "Grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
+        "description": "grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          "scripts/runner-policy.py,scripts/runner-policy-fixtures,.github/workflows/ci.yml"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": "Grok round-4 MAJOR A: remote reusable-workflow uses: callees are never scanned — fail closed in both phases",
+        "acceptance_criteria": [
+          "A remote reusable-workflow call fails the guard in both phases (fixture verified); local ./ callees pass with their callee checked; the 12-fixture metadata replay is green and cannot pass vacuously"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "1e41f5d121bf710ebdc5a88cafa98ba20b3f9165aae3d7300950be70b58b9a0a"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "1c9a9b91d2ba2e7225e6a26ac20c6fb9c499623b29a1c6e3cd43a4e822f740d6"
+      }
+    }
+  ],
   "reopenings": []
 }
