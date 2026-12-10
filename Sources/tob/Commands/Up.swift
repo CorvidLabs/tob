@@ -98,9 +98,10 @@ struct UpRun: AsyncParsableCommand {
 
     mutating func run() async throws {
         let failures = try Self.boot()
-        print(try UpCommand.readiness(failures: failures))
+        let (summary, allFailures) = try UpCommand.readiness(failures: failures)
+        print(summary)
         for note in Self.drainBootNotes() { print(note) }
-        if !failures.isEmpty { throw ExitCode(1) }
+        if !allFailures.isEmpty { throw ExitCode(1) }
     }
 
     /// The boot itself, separated from ArgumentParser so tests exercise the
@@ -135,21 +136,36 @@ struct UpRun: AsyncParsableCommand {
         do {
             try FileManager.default.createDirectory(at: UpDefaults.launchAgentsDir, withIntermediateDirectories: true)
             let data = try PropertyListSerialization.data(fromPropertyList: daemonPlist, format: .xml, options: 0)
-            try data.write(to: UpDefaults.plist, options: .atomic)
-            _ = UpDefaults.launchctlExit(["bootout", "\(UpDefaults.domain)/\(UpDefaults.daemonLabel)"])
-            // Same race as the dashboard agent (caught live: bootstrapping a
-            // label whose previous instance is still reaping fails
-            // transiently): retry with a short backoff.
-            var daemonBootstrapped = false
-            for attempt in 0..<3 {
-                if UpDefaults.launchctlExit(["bootstrap", UpDefaults.domain, UpDefaults.plist.path]) == 0 {
-                    daemonBootstrapped = true
-                    break
-                }
-                if attempt < 2 { Thread.sleep(forTimeInterval: 1) }
+            // Idempotence (PR #113): if the plist on disk already byte-matches
+            // the would-be plist and the agent is already installed (launchctl
+            // print exits 0), skip the write + bootout + bootstrap — a second
+            // `tob up` changes nothing, leaving the plist mtime untouched.
+            let byteMatches: Bool
+            if let existing = try? Data(contentsOf: UpDefaults.plist) {
+                byteMatches = existing == data
+            } else {
+                byteMatches = false
             }
-            if !daemonBootstrapped {
-                failures.append("launchctl bootstrap failed for the daemon agent (\(UpDefaults.plist.path))")
+            if byteMatches,
+               UpDefaults.launchctlExit(["print", "\(UpDefaults.domain)/\(UpDefaults.daemonLabel)"]) == 0 {
+                bootNotesStore.append("daemon keepalive agent: already installed")
+            } else {
+                try data.write(to: UpDefaults.plist, options: .atomic)
+                _ = UpDefaults.launchctlExit(["bootout", "\(UpDefaults.domain)/\(UpDefaults.daemonLabel)"])
+                // Same race as the dashboard agent (caught live: bootstrapping a
+                // label whose previous instance is still reaping fails
+                // transiently): retry with a short backoff.
+                var daemonBootstrapped = false
+                for attempt in 0..<3 {
+                    if UpDefaults.launchctlExit(["bootstrap", UpDefaults.domain, UpDefaults.plist.path]) == 0 {
+                        daemonBootstrapped = true
+                        break
+                    }
+                    if attempt < 2 { Thread.sleep(forTimeInterval: 1) }
+                }
+                if !daemonBootstrapped {
+                    failures.append("launchctl bootstrap failed for the daemon agent (\(UpDefaults.plist.path))")
+                }
             }
         } catch {
             failures.append("could not write the daemon LaunchAgent: \(error.localizedDescription)")
@@ -192,7 +208,8 @@ struct UpStatus: ParsableCommand {
 
     mutating func run() throws {
         // The status subcommand probes without booting — no settle poll.
-        print(try UpCommand.readiness(failures: [], settleSeconds: 0))
+        let (summary, _) = try UpCommand.readiness(failures: [], settleSeconds: 0)
+        print(summary)
     }
 }
 
@@ -206,7 +223,7 @@ struct UpError: Error, CustomStringConvertible {
 extension UpCommand {
     /// The one-screen readiness summary (REQ-core-60): daemon, dashboard,
     /// live seats, scheduled jobs. Plain lines, secrets never (TOB-4).
-    static func readiness(failures: [String], settleSeconds: Int = 6) throws -> String {
+    static func readiness(failures: [String], settleSeconds: Int = 6) throws -> (String, [String]) {
         var lines: [String] = []
         // The boot just asked launchd to start the daemon; the spawn takes a
         // moment to acquire the lock (caught live: run 1's summary said "not
@@ -248,13 +265,24 @@ extension UpCommand {
             lines.append("scheduled jobs: none readable — \(error.localizedDescription)")
         }
 
-        if !failures.isEmpty {
+        // Readiness (PR #113): a settle poll that ends with the daemon not
+        // running, or the daemon keepalive agent's launchctl print failing,
+        // means the Mac is not up — it is a failure, not a soft warning, so
+        // run() prints FAILED and exits non-zero.
+        var allFailures = failures
+        if settleSeconds > 0, !daemonUp {
+            allFailures.append("daemon not running after settle")
+        }
+        if !daemonAgentUp {
+            allFailures.append("daemon keepalive agent not installed")
+        }
+        if !allFailures.isEmpty {
             lines.append("")
             lines.append("FAILED to start:")
-            failures.forEach { lines.append("  - \($0)") }
+            allFailures.forEach { lines.append("  - \($0)") }
         } else {
             lines.append("up. the Mac drives itself from here — you answer the gates.")
         }
-        return lines.joined(separator: "\n")
+        return (lines.joined(separator: "\n"), allFailures)
     }
 }
