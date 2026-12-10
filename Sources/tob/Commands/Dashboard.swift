@@ -113,6 +113,12 @@ struct DashboardInstall: ParsableCommand {
     var binary: String = "~/.local/bin/tob"
 
     mutating func run() throws {
+        try Self.install(binary: binary, dataDir: dataDir, interval: interval)
+    }
+
+    /// The install itself, callable without ArgumentParser's parse guard
+    /// (tob up reuses it so the two LaunchAgents cannot drift).
+    static func install(binary: String, dataDir: String, interval: Int) throws {
         let bin = DashboardDefaults.expand(binary).path
         guard FileManager.default.isExecutableFile(atPath: bin) else { throw ValidationError("No executable tob at \(bin).") }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
