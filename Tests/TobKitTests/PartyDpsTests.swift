@@ -458,4 +458,39 @@ final class PartyDpsTests: XCTestCase {
         XCTAssertFalse(runeLine!.contains("nil"), "the missing rate never prints a nil placeholder: \(runeLine!)"
         )
     }
+
+    /// Grok round 5 (q-8): the 5-second skew lookback must never hand a
+    /// terminal a session that STARTED BEFORE the terminal when a session
+    /// at/after the anchor exists. The old predicate kept the earliest
+    /// header with started >= anchor - 5s, so a session begun 3s before the
+    /// terminal won over the terminal's own later session (the pin below
+    /// spaces them 2s inside / 2s after — inside the old window, both).
+    /// Failing-first: at the merged #115 code this pin picks the earlier file.
+    func testSelectorNeverLetsTheSkewLookbackStealAnEarlierSession() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-skew-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sharedCwd = root.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: sharedCwd, withIntermediateDirectories: true)
+        let earlier = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 150, durationMs: 3000)
+        sleep(1)
+        let own = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 100, durationMs: 1000)
+        let withMillis = ISO8601DateFormatter()
+        withMillis.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        // The terminal was created at -2s; an earlier session's header says
+        // -4s (inside the 5s lookback); the terminal's OWN session says -1s.
+        let earlierHeader: [String: Any] = ["type": "session", "version": 3, "id": "earlier", "timestamp": withMillis.string(from: Date().addingTimeInterval(-4)), "cwd": sharedCwd.path]
+        let ownHeader: [String: Any] = ["type": "session", "version": 3, "id": "own", "timestamp": withMillis.string(from: Date().addingTimeInterval(-1)), "cwd": sharedCwd.path]
+        let earlierExisting = try String(contentsOf: earlier, encoding: .utf8)
+        try (String(data: try JSONSerialization.data(withJSONObject: earlierHeader), encoding: .utf8)! + "\n" + earlierExisting).write(to: earlier, atomically: true, encoding: .utf8)
+        let ownExisting = try String(contentsOf: own, encoding: .utf8)
+        try (String(data: try JSONSerialization.data(withJSONObject: ownHeader), encoding: .utf8)! + "\n" + ownExisting).write(to: own, atomically: true, encoding: .utf8)
+        let anchor = Date().addingTimeInterval(-2)
+        let picked = PiSessionUsageSampler.sessionStartingClosestAfter(
+            cwd: sharedCwd, anchor: anchor, sessionsRoot: root
+        )
+        XCTAssertEqual(picked?.standardizedFileURL.path, own.standardizedFileURL.path,
+                       "the terminal's own session (starting at/after the anchor) wins over an earlier session inside the skew window")
+    }
 }
