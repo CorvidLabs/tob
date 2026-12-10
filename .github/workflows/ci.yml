@@ -68,11 +68,13 @@ jobs:
 
   # Runner-policy guard (REQ-ci-1 enforcement, Grok audit 2026-12-07): prose
   # did not stop release.yml landing self-hosted on a branch, so a job
-  # enforces the runner choices. Two-phase (REQ-ci-1): private = the guard
-  # fails when release.yml runs on a HOSTED runner (paid minutes for nothing
-  # — the 2026-12-09 budget exhaustion); public = it fails when any workflow
-  # still names a self-hosted runner. The guard itself runs self-hosted: an
-  # exhausted budget refuses to start hosted jobs at all.
+  # enforces the runner choices. Two-phase (REQ-ci-1), YAML-real
+  # (scripts/runner-policy.py): private = every job in every workflow must
+  # run self-hosted (paid minutes for nothing otherwise — the 2026-12-09
+  # budget exhaustion); public = every job must be a GitHub-hosted label set
+  # (custom labels can route to a self-hosted fleet without the literal
+  # token). The guard itself runs self-hosted: an exhausted budget refuses
+  # to start hosted jobs at all.
   guard:
     name: Runner policy guard
     runs-on: [self-hosted, macOS, ARM64]
@@ -103,8 +105,30 @@ jobs:
           if [ "$IS_PRIVATE" != "true" ]; then
             python3 scripts/runner-policy.py --phase public --files .github/workflows
           else
-            echo "Repository is private: self-hosted CI jobs are allowed (the private-phase step checked release.yml above)."
+            echo "Repository is private: self-hosted CI jobs are allowed (the private-phase step checked every job in every workflow above)."
           fi
+      - name: Fixture replay — the guard must reject every bypass and accept the passing shapes
+        run: |
+          set -euo pipefail
+          rc=0
+          for fixture in scripts/runner-policy-fixtures/*/; do
+            name="$(basename "$fixture")"
+            case "$name" in
+              private-ok)
+                python3 scripts/runner-policy.py --phase private --files "$fixture/.github/workflows" >/dev/null || { echo "::error title=Fixture replay::$name must pass the private phase"; rc=1; }
+                ;;
+              public-ok)
+                python3 scripts/runner-policy.py --phase public --files "$fixture/.github/workflows" >/dev/null || { echo "::error title=Fixture replay::$name must pass the public phase"; rc=1; }
+                ;;
+              b4-hosted-ci-private)
+                python3 scripts/runner-policy.py --phase private --files "$fixture/.github/workflows" >/dev/null 2>&1 && { echo "::error title=Fixture replay::$name must FAIL the private phase"; rc=1; }
+                ;;
+              *)
+                python3 scripts/runner-policy.py --phase public --files "$fixture/.github/workflows" >/dev/null 2>&1 && { echo "::error title=Fixture replay::$name must FAIL the public phase"; rc=1; }
+                ;;
+            esac
+          done
+          exit $rc
 
   build:
     needs: archive

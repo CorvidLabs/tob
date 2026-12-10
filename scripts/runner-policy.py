@@ -36,10 +36,8 @@ except ImportError:
     print("::error title=Runner policy guard::PyYAML is not available — the guard cannot parse workflows and fails closed (install PyYAML on the runner).", file=sys.stderr)
     sys.exit(2)
 
-HOSTED_MARKERS = (
-    "ubuntu-latest", "ubuntu-", "macos-", "windows-",
-    "macos-latest", "windows-latest",
-)
+HOSTED_EXACT = {"ubuntu-latest", "macos-latest", "windows-latest"}
+HOSTED_PREFIXES = ("ubuntu-", "macos-", "windows-")
 
 
 def is_self_hosted_label_list(labels):
@@ -73,6 +71,22 @@ def looks_hosted(labels):
     return False
 
 
+def all_hosted(labels):
+    """The public phase is an ALLOWLIST (corvid-agent PR-#111 review): a job
+    is compliant only when EVERY label is a recognised GitHub-hosted label.
+    Anything else — custom labels that route to a self-hosted fleet without
+    the literal 'self-hosted' token, empty lists, odd types — is a violation."""
+    if isinstance(labels, str):
+        labels = [labels]
+    if not labels:
+        return False
+    for label in labels:
+        text = str(label).strip().lower()
+        if text not in HOSTED_EXACT and not text.startswith(HOSTED_PREFIXES):
+            return False
+    return True
+
+
 def collect_jobs(doc):
     """Every job in the workflow: top-level jobs plus the jobs of each
     reusable-workflow call's target file is out of scope (the target file is
@@ -92,7 +106,18 @@ def evaluate(file_path, phase):
         violations.append(f"{file_path}: unparsable YAML ({error}) — the guard fails closed")
         return violations
 
+    if not isinstance(doc, dict):
+        violations.append(f"{file_path}: workflow is not a mapping ({type(doc).__name__}) — the guard fails closed")
+        return violations
+
     for job_name, body in collect_jobs(doc):
+        if not isinstance(body, dict):
+            violations.append(f"{file_path}: job '{job_name}' body is not a mapping — the guard fails closed")
+            continue
+        # A reusable-workflow caller has no runner of its own; the called
+        # file is scanned on its own.
+        if "uses" in body:
+            continue
         # A job with no runs-on: GitHub runs it on ubuntu-latest — hosted.
         raw = body.get("runs-on")
         if raw is None:
@@ -110,9 +135,9 @@ def evaluate(file_path, phase):
 
         selfhosted = is_self_hosted_label_list(raw)
 
-        if phase == "public" and selfhosted:
+        if phase == "public" and not all_hosted(raw):
             violations.append(
-                f"{file_path}: job '{job_name}' runs self-hosted while the repository is public — every workflow must be hosted-only at the visibility switch (REQ-ci-1 two-phase)"
+                f"{file_path}: job '{job_name}' runs-on {raw!r} is not a GitHub-hosted label set — at the visibility switch every job must be hosted-only, and custom labels can route to a self-hosted fleet without the literal token (REQ-ci-1 two-phase)"
             )
         if phase == "private" and not selfhosted:
             detail = "hosted labels" if looks_hosted(raw) else "labels without self-hosted"
