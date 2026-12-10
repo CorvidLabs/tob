@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "b08d3487b0a4713854fcf9a541ba412de3dece99",
+  "contract_digest": "6d3b4cfea7bd13606bff57d82cc20d154f218b8f6ea2e5a1eee6fa431a8fe7a5",
+  "execution_digest": "7963d63573d105298f2f541909a6cb16ee90cb5103666b6e1a8f80fb7f947107",
+  "workspace_digest": "11ad5d19a2512faa7b64bc365642a360e046356761ddadd30fca94e507b37fd9",
+  "timestamp": 1796881664
+}

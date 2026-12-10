@@ -7,11 +7,11 @@
   "title": "Grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
   "description": "grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
   "kind": "bug_fix",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "54cdefb6d297f5a9a995a3b51145f36d3074e442",
   "created_at": 1796880229,
-  "updated_at": 1796881347,
+  "updated_at": 1796881675,
   "affected_specs": [
     "ci"
   ],
