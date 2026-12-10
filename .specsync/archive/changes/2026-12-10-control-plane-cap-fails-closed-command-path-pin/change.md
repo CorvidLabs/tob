@@ -1,6 +1,6 @@
 ---
 id: control-plane-cap-fails-closed-command-path-pin
-state: verifying
+state: archived
 type: feature
 base_commit: d9b4e62af451ad2a301850ea7d5e9828cdf57737
 ---
