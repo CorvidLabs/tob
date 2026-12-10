@@ -207,6 +207,14 @@ extension PiSessionUsageSampler {
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let plain = ISO8601DateFormatter()
+        // Closest start wins (Grok round 5, q-8): the session whose header
+        // timestamp is nearest the terminal's anchor, within the 5-second
+        // skew window. The merged #115 predicate kept the EARLIEST header
+        // with started >= anchor - 5s, so a session begun up to 5s BEFORE
+        // the terminal beat the terminal's own later session — a borrowed
+        // rate with the old shape. Nearest-start keeps the skew tolerance
+        // (a session starting 1s before its terminal is still its own) while
+        // never letting a far-earlier session outrank the near-own one.
         var best: (URL, Date)?
         for entry in entries where entry.pathExtension == "jsonl" {
             // Read only the first line: sessions run to many MB and this
@@ -217,8 +225,10 @@ extension PiSessionUsageSampler {
                   object["type"] as? String == "session",
                   let stamp = object["timestamp"] as? String else { continue }
             guard let started = fractional.date(from: stamp) ?? plain.date(from: stamp) else { continue }
-            guard started >= anchor.addingTimeInterval(-5) else { continue }
-            if best == nil || started < best!.1 { best = (entry, started) }
+            guard abs(started.timeIntervalSince(anchor)) <= 5 else { continue }
+            if best == nil || abs(started.timeIntervalSince(anchor)) < abs(best!.1.timeIntervalSince(anchor)) {
+                best = (entry, started)
+            }
         }
         return best?.0
     }
