@@ -43,3 +43,5 @@ artifact: testing
 - New pins at this head: testStateFromBeforeRunningMarkersStillLoads,
   testStaleRunningMarkerIsClearedAndLoggedAtNextTick,
   testOutcomeColumnSaysRunningWhileMarkerPresent (review findings 1/3/4).
+
+- Follow-up at head 17cc4931b667976a592def11638461a5833cc0c5: `Executed 660 tests, with 1 test skipped and 0 failures (0 unexpected) in 133.157 (133.210) seconds` — exit 0, lint clean (includes the watchdog fix and the review's small fixes).

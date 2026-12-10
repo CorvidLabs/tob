@@ -521,9 +521,8 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
         // the load belongs to a dead run: clear it and say so, or a killed
         // daemon would show "running since …" forever and hide the real last
         // run (corvid-agent PR-#114 review, should-fix 3).
-        for (name, started) in state.running {
+        for name in state.running.keys {
             appendLog(DaemonJobResult(job: name, seat: "-", schedule: "-", outcome: "interrupted", reason: "stale-in-flight-marker").logLine(now: now))
-            _ = started
         }
         state.running = [:]
         try? state.save(url: stateURL)

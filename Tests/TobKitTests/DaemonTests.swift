@@ -855,7 +855,8 @@ final class DaemonTests: XCTestCase {
         let config = DaemonConfig(jobs: [DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")])
         let table = DaemonCore.statusTable(config: config, stateURL: stateURL)
         XCTAssertTrue(table.contains("running since"), "the run column shows the in-flight start")
-        XCTAssertFalse(table.contains("\tdone"), "the stale done must not render while the job is in flight: \(table)")
+        let row = try XCTUnwrap(table.split(separator: "\n").first { $0.hasPrefix("j ") })
+        XCTAssertTrue(row.hasSuffix("running"), "the outcome column says running while the marker is present: \(row)")
     }
 
     // MARK: - real command entry (REQ-daemon-4)
