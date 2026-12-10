@@ -63,19 +63,6 @@ def is_unresolvable(value):
     return True  # dicts, None, numbers — not a label list we can judge
 
 
-def looks_hosted(labels):
-    """A resolved hosted label list (private-phase violation)."""
-    if isinstance(labels, str):
-        labels = [labels]
-    for label in labels:
-        text = str(label).strip().lower()
-        if text == "self-hosted":
-            return False
-        if any(text.startswith(marker) for marker in HOSTED_MARKERS):
-            return True
-    return False
-
-
 def all_hosted(labels):
     """The public phase is an ALLOWLIST (corvid-agent PR-#111 review): a job
     is compliant only when EVERY label is a recognised GitHub-hosted label.
@@ -117,9 +104,9 @@ def evaluate(file_path, phase):
     try:
         with open(file_path, "r", encoding="utf-8") as handle:
             doc = yaml.safe_load(handle)
-    except yaml.YAMLError as error:
-        violations.append(f"{file_path}: unparsable YAML ({error}) — the guard fails closed")
-        return violations
+    except (yaml.YAMLError, OSError, UnicodeDecodeError) as error:
+        print(f"::error title=Runner policy guard::{file_path} cannot be read or parsed ({type(error).__name__}) — the guard fails closed", file=sys.stderr)
+        sys.exit(2)
 
     if not isinstance(doc, dict):
         violations.append(f"{file_path}: workflow is not a mapping ({type(doc).__name__}) — the guard fails closed")
@@ -161,7 +148,7 @@ def evaluate(file_path, phase):
                 f"{file_path}: job '{job_name}' runs-on {raw!r} is not a GitHub-hosted label set — at the visibility switch every job must be hosted-only, and custom labels can route to a self-hosted fleet without the literal token (REQ-ci-1 two-phase)"
             )
         if phase == "private" and not selfhosted:
-            detail = "hosted labels" if looks_hosted(raw) else "labels without self-hosted"
+            detail = "GitHub-hosted labels" if all_hosted(raw) else "labels without self-hosted"
             violations.append(
                 f"{file_path}: job '{job_name}' runs on {raw!r} ({detail}) while the repository is private — self-hosted everywhere while private (REQ-ci-1 two-phase, Leif 2026-12-09)"
             )
