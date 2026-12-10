@@ -186,3 +186,33 @@ public enum PiSessionUsageSampler {
         return String(line.prefix(200))
     }
 }
+
+extension PiSessionUsageSampler {
+    /// The session whose header timestamp is the smallest one at or after
+    /// `anchor` — the session a terminal created at `anchor` drives (per-
+    /// terminal tok/s for terminals that share a cwd; q-3 finding 3). Nil
+    /// when the slug directory has no session at or after the anchor.
+    public static func sessionStartingClosestAfter(
+        cwd: URL,
+        anchor: Date,
+        sessionsRoot: URL? = nil
+    ) -> URL? {
+        let root = sessionsRoot ?? Self.sessionsRoot()
+        let dir = root.appendingPathComponent(slug(forCwdPath: cwd.standardizedFileURL.path), isDirectory: true)
+        guard let entries = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return nil }
+        let formatter = ISO8601DateFormatter()
+        var best: (URL, Date)?
+        for entry in entries where entry.pathExtension == "jsonl" {
+            guard let raw = try? String(contentsOf: entry, encoding: .utf8) else { continue }
+            guard let line = raw.split(separator: "\n", omittingEmptySubsequences: false).first,
+                  let data = String(line).data(using: .utf8),
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  object["type"] as? String == "session",
+                  let stamp = object["timestamp"] as? String,
+                  let started = formatter.date(from: stamp) else { continue }
+            guard started >= anchor.addingTimeInterval(-5) else { continue }
+            if best == nil || started < best!.1 { best = (entry, started) }
+        }
+        return best?.0
+    }
+}

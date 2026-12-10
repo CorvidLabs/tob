@@ -1,0 +1,44 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796921636,
+      "digest": "2a7bbb8c7808658fe87e767fbbdf2c087e01b3d1a2faedb27a7094debfce2fa3",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
+        "title": "Party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
+        "description": "party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/TobKit/PiSessionUsage.swift",
+          "Tests/TobKitTests/PartyDpsTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Two terminals sharing one cwd each render their own session's rate; a non-pi terminal (zsh, grok) renders the missing marker, never a borrowed rate; all other REQ-core-54 criteria unchanged"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "2898caddf32ded5bf2668c8b7ed925f2a33802b76025b636e7bd3a631804a8bf"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-54": "6f861cce15896f8a0c41439c9100016fc6bfe3168d9c812b19d572252d6ba505"
+      }
+    }
+  ],
+  "reopenings": []
+}
