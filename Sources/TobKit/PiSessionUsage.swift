@@ -186,3 +186,53 @@ public enum PiSessionUsageSampler {
         return String(line.prefix(200))
     }
 }
+
+extension PiSessionUsageSampler {
+    /// The session whose header timestamp is the smallest one at or after
+    /// `anchor` — the session a terminal created at `anchor` drives (per-
+    /// terminal tok/s for terminals that share a cwd; q-3 finding 3). Nil
+    /// when the slug directory has no session at or after the anchor.
+    public static func sessionStartingClosestAfter(
+        cwd: URL,
+        anchor: Date,
+        sessionsRoot: URL? = nil
+    ) -> URL? {
+        let root = sessionsRoot ?? Self.sessionsRoot()
+        let dir = root.appendingPathComponent(slug(forCwdPath: cwd.standardizedFileURL.path), isDirectory: true)
+        guard let entries = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return nil }
+        // pi writes headers with `new Date().toISOString()` — always
+        // fractional seconds (`2026-12-10T17:00:00.123Z`). A default
+        // ISO8601DateFormatter returns nil for those, so try the fractional
+        // shape first and the plain shape second (corvid-agent, PR #115).
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        var best: (URL, Date)?
+        for entry in entries where entry.pathExtension == "jsonl" {
+            // Read only the first line: sessions run to many MB and this
+            // runs per pi terminal per party sample (corvid-agent, PR #115).
+            guard let line = Self.firstLine(of: entry),
+                  let data = line.data(using: .utf8),
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  object["type"] as? String == "session",
+                  let stamp = object["timestamp"] as? String else { continue }
+            guard let started = fractional.date(from: stamp) ?? plain.date(from: stamp) else { continue }
+            guard started >= anchor.addingTimeInterval(-5) else { continue }
+            if best == nil || started < best!.1 { best = (entry, started) }
+        }
+        return best?.0
+    }
+
+    /// The file's first line, bounded: at most one 4 KB chunk, cut at the
+    /// first newline (a session header is ~200 bytes). The cut happens on
+    /// the newline BYTE before decoding — a message line's multi-byte
+    /// character straddling the 4 KB edge must not make the whole chunk
+    /// invalid UTF-8 and drop the header (corvid-agent, PR #115).
+    private static func firstLine(of url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let chunk = try? handle.read(upToCount: 4096), !chunk.isEmpty else { return nil }
+        let end = chunk.firstIndex(of: UInt8(ascii: "\n")) ?? chunk.endIndex
+        return String(data: chunk[chunk.startIndex..<end], encoding: .utf8)
+    }
+}

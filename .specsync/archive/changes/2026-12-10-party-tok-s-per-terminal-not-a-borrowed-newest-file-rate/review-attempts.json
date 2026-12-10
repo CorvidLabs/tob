@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "party-tok-s-per-terminal-not-a-borrowed-newest-file-rate",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "bf40e0cec50ed0aae30d0533b14dd84d6ae7f6fe",
+      "contract_digest": "2a7bbb8c7808658fe87e767fbbdf2c087e01b3d1a2faedb27a7094debfce2fa3",
+      "execution_digest": "6656dc04ccb14ef968b22d8accb33e1351572a6e34a8bb8910ef3adb7937f6ea",
+      "workspace_digest": "cfb3da2395a7edc23d528210f388eb504ba9a8b73a6d18d03c3c4e5e8ac908e5",
+      "timestamp": 1796921775
+    }
+  ]
+}

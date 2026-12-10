@@ -291,6 +291,120 @@ final class PartyDpsTests: XCTestCase {
         XCTAssertNil(weekly.tokPerSecond, "a rune session with no pi record prints the missing marker")
     }
 
+
+
+
+
+
+
+    /// q-3 finding 3: a terminal running no pi process (zsh, grok) never
+    /// borrows the pi session's rate — its tok/s is the missing marker even
+    /// when its cwd holds a live session.
+    func testPartySeatsNonPiTerminalShowsTheMissingMarkerNotABorrowedRate() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-non-pi-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sharedCwd = root.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: sharedCwd, withIntermediateDirectories: true)
+        _ = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 150, durationMs: 3000)
+        let env: [String: String] = ["PI_SESSIONS_ROOT": root.path]
+        let herdr = [
+            AgentSample(terminal: "tPi", name: "worker", status: "working", cwd: sharedCwd.path, agentKind: "pi"),
+            AgentSample(terminal: "tSh", name: "zsh", status: "working", cwd: sharedCwd.path, agentKind: "zsh"),
+        ]
+        let seats = partySeats(herdr: herdr, rune: [], env: env)
+        let pi = try XCTUnwrap(seats.first { $0.name == "worker" })
+        XCTAssertEqual(pi.tokPerSecond ?? 0, 50.0, accuracy: 0.001, "the pi terminal's rate is its session's own")
+        let zsh = try XCTUnwrap(seats.first { $0.name == "zsh" })
+        XCTAssertNil(zsh.tokPerSecond, "a zsh terminal has no pi session — the marker, never a borrowed rate")
+    }
+
+
+    /// corvid-agent (PR #115): the bounded first-line read cuts on the
+    /// newline BYTE before decoding — a message line whose multi-byte
+    /// character straddles the 4 KB edge must not invalidate the whole
+    /// chunk and silently drop the session (the old bug: borrowed rate).
+    func testSelectorReadsTheHeaderWhenAMultiByteCharStraddlesTheChunkEdge() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-utf8-edge-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sharedCwd = root.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: sharedCwd, withIntermediateDirectories: true)
+        let file = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 150, durationMs: 3000)
+        // Header (pi's real shape), then a message line padded with ASCII so
+        // that the 3-byte em dash starts at byte 4095 and straddles 4096.
+        let withMillis = ISO8601DateFormatter()
+        withMillis.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let header = String(data: try JSONSerialization.data(withJSONObject: ["type": "session", "version": 3, "id": "edge", "timestamp": withMillis.string(from: Date().addingTimeInterval(-3)), "cwd": sharedCwd.path]), encoding: .utf8)!
+        let emDash = "\u{2014}" // 3 bytes: E2 80 94
+        let messageOverhead = "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"".utf8.count
+        let padding = String(repeating: "x", count: 4095 - header.utf8.count - 1 - messageOverhead)
+        let messageLine = "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"" + padding + emDash + padding + "\"}"
+        try (header + "\n" + messageLine + "\n").write(to: file, atomically: true, encoding: .utf8)
+        let anchor = Date().addingTimeInterval(-2)
+        let picked = PiSessionUsageSampler.sessionStartingClosestAfter(
+            cwd: sharedCwd, anchor: anchor, sessionsRoot: root
+        )
+        XCTAssertEqual(picked?.standardizedFileURL.path, file.standardizedFileURL.path, "the selector reads the header even when the 4 KB chunk's edge lands inside a multi-byte character")
+    }
+
+    /// q-3 finding 3: two terminals sharing ONE cwd each get their OWN
+    /// session's rate — the terminal's created_ms selects the session whose
+    /// header timestamp is closest above it, never a shared newest-writer
+    /// borrow (the live defect: six herdr rows rendered one borrowed rate).
+    func testPartySeatsSharedCwdTerminalsGetTheirOwnSessionRates() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-shared-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sharedCwd = root.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: sharedCwd, withIntermediateDirectories: true)
+
+        // Two sessions in ONE slug directory: the early one (150/3s = 50) and
+        // the later one (100/1s = 100), each written by a different terminal.
+        let early = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 150, durationMs: 3000)
+        _ = early
+        sleep(1) // distinct file mtimes and distinct header timestamps
+        let late = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 100, durationMs: 1000)
+        // Stamp proper session headers at known times so the selector can
+        // tell them apart (the fake writer above writes only a message line).
+        // pi writes headers with `new Date().toISOString()` — ALWAYS
+        // fractional seconds. Write them in pi's real shape so the pin
+        // fails on a parser that cannot read real headers (corvid-agent,
+        // PR #115).
+        let withMillis = ISO8601DateFormatter()
+        withMillis.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let headerA: [String: Any] = ["type": "session", "version": 3, "id": "a", "timestamp": withMillis.string(from: Date().addingTimeInterval(-10)), "cwd": sharedCwd.path]
+        let headerB: [String: Any] = ["type": "session", "version": 3, "id": "b", "timestamp": withMillis.string(from: Date().addingTimeInterval(-2)), "cwd": sharedCwd.path]
+        // Prepend the header; keep the message line (a real session file has
+        // the session header first, then message entries).
+        let earlyExisting = try String(contentsOf: early, encoding: .utf8)
+        try (String(data: try JSONSerialization.data(withJSONObject: headerA), encoding: .utf8)! + "\n" + earlyExisting).write(to: early, atomically: true, encoding: .utf8)
+        let lateExisting = try String(contentsOf: late, encoding: .utf8)
+        try (String(data: try JSONSerialization.data(withJSONObject: headerB), encoding: .utf8)! + "\n" + lateExisting).write(to: late, atomically: true, encoding: .utf8)
+
+        // Terminal A was created before session B started; terminal B after.
+        let anchorA = Date().addingTimeInterval(-9)
+        let anchorB = Date().addingTimeInterval(-1)
+        let herdr = [
+            AgentSample(terminal: "tA", name: "alpha", status: "working", cwd: sharedCwd.path,
+                        createdMs: Int(anchorA.timeIntervalSince1970 * 1000)),
+            AgentSample(terminal: "tB", name: "beta", status: "working", cwd: sharedCwd.path,
+                        createdMs: Int(anchorB.timeIntervalSince1970 * 1000)),
+        ]
+        let env: [String: String] = ["PI_SESSIONS_ROOT": root.path]
+        let seats = partySeats(herdr: herdr, rune: [], env: env)
+        let alpha = try XCTUnwrap(seats.first { $0.name == "alpha" })
+        let beta = try XCTUnwrap(seats.first { $0.name == "beta" })
+        XCTAssertEqual(alpha.tokPerSecond ?? 0, 50.0, accuracy: 0.001,
+                       "terminal A drives the early session (150/3s), not a borrowed rate")
+        XCTAssertEqual(beta.tokPerSecond ?? 0, 100.0, accuracy: 0.001,
+                       "terminal B drives the late session (100/1s)")
+        XCTAssertNotEqual(alpha.tokPerSecond, beta.tokPerSecond, "shared-cwd terminals never render one shared rate")
+    }
+
     /// T4: the rune row's sample is bounded by the daemon's spawn time — a
     /// session record started before the spawn does not count as this
     /// session's rate (the daemon is the only one that knows the start).

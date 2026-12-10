@@ -1153,6 +1153,13 @@ SHALL key off either shape (top-level state `blocked`, or nested
 `status.state` `blocked`), so the live capture settles as `.blocked` (exit
 9); a refusal with NO blocked shape anywhere stays an error.
 
+Clarified by live finding (party table, q-3 finding 3): a terminal that
+runs no pi process (zsh, grok) has no pi session - its party row's tok/s is
+the missing marker, never a rate borrowed from another terminal's session.
+Among pi terminals sharing one cwd, each terminal's own `hc get` `created_ms`
+anchor selects the session it drives (the session whose header timestamp is
+the smallest one at or after the anchor); newest-writer stays the fallback.
+
 Hardened by the Grok external audit (2026-12-07): the daemon rune socket
 serves commands as the daemon's user, so a connection whose peer identity
 CANNOT be determined (`getpeereid` fails) SHALL be closed unread, not served;
@@ -1183,6 +1190,9 @@ Acceptance Criteria:
 - Each row's tok/s comes from that session itself (PiSessionUsageSampler over
   the driven pi session JSONL), never from oMLX machine-wide counters; a
   session with no rate yet prints a missing marker, not a guess.
+- A terminal whose agent kind is not `pi` (zsh, grok) prints the missing
+  marker even when its cwd holds a live session (test pin); two pi terminals
+  sharing one cwd each print their own session's rate (test pin).
 - A rune launch with a template delivers the template body as the agent's
   first message, matching herdr's dispatch behavior; a test pins it.
 - The daemon socket peer-check: a connection whose peer identity cannot be
