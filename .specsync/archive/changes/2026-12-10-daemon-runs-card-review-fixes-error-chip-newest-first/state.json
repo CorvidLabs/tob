@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "daemon-runs-card-review-fixes-error-chip-newest-first",
+  "slug": "daemon-runs-card-review-fixes-error-chip-newest-first",
+  "title": "Daemon-runs-card-review-fixes-error-chip-newest-first",
+  "description": "daemon-runs-card-review-fixes-error-chip-newest-first",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "54be197f066da4cabc5635bb2287f8fb8b8944b0",
+  "created_at": 1796940879,
+  "updated_at": 1796941452,
+  "affected_specs": [
+    "dashboard"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Dashboard.swift",
+    "Tests/TobKitTests/DashboardTests.swift",
+    "specs/dashboard/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "An error run renders a crit x-error chip and an interrupted run a warn triangle-interrupted chip, never a muted circle; the card reads newest first (pinned by position); the 8-row cap is in the spec; the collector reads a missing state file as no runs; REQ-dashboard-2 covers only the Daemon runs card"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "daemon-runs-card-review-fixes-error-chip-newest-first",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "e1390a89207f1d37bc361b2a5445d6254b11bf14",
+  "contract_digest": "3cb05f964a79eaa3a59c56c4d7d4d917fb61734fb982a4d0225103c8c0dc030b",
+  "execution_digest": "39bcbabc79cbf4c303a78502926f098fa7d6e37f75bb2171eb099a4dc3752950",
+  "workspace_digest": "b381b12228024c1c278a12fc779a655a37dcda74cc9dbf3add54dc8fb8fecbe2",
+  "timestamp": 1796941438
+}

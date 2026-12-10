@@ -167,12 +167,78 @@ final class DashboardTests: XCTestCase {
 
     func testRendererPiecesNeverRelyOnColorAlone() {
         XCTAssertTrue(DashboardRenderer.chip("failed").contains("✕ failed"))
+        XCTAssertTrue(DashboardRenderer.chip("error").contains("✕ error"), "a daemon error run is crit, not muted (corvid-agent, PR #121)")
+        XCTAssertTrue(DashboardRenderer.chip("interrupted").contains("▲ interrupted"))
         XCTAssertTrue(DashboardRenderer.chip("working").contains("● working"))
         XCTAssertTrue(DashboardRenderer.heatCell(84).contains(">84<"))
         XCTAssertEqual(DashboardRenderer.heatCell(nil), "<td class=muted>—</td>")
         let bars = DashboardRenderer.barChart([("Bonsai", 50), ("GLM", 100)], unit: "tok/s") { "\(Int($0))" }
         XCTAssertTrue(bars.contains("width:50.0%") && bars.contains("width:100.0%") && bars.contains(">100<"))
         XCTAssertTrue(DashboardRenderer.sparkline([(1, 2)], label: "Memory", unit: "GiB") { "\($0)" }.contains("Collecting"))
+    }
+
+    /// q-9 (week plan): the dashboard renders the daemon's bounded run history
+    /// as its own panel — job, outcome chip (icon + label), real finish time —
+    /// so a blank morning like the 2026-12-10 spawn-failed slots is visible at
+    /// a glance.
+    func testDaemonRunsPanelRendersJobOutcomeAndRealTime() {
+        var s = DashboardSnapshot()
+        let fmt = ISO8601DateFormatter()
+        let t = fmt.date(from: "2026-12-10T14:30:27Z")!
+        s.daemonRuns = [
+            DashboardDaemonRun(job: "morning-hygiene", outcome: "error", at: t, slot: t),
+            DashboardDaemonRun(job: "morning-facts", outcome: "done", at: t.addingTimeInterval(1800), slot: t.addingTimeInterval(1800)),
+        ]
+        let html = DashboardRenderer.html(s)
+        XCTAssertTrue(html.contains("Daemon runs"), "the panel has a title: \(html.contains("Daemon runs"))")
+        XCTAssertTrue(html.contains("morning-hygiene"), "each run names its job")
+        XCTAssertTrue(html.contains("✕ error"), "an error run is a crit chip with an icon, never a muted circle (corvid-agent, PR #121)")
+        XCTAssertTrue(html.contains("morning-facts") && html.contains("morning-hygiene"))
+        if let newer = html.range(of: "morning-facts"), let older = html.range(of: "morning-hygiene") {
+            XCTAssertLessThan(newer.lowerBound, older.lowerBound, "the card reads newest first")
+        }
+        let local = { (d: Date) -> String in
+            let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"; f.timeZone = .current
+            return f.string(from: d)
+        }
+        XCTAssertTrue(html.contains(local(t)), "the real finish time renders in local time (\(local(t)))")
+    }
+
+    func testDaemonRunsPanelIsEmptyWithoutRunsAndEscapesJobNames() {
+        let bare = DashboardRenderer.html(DashboardSnapshot())
+        XCTAssertFalse(bare.contains("Daemon runs"), "no panel when the daemon has no history")
+        var s = DashboardSnapshot()
+        s.daemonRuns = [DashboardDaemonRun(job: "<script>alert(1)</script>", outcome: "done", at: Date(), slot: Date())]
+        let html = DashboardRenderer.html(s)
+        XCTAssertFalse(html.contains("<script>"), "job names are HTML-escaped: \(html.suffix(400))")
+        XCTAssertTrue(html.contains("&lt;script&gt;"), "escaped job text is present")
+    }
+
+    func testDaemonRunsCollectorReadsTheStateFileLeniently() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-dash-daemon-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // A state file in the #120 shape (history array present).
+        let stateJSON = """
+        {"lastRuns":{},"lastOutcomes":{},"running":{},"history":[
+          {"at":"2026-12-10T14:30:27Z","outcome":"error","slot":"2026-12-10T14:30:00Z","job":"morning-hygiene"},
+          {"at":"2026-12-10T15:00:11Z","outcome":"done","slot":"2026-12-10T15:00:00Z","job":"morning-facts"}]}
+        """
+        try stateJSON.write(to: dir.appendingPathComponent("daemon-state.json"), atomically: true, encoding: .utf8)
+        let runs = DashboardCollector.daemonRuns(stateDirectory: dir)
+        XCTAssertEqual(runs.count, 2)
+        XCTAssertEqual(runs.first?.job, "morning-hygiene")
+        XCTAssertEqual(runs.first?.outcome, "error")
+        // Pre-history state file (no history key) loads as no runs, never corrupt.
+        try #"{"lastRuns":{},"lastOutcomes":{},"running":{}}"#.write(to: dir.appendingPathComponent("daemon-state.json"), atomically: true, encoding: .utf8)
+        let none = DashboardCollector.daemonRuns(stateDirectory: dir)
+        XCTAssertTrue(none.isEmpty)
+        // A missing state file entirely is also no runs, never an error
+        // (corvid-agent, PR #121).
+        let missing = DashboardCollector.daemonRuns(
+            stateDirectory: dir.appendingPathComponent("does-not-exist", isDirectory: true))
+        XCTAssertTrue(missing.isEmpty)
     }
 
     func testFullPageRendersFromAnEmptySnapshot() {

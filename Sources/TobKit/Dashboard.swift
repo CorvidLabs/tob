@@ -195,7 +195,25 @@ public struct DashboardSnapshot: @unchecked Sendable {
     public var comfyUp = false
     public var diskFreeBytes: Double = 0
     public var history: [DashboardHistoryPoint] = []
+    /// The daemon's bounded run history (q-9; the data `tob daemon status`
+    /// renders): newest last in the state file, rendered newest-first.
+    public var daemonRuns: [DashboardDaemonRun] = []
     public init() {}
+}
+
+/// One daemon job run for the dashboard panel (q-9). Dates travel as epoch
+/// seconds; zero means unknown (a lenient decode never invents a time).
+public struct DashboardDaemonRun: Sendable, Equatable {
+    public var job: String
+    public var outcome: String
+    public var at: Date
+    public var slot: Date?
+    public init(job: String, outcome: String, at: Date, slot: Date? = nil) {
+        self.job = job
+        self.outcome = outcome
+        self.at = at
+        self.slot = slot
+    }
 }
 
 // MARK: - Pure helpers (tested)
@@ -317,6 +335,7 @@ public enum DashboardCollector {
         if let data = try? Data(contentsOf: paths.dataDirectory.appendingPathComponent("notes.json")),
            let notes = try? JSONDecoder().decode(DashboardNotes.self, from: data) { s.notes = notes }
         s.github = github(repo: paths.repo, state: &state, now: now)
+        s.daemonRuns = daemonRuns(stateDirectory: DaemonCore.stateDirectoryURL(config: nil))
         s.comfyUp = await comfyUp()
         if let attrs = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory()),
            let free = attrs[.systemFreeSize] as? NSNumber { s.diskFreeBytes = free.doubleValue }
@@ -324,6 +343,32 @@ public enum DashboardCollector {
         state.history = dashboardTrimHistory(state.history, now: now)
         s.history = state.history
         return s
+    }
+
+    /// The daemon's bounded run history, read leniently from
+    /// `daemon-state.json` (q-9): a file with no `history` key, or no file at
+    /// all, is NO runs — never an error, never a guess. Newest last in the
+    /// file; the renderer shows newest-first.
+    static func daemonRuns(stateDirectory: URL) -> [DashboardDaemonRun] {
+        let url = stateDirectory.appendingPathComponent("daemon-state.json", isDirectory: false)
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let history = obj["history"] as? [[String: Any]] else { return [] }
+        let stamp = ISO8601DateFormatter()
+        stamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        return history.compactMap { entry in
+            guard let job = entry["job"] as? String,
+                  let outcome = entry["outcome"] as? String else { return nil }
+            func date(_ key: String) -> Date? {
+                guard let raw = entry[key] as? String else { return nil }
+                return stamp.date(from: raw) ?? plain.date(from: raw)
+            }
+            // A record with no parseable finish time is still a run: epoch 0
+            // renders as an unknown-time dash rather than dropping the row.
+            let at = date("at") ?? Date(timeIntervalSince1970: 0)
+            return DashboardDaemonRun(job: job, outcome: outcome, at: at, slot: date("slot"))
+        }
     }
 
     static func agents() -> [DashboardAgent] {
@@ -451,6 +496,7 @@ public enum DashboardRenderer {
             "working": ("good", "●", "working"), "idle": ("muted", "○", "idle"), "blocked": ("warn", "▲", "blocked"),
             "done": ("good", "✓", "done"), "downloading": ("good", "↓", "downloading"), "failed": ("crit", "✕", "failed"),
             "stopped": ("warn", "▲", "stopped"), "up": ("good", "●", "up"), "down": ("crit", "✕", "down"), "not running": ("muted", "○", "not running"),
+            "error": ("crit", "✕", "error"), "interrupted": ("warn", "▲", "interrupted"),
         ]
         let (cls, icon, label) = map[state] ?? ("muted", "○", state)
         return "<span class='chip \(cls)'>\(icon) \(esc(label))</span>"
@@ -652,6 +698,17 @@ public enum DashboardRenderer {
         }
         rat += "</table>"
 
+        func daemonRunsPanel(_ s: DashboardSnapshot) -> String {
+            guard !s.daemonRuns.isEmpty else { return "<div class=muted>no runs recorded</div>" }
+            let time: (Date) -> String = { d in
+                guard d.timeIntervalSince1970 > 0 else { return "—" }
+                let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"; f.timeZone = .current
+                return f.string(from: d)
+            }
+            return "<ul>" + s.daemonRuns.reversed().prefix(8).map { r in
+                "<li title='\(esc(r.job)) · slot \(esc(time(r.slot ?? Date(timeIntervalSince1970: 0))))'>\(chip(r.outcome)) <span class=cap>\(esc(r.job))</span> <span class=muted>\(esc(time(r.at)))</span></li>"
+            }.joined() + "</ul>"
+        }
         func list(_ title: String, _ items: [String], _ n: Int) -> String {
             items.isEmpty ? "" : "<h3>\(title)</h3><ul>" + items.prefix(n).map { "<li title='\(esc($0))'>\(esc($0))</li>" }.joined() + "</ul>"
         }
@@ -678,6 +735,7 @@ public enum DashboardRenderer {
         <section class='row r2'>
          <div class=card><h2>Context recall <span>needle at 40% depth · minutes to answer</span></h2>\(rec)<h2 style='margin-top:10px'>Ratings <span>scorecard %, darker = higher</span></h2>\(rat)</div>
          <div class='card list'><h2>Now and next</h2>\(notes)</div>
+         \(s.daemonRuns.isEmpty ? "" : "<div class='card list'><h2>Daemon runs <span>the daily jobs, newest first</span></h2>\(daemonRunsPanel(s))</div>")
          <div class='card list'><h2>GitHub · 0xLeif/tob</h2>\(gh)</div>
         </section></body></html>
         """
