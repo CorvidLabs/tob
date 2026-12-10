@@ -15,10 +15,10 @@ final class AgentDefaultScorecardTests: XCTestCase {
     }
 
     func testDefaultScorecardExistsAndMapsToASeatedId() throws {
-        let path = repoRoot().appendingPathComponent("docs/evidence/qwen4-scores.jsonl")
+        let path = repoRoot().appendingPathComponent(AgentStatus.defaultScorecardRelativePath)
         XCTAssertTrue(FileManager.default.fileExists(atPath: path.path), "the default scorecard file must be committed, not advertised")
         let id = AgentStatus.characterId(forScorecardPath: path.path)
-        XCTAssertEqual(id, "qwen4", "the default filename stem names a real seat")
+        XCTAssertEqual(id, "qwen4", "the default filename stem names a real seat (AgentStatus.characterId derives the id from the same constant, so the code path and the test cannot drift)")
         let seatedIds = ["bonsai", "bonsai-review", "glm53", "grok", "qwen4", "rune-smoke", "weekly-facts"]
         XCTAssertTrue(seatedIds.contains(id), "the default scorecard's character id must be a seated id")
     }

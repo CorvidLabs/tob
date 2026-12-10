@@ -6,6 +6,9 @@ import Foundation
 import TobKit
 
 struct AgentStatus: AsyncParsableCommand {
+    /// The default scorecard, relative to the tob workspace (TOB_WORKSPACE):
+    /// the filename stem before `-scores` names the character.
+    static let defaultScorecardRelativePath = "docs/evidence/qwen4-scores.jsonl"
     static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
 
     @ParentCommand var parent: Agent
@@ -13,7 +16,7 @@ struct AgentStatus: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
 
-    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default docs/evidence/qwen4-scores.jsonl — the filename stem before -scores names the character).")
+    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default <tob workspace>/docs/evidence/qwen4-scores.jsonl — the filename stem before -scores names the character).")
     var scorecard: [String] = []
 
     @Flag(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
@@ -46,7 +49,7 @@ struct AgentStatus: AsyncParsableCommand {
         let kit = TobKit()
         var scorecardPaths: [URL] = []
         if scorecard.isEmpty {
-            scorecardPaths.append(kit.tobWorkspace.appendingPathComponent("docs/evidence/scores.jsonl", isDirectory: false))
+            scorecardPaths.append(kit.tobWorkspace.appendingPathComponent(Self.defaultScorecardRelativePath, isDirectory: false))
         }
         for raw in scorecard {
             scorecardPaths.append(URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: false))
