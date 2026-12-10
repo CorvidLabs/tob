@@ -1159,8 +1159,14 @@ Clarified by live finding (party table, q-3 finding 3): a terminal that
 runs no pi process (zsh, grok) has no pi session - its party row's tok/s is
 the missing marker, never a rate borrowed from another terminal's session.
 Among pi terminals sharing one cwd, each terminal's own `hc get` `created_ms`
-anchor selects the session it drives (the session whose header timestamp is
-the smallest one at or after the anchor); newest-writer stays the fallback.
+anchor selects the session it drives: the session whose header timestamp is
+the NEAREST the anchor within the 5-second clock-skew window, so a session
+begun up to 5s before its terminal can still be its own (skew tolerance)
+while a just-earlier session can never outrank the terminal's own later one
+(Grok dogfood round 5, q-8: the earlier smallest-at-or-after-anchor-minus-5s
+predicate let a session begun 2s before the terminal beat the terminal's own
+session starting 1s after it). Newest-writer stays the fallback (rune rows,
+old captures, no anchor).
 
 Hardened by the Grok external audit (2026-12-07): the daemon rune socket
 serves commands as the daemon's user, so a connection whose peer identity

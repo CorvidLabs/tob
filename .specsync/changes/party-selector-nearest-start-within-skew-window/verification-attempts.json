@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796945690,
+      "commit": "e82bd2d5504a55c66e17e19153563cb474428a77",
+      "contract_digest": "5918b7412036c413adbf7d7f786a8346d1286114dfe8b221d1d8e6d9a50f820f",
+      "execution_digest": "1e3b3b7e630f86d8dc3ac3c16190cc2a2bb3b4380feaead521188d653e0f019a",
+      "workspace_digest": "7cb8564d79a92fadf335a918f61e5e6a10b6c7b9f4c4f77259422825f291f029",
+      "passed": false,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": false,
+          "exit_code": 1,
+          "output": "requirement ID `REQ-core-56` appears 2 times in specs/core/requirements.md\nrequirement ID `REQ-core-57` appears 2 times in specs/core/requirements.md\nrequirement ID `REQ-core-58` appears 2 times in specs/core/requirements.md\nrequirement ID `REQ-core-60` appears 2 times in specs/core/requirements.md\nrequirement ID `REQ-core-61` appears 2 times in specs/core/requirements.md"
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-54"
+      ]
+    },
+    {
+      "timestamp": 1796945707,
+      "commit": "e82bd2d5504a55c66e17e19153563cb474428a77",
+      "contract_digest": "5918b7412036c413adbf7d7f786a8346d1286114dfe8b221d1d8e6d9a50f820f",
+      "execution_digest": "a876c472cacddbdf55dd8d2d16762e210c8e68e521a282f0e9f15f89449b0184",
+      "workspace_digest": "382baf59520cfbcd43c90976597160c3e1e52e245a05cee16b74852eea4a7853",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-54"
+      ]
+    }
+  ]
+}
