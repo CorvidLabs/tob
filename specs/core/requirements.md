@@ -316,8 +316,10 @@ NOT change any other quest. A quest or subquest SHALL carry status
 `blocked` with a reason, set by `tob quest block <id> <reason>`, rendered
 by `handoff`, `loop`, and `list`, and cleared by `done`/`sub-done`. `loop`
 SHALL print the goal and the open subquests until the quest is done, and
-SHALL NOT start an agent. A subquest records its worker as `qwen`, `flint`,
-or `none`. `new` SHALL reject an empty goal — empty or whitespace-only —
+SHALL NOT start an agent. A subquest records its worker as any configured
+seats-config seat name (for example `qwen4`, `bonsai`) or `none` — the
+same seat vocabulary the quest commands resolve against; retired seats
+are never named. `new` SHALL reject an empty goal — empty or whitespace-only —
 as a plain usage error with a non-zero exit and SHALL NOT create a quest
 record; a non-empty goal is stored exactly as given. `loop`'s
 `--max-ticks` SHALL accept 0 or more: a value of 0 runs zero ticks (no tick
