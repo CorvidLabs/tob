@@ -153,8 +153,15 @@ jobs:
           # (private-ok must reject public; public-ok must reject private —
           # the exact path where the round-2 NameError hid) cannot slip
           # through a single-phase table (corvid-agent PR-#112 review).
+          # The expectations are read into a variable FIRST so a failed or
+          # empty python call is an explicit error: `done < <(python …)` does
+          # NOT propagate the substitution's failure — the || binds to the
+          # while loop, which succeeds on zero input (Grok round 5: the
+          # replay ran green on an unparsable expected.json).
           for fixture in "${fixtures[@]}"; do
             name="$(basename "$fixture")"
+            expectations="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d=d if isinstance(d,list) else [d]; assert d, "empty expectations"; [print(e["phase"]+"\t"+e["expect"]) for e in d]' "$fixture/expected.json")" || { echo "::error title=Fixture replay::$name has unparsable or empty expected.json"; rc=1; continue; }
+            [ -n "$expectations" ] || { echo "::error title=Fixture replay::$name has empty expectations"; rc=1; continue; }
             while IFS=$'\t' read -r phase expect; do
               [ -n "$phase" ] || continue
               case "$expect" in
@@ -162,7 +169,7 @@ jobs:
                 reject) assert_reject "$fixture" "$phase" "$name";;
                 *) echo "::error title=Fixture replay::$name has an unknown expectation '$expect'"; rc=1;;
               esac
-            done < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d=d if isinstance(d,list) else [d]; assert d, "empty expectations"; [print(e["phase"]+"\t"+e["expect"]) for e in d]' "$fixture/expected.json") || { echo "::error title=Fixture replay::$name has unparsable or empty expected.json"; rc=1; }
+            done <<< "$expectations"
           done
           exit $rc
 
