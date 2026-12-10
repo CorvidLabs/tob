@@ -38,6 +38,19 @@ final class TobHelpSurfaceTests: XCTestCase {
       "the registry must walk exactly the registered tree")
   }
 
+  /// REQ-core-60 shipped `up` in #113 but never registered it on Tob's
+  /// subcommand list — `tob up` died with "Unexpected argument" while all
+  /// 674 tests exercised UpRun.boot() directly. The CLI surface must expose
+  /// every shipped top-level command; this pin fails if `up` ever falls off.
+  func testRegisteredSurfaceExposesTheUpCommand() {
+    let topLevel = TobSurface.registeredEntries()
+      .filter { $0.path.count == 1 }
+      .map { $0.path[0] }
+    XCTAssertTrue(
+      topLevel.contains("up"),
+      "REQ-core-60's `tob up` must be registered on the root surface: \(topLevel)")
+  }
+
   // MARK: - F4 — every hint names a registered command
 
   func testEveryHintInTheRegisteredSurfaceNamesARegisteredCommand() {

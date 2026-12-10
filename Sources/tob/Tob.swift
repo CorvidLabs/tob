@@ -190,7 +190,8 @@ struct Tob: AsyncParsableCommand {
             Party.self,
             Ledger.self,
             Onboard.self,
-            DaemonCommand.self
+            DaemonCommand.self,
+            UpCommand.self
         ]
     )
 }

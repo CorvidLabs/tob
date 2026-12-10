@@ -183,10 +183,37 @@ struct UpRun: AsyncParsableCommand {
         if ProcessInfo.processInfo.environment["TOB_LAUNCHCTL_DRY_RUN"] != nil {
             bootNotesStore.append("dashboard install: skipped (dry run)")
         } else {
-            do {
-                try DashboardInstall.install(binary: "~/.local/bin/tob", dataDir: DashboardDefaults.dataDir, interval: 60)
-            } catch {
-                failures.append("dashboard install failed: \(error.localizedDescription)")
+            // Same idempotence as the daemon agent: a plist that byte-matches
+            // plus an installed agent means the second `tob up` changes
+            // nothing (live proof: every run re-bootstrapped the dashboard).
+            let plistMatches: Bool
+            let home = FileManager.default.homeDirectoryForCurrentUser.path
+            let dashPlist = URL(fileURLWithPath: home).appendingPathComponent("Library/LaunchAgents/\(DashboardDefaults.label).plist")
+            if let existing = try? Data(contentsOf: dashPlist) {
+                let bin = DashboardDefaults.expand("~/.local/bin/tob").path
+                let plist: [String: Any] = [
+                    "Label": DashboardDefaults.label,
+                    "ProgramArguments": [bin, "dashboard", "run", "--data-dir", DashboardDefaults.expand(DashboardDefaults.dataDir).path, "--interval", "60"],
+                    "RunAtLoad": true,
+                    "KeepAlive": true,
+                    "ProcessType": "Background",
+                    "StandardOutPath": DashboardDefaults.log.path,
+                    "StandardErrorPath": DashboardDefaults.log.path,
+                    "EnvironmentVariables": ["PATH": "\(home)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": home],
+                ]
+                plistMatches = (try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)) == existing
+            } else {
+                plistMatches = false
+            }
+            if plistMatches,
+               DashboardDefaults.launchctl(["print", "\(DashboardDefaults.domain)/\(DashboardDefaults.label)"])?.exitCode == 0 {
+                bootNotesStore.append("dashboard agent: already installed")
+            } else {
+                do {
+                    try DashboardInstall.install(binary: "~/.local/bin/tob", dataDir: DashboardDefaults.dataDir, interval: 60)
+                } catch {
+                    failures.append("dashboard install failed: \(error.localizedDescription)")
+                }
             }
         }
 
