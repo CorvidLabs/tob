@@ -7,11 +7,11 @@
   "title": "Party-selector-nearest-start-within-skew-window",
   "description": "party-selector-nearest-start-within-skew-window",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "e82bd2d5504a55c66e17e19153563cb474428a77",
   "created_at": 1796945640,
-  "updated_at": 1796945716,
+  "updated_at": 1796945727,
   "affected_specs": [
     "core"
   ],

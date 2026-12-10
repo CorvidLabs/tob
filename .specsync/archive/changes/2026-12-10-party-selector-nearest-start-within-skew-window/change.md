@@ -1,6 +1,6 @@
 ---
 id: party-selector-nearest-start-within-skew-window
-state: verifying
+state: archived
 type: feature
 base_commit: e82bd2d5504a55c66e17e19153563cb474428a77
 ---

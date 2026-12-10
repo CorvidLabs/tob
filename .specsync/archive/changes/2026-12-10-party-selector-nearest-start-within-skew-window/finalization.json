@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "party-selector-nearest-start-within-skew-window",
+  "implementation_commit": "cab211cc2a214c18199869bb5627a28729cf2937",
+  "implementation_tree": "a2b0882da1a1f33a8b6a7c40f6dce8602ef742de",
+  "contract_digest": "5918b7412036c413adbf7d7f786a8346d1286114dfe8b221d1d8e6d9a50f820f",
+  "workspace_digest": "39b31f5dda45e59a470b668022ca5ef53787241701f8092819871289ebf0a694",
+  "closing_digest": "761c326006b9e8f249eb5d389c0e94a06a8d44f8547c8a0c8254c930b93af6a0",
+  "review_digest": "5e40455ecd9df25cb2d2c75f9597bb330bc380f418422926703bb7c49f697b89",
+  "finalization_digest": "db0d509edbd77b9155e292f056cc7e089693f09787682b7e09fff75c1ee9277f",
+  "timestamp": 1796945725
+}
