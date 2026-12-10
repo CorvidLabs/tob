@@ -88,13 +88,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$IS_PRIVATE" = "true" ]; then
-            if ! grep -E "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/release.yml >/dev/null 2>&1; then
-              echo "::error title=Runner policy guard::release.yml does not run on the self-hosted runner while the repository is private — paid minutes for nothing, whatever the hosted name or list form (REQ-ci-1 two-phase, Leif 2026-12-09: self-hosted while private)."
-              exit 1
-            fi
-            echo "Repository is private: release.yml is self-hosted. OK."
+            # YAML-real guard (Grok round-3 MAJOR 1): parses every job's
+            # runs-on (block lists, quoting, folded scalars, matrices, .yaml)
+            # and fails closed on anything unresolvable.
+            python3 scripts/runner-policy.py --phase private --files .github/workflows
           else
-            echo "Repository is public: the next step checks that no workflow names a self-hosted runner."
+            echo "Repository is public: the next step checks that no workflow runs self-hosted."
           fi
       - name: A public repository must have no self-hosted runners
         env:
@@ -102,14 +101,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$IS_PRIVATE" != "true" ]; then
-            if grep -E "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/*.yml >/dev/null 2>&1; then
-              echo "::error title=Runner policy guard::The repository is public and a workflow still names a self-hosted runner — every workflow must be hosted-only at the visibility switch (REQ-ci-1 two-phase)."
-              grep -En "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/*.yml
-              exit 1
-            fi
-            echo "Repository is public and no self-hosted runners are named. OK."
+            python3 scripts/runner-policy.py --phase public --files .github/workflows
           else
-            echo "Repository is private: self-hosted CI jobs are allowed (release.yml is still checked above)."
+            echo "Repository is private: self-hosted CI jobs are allowed (the private-phase step checked release.yml above)."
           fi
 
   build:
