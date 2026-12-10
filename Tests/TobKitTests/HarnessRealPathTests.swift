@@ -141,6 +141,55 @@ final class HarnessRealPathTests: XCTestCase {
         XCTAssertEqual(plan.outcome, .error("agent busy"))
     }
 
+    /// Grok round-4 MAJOR B: the LIVE trust-blocked capture is top-level
+    /// state "live" with the nested program status "blocked" and sent:false
+    /// (t1sj: hc get state live, status.state blocked, first_message.sent
+    /// false). That shape must settle .blocked (exit 9), not .error (exit 1).
+    func testLiveStateWithNestedBlockedStatusAndRefusedSentMapsToBlocked() throws {
+        let liveBlockedJSON = """
+        {
+          "address": "t1sj",
+          "state": "live",
+          "exit_code": 0,
+          "status": { "state": "blocked" },
+          "first_message": {
+            "sent": false,
+            "started": false,
+            "turn": null,
+            "reason": "t1sj is blocked (permission); typing would answer its dialog"
+          }
+        }
+        """
+        let decoded = try JSONDecoder().decode(HarnessRunResult.self, from: Data(liveBlockedJSON.utf8))
+        XCTAssertTrue(decoded.isBlocked, "the nested status.state blocked is a blocked terminal")
+        let plan = HerdrHarness.launchPlan(from: decoded)
+        XCTAssertNil(plan.turn)
+        XCTAssertEqual(plan.outcome, .blocked)
+    }
+
+    /// The refusal is an error only when NO blocked shape is present anywhere
+    /// (top-level or nested): a plain busy refusal stays an error.
+    func testRefusedSentWithoutAnyBlockedShapeStaysError() throws {
+        let liveErrorJSON = """
+        {
+          "address": "t9",
+          "state": "live",
+          "exit_code": 0,
+          "status": { "state": "working" },
+          "first_message": {
+            "sent": false,
+            "started": false,
+            "turn": null,
+            "reason": "agent busy"
+          }
+        }
+        """
+        let decoded = try JSONDecoder().decode(HarnessRunResult.self, from: Data(liveErrorJSON.utf8))
+        XCTAssertFalse(decoded.isBlocked)
+        let plan = HerdrHarness.launchPlan(from: decoded)
+        XCTAssertEqual(plan.outcome, .error("agent busy"))
+    }
+
     // MARK: - the 200 KB streaming child
 
     /// REQ-core-14: a real child producing 200 KB must complete (the measured

@@ -365,10 +365,13 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
                 // permission dialog — never auto-answered), the honest outcome
                 // is `.blocked`, not an error: `tob harness run` maps it to
                 // exit 9 with the seat, session id and cwd named (Grok
-                // dogfood round 3 MAJOR 2 — the live shape is sent:false with
-                // the terminal already blocked; the old mapping reported
-                // exit 1 and never reached the exit-9 branch).
-                if decoded.state == "blocked" {
+                // dogfood round 3 MAJOR 2 + round 4 MAJOR B — the live
+                // shape is sent:false with the terminal already blocked,
+                // under EITHER shape: top-level state "blocked", or the
+                // nested status.state "blocked" inside a top-level state
+                // "live". The old mappings reported exit 1 (error) and
+                // never reached the exit-9 branch.
+                if decoded.isBlocked {
                     outcome = .blocked
                 } else {
                     outcome = .error(firstMessage.reason ?? "the launch was refused")
@@ -461,12 +464,28 @@ struct HarnessRunResult: Codable {
     let state: String?
     let exitCode: Int?
     let firstMessage: FirstMessage?
+    /// The live capture's nested program status (Grok round-4 MAJOR B):
+    /// `hc get` on a trust-blocked terminal reports top-level state "live"
+    /// while `status.state` carries "blocked". Optional and decoded
+    /// leniently: older shapes have no status object at all.
+    let status: NestedStatus?
+
+    struct NestedStatus: Codable {
+        let state: String?
+    }
+
+    /// True when the terminal is blocked by a permission dialog under either
+    /// shape: the top-level state, or the nested program status.
+    var isBlocked: Bool {
+        state == "blocked" || status?.state == "blocked"
+    }
 
     enum CodingKeys: String, CodingKey {
         case address
         case state
         case exitCode = "exit_code"
         case firstMessage = "first_message"
+        case status
     }
 }
 
