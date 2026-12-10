@@ -1145,6 +1145,14 @@ the exit-9 branch is the honest one, and the fake-client test SHALL replay
 the live shape (`sent: false` + `state: blocked`), not an invented
 `sent: true` + later blocked wait.
 
+Clarified by live finding (Grok dogfood round 4, MAJOR B): the trust-blocked
+terminal's live capture carries the nested program status, not the top-level
+state - `hc get` reports top-level `state: "live"` while `status.state`
+carries `"blocked"` with `first_message.sent: false`. The blocked mapping
+SHALL key off either shape (top-level state `blocked`, or nested
+`status.state` `blocked`), so the live capture settles as `.blocked` (exit
+9); a refusal with NO blocked shape anywhere stays an error.
+
 Hardened by the Grok external audit (2026-12-07): the daemon rune socket
 serves commands as the daemon's user, so a connection whose peer identity
 CANNOT be determined (`getpeereid` fails) SHALL be closed unread, not served;

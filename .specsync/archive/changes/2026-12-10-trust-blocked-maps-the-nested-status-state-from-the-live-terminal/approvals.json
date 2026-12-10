@@ -1,0 +1,49 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796881312,
+      "digest": "96d86b07d7bcb9bc044ab5b8e6b19ca6dcef99457f868adfd44abbc1493d6b17",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "trust-blocked-maps-the-nested-status-state-from-the-live-terminal",
+        "title": "Trust-blocked-maps-the-nested-status-state-from-the-live-terminal",
+        "description": "trust-blocked-maps-the-nested-status-state-from-the-live-terminal",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/HerdrHarness.swift,Tests/TobKitTests"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": "Grok round-4 MAJOR B: the live trust-blocked terminal is state=live + status.state=blocked + sent:false; launchPlan maps it to .error/exit 1 — map it to .blocked/exit 9",
+        "acceptance_criteria": [
+          "The live capture (state live + status.state blocked + sent:false) settles .blocked with exit 9; a refusal with no blocked shape anywhere stays an error (exit 1); both pinned by tests replaying the exact captured JSON"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "41d4b99bbf9fa0c3f501546317bf9449ba6a83f2c87d1779205a60e9a64d2fa7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-54": "6f861cce15896f8a0c41439c9100016fc6bfe3168d9c812b19d572252d6ba505"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796881696,
+      "digest": "fb4bd3dcf74a64bb80ebc22da5c31286686986da0e9190d2ad85a52a542f4d85",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

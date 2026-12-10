@@ -12,3 +12,8 @@ two fixtures (a zero-iteration loop must not pass); the public-phase
 allowlist's residual prefix gap (a self-hosted runner labelled inside the
 ubuntu-/macos-/windows- prefix space) is documented in the script docstring
 and is inherent to label routing.
+Grok round-4 additions: remote-uses-public fails closed (a remote reusable
+callee is outside the scanned tree, so the caller's real runner is unknown);
+local-uses-ok passes the private phase (a ./ callee is inside the tree and
+scanned on its own) and is rejected in the public phase (the callee is
+self-hosted).

@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "trust-blocked-maps-the-nested-status-state-from-the-live-terminal",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "823d090a2e160c75de9dfded45c6dc75e2c86ce3",
+  "contract_digest": "96d86b07d7bcb9bc044ab5b8e6b19ca6dcef99457f868adfd44abbc1493d6b17",
+  "execution_digest": "51c11079810c855662643e941d4bc4cf49ebd55cff78a98b0766e762ea863759",
+  "workspace_digest": "11ad5d19a2512faa7b64bc365642a360e046356761ddadd30fca94e507b37fd9",
+  "timestamp": 1796881686
+}

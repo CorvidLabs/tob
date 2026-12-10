@@ -49,6 +49,10 @@ final class HarnessFakeHcTests: XCTestCase {
             fi
             if [ "$FAKE_HC_MODE" = "trust-refused" ]; then
               printf '{"address":"t9f","state":"blocked","exit_code":0,"first_message":{"sent":false,"started":false,"turn":null,"reason":"typing would answer its dialog"}}\n'
+            elif [ "$FAKE_HC_MODE" = "trust-run-blind" ]; then
+              # PR-#112 review finding 2: the run payload itself carries NO
+              # blocked shape — the live evidence was an hc get capture.
+              printf '{"address":"t9f","state":"live","exit_code":0,"first_message":{"sent":false,"started":false,"turn":null,"reason":"t9f is blocked (permission); typing would answer its dialog"}}\n'
             else
               printf '{"address":"t9f","state":"working","exit_code":0,"first_message":{"sent":true,"started":true,"turn":3,"reason":null}}\n'
             fi
@@ -80,7 +84,14 @@ final class HarnessFakeHcTests: XCTestCase {
             printf '{"complete":true,"how":"screen","text":"PASS — all fixes verified.","why":null}\n'
             ;;
           get)
-            printf '{"address":"t9f","state":"done","status":{"state":"done"},"name":"x","template":null,"turn":3}\n'
+            if [ "$FAKE_HC_MODE" = "trust-run-blind" ]; then
+              # The follow-up the harness must make on a refused launch with
+              # no blocked shape: the terminal itself IS blocked (t1sj live
+              # capture: state live, status.state blocked).
+              printf '{"address":"t9f","state":"live","status":{"state":"blocked","kind":"permission","msg":"Trust project folder?"},"name":"x","template":null,"turn":0}\n'
+            else
+              printf '{"address":"t9f","state":"done","status":{"state":"done"},"name":"x","template":null,"turn":3}\n'
+            fi
             ;;
           kill)
             printf '{"stopped":true}\n'
@@ -281,6 +292,33 @@ final class HarnessFakeHcTests: XCTestCase {
         XCTAssertEqual(outcome, .blocked, "the live trust-dialog shape (hc run exits 0 with sent:false and the terminal blocked) is the honest blocked outcome — not an error, not a timeout")
         // The conductor maps it to exit 9 (Agent.exitCode(for:)); no tob code
         // answers the dialog — the outcome carries no invented "done".
+    }
+
+    /// PR-#112 review finding 2: the `hc run --json` payload itself may not
+    /// carry any blocked shape (the live evidence was an hc get capture). On a
+    /// refused launch with no blocked shape, the harness MUST ask the terminal
+    /// itself (`hc get --json`) before settling an error — a trust-blocked
+    /// terminal settles .blocked (exit 9), never exit 1.
+    func testFakeHcRefusedRunWithNoBlockedShapeAsksTheTerminalAndSettlesBlocked() throws {
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: "trust-run-blind", refuseSeat: fakeHcRefuseSeat)
+
+        let cwd = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
+
+        let (sessionID, launchHandle) = try harness.spawn(
+            name: "herd-fake-blind",
+            task: "the dispatched task text",
+            cwd: cwd,
+            options: HarnessSpawnOptions(background: true, template: "qwen4-worker")
+        )
+        XCTAssertEqual(sessionID, "t9f", "the fake hc names the canned session")
+
+        let outcome = try harness.wait(launchHandle, timeout: 5)
+        XCTAssertEqual(outcome, .blocked, "a refused launch whose terminal hc get reports blocked settles .blocked — the follow-up ask is the honest path")
+        // The follow-up really happened: the argv log carries the hc get.
+        let logged = try String(contentsOf: argsFileURL, encoding: .utf8)
+        XCTAssertTrue(logged.split(separator: "\n").contains { $0.hasPrefix("get t9f --json") }, "the harness must ask the terminal itself on a refused launch: \(logged)")
     }
 
     /// The delivery-order pin: the herdr launch payload is [template, task] —
