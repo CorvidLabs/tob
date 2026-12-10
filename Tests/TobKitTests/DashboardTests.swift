@@ -167,6 +167,8 @@ final class DashboardTests: XCTestCase {
 
     func testRendererPiecesNeverRelyOnColorAlone() {
         XCTAssertTrue(DashboardRenderer.chip("failed").contains("✕ failed"))
+        XCTAssertTrue(DashboardRenderer.chip("error").contains("✕ error"), "a daemon error run is crit, not muted (corvid-agent, PR #121)")
+        XCTAssertTrue(DashboardRenderer.chip("interrupted").contains("▲ interrupted"))
         XCTAssertTrue(DashboardRenderer.chip("working").contains("● working"))
         XCTAssertTrue(DashboardRenderer.heatCell(84).contains(">84<"))
         XCTAssertEqual(DashboardRenderer.heatCell(nil), "<td class=muted>—</td>")
@@ -190,7 +192,11 @@ final class DashboardTests: XCTestCase {
         let html = DashboardRenderer.html(s)
         XCTAssertTrue(html.contains("Daemon runs"), "the panel has a title: \(html.contains("Daemon runs"))")
         XCTAssertTrue(html.contains("morning-hygiene"), "each run names its job")
-        XCTAssertTrue(html.contains("✕ error") || html.contains("error"), "outcome carries an icon + label, never color alone")
+        XCTAssertTrue(html.contains("✕ error"), "an error run is a crit chip with an icon, never a muted circle (corvid-agent, PR #121)")
+        XCTAssertTrue(html.contains("morning-facts") && html.contains("morning-hygiene"))
+        if let newer = html.range(of: "morning-facts"), let older = html.range(of: "morning-hygiene") {
+            XCTAssertLessThan(newer.lowerBound, older.lowerBound, "the card reads newest first")
+        }
         let local = { (d: Date) -> String in
             let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"; f.timeZone = .current
             return f.string(from: d)
@@ -228,6 +234,11 @@ final class DashboardTests: XCTestCase {
         try #"{"lastRuns":{},"lastOutcomes":{},"running":{}}"#.write(to: dir.appendingPathComponent("daemon-state.json"), atomically: true, encoding: .utf8)
         let none = DashboardCollector.daemonRuns(stateDirectory: dir)
         XCTAssertTrue(none.isEmpty)
+        // A missing state file entirely is also no runs, never an error
+        // (corvid-agent, PR #121).
+        let missing = DashboardCollector.daemonRuns(
+            stateDirectory: dir.appendingPathComponent("does-not-exist", isDirectory: true))
+        XCTAssertTrue(missing.isEmpty)
     }
 
     func testFullPageRendersFromAnEmptySnapshot() {

@@ -496,6 +496,7 @@ public enum DashboardRenderer {
             "working": ("good", "●", "working"), "idle": ("muted", "○", "idle"), "blocked": ("warn", "▲", "blocked"),
             "done": ("good", "✓", "done"), "downloading": ("good", "↓", "downloading"), "failed": ("crit", "✕", "failed"),
             "stopped": ("warn", "▲", "stopped"), "up": ("good", "●", "up"), "down": ("crit", "✕", "down"), "not running": ("muted", "○", "not running"),
+            "error": ("crit", "✕", "error"), "interrupted": ("warn", "▲", "interrupted"),
         ]
         let (cls, icon, label) = map[state] ?? ("muted", "○", state)
         return "<span class='chip \(cls)'>\(icon) \(esc(label))</span>"
