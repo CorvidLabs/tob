@@ -32,3 +32,9 @@ scorecard: glm53 /tmp/q5-clone/docs/evidence/glm53-scores.jsonl (12 rows) (+1 mo
 
 Whole suite: `swift test` → 662 tests, 1 skipped, 0 failures (654 before; +9 new,
 −1 replaced). Lint: `python3 tools/lint_limits.py` → clean.
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|---|---|
+| REQ-core-61 | Full suite on the rebased branch: 678 tests, 1 skipped, 0 failures; lint clean. Pins: blank-source defect, clause split, off-roster count, legacy default readability (`AgentDefaultScorecardTests`). Real-path render (TOB-9): `scorecard: glm53 /tmp/q5-clone/docs/evidence/glm53-scores.jsonl (12 rows) (+1 more seat scored) · ledger: … (37 rows) · witnessed 13 · unwitnessed 24 · 30 of 37 rows name an actor off the roster (none 20, flint 7, qwen38 3) · hash chain verified · unverified until evidence is cross-checked against artifacts`. |

@@ -17,4 +17,4 @@ artifact: tasks
 - [x] Run the real `tob agent status` against the clone as its workspace.
 - [x] `docs/DESIGN-character-layer.md` §11.5 re-pinned; `changelog.d` entry.
 - [x] Full suite (662 tests, 1 skip, 0 failures) and `tools/lint_limits.py` clean.
-- [ ] Human approval of the change definition (not this session's to give).
+- [x] Human approval of the change definition — Leif's standing pre-approval for the q-5 ship gate (pi chat, 2026-12-10: "Pre-approve ship gates for core18 docs sweep + q-5 provenance fix").

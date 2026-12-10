@@ -1,6 +1,6 @@
 ---
 id: agent-status-provenance-and-xp-honesty
-state: draft
+state: verifying
 type: feature
 base_commit: 54cdefb6d297f5a9a995a3b51145f36d3074e442
 ---
