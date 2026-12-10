@@ -294,6 +294,19 @@ public struct DaemonState: Codable, Sendable, Equatable {
         self.running = running
     }
 
+    private enum CodingKeys: String, CodingKey { case lastRuns, lastOutcomes, running }
+
+    /// Lenient decode: state files written before in-flight markers existed
+    /// have no `running` key, and a strict decode would classify the whole
+    /// state corrupt and re-fire every daily job (corvid-agent PR-#114
+    /// review, blocker 1).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lastRuns = try c.decode([String: Date].self, forKey: .lastRuns)
+        lastOutcomes = try c.decode([String: DaemonRunRecord].self, forKey: .lastOutcomes)
+        running = try c.decodeIfPresent([String: Date].self, forKey: .running) ?? [:]
+    }
+
     public enum Load: Sendable, Equatable {
         case missing
         case loaded(DaemonState)
@@ -504,6 +517,16 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
             appendLog(DaemonJobResult(job: "-", seat: "-", schedule: "-", outcome: "state-corrupt", reason: "starting-fresh").logLine(now: now))
             state = DaemonState()
         }
+        // The single-instance lock means any in-flight marker left over from
+        // the load belongs to a dead run: clear it and say so, or a killed
+        // daemon would show "running since …" forever and hide the real last
+        // run (corvid-agent PR-#114 review, should-fix 3).
+        for (name, started) in state.running {
+            appendLog(DaemonJobResult(job: name, seat: "-", schedule: "-", outcome: "interrupted", reason: "stale-in-flight-marker").logLine(now: now))
+            _ = started
+        }
+        state.running = [:]
+        try? state.save(url: stateURL)
         let due = DaemonScheduler.dueJobs(now: now, calendar: calendar, jobs: config.jobs, lastRuns: state.lastRuns, lastSlots: Self.slots(from: state.lastOutcomes))
         var results: [DaemonJobResult] = []
         for job in due {
@@ -707,7 +730,7 @@ public enum DaemonCore {
             } else {
                 last = state.lastRuns[job.name].map { formatter.string(from: $0) } ?? "never"
             }
-            let outcome = state.lastOutcomes[job.name]?.outcome ?? (state.running[job.name] != nil ? "running" : "-")
+            let outcome = state.running[job.name] != nil ? "running" : (state.lastOutcomes[job.name]?.outcome ?? "-")
             lines.append(column(job.name, 20) + column(job.seat, 18) + column(job.schedule, 14) + column(last, 22) + outcome)
         }
         return lines.joined(separator: "\n")

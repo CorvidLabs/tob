@@ -800,6 +800,64 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(table.contains("running"), "the outcome column says running, not -: \(table)")
     }
 
+
+    /// PR-#114 review blocker 1: a state file written before in-flight
+    /// markers existed must still decode — a strict decode classified the
+    /// whole state corrupt and re-fired every daily job.
+    func testStateFromBeforeRunningMarkersStillLoads() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        try """
+        {"lastOutcomes":{"j":{"at":"2026-12-09T10:00:00Z","outcome":"done"}},"lastRuns":{"j":"2026-12-09T10:00:00Z"}}
+        """.write(to: stateURL, atomically: true, encoding: .utf8)
+        switch DaemonState.loadClassified(url: stateURL) {
+        case .loaded(let state):
+            XCTAssertTrue(state.running.isEmpty, "no running key decodes as an empty marker map")
+            XCTAssertNil(state.lastOutcomes["j"]?.slot, "old records have no slot; the due check falls back to run time")
+            XCTAssertEqual(state.lastOutcomes["j"]?.outcome, "done")
+        default:
+            XCTFail("pre-marker state must load, not classify corrupt")
+        }
+    }
+
+    /// PR-#114 review should-fix 3: a marker left by a dead daemon is
+    /// cleared at the next tick with an `interrupted` log line, so status
+    /// never shows "running since …" forever.
+    func testStaleRunningMarkerIsClearedAndLoggedAtNextTick() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        var state = DaemonState()
+        state.running["j"] = Date(timeIntervalSince1970: 1_000_000)
+        try state.save(url: stateURL)
+        let logURL = dir.appendingPathComponent("daemon.log", isDirectory: false)
+        let runner = DaemonRunner(config: DaemonConfig(jobs: []), harness: StubHarness(outcomes: []), stateURL: stateURL, logURL: logURL, env: runnerEnv(in: dir, extra: [:]))
+        _ = try runner.runOnce(now: Date())
+        let reloaded = DaemonState.load(url: stateURL)
+        XCTAssertTrue(reloaded.running.isEmpty, "the stale marker is gone")
+        let log = try String(contentsOf: logURL, encoding: .utf8)
+        XCTAssertTrue(log.contains("outcome=interrupted"), "the dead run is logged as interrupted: \(log)")
+    }
+
+    /// PR-#114 review should-fix 4: during a re-run, the outcome column says
+    /// `running`, not the previous `done` next to `running since …`.
+    func testOutcomeColumnSaysRunningWhileMarkerPresent() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded())
+        var state = DaemonState()
+        state.lastRuns["j"] = now
+        state.lastOutcomes["j"] = DaemonRunRecord(at: now, outcome: "done")
+        state.running["j"] = now
+        try state.save(url: stateURL)
+        let config = DaemonConfig(jobs: [DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")])
+        let table = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        XCTAssertTrue(table.contains("running since"), "the run column shows the in-flight start")
+        XCTAssertFalse(table.contains("\tdone"), "the stale done must not render while the job is in flight: \(table)")
+    }
+
     // MARK: - real command entry (REQ-daemon-4)
 
     private var realTobBinary: URL? {

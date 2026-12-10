@@ -28,3 +28,18 @@ artifact: testing
 - Exit code: 0
 - Commit SHA at recording: 4fe3837b3874a7dfcff45742eab61949887192a8
 - Lint: clean for every file this change touches.
+
+
+## Re-recorded after the rebase (2026-12-10, corvid-agent PR-#114 review finding 5)
+
+- The branch was rebased onto current main (the original base 4fe3837b was
+  stale pre-#99 history; the rebase dropped the materialized spec amendment
+  — both re-added at this head).
+- Command: `swift test` (full suite, unfiltered).
+- Raw summary line: `Executed 657 tests, with 1 test skipped and 0 failures (0 unexpected) in 129.700 (129.747) seconds`
+- Exit code: 0
+- Commit SHA at recording: 901602b5c895dfa52f550c248130e7d6e4b8bd29
+- Lint: clean.
+- New pins at this head: testStateFromBeforeRunningMarkersStillLoads,
+  testStaleRunningMarkerIsClearedAndLoggedAtNextTick,
+  testOutcomeColumnSaysRunningWhileMarkerPresent (review findings 1/3/4).
