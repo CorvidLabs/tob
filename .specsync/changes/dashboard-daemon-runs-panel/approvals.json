@@ -1,0 +1,117 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796940047,
+      "digest": "6197399895eccfabd5cda043f2f3230b953d3f3b9ee7472e799ac2f2cce4bf23",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "dashboard-daemon-runs-panel",
+        "title": "Dashboard-daemon-runs-panel",
+        "description": "dashboard-daemon-runs-panel",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Tests/TobKitTests/DashboardTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The dashboard renders a Daemon runs panel from the daemon's bounded run history: job, outcome chip (icon + label), real finish time; no panel when no history; job names HTML-escaped; the collector reads daemon-state.json leniently (no history key = no runs, never corrupt)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "e7f58c9b047c812d3698b9c3cec3b6e3eb460b5e114de83e606d74ec13fccc5c"
+      },
+      "approved_delta_bases": {
+        "dashboard: SPEC SECTION Requirements": "1e001f9ff3a9c6394420877cdc838acad28ab3f0c019d3ff16645b481b0c751a"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796940158,
+      "digest": "6197399895eccfabd5cda043f2f3230b953d3f3b9ee7472e799ac2f2cce4bf23",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "dashboard-daemon-runs-panel",
+        "title": "Dashboard-daemon-runs-panel",
+        "description": "dashboard-daemon-runs-panel",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Tests/TobKitTests/DashboardTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The dashboard renders a Daemon runs panel from the daemon's bounded run history: job, outcome chip (icon + label), real finish time; no panel when no history; job names HTML-escaped; the collector reads daemon-state.json leniently (no history key = no runs, never corrupt)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "9715d3364a504482b44529410f863be513cee53f8a9c61368d3072f08484cf94"
+      },
+      "approved_delta_bases": {
+        "dashboard: REQUIREMENT REQ-dashboard-4": "e52c2ceb7ccf04c9eaf0998a27d739197172b2579025d3ccbfedf7606f796d13"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796940194,
+      "digest": "6197399895eccfabd5cda043f2f3230b953d3f3b9ee7472e799ac2f2cce4bf23",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "dashboard-daemon-runs-panel",
+        "title": "Dashboard-daemon-runs-panel",
+        "description": "dashboard-daemon-runs-panel",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Tests/TobKitTests/DashboardTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The dashboard renders a Daemon runs panel from the daemon's bounded run history: job, outcome chip (icon + label), real finish time; no panel when no history; job names HTML-escaped; the collector reads daemon-state.json leniently (no history key = no runs, never corrupt)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "69c19f74c9a31cb39575da0edea335d7646cc35d231fe68df5ce78f35020d2e2"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
+  "reopenings": []
+}
