@@ -1,0 +1,5 @@
+jobs:
+  release:
+    runs-on: [self-hosted, macOS, ARM64]
+  build:
+    runs-on: ubuntu-latest

@@ -1,0 +1,5 @@
+jobs:
+  build:
+    runs-on: [self-hosted, macOS, ARM64]
+  test:
+    runs-on: [self-hosted, macOS, ARM64]

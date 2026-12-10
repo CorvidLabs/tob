@@ -68,11 +68,19 @@ jobs:
 
   # Runner-policy guard (REQ-ci-1 enforcement, Grok audit 2026-12-07): prose
   # did not stop release.yml landing self-hosted on a branch, so a job
-  # enforces the runner choices. Two-phase (REQ-ci-1): private = the guard
-  # fails when release.yml runs on a HOSTED runner (paid minutes for nothing
-  # — the 2026-12-09 budget exhaustion); public = it fails when any workflow
-  # still names a self-hosted runner. The guard itself runs self-hosted: an
-  # exhausted budget refuses to start hosted jobs at all.
+  # enforces the runner choices. Two-phase (REQ-ci-1), YAML-real
+  # (scripts/runner-policy.py): private = every job in every workflow must
+  # run self-hosted (paid minutes for nothing otherwise — the 2026-12-09
+  # budget exhaustion); public = every job must be a GitHub-hosted label set
+  # (custom labels can route to a self-hosted fleet without the literal
+  # token). The guard itself runs self-hosted: an exhausted budget refuses
+  # to start hosted jobs at all.
+  # Visibility-switch sequence (REQ-ci-1 two-phase): the flip PR must set
+  # THIS job's runs-on to a hosted label in the SAME commit that flips
+  # IS_PRIVATE — a flip that leaves the guard self-hosted fails the public
+  # phase (the guard names itself), and one done early fails the private
+  # phase while the repo is still private. Switch visibility first, then
+  # land the hosted-label flip PR immediately.
   guard:
     name: Runner policy guard
     runs-on: [self-hosted, macOS, ARM64]
@@ -88,13 +96,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$IS_PRIVATE" = "true" ]; then
-            if ! grep -E "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/release.yml >/dev/null 2>&1; then
-              echo "::error title=Runner policy guard::release.yml does not run on the self-hosted runner while the repository is private — paid minutes for nothing, whatever the hosted name or list form (REQ-ci-1 two-phase, Leif 2026-12-09: self-hosted while private)."
-              exit 1
-            fi
-            echo "Repository is private: release.yml is self-hosted. OK."
+            # YAML-real guard (Grok round-3 MAJOR 1): parses every job's
+            # runs-on (block lists, quoting, folded scalars, matrices, .yaml)
+            # and fails closed on anything unresolvable. PyYAML probe first:
+            # a missing parser exits 2 with a plain install hint.
+            python3 -c "import yaml" 2>/dev/null || { echo "::error title=Runner policy guard::PyYAML is missing on this runner — install it (python3 -m pip install pyyaml); the guard fails closed without it."; exit 2; }
+            python3 scripts/runner-policy.py --phase private --files .github/workflows
           else
-            echo "Repository is public: the next step checks that no workflow names a self-hosted runner."
+            echo "Repository is public: the next step checks that no workflow runs self-hosted."
           fi
       - name: A public repository must have no self-hosted runners
         env:
@@ -102,15 +111,66 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$IS_PRIVATE" != "true" ]; then
-            if grep -E "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/*.yml >/dev/null 2>&1; then
-              echo "::error title=Runner policy guard::The repository is public and a workflow still names a self-hosted runner — every workflow must be hosted-only at the visibility switch (REQ-ci-1 two-phase)."
-              grep -En "^[[:space:]]*runs-on:.*self-hosted|^[[:space:]]*-[[:space:]]+self-hosted" .github/workflows/*.yml
-              exit 1
-            fi
-            echo "Repository is public and no self-hosted runners are named. OK."
+            python3 scripts/runner-policy.py --phase public --files .github/workflows
           else
-            echo "Repository is private: self-hosted CI jobs are allowed (release.yml is still checked above)."
+            echo "Repository is private: self-hosted CI jobs are allowed (the private-phase step checked every job in every workflow above)."
           fi
+      - name: Fixture replay — the guard must reject every bypass and accept the passing shapes
+        run: |
+          set -euo pipefail
+          # Vacuous-pass guard (Bonsai dogfood review): an empty or missing
+          # fixtures directory must FAIL, not loop zero times and pass.
+          count="$(find scripts/runner-policy-fixtures -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
+          if [ "$count" -lt 2 ]; then
+            echo "::error title=Fixture replay::scripts/runner-policy-fixtures is missing or has fewer than 2 fixtures — the replay cannot prove anything and fails closed."
+            exit 1
+          fi
+          rc=0
+          # A "must FAIL" case is only a rejection when the guard exits 1
+          # WITH a violation line naming a job and NO traceback: a crash
+          # also exits non-zero, and a crash is a broken guard, not a
+          # rejection (corvid-agent PR-#111 round 2).
+          assert_reject() {
+            local fixture="$1" phase="$2" name="$3" out="" crc=0
+            out="$(python3 scripts/runner-policy.py --phase "$phase" --files "$fixture/.github/workflows" 2>&1)" || crc=$?
+            if [ "$crc" != "1" ] || grep -q "Traceback" <<<"$out" || ! grep -q "job '" <<<"$out"; then
+              echo "::error title=Fixture replay::$name must FAIL the $phase phase with a clean violation (rc=1, job named, no traceback); got rc=$crc"
+              rc=1
+            fi
+          }
+          assert_pass() {
+            local fixture="$1" phase="$2" name="$3"
+            python3 scripts/runner-policy.py --phase "$phase" --files "$fixture/.github/workflows" >/dev/null 2>&1 || { echo "::error title=Fixture replay::$name must PASS the $phase phase"; rc=1; }
+          }
+          for fixture in scripts/runner-policy-fixtures/*/; do
+            name="$(basename "$fixture")"
+            case "$name" in
+              private-ok)
+                assert_pass "$fixture" private "$name"
+                # The same tree must FAIL the public phase — it is
+                # self-hosted, which is exactly what the switch forbids.
+                assert_reject "$fixture" public "$name"
+                ;;
+              public-ok)
+                assert_pass "$fixture" public  "$name"
+                # Private phase must REJECT a hosted-only job — this is the
+                # path a NameError crash hid from the replay until round 2.
+                assert_reject "$fixture" private "$name"
+                ;;
+              b4-hosted-ci-private)
+                assert_reject "$fixture" private "$name"
+                assert_reject "$fixture" public  "$name"
+                ;;
+              *)
+                assert_reject "$fixture" public  "$name"
+                ;;
+            esac
+          done
+          # The label-routing fixtures also crash the guard's private phase
+          # if the hosted-detail path regresses — replay them there too.
+          assert_reject scripts/runner-policy-fixtures/label-only-public   private "label-only-public(private)"
+          assert_reject scripts/runner-policy-fixtures/label-scalar-public private "label-scalar-public(private)"
+          exit $rc
 
   build:
     needs: archive

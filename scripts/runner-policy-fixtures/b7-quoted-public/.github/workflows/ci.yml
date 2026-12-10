@@ -1,0 +1,5 @@
+jobs:
+  x:
+    runs-on:
+      - "self-hosted"
+      - "macOS"
