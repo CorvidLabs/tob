@@ -10,7 +10,12 @@ job structure:
 - Private phase: EVERY job (top-level and reusable-workflow-callers) in
   EVERY workflow MUST run on a self-hosted runner. Any hosted runs-on is a
   violation (paid minutes for nothing).
-- Public phase: NO workflow may run any job self-hosted. Hosted-only.
+- Public phase: NO workflow may run any job self-hosted. Hosted-only — the
+  allowlist accepts labels that are exact GitHub-hosted names or carry a
+  GitHub-hosted prefix (ubuntu-/macos-/windows-). RESIDUAL GAP, inherent to
+  label routing: a self-hosted runner labelled inside that prefix space
+  (e.g. macos-16-custom) is indistinguishable from a hosted image; the
+  prefix match keeps new GitHub images working at the cost of that gap.
 
 A runs-on that cannot be resolved to a concrete label list (matrix
 expressions, ${{ }} interpolations, unknown strategy) fails CLOSED: the
@@ -87,11 +92,21 @@ def all_hosted(labels):
     return True
 
 
+class NotAMapping(Exception):
+    pass
+
+
 def collect_jobs(doc):
     """Every job in the workflow: top-level jobs plus the jobs of each
     reusable-workflow call's target file is out of scope (the target file is
     itself scanned). Yields (job_name, job_body)."""
-    jobs = (doc or {}).get("jobs") or {}
+    jobs = (doc or {}).get("jobs")
+    if jobs is None:
+        return
+    if not isinstance(jobs, dict):
+        # Surfaced via a sentinel violation by evaluate(); collect_jobs is a
+        # generator, so report through the caller's channel instead.
+        raise NotAMapping("workflow 'jobs' is not a mapping")
     for name, body in jobs.items():
         yield str(name), body or {}
 
@@ -110,7 +125,13 @@ def evaluate(file_path, phase):
         violations.append(f"{file_path}: workflow is not a mapping ({type(doc).__name__}) — the guard fails closed")
         return violations
 
-    for job_name, body in collect_jobs(doc):
+    try:
+        job_items = list(collect_jobs(doc))
+    except NotAMapping as error:
+        violations.append(f"{file_path}: {error} — the guard fails closed")
+        return violations
+
+    for job_name, body in job_items:
         if not isinstance(body, dict):
             violations.append(f"{file_path}: job '{job_name}' body is not a mapping — the guard fails closed")
             continue
