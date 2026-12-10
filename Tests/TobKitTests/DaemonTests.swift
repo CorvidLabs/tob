@@ -782,6 +782,8 @@ final class DaemonTests: XCTestCase {
         let started = handle.ensureRunning()
         XCTAssertFalse(started, "a daemon that refuses its config must not come up")
         XCTAssertFalse(handle.isRunning(), "the refused daemon must not be serving")
+    }
+
     /// q-3 finding 1: a job in flight reads "running since …", never a false
     /// "never" (the facts roll-up read "never" for a job mid-run).
     func testStatusTableShowsRunningSinceForAnInFlightJob() throws {
