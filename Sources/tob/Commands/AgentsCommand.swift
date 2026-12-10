@@ -2,7 +2,7 @@ import ArgumentParser
 import Foundation
 import TobKit
 
-/// The control plane's operational view (control-plane FRD FR-1, REQ-core-59):
+/// The control plane's operational view (control-plane FRD FR-1, REQ-core-62):
 /// `tob agents` lists the live agents from the two independent sources — the
 /// daemon's rune sessions and herdr terminals — and names the concurrency cap
 /// and the headroom. Each source degrades honestly and independently.
@@ -13,7 +13,6 @@ struct AgentsCommand: AsyncParsableCommand {
     )
 
     mutating func run() async throws {
-        let kit = TobKit()
         let env = ProcessInfo.processInfo.environment
         let live = AgentsLive.gather(daemonSocket: DaemonCore.runeSocketURL(env: env, config: nil), environment: env)
         let cap = try agentsCap(env: env, home: SeatConfig.homeDirectory)

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "control-plane-cap-fails-closed-command-path-pin",
+  "slug": "control-plane-cap-fails-closed-command-path-pin",
+  "title": "Control-plane-cap-fails-closed-command-path-pin",
+  "description": "control-plane-cap-fails-closed-command-path-pin",
+  "kind": "feature",
+  "state": "verifying",
+  "canonical_applied": true,
+  "base_commit": "d9b4e62af451ad2a301850ea7d5e9828cdf57737",
+  "created_at": 1796946762,
+  "updated_at": 1796946797,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/AgentsLive.swift",
+    "Sources/tob/Commands/AgentsCommand.swift",
+    "Sources/tob/Commands/Harness.swift",
+    "Tests/TobKitTests/AgentsLiveTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "With a cap set, an unavailable source makes the live count UNKNOWN and tob harness run refuses fail-closed naming the cap and each dead source; the refusal is pinned at the real command level (binary exits 1, no writer-guard record claimed); quoted max_live accepted; REQ-core-62 citations correct; dead code removed"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

@@ -1335,7 +1335,13 @@ a cap is set, the report SHALL name the cap, the live count and the headroom;
 when none is set it SHALL say so. `tob harness run` SHALL refuse when the
 live count is at or over the cap, with a plain message naming the cap, the
 live count and the live holders, and the refusal SHALL happen before the
-checkout writer guard is claimed. (Control-plane FRD FR-1 + FR-2; the queue
+checkout writer guard is claimed. The cap SHALL fail closed: when a cap is
+set and either source cannot be asked, the live count is UNKNOWN and the
+harness run SHALL refuse naming the cap and each unavailable source's reason
+(a down source must never zero the count and let every run slip past the
+cap). A quoted `max_live = "N"` SHALL be accepted as the number N. The
+refusal SHALL be pinned at the real command level — the binary exits
+non-zero and claims no writer-guard record (the #119 reachable lesson). (Control-plane FRD FR-1 + FR-2; the queue
 and daemon drain are FR-3 + FR-4, a later slice. Satisfies TOB-12.)
 
 Acceptance Criteria:

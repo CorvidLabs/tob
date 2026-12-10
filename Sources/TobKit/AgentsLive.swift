@@ -67,6 +67,22 @@ public struct AgentsLive: Sendable, Equatable {
         cap.map { max(0, $0 - count) }
     }
 
+    /// Whether the live count is KNOWN: a cap can only be enforced against a
+    /// count that both sources answered (corvid-agent, PR #122 — the cap must
+    /// fail closed, or a down `hc`/daemon silently zeroes the count and the
+    /// cap never fires).
+    public var countKnown: Bool { rune.available && herdr.available }
+
+    /// The refusal the harness run gives when the cap is set but the count is
+    /// unknown (FR-2, fail closed): plain, naming the cap and each
+    /// unavailable source's reason.
+    public static func capUnknownRefusal(cap: Int, live: AgentsLive) -> String {
+        var reasons: [String] = []
+        if let reason = live.rune.reason, !live.rune.available { reasons.append("daemon-rune: \(reason)") }
+        if let reason = live.herdr.reason, !live.herdr.available { reasons.append("herdr: \(reason)") }
+        return "[agents] max_live is \(cap) but the live count is unknown (\(reasons.joined(separator: "; "))) — fix the source or remove the cap"
+    }
+
     /// The refusal the harness run gives at the cap (FR-2): plain, naming the
     /// cap, the live count, and the live holders.
     public static func capRefusal(cap: Int, live: AgentsLive) -> String {
@@ -91,8 +107,6 @@ extension AgentsLive {
             rune = AgentsLiveSource(available: false, reason: "the tob daemon is not serving \(daemonSocket.path) (rune sessions are daemon-owned; start it with: tob daemon run)")
         } else {
             do {
-                var request = DaemonRuneRequest(op: "status")
-                _ = request
                 let response = try DaemonRuneTransport.send(DaemonRuneRequest(op: "status"), to: daemonSocket, readTimeout: 10)
                 rune = AgentsLiveSource(
                     available: true,

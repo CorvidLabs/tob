@@ -1,0 +1,45 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796946795,
+      "digest": "158700661d611f4e05b5b573383d7b51f4c0968c22e5e187df14c49de7e6406b",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "control-plane-cap-fails-closed-command-path-pin",
+        "title": "Control-plane-cap-fails-closed-command-path-pin",
+        "description": "control-plane-cap-fails-closed-command-path-pin",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentsLive.swift",
+          "Sources/tob/Commands/AgentsCommand.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Tests/TobKitTests/AgentsLiveTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "With a cap set, an unavailable source makes the live count UNKNOWN and tob harness run refuses fail-closed naming the cap and each dead source; the refusal is pinned at the real command level (binary exits 1, no writer-guard record claimed); quoted max_live accepted; REQ-core-62 citations correct; dead code removed"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "1371aba4872e313ed29140adab94db7f913a52f8d407866171830950afd24d1c"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-62": "f19a761eb6b84b69318016a758c6b6c60a02faecb3687eb120495a24a12de118"
+      }
+    }
+  ],
+  "reopenings": []
+}

@@ -73,7 +73,6 @@ final class AgentsLiveTests: XCTestCase {
         XCTAssertFalse(live.herdr.available)
         XCTAssertEqual(live.count, 0)
     }
-}
 
     // The #119 lesson: a command's tests exercising its handler is not the
     // command being reachable — pin the registered surface.
@@ -101,8 +100,6 @@ final class AgentsLiveTests: XCTestCase {
         try toml.write(to: home.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
         XCTAssertEqual(try SeatsConfig.agentsMaxLive(inHome: home), 3)
         // No [agents] table: no cap, the current behavior.
-        let noCap = home.appendingPathComponent("tocap.toml")
-        try "seats-only".write(to: noCap, atomically: true, encoding: .utf8)
         let emptyHome = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-agents-nocap-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: emptyHome, withIntermediateDirectories: true)
@@ -114,3 +111,104 @@ final class AgentsLiveTests: XCTestCase {
             guard case SeatsError.invalidAgentsCap = error else { return XCTFail("wrong error: \(error)") }
         }
     }
+
+    // corvid-agent (PR #122) 1+2: the cap must FAIL CLOSED when a source is
+    // unavailable (a down hc would zero the count and the cap would never
+    // fire), and the refusal must be real at the COMMAND level — the binary
+    // exits non-zero and claims no writer-guard record.
+    func testCapUnknownRefusalNamesTheCapAndTheDeadSource() {
+        let live = AgentsLive(
+            rune: AgentsLiveSource(available: false, reason: "the tob daemon is not serving /tmp/sock (start it with: tob daemon run)"),
+            herdr: AgentsLiveSource(available: false, reason: "hc exited non-zero (no such file)")
+        )
+        XCTAssertFalse(live.countKnown)
+        let refusal = AgentsLive.capUnknownRefusal(cap: 3, live: live)
+        XCTAssertTrue(refusal.contains("max_live is 3"), refusal)
+        XCTAssertTrue(refusal.contains("count is unknown"), refusal)
+        XCTAssertTrue(refusal.contains("daemon-rune:"), refusal)
+        XCTAssertTrue(refusal.contains("herdr:"), refusal)
+        let half = AgentsLive(
+            rune: AgentsLiveSource(available: true, agents: [.init(name: "a", state: "working", source: "daemon-rune")]),
+            herdr: AgentsLiveSource(available: false, reason: "hc exited non-zero")
+        )
+        XCTAssertFalse(half.countKnown, "one dead source makes the count unknown")
+    }
+
+    /// The real command path (the #119 lesson — reachable, not just the
+    /// handler): `tob harness run` with max_live = 0, no daemon socket and a
+    /// missing hc exits non-zero with the fail-closed refusal, and claims NO
+    /// writer-guard record in the checkout.
+    func testHarnessRunAtTheCapRefusesAtTheCommandLineWithoutClaimingTheGuard() throws {
+        #if os(macOS)
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-cap-cmdpath-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        // The config layout the real resolver reads: $HOME/.config/tob/.
+        let configDir = home.appendingPathComponent(".config/tob", isDirectory: true)
+        try FileManager.default.createDirectory(at: configDir, withIntermediateDirectories: true)
+        try """
+        [agents]
+        max_live = 0
+
+        [seats.qwen4]
+        harness = "herdr"
+        runtime = "pi"
+        model = "m"
+        provider = "omlx"
+        """.write(to: configDir.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+        try """
+        [providers.omlx]
+        name = "omlx"
+        base_url = "http://127.0.0.1:9/v1"
+        api_key_ref = "test-only"
+        """.write(to: configDir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        // A checkout: any dir with a .git so the writer guard WOULD claim.
+        let checkout = home.appendingPathComponent("checkout", isDirectory: true)
+        try FileManager.default.createDirectory(at: checkout.appendingPathComponent(".git", isDirectory: true), withIntermediateDirectories: true)
+        let binary = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // .../Tests/TobKitTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // repo root
+            .appendingPathComponent(".build/debug/tob")
+        guard FileManager.default.fileExists(atPath: binary.path) else {
+            throw XCTSkip("the debug tob binary is not built; run swift build first")
+        }
+        let process = Process()
+        process.executableURL = binary
+        process.arguments = ["harness", "run", "qwen4", "cap probe", "--cwd", checkout.path]
+        process.environment = [
+            "HOME": home.path,
+            "TOB_SEATS": configDir.appendingPathComponent("tob.toml").path,
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", // no hc, no tob
+        ]
+        let pipe = Pipe()
+        process.standardError = pipe
+        process.standardOutput = Pipe()
+        try process.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        XCTAssertEqual(process.terminationStatus, 1, "the capped harness run refuses at the command level")
+        let stderr = String(decoding: data, as: UTF8.self)
+        XCTAssertTrue(stderr.contains("the live count is unknown"), stderr)
+        XCTAssertTrue(stderr.contains("max_live is 0"), stderr)
+        // No writer-guard record was claimed before the refusal.
+        let holders = checkout.appendingPathComponent(".git/tob-writers", isDirectory: true)
+        let claimed = (try? FileManager.default.contentsOfDirectory(at: holders, includingPropertiesForKeys: nil)) ?? []
+        XCTAssertTrue(claimed.isEmpty, "the guard must not claim before the cap check: \\(claimed.map(\\.lastPathComponent))")
+        #endif
+    }
+
+    // corvid-agent (PR #122, non-blocking): a quoted cap value goes through
+    // parseTables' quote handling — pin that `max_live = "3"` is ACCEPTED as
+    // the number 3 (config writers quote naturally; refusing it would be a
+    // silent trap).
+    func testQuotedMaxLiveIsAccepted() throws {
+        let home = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-cap-quoted-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try "[agents]\nmax_live = \"3\"\n".write(to: home.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+        XCTAssertEqual(try SeatsConfig.agentsMaxLive(inHome: home), 3)
+    }
+}
