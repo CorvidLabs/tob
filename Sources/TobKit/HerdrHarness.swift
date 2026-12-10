@@ -360,8 +360,19 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         var outcome: Outcome? = nil
         if let firstMessage = decoded.firstMessage {
             if firstMessage.sent == false {
-                // A refused launch: turn is null, reason carries why.
-                outcome = .error(firstMessage.reason ?? "the launch was refused")
+                // A refused launch: turn is null, reason carries why. When the
+                // refusal is the trust dialog (hc would have to type into a
+                // permission dialog — never auto-answered), the honest outcome
+                // is `.blocked`, not an error: `tob harness run` maps it to
+                // exit 9 with the seat, session id and cwd named (Grok
+                // dogfood round 3 MAJOR 2 — the live shape is sent:false with
+                // the terminal already blocked; the old mapping reported
+                // exit 1 and never reached the exit-9 branch).
+                if decoded.state == "blocked" {
+                    outcome = .blocked
+                } else {
+                    outcome = .error(firstMessage.reason ?? "the launch was refused")
+                }
             } else if let turnNumber = firstMessage.turn {
                 turn = Int(turnNumber)
             }

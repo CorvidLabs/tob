@@ -47,7 +47,11 @@ final class HarnessFakeHcTests: XCTestCase {
               echo '{"error":{"kind":"refused","message":"the launch was refused"}}' >&2
               exit 1
             fi
-            printf '{"address":"t9f","state":"working","exit_code":0,"first_message":{"sent":true,"started":true,"turn":3,"reason":null}}\n'
+            if [ "$FAKE_HC_MODE" = "trust-refused" ]; then
+              printf '{"address":"t9f","state":"blocked","exit_code":0,"first_message":{"sent":false,"started":false,"turn":null,"reason":"typing would answer its dialog"}}\n'
+            else
+              printf '{"address":"t9f","state":"working","exit_code":0,"first_message":{"sent":true,"started":true,"turn":3,"reason":null}}\n'
+            fi
             ;;
           send)
             printf '{"started":true,"status":"done","turn":3,"wait":{"ended":true,"exit_code":0,"reason":"exit","status":null,"turn":3}}\n'
@@ -259,7 +263,7 @@ final class HarnessFakeHcTests: XCTestCase {
     /// the session id and the cwd to trust. The dialog is never auto-answered
     /// by tob code.
     func testFakeHcTemplateLaunchBlockedOnTrustDialogSurfacesBlockedOutcome() throws {
-        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: "trust-blocked", refuseSeat: fakeHcRefuseSeat)
+        let harness = Self.makeFakeHarness(scriptPath: scriptURL.path, argsFile: argsFileURL.path, mode: "trust-refused", refuseSeat: fakeHcRefuseSeat)
 
         let cwd = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-fake-hc-cwd-\(UUID().uuidString)", isDirectory: true)
@@ -274,7 +278,7 @@ final class HarnessFakeHcTests: XCTestCase {
         XCTAssertEqual(sessionID, "t9f", "the fake hc names the canned session")
 
         let outcome = try harness.wait(launchHandle, timeout: 5)
-        XCTAssertEqual(outcome, .blocked, "a trust-dialog-blocked turn is the honest blocked outcome, not a timeout or done")
+        XCTAssertEqual(outcome, .blocked, "the live trust-dialog shape (hc run exits 0 with sent:false and the terminal blocked) is the honest blocked outcome — not an error, not a timeout")
         // The conductor maps it to exit 9 (Agent.exitCode(for:)); no tob code
         // answers the dialog — the outcome carries no invented "done".
     }
