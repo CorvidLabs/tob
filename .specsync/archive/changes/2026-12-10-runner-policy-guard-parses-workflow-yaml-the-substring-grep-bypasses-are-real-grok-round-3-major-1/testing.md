@@ -24,5 +24,5 @@ artifact: testing
 - Raw summary line: `Executed 654 tests, with 1 test skipped and 0 failures
   (0 unexpected) in 132.139 (132.185) seconds`
 - Exit code: 0
-- Commit SHA at recording: `eb8184f46cf1ba72b82754cec412637237d29544`
+- Commit SHA at recording: `3a4ce934efa62215e8ede5b24b8ec45e863408a7` (post-ship hardening head; suite re-run 654/0/1)
 - Lint: `python3 tools/lint_limits.py` → clean (exit 0).
