@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "control-plane-slice-1-live-agents-and-cap",
+  "implementation_commit": "e0f1c0700a6ce61014a05540fd2647608a744e37",
+  "implementation_tree": "ea8a74067cf499cbf2012910d51ee29f65492130",
+  "contract_digest": "36209d1db71593342ea1c2ddf0d554ba75a28f17d997815d3920b9247f1234b5",
+  "workspace_digest": "19662d84094f888732a3743181347d0f671ade523229d89d24af88e00b769b57",
+  "closing_digest": "fb89220f6615ae2a5ddc4e2d350c51ff5f080783c073f38a03fefc67ffb33f31",
+  "review_digest": "4aa9dff1e930d9821499fa8e90b0d473421d4d28614f81bee5c3e2957959ca21",
+  "finalization_digest": "93b1d2569396d07ba4ca2ea980385f663da0ad613c0c49471db97fd4bd365a34",
+  "timestamp": 1796945051
+}

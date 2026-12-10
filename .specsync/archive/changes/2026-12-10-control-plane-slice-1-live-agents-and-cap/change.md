@@ -1,6 +1,6 @@
 ---
 id: control-plane-slice-1-live-agents-and-cap
-state: verifying
+state: archived
 type: feature
 base_commit: 033b6416bbe9788a8aa9e26746ae090d6a5e572e
 ---
