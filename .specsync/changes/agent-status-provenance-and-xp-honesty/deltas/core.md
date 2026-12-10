@@ -1,6 +1,6 @@
 ## Added
 
-### REQUIREMENT REQ-core-60
+### REQUIREMENT REQ-core-61
 
 The `tob agent status` roster provenance line SHALL name a seated character that
 really has a scorecard, with that file's path and row count, or SHALL say
