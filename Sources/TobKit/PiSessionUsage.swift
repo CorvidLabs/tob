@@ -200,19 +200,36 @@ extension PiSessionUsageSampler {
         let root = sessionsRoot ?? Self.sessionsRoot()
         let dir = root.appendingPathComponent(slug(forCwdPath: cwd.standardizedFileURL.path), isDirectory: true)
         guard let entries = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return nil }
-        let formatter = ISO8601DateFormatter()
+        // pi writes headers with `new Date().toISOString()` — always
+        // fractional seconds (`2026-12-10T17:00:00.123Z`). A default
+        // ISO8601DateFormatter returns nil for those, so try the fractional
+        // shape first and the plain shape second (corvid-agent, PR #115).
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
         var best: (URL, Date)?
         for entry in entries where entry.pathExtension == "jsonl" {
-            guard let raw = try? String(contentsOf: entry, encoding: .utf8) else { continue }
-            guard let line = raw.split(separator: "\n", omittingEmptySubsequences: false).first,
-                  let data = String(line).data(using: .utf8),
+            // Read only the first line: sessions run to many MB and this
+            // runs per pi terminal per party sample (corvid-agent, PR #115).
+            guard let line = Self.firstLine(of: entry),
+                  let data = line.data(using: .utf8),
                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   object["type"] as? String == "session",
-                  let stamp = object["timestamp"] as? String,
-                  let started = formatter.date(from: stamp) else { continue }
+                  let stamp = object["timestamp"] as? String else { continue }
+            guard let started = fractional.date(from: stamp) ?? plain.date(from: stamp) else { continue }
             guard started >= anchor.addingTimeInterval(-5) else { continue }
             if best == nil || started < best!.1 { best = (entry, started) }
         }
         return best?.0
+    }
+
+    /// The file's first line, bounded: at most one 4 KB chunk, cut at the
+    /// first newline (a session header is ~200 bytes).
+    private static func firstLine(of url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let chunk = try? handle.read(upToCount: 4096), !chunk.isEmpty,
+              let text = String(data: chunk, encoding: .utf8) else { return nil }
+        return text.split(separator: "\n", omittingEmptySubsequences: false).first.map(String.init)
     }
 }

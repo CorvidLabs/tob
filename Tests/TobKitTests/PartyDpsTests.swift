@@ -340,8 +340,14 @@ final class PartyDpsTests: XCTestCase {
         let late = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 100, durationMs: 1000)
         // Stamp proper session headers at known times so the selector can
         // tell them apart (the fake writer above writes only a message line).
-        let headerA: [String: Any] = ["type": "session", "version": 3, "id": "a", "timestamp": ISO8601DateFormatter().string(from: Date().addingTimeInterval(-10)), "cwd": sharedCwd.path]
-        let headerB: [String: Any] = ["type": "session", "version": 3, "id": "b", "timestamp": ISO8601DateFormatter().string(from: Date().addingTimeInterval(-2)), "cwd": sharedCwd.path]
+        // pi writes headers with `new Date().toISOString()` — ALWAYS
+        // fractional seconds. Write them in pi's real shape so the pin
+        // fails on a parser that cannot read real headers (corvid-agent,
+        // PR #115).
+        let withMillis = ISO8601DateFormatter()
+        withMillis.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let headerA: [String: Any] = ["type": "session", "version": 3, "id": "a", "timestamp": withMillis.string(from: Date().addingTimeInterval(-10)), "cwd": sharedCwd.path]
+        let headerB: [String: Any] = ["type": "session", "version": 3, "id": "b", "timestamp": withMillis.string(from: Date().addingTimeInterval(-2)), "cwd": sharedCwd.path]
         // Prepend the header; keep the message line (a real session file has
         // the session header first, then message entries).
         let earlyExisting = try String(contentsOf: early, encoding: .utf8)
