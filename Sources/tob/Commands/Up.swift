@@ -99,6 +99,7 @@ struct UpRun: AsyncParsableCommand {
     mutating func run() async throws {
         let failures = try Self.boot()
         print(try UpCommand.readiness(failures: failures))
+        for note in Self.drainBootNotes() { print(note) }
         if !failures.isEmpty { throw ExitCode(1) }
     }
 
@@ -106,6 +107,7 @@ struct UpRun: AsyncParsableCommand {
     /// real logic without the parse guard (TOB-9). Returns the failures;
     /// empty means everything started.
     static func boot() throws -> [String] {
+        bootNotesStore = []
         var failures: [String] = []
         let home = FileManager.default.homeDirectoryForCurrentUser.path
 
@@ -150,15 +152,34 @@ struct UpRun: AsyncParsableCommand {
 
         // 2. Dashboard LaunchAgent (same installer the shipped command uses;
         //    run it in-process by reusing its plists — call the shipped
-        //    install command so the two agents cannot drift).
-        do {
-            try DashboardInstall.install(binary: "~/.local/bin/tob", dataDir: DashboardDefaults.dataDir, interval: 60)
-        } catch {
-            failures.append("dashboard install failed: \(error.localizedDescription)")
+        //    install command so the two agents cannot drift). Dry-run skips
+        //    it entirely: the installer has no LaunchAgents seam of its own,
+        //    so letting it run in tests would touch the REAL ~/Library/
+        //    LaunchAgents and require a real ~/.local/bin/tob (caught on the
+        //    CI runner: UpCommandTests failed with "dashboard install failed:
+        //    No executable tob" and would have bootstrapped a real agent on
+        //    machines that have one).
+        if ProcessInfo.processInfo.environment["TOB_LAUNCHCTL_DRY_RUN"] != nil {
+            bootNotesStore.append("dashboard install: skipped (dry run)")
+        } else {
+            do {
+                try DashboardInstall.install(binary: "~/.local/bin/tob", dataDir: DashboardDefaults.dataDir, interval: 60)
+            } catch {
+                failures.append("dashboard install failed: \(error.localizedDescription)")
+            }
         }
 
         return failures
     }
+
+    /// Notes boot collected that are neither failures nor summary lines
+    /// (dry-run skips). Read by the run command after boot; reset by boot
+    /// itself so repeated boots do not accumulate stale notes.
+    static func drainBootNotes() -> [String] {
+        defer { bootNotesStore = [] }
+        return bootNotesStore
+    }
+    private nonisolated(unsafe) static var bootNotesStore: [String] = []
 }
 
 struct UpStatus: ParsableCommand {

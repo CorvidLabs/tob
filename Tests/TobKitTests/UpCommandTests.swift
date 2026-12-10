@@ -51,6 +51,18 @@ final class UpCommandTests: XCTestCase {
         XCTAssertNotNil(secondMtime)
     }
 
+    /// Dry-run boot collects a note for the skipped dashboard install and
+    /// never touches the real ~/Library/LaunchAgents (CI-runner finding: the
+    /// dashboard installer has no seam of its own, so an unguarded call both
+    /// failed on machines without ~/.local/bin/tob and would bootstrap a
+    /// REAL agent on machines that have one).
+    func testDryRunBootSkipsDashboardInstallAndNotesIt() throws {
+        let failures = try UpRun.boot()
+        XCTAssertTrue(failures.isEmpty, "dry-run boot starts nothing and fails nothing: \(failures)")
+        XCTAssertTrue(UpRun.drainBootNotes().contains { $0.contains("dashboard install: skipped") },
+                      "the skip is noted, not silent")
+    }
+
     /// The readiness summary names the daemon, both agents, seats and jobs,
     /// and ends with the up line when nothing failed.
     func testReadinessNamesDaemonDashboardSeatsAndJobs() throws {
