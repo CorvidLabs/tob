@@ -32,6 +32,8 @@ files:
   - Sources/tob/Commands/ImageVoice.swift
   - Sources/tob/Commands/Omlx.swift
   - Sources/tob/Commands/Harness.swift
+  - Sources/tob/Commands/AgentsCommand.swift
+  - Sources/TobKit/AgentsLive.swift
   - Sources/tob/Commands/Dashboard.swift
   - Sources/tob/Commands/Show.swift
   - Sources/tob/Onboard.swift

@@ -1,0 +1,139 @@
+import Foundation
+
+/**
+ * The control plane's live-agent view (control-plane FRD FR-1, quest q-12):
+ * which agents are working right now, from two independent sources —
+ * daemon-owned rune sessions (the daemon seam's `status` op) and herdr
+ * terminals (`hc ls --json` through the HerdrHarness). Each source degrades
+ * independently and honestly: a source that cannot be asked is reported as
+ * unavailable with its reason, never silently dropped, never a hang.
+ *
+ * The concurrency cap lives in the seats file's `[agents] max_live` (FR-2):
+ * unset or absent means no cap — the current behavior. An unparseable value
+ * is refused with a plain error, never guessed.
+ */
+
+public struct AgentsLiveSource: Sendable, Equatable {
+    public var available: Bool
+    public var reason: String?
+    public var agents: [AgentsLiveAgent]
+
+    public init(available: Bool, reason: String? = nil, agents: [AgentsLiveAgent] = []) {
+        self.available = available
+        self.reason = reason
+        self.agents = agents
+    }
+}
+
+public struct AgentsLiveAgent: Sendable, Equatable {
+    public var name: String
+    public var state: String
+    public var source: String
+
+    public init(name: String, state: String, source: String) {
+        self.name = name
+        self.state = state
+        self.source = source
+    }
+}
+
+public struct AgentsLive: Sendable, Equatable {
+    public var rune: AgentsLiveSource
+    public var herdr: AgentsLiveSource
+
+    /// The total live count across the sources that answered.
+    public var count: Int { rune.agents.count + herdr.agents.count }
+
+    public init(rune: AgentsLiveSource, herdr: AgentsLiveSource) {
+        self.rune = rune
+        self.herdr = herdr
+    }
+
+    // MARK: the cap
+
+    /// The `[agents] max_live` cap from the seats file: nil means no cap.
+    /// An unparseable value is a plain error naming the file and the line's
+    /// meaning — never a guessed limit.
+    public static func maxLive(tables: [String: [String: String]]) throws -> Int? {
+        guard let raw = tables["agents"]?["max_live"], !raw.isEmpty else { return nil }
+        guard let value = Int(raw), value >= 0 else {
+            throw SeatsError.invalidAgentsCap(raw)
+        }
+        return value
+    }
+
+    /// The headroom under the cap: nil cap = nil headroom (unbounded).
+    public func headroom(cap: Int?) -> Int? {
+        cap.map { max(0, $0 - count) }
+    }
+
+    /// The refusal the harness run gives at the cap (FR-2): plain, naming the
+    /// cap, the live count, and the live holders.
+    public static func capRefusal(cap: Int, live: AgentsLive) -> String {
+        let holders = (live.rune.agents + live.herdr.agents).map { "\($0.name) (\($0.source))" }.joined(separator: ", ")
+        return "live-agent cap reached: \(live.count) of \(cap) agents are live (\(holders)) — stop one or raise [agents] max_live in the tob config"
+    }
+}
+
+// MARK: gathering (real paths)
+
+extension AgentsLive {
+    /// Gather the live view from both sources (FR-1). Each source degrades
+    /// independently: an absent daemon is a plain unavailable note; a missing
+    /// or failing `hc` is the same. Neither failure stops the other source.
+    public static func gather(
+        daemonSocket: URL,
+        hcPath: String = "hc",
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> AgentsLive {
+        let rune: AgentsLiveSource
+        if !DaemonRuneTransport.isAvailable(socketURL: daemonSocket) {
+            rune = AgentsLiveSource(available: false, reason: "the tob daemon is not serving \(daemonSocket.path) (rune sessions are daemon-owned; start it with: tob daemon run)")
+        } else {
+            do {
+                var request = DaemonRuneRequest(op: "status")
+                _ = request
+                let response = try DaemonRuneTransport.send(DaemonRuneRequest(op: "status"), to: daemonSocket, readTimeout: 10)
+                rune = AgentsLiveSource(
+                    available: true,
+                    agents: (response.statuses ?? []).map {
+                        AgentsLiveAgent(name: $0.name, state: $0.state, source: "daemon-rune")
+                    }
+                )
+            } catch {
+                rune = AgentsLiveSource(available: false, reason: DaemonCore.plain(error))
+            }
+        }
+        let herdr: AgentsLiveSource
+        do {
+            let harness = HerdrHarness(client: HcClient(executable: hcPath), environment: environment)
+            let refs = try harness.ls()
+            herdr = AgentsLiveSource(
+                available: true,
+                agents: refs.map { ref in
+                    AgentsLiveAgent(name: ref.name ?? ref.address, state: ref.state, source: "herdr")
+                }
+            )
+        } catch {
+            herdr = AgentsLiveSource(available: false, reason: DaemonCore.plain(error))
+        }
+        return AgentsLive(rune: rune, herdr: herdr)
+    }
+
+    /// The plain multi-line report `tob agents` prints: one row per live
+    /// agent (name, state, source), then each unavailable source's reason,
+    /// then the cap line when a cap is set.
+    public func report(cap: Int?) -> String {
+        var lines: [String] = []
+        for agent in rune.agents { lines.append("● \(agent.name) — \(agent.state) (daemon-rune)") }
+        for agent in herdr.agents { lines.append("● \(agent.name) — \(agent.state) (herdr)") }
+        if let reason = rune.reason { lines.append("· daemon-rune: \(reason)") }
+        if let reason = herdr.reason { lines.append("· herdr: \(reason)") }
+        if let cap {
+            lines.append("cap \(cap), live \(count), headroom \(headroom(cap: cap) ?? 0)")
+        } else {
+            lines.append("no cap set ([agents] max_live in the tob config), live \(count)")
+        }
+        return lines.joined(separator: "\n")
+    }
+}
