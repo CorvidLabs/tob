@@ -1,0 +1,43 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796914853,
+      "digest": "f4384defa779dd4ac283af482d29ca759462b3bc7be47c819cec44fe8161c997",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "quest-worker-wording-names-any-configured-seat",
+        "title": "Quest-worker-wording-names-any-configured-seat",
+        "description": "quest-worker-wording-names-any-configured-seat",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Tests/TobKitTests/WordingDriftTests.swift",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The REQ-core-18 worker clause names any configured seats-config seat (or none), never a retired seat; the wording matches what the quest commands actually resolve (help text Quest.swift:85); a wording-drift test pins the clause against the shipped help vocabulary"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "021d6402c05f2787e4777fc301ef5970f9d35c845adebffd10acb49d619dda4a"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-18": "f6eeb1d580f6e60a37425262a27d45773d74ae8c5bea77631a4486b3fd89ba27"
+      }
+    }
+  ],
+  "reopenings": []
+}

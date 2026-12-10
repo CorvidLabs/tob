@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796914894,
+      "commit": "4fe3837b3874a7dfcff45742eab61949887192a8",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 2 open tasks in `.specsync/changes/quest-worker-wording-names-any-configured-seat/tasks.md` (line 9: \"T2: wording-drift pin; suite green.\"; line 10: \"T3: check --commit, review (ask Leif first), ship.\") and mark each one `[x]`, then re-run `specsync change check quest-worker-wording-names-any-configured-seat`"
+    },
+    {
+      "timestamp": 1796914903,
+      "commit": "4fe3837b3874a7dfcff45742eab61949887192a8",
+      "contract_digest": "f4384defa779dd4ac283af482d29ca759462b3bc7be47c819cec44fe8161c997",
+      "execution_digest": "7e588a37fc8f37bf43a2fd0133a79ce02daaee20cb6d9f18d7c310627db14aaa",
+      "workspace_digest": "f2870f263b6e5038ca7dbcad3a6ae8064ec6f79c354178ab1f7577e9df6bdf3b",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-18"
+      ]
+    }
+  ]
+}
