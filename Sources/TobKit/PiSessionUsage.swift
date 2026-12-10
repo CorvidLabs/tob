@@ -224,12 +224,15 @@ extension PiSessionUsageSampler {
     }
 
     /// The file's first line, bounded: at most one 4 KB chunk, cut at the
-    /// first newline (a session header is ~200 bytes).
+    /// first newline (a session header is ~200 bytes). The cut happens on
+    /// the newline BYTE before decoding — a message line's multi-byte
+    /// character straddling the 4 KB edge must not make the whole chunk
+    /// invalid UTF-8 and drop the header (corvid-agent, PR #115).
     private static func firstLine(of url: URL) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
-        guard let chunk = try? handle.read(upToCount: 4096), !chunk.isEmpty,
-              let text = String(data: chunk, encoding: .utf8) else { return nil }
-        return text.split(separator: "\n", omittingEmptySubsequences: false).first.map(String.init)
+        guard let chunk = try? handle.read(upToCount: 4096), !chunk.isEmpty else { return nil }
+        let end = chunk.firstIndex(of: UInt8(ascii: "\n")) ?? chunk.endIndex
+        return String(data: chunk[chunk.startIndex..<end], encoding: .utf8)
     }
 }

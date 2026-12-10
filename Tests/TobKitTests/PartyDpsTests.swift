@@ -320,6 +320,36 @@ final class PartyDpsTests: XCTestCase {
         XCTAssertNil(zsh.tokPerSecond, "a zsh terminal has no pi session — the marker, never a borrowed rate")
     }
 
+
+    /// corvid-agent (PR #115): the bounded first-line read cuts on the
+    /// newline BYTE before decoding — a message line whose multi-byte
+    /// character straddles the 4 KB edge must not invalidate the whole
+    /// chunk and silently drop the session (the old bug: borrowed rate).
+    func testSelectorReadsTheHeaderWhenAMultiByteCharStraddlesTheChunkEdge() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-utf8-edge-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sharedCwd = root.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: sharedCwd, withIntermediateDirectories: true)
+        let file = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 150, durationMs: 3000)
+        // Header (pi's real shape), then a message line padded with ASCII so
+        // that the 3-byte em dash starts at byte 4095 and straddles 4096.
+        let withMillis = ISO8601DateFormatter()
+        withMillis.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let header = String(data: try JSONSerialization.data(withJSONObject: ["type": "session", "version": 3, "id": "edge", "timestamp": withMillis.string(from: Date().addingTimeInterval(-3)), "cwd": sharedCwd.path]), encoding: .utf8)!
+        let emDash = "\u{2014}" // 3 bytes: E2 80 94
+        let messageOverhead = "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"".utf8.count
+        let padding = String(repeating: "x", count: 4095 - header.utf8.count - 1 - messageOverhead)
+        let messageLine = "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":\"" + padding + emDash + padding + "\"}"
+        try (header + "\n" + messageLine + "\n").write(to: file, atomically: true, encoding: .utf8)
+        let anchor = Date().addingTimeInterval(-2)
+        let picked = PiSessionUsageSampler.sessionStartingClosestAfter(
+            cwd: sharedCwd, anchor: anchor, sessionsRoot: root
+        )
+        XCTAssertEqual(picked?.standardizedFileURL.path, file.standardizedFileURL.path, "the selector reads the header even when the 4 KB chunk's edge lands inside a multi-byte character")
+    }
+
     /// q-3 finding 3: two terminals sharing ONE cwd each get their OWN
     /// session's rate — the terminal's created_ms selects the session whose
     /// header timestamp is closest above it, never a shared newest-writer
