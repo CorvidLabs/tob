@@ -1,0 +1,90 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796887705,
+      "digest": "2b87141b95bc005a6c56df07cf496ebb9ab47ab11dfeb593ec84a27cb293e96a",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "daemon-records-real-run-times-slots-and-in-flight-state",
+        "title": "Daemon-records-real-run-times-slots-and-in-flight-state",
+        "description": "daemon-records-real-run-times-slots-and-in-flight-state",
+        "kind": "feature",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Daemon.swift",
+          "Tests/TobKitTests/DaemonTests.swift",
+          "specs/daemon/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "lastRuns stamps the real finish time (two jobs in one tick read apart, not identical); each run records its schedule slot and the already-done check compares slots (a catch-up finishing before its slot does not double-fire); an in-flight job renders 'running since <time>' + outcome 'running' in the status table, never a false 'never'; old state files without slots keep working"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "83f26a353a3736e3b4970ecf424041117e778524a0bcc9a07cac85764318e6bb"
+      },
+      "approved_delta_bases": {
+        "daemon: REQUIREMENT REQ-daemon-5": "e38ef0104c754226e84d0611f5106483d4c0350c861a4c410d251065d3116278"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796887710,
+      "digest": "2b87141b95bc005a6c56df07cf496ebb9ab47ab11dfeb593ec84a27cb293e96a",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "daemon-records-real-run-times-slots-and-in-flight-state",
+        "title": "Daemon-records-real-run-times-slots-and-in-flight-state",
+        "description": "daemon-records-real-run-times-slots-and-in-flight-state",
+        "kind": "feature",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Daemon.swift",
+          "Tests/TobKitTests/DaemonTests.swift",
+          "specs/daemon/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "lastRuns stamps the real finish time (two jobs in one tick read apart, not identical); each run records its schedule slot and the already-done check compares slots (a catch-up finishing before its slot does not double-fire); an in-flight job renders 'running since <time>' + outcome 'running' in the status table, never a false 'never'; old state files without slots keep working"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "83f26a353a3736e3b4970ecf424041117e778524a0bcc9a07cac85764318e6bb"
+      },
+      "approved_delta_bases": {
+        "daemon: REQUIREMENT REQ-daemon-5": "e38ef0104c754226e84d0611f5106483d4c0350c861a4c410d251065d3116278"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796912427,
+      "digest": "6cc8675d7504acfb1bcb0be9f584b2fb3f9f76a8598f17f6c0da655b0a10dff8",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

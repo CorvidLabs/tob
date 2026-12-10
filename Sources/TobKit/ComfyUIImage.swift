@@ -64,11 +64,15 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     try task.run()
     onChildStarted?(task.processIdentifier)
 
-    // Watchdog: kill the child when it runs past the timeout.
-    let watchdog = Task {
-        try? await Task.sleep(nanoseconds: UInt64(timeout) * 1_000_000_000)
-        task.terminate()
-    }
+    let drainQueue = DispatchQueue(label: "tob.comfyui.subprocess-drain", qos: .userInitiated, attributes: .concurrent)
+
+    // Watchdog: kill the child when it runs past the timeout. Dispatch-based,
+    // NOT a cooperative Task.sleep: on a loaded runner the concurrency pool can
+    // be fully occupied by other tests, the sleep never resumes, the child is
+    // never killed, and the whole xctest wedges past the CI watchdog (caught
+    // live on the CI runner at PR-#114: main parked in waitUntilExit forever).
+    let watchdog = DispatchWorkItem { task.terminate() }
+    drainQueue.asyncAfter(deadline: .now() + .seconds(max(timeout, 1)), execute: watchdog)
 
     // Drain both pipes at the same time, so a chatty child cannot fill one pipe and deadlock.
     // The blocking reads and waitUntilExit run OFF the Swift-concurrency
@@ -76,7 +80,6 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     // conductor uses): a blocking read parking a cooperative thread starves the
     // pool under load, and the watchdog's sleep then never runs — the drain
     // deadlocks and the whole process freezes (the CI-runner xctest hangs).
-    let drainQueue = DispatchQueue(label: "tob.comfyui.subprocess-drain", qos: .userInitiated, attributes: .concurrent)
     func hop<T: Sendable>(_ operation: @escaping @Sendable () -> T) async -> T {
         await withCheckedContinuation { continuation in
             drainQueue.async { continuation.resume(returning: operation()) }

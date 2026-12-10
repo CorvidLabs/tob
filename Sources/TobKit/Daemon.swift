@@ -233,7 +233,8 @@ public enum DaemonScheduler {
         now: Date,
         calendar: Calendar = .current,
         jobs: [DaemonJob],
-        lastRuns: [String: Date]
+        lastRuns: [String: Date],
+        lastSlots: [String: Date] = [:]
     ) -> [DaemonJob] {
         var due: [DaemonJob] = []
         for job in jobs {
@@ -242,7 +243,15 @@ public enum DaemonScheduler {
             let last = lastRuns[job.name]
             if last == nil && now < todayFire { continue }
             let fire = now >= todayFire ? todayFire : calendar.date(byAdding: .day, value: -1, to: todayFire)!
-            if let last, last >= fire { continue }
+            // The SLOT a run was for decides "already done", not when the run
+            // happened: a catch-up that starts before today's slot is stamped
+            // with its real finish time, which can land before the slot and
+            // would double-fire at the next tick (live finding: q-3, the
+            // 21:30 tick ran morning-facts for the 08:00 slot and a stamp at
+            // the tick start hid it). The recorded slot wins; a state file
+            // from before slots existed falls back to the run time.
+            let stamp = lastSlots[job.name] ?? last
+            if let stamp, stamp >= fire { continue }
             due.append(job)
         }
         return due
@@ -255,6 +264,17 @@ public enum DaemonScheduler {
 public struct DaemonRunRecord: Codable, Sendable, Equatable {
     public var at: Date
     public var outcome: String
+    /// The schedule slot this run was FOR (q-3 finding 1): a catch-up run can
+    /// finish at any wall-clock time; the slot, not the finish time, decides
+    /// whether the job is due again. Nil in state files from before slots
+    /// existed — decoding falls back to the run time.
+    public var slot: Date?
+
+    public init(at: Date, outcome: String, slot: Date? = nil) {
+        self.at = at
+        self.outcome = outcome
+        self.slot = slot
+    }
 }
 
 /// The durable per-job run state (`daemon-state.json`). Dates travel as
@@ -262,10 +282,29 @@ public struct DaemonRunRecord: Codable, Sendable, Equatable {
 public struct DaemonState: Codable, Sendable, Equatable {
     public var lastRuns: [String: Date]
     public var lastOutcomes: [String: DaemonRunRecord]
+    /// Jobs currently in flight (q-3 finding 1): written before the spawn and
+    /// cleared after the record, so a reader during a long job sees "running
+    /// since …", never a false "never". The facts roll-up read exactly that
+    /// false "never" while morning-facts was in flight.
+    public var running: [String: Date]
 
-    public init(lastRuns: [String: Date] = [:], lastOutcomes: [String: DaemonRunRecord] = [:]) {
+    public init(lastRuns: [String: Date] = [:], lastOutcomes: [String: DaemonRunRecord] = [:], running: [String: Date] = [:]) {
         self.lastRuns = lastRuns
         self.lastOutcomes = lastOutcomes
+        self.running = running
+    }
+
+    private enum CodingKeys: String, CodingKey { case lastRuns, lastOutcomes, running }
+
+    /// Lenient decode: state files written before in-flight markers existed
+    /// have no `running` key, and a strict decode would classify the whole
+    /// state corrupt and re-fire every daily job (corvid-agent PR-#114
+    /// review, blocker 1).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lastRuns = try c.decode([String: Date].self, forKey: .lastRuns)
+        lastOutcomes = try c.decode([String: DaemonRunRecord].self, forKey: .lastOutcomes)
+        running = try c.decodeIfPresent([String: Date].self, forKey: .running) ?? [:]
     }
 
     public enum Load: Sendable, Equatable {
@@ -478,18 +517,50 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
             appendLog(DaemonJobResult(job: "-", seat: "-", schedule: "-", outcome: "state-corrupt", reason: "starting-fresh").logLine(now: now))
             state = DaemonState()
         }
-        let due = DaemonScheduler.dueJobs(now: now, calendar: calendar, jobs: config.jobs, lastRuns: state.lastRuns)
+        // The single-instance lock means any in-flight marker left over from
+        // the load belongs to a dead run: clear it and say so, or a killed
+        // daemon would show "running since …" forever and hide the real last
+        // run (corvid-agent PR-#114 review, should-fix 3).
+        for name in state.running.keys {
+            appendLog(DaemonJobResult(job: name, seat: "-", schedule: "-", outcome: "interrupted", reason: "stale-in-flight-marker").logLine(now: now))
+        }
+        state.running = [:]
+        try? state.save(url: stateURL)
+        let due = DaemonScheduler.dueJobs(now: now, calendar: calendar, jobs: config.jobs, lastRuns: state.lastRuns, lastSlots: Self.slots(from: state.lastOutcomes))
         var results: [DaemonJobResult] = []
         for job in due {
+            // Real times, not the tick's start (q-3 finding 1): every job in a
+            // tick used to be stamped `now`, so a job that started 28 minutes
+            // into the tick was recorded at the tick start — hiding it from
+            // readers and double-firing catch-ups whose stamp landed before
+            // their own slot.
+            let started = Date()
+            state.running[job.name] = started
+            try? state.save(url: stateURL)
             let result = runJob(job, now: now)
-            state.lastRuns[job.name] = now
-            state.lastOutcomes[job.name] = DaemonRunRecord(at: now, outcome: result.outcome)
+            let finished = Date()
+            state.running[job.name] = nil
+            state.lastRuns[job.name] = finished
+            state.lastOutcomes[job.name] = DaemonRunRecord(at: finished, outcome: result.outcome, slot: Self.slot(for: job, now: now, calendar: calendar))
             results.append(result)
-            appendLog(result.logLine(now: now))
+            appendLog(result.logLine(now: finished))
             // Save after every job: a crash mid-run keeps finished jobs recorded.
             try state.save(url: stateURL)
         }
         return results
+    }
+
+    /// The schedule slot a run starting at `now` is for: today's slot when it
+    /// has passed, else yesterday's (the catch-up shape the scheduler fires).
+    private static func slot(for job: DaemonJob, now: Date, calendar: Calendar) -> Date? {
+        guard let (hour, minute) = job.scheduleTime else { return nil }
+        guard let todayFire = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) else { return nil }
+        return now >= todayFire ? todayFire : calendar.date(byAdding: .day, value: -1, to: todayFire)
+    }
+
+    /// The recorded slots, for the scheduler's already-done check.
+    public static func slots(from lastOutcomes: [String: DaemonRunRecord]) -> [String: Date] {
+        lastOutcomes.compactMapValues(\.slot)
     }
 
     private func appendLog(_ line: String) {
@@ -649,8 +720,16 @@ public enum DaemonCore {
         }
         var lines = [column("JOB", 20) + column("SEAT", 18) + column("SCHEDULE", 14) + column("LAST RUN", 22) + "OUTCOME"]
         for job in config.jobs.sorted(by: { $0.name < $1.name }) {
-            let last = state.lastRuns[job.name].map { formatter.string(from: $0) } ?? "never"
-            let outcome = state.lastOutcomes[job.name]?.outcome ?? "-"
+            // A job in flight reads "running since …", never a false "never"
+            // (q-3 finding 1: the facts roll-up read "never" for a job that
+            // was mid-run).
+            let last: String
+            if let started = state.running[job.name] {
+                last = "running since " + formatter.string(from: started)
+            } else {
+                last = state.lastRuns[job.name].map { formatter.string(from: $0) } ?? "never"
+            }
+            let outcome = state.running[job.name] != nil ? "running" : (state.lastOutcomes[job.name]?.outcome ?? "-")
             lines.append(column(job.name, 20) + column(job.seat, 18) + column(job.schedule, 14) + column(last, 22) + outcome)
         }
         return lines.joined(separator: "\n")

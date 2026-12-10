@@ -116,6 +116,31 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(due.isEmpty, "a job that already ran today is not due again")
     }
 
+    /// q-3 finding 1 root cause B: a catch-up run stamped with its real
+    /// finish time can land BEFORE the slot it was for — the slot, not the
+    /// finish time, must decide "already done", or the next tick double-fires.
+    func testSlotRecordedBeforeItsSlotDoesNotDoubleFire() {
+        let job = DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")
+        // The run finished at 09:55 but was FOR today's 10:00 slot.
+        let finished = today(atHour: 9, minute: 55)
+        let slot = today(atHour: 10, minute: 0)
+        let atSlot = today(atHour: 10, minute: 0)
+        // Without a slot (old state), the finish time at 09:55 < fire 10:00
+        // would double-fire at 10:00 — the bug.
+        XCTAssertEqual(DaemonScheduler.dueJobs(now: atSlot, jobs: [job], lastRuns: ["j": finished]).count, 1,
+                       "old state without slots keeps the old behaviour")
+        // With the slot recorded, it does not fire again.
+        XCTAssertTrue(DaemonScheduler.dueJobs(now: atSlot, jobs: [job], lastRuns: ["j": finished], lastSlots: ["j": slot]).isEmpty,
+                      "a run whose recorded slot is today's 10:00 is done for today")
+    }
+
+    /// The slot equality boundary: a run recorded exactly AT the slot is done.
+    func testSlotExactlyAtTheSlotIsDone() {
+        let job = DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")
+        let slot = today(atHour: 10, minute: 0)
+        XCTAssertTrue(DaemonScheduler.dueJobs(now: today(atHour: 12, minute: 0), jobs: [job], lastRuns: [:], lastSlots: ["j": slot]).isEmpty)
+    }
+
     func testMissedRunIsDueExactlyOnceOnNextStart() {
         let job = DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")
         let calendar = Calendar.current
@@ -326,8 +351,13 @@ final class DaemonTests: XCTestCase {
         XCTAssertFalse(log.contains("secret task text"), "the log never carries task text (REQ-daemon-6)")
 
         let state = DaemonState.load(url: stateURL)
-        XCTAssertEqual(state.lastRuns["notion-delta"], now)
+        // The recorded run time is the real finish time (q-3 finding 1), not
+        // the tick's start — a synthetic future tick records a real earlier
+        // finish, so only presence is pinned here.
+        XCTAssertNotNil(state.lastRuns["notion-delta"])
         XCTAssertEqual(state.lastOutcomes["notion-delta"]?.outcome, "done")
+        // The run records the slot it was for: today's 10:00 slot.
+        XCTAssertEqual(state.lastOutcomes["notion-delta"]?.slot, today(atHour: 10, minute: 0))
 
         // The same day does not rerun.
         let again = try runner.runOnce(now: today(atHour: 18, minute: 0))
@@ -508,7 +538,7 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(log.contains("state-corrupt"))
         XCTAssertTrue(log.contains("starting-fresh"))
         let state = DaemonState.load(url: stateURL)
-        XCTAssertEqual(state.lastRuns["j"], now, "state recovers and records the run")
+        XCTAssertNotNil(state.lastRuns["j"], "state recovers and records the run (the stamp is the real finish time, not the tick's start)")
     }
 
     // MARK: - DaemonCore (handler-level, TOB-9)
@@ -752,6 +782,81 @@ final class DaemonTests: XCTestCase {
         let started = handle.ensureRunning()
         XCTAssertFalse(started, "a daemon that refuses its config must not come up")
         XCTAssertFalse(handle.isRunning(), "the refused daemon must not be serving")
+    }
+
+    /// q-3 finding 1: a job in flight reads "running since …", never a false
+    /// "never" (the facts roll-up read "never" for a job mid-run).
+    func testStatusTableShowsRunningSinceForAnInFlightJob() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        let started = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded())
+        var state = DaemonState()
+        state.running["j"] = started
+        try state.save(url: stateURL)
+        let config = DaemonConfig(jobs: [DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")])
+        let table = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        XCTAssertTrue(table.contains("running since"), "an in-flight job is never rendered as \"never\": \(table)")
+        XCTAssertTrue(table.contains("running"), "the outcome column says running, not -: \(table)")
+    }
+
+
+    /// PR-#114 review blocker 1: a state file written before in-flight
+    /// markers existed must still decode — a strict decode classified the
+    /// whole state corrupt and re-fired every daily job.
+    func testStateFromBeforeRunningMarkersStillLoads() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        try """
+        {"lastOutcomes":{"j":{"at":"2026-12-09T10:00:00Z","outcome":"done"}},"lastRuns":{"j":"2026-12-09T10:00:00Z"}}
+        """.write(to: stateURL, atomically: true, encoding: .utf8)
+        switch DaemonState.loadClassified(url: stateURL) {
+        case .loaded(let state):
+            XCTAssertTrue(state.running.isEmpty, "no running key decodes as an empty marker map")
+            XCTAssertNil(state.lastOutcomes["j"]?.slot, "old records have no slot; the due check falls back to run time")
+            XCTAssertEqual(state.lastOutcomes["j"]?.outcome, "done")
+        default:
+            XCTFail("pre-marker state must load, not classify corrupt")
+        }
+    }
+
+    /// PR-#114 review should-fix 3: a marker left by a dead daemon is
+    /// cleared at the next tick with an `interrupted` log line, so status
+    /// never shows "running since …" forever.
+    func testStaleRunningMarkerIsClearedAndLoggedAtNextTick() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        var state = DaemonState()
+        state.running["j"] = Date(timeIntervalSince1970: 1_000_000)
+        try state.save(url: stateURL)
+        let logURL = dir.appendingPathComponent("daemon.log", isDirectory: false)
+        let runner = DaemonRunner(config: DaemonConfig(jobs: []), harness: StubHarness(outcomes: []), stateURL: stateURL, logURL: logURL, env: runnerEnv(in: dir, extra: [:]))
+        _ = try runner.runOnce(now: Date())
+        let reloaded = DaemonState.load(url: stateURL)
+        XCTAssertTrue(reloaded.running.isEmpty, "the stale marker is gone")
+        let log = try String(contentsOf: logURL, encoding: .utf8)
+        XCTAssertTrue(log.contains("outcome=interrupted"), "the dead run is logged as interrupted: \(log)")
+    }
+
+    /// PR-#114 review should-fix 4: during a re-run, the outcome column says
+    /// `running`, not the previous `done` next to `running since …`.
+    func testOutcomeColumnSaysRunningWhileMarkerPresent() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded())
+        var state = DaemonState()
+        state.lastRuns["j"] = now
+        state.lastOutcomes["j"] = DaemonRunRecord(at: now, outcome: "done")
+        state.running["j"] = now
+        try state.save(url: stateURL)
+        let config = DaemonConfig(jobs: [DaemonJob(name: "j", seat: "s", schedule: "daily@10:00", cwd: "", task: "t")])
+        let table = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        XCTAssertTrue(table.contains("running since"), "the run column shows the in-flight start")
+        let row = try XCTUnwrap(table.split(separator: "\n").first { $0.hasPrefix("j ") })
+        XCTAssertTrue(row.hasSuffix("running"), "the outcome column says running while the marker is present: \(row)")
     }
 
     // MARK: - real command entry (REQ-daemon-4)

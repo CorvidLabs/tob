@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "daemon-records-real-run-times-slots-and-in-flight-state",
+  "implementation_commit": "86428d1431c4f928ec6fb2038037797e6bddc738",
+  "implementation_tree": "076e2775b61eac29525dc49ce43189aa3446a17b",
+  "contract_digest": "2b87141b95bc005a6c56df07cf496ebb9ab47ab11dfeb593ec84a27cb293e96a",
+  "workspace_digest": "65e45c0e93e555f0ad4d6d5f0697834b9b719e7c45393d2c38af02cb4642751d",
+  "closing_digest": "6cc8675d7504acfb1bcb0be9f584b2fb3f9f76a8598f17f6c0da655b0a10dff8",
+  "review_digest": "1f5d56c7f815b53c57ed7b707d6f092a3e84be53e6303d764f01a9e4ae380e1a",
+  "finalization_digest": "d19be9ec6264ac1e183a28f16c2843055b25c1e8e84c47d58fe29eafbf6cc570",
+  "timestamp": 1796912427
+}
