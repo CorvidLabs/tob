@@ -241,6 +241,42 @@ final class WordingDriftTests: XCTestCase {
         }
     }
 
+
+    /// Grok round 4 flagged REQ-core-18's stale worker clause ("qwen, flint,
+    /// or none") while the shipped quest help names the real seat vocabulary.
+    /// The spec text is shipped surface too: the REQ-core-18 worker clause
+    /// must name any configured seat (never a retired one) — the same
+    /// vocabulary the quest commands resolve against.
+    func testQuestWorkerSpecClauseNamesConfiguredSeatsNotRetired() throws {
+        let spec = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent() // TobKitTests
+                .deletingLastPathComponent() // Tests
+                .deletingLastPathComponent() // repo root
+                .appendingPathComponent("specs/core/requirements.md"),
+            encoding: .utf8
+        )
+        guard let clauseStart = spec.range(of: "A subquest records its worker as") else {
+            return XCTFail("REQ-core-18's worker clause is present in the spec")
+        }
+        let clause = String(spec[clauseStart.lowerBound..<spec.index(clauseStart.lowerBound, offsetBy: 300, limitedBy: spec.endIndex)!])
+        XCTAssertFalse(clause.contains("`flint`"), "the worker clause never names the retired flint seat: \(clause.prefix(160))")
+        XCTAssertTrue(clause.contains("seats-config seat name"), "the worker clause names the seats-config vocabulary: \(clause.prefix(160))")
+        // The clause and the shipped help must agree (corvid-agent, PR #118):
+        // the clause's example seats appear in Quest's help text, and the
+        // retired `qwen` roster key does not.
+        let help = try String(
+            contentsOf: URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appendingPathComponent("Sources/tob/Commands/Quest.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(help.contains("e.g. qwen4 | bonsai | none"), "the sub help's seat examples match the spec clause: the help must carry the same vocabulary")
+        XCTAssertFalse(help.contains("e.g. qwen |"), "the help never names the retired roster key `qwen` as a seat")
+    }
+
     // MARK: - front-door docs
 
     /// Grok dogfood round 2 (2026-12-08, MAJOR-1): the front-door docs carried

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "quest-worker-wording-names-any-configured-seat",
+  "implementation_commit": "c3e712d25ec498e21214fd648ccc74c19a48561a",
+  "implementation_tree": "40adc0edda11a4a28da7d7972d4d02df12d77fb6",
+  "contract_digest": "f4384defa779dd4ac283af482d29ca759462b3bc7be47c819cec44fe8161c997",
+  "workspace_digest": "7cb24f19f056f84d663335b60e86655bdab56b5a59d7fd89f03a7ed0a060d9bb",
+  "closing_digest": "d654bf8336f1368afef973661a84339e255ff04ce485efdb21ee685ffe7fc2a5",
+  "review_digest": "3debc789df1b2add7ca716b8b8a541c1b263a75453cc10e04824862a8f9bb24b",
+  "finalization_digest": "a8c422d0b089a75208de22fcf46deb0f5204f1add48bc85ce45c38ae3a0aa3ac",
+  "timestamp": 1796925074
+}
