@@ -15,4 +15,4 @@ artifact: tasks
 - [x] Full suite (688 tests, 1 skip, 0 failures) and `tools/lint_limits.py` clean.
 - [x] Real `tob daemon status`: the live pre-history state renders unchanged, and
       a seeded state renders the new section.
-- [ ] Human approval of the change definition (not this session's to give).
+- [x] Human approval of the change definition — Leif's pre-approved day gate (pi chat batch interview, 2026-12-10 ~14:05 MST: "Pre-approve all" for q-8/q-9/q-10 ship gates).

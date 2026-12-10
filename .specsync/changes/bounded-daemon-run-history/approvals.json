@@ -1,4 +1,44 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796938010,
+      "digest": "8457ca2c31ecd34adaac2f549e7ff57dae0dea4c99c26b108651fd57b5ef36be",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "bounded-daemon-run-history",
+        "title": "Bounded daemon run history",
+        "description": "bounded daemon run history",
+        "kind": "feature",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Daemon.swift",
+          "Tests/TobKitTests/DaemonTests.swift",
+          "changelog.d/2026-12-10-daemon-run-history.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "daemon-state.json keeps up to 50 run records (job, real finish time, outcome, slot), oldest first, newest kept; a state file with no history key loads as an empty history and not as corrupt; tob daemon status prints a recent runs section with the five newest records and prints no such section when the history is empty; an interrupted in-flight marker is cleared and records no run; swift test 0 failures; tools/lint_limits.py clean."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "4a97ecbd91dd3738a220f12e037c07205859773109e9ab8a6589a1c37f98c350"
+      },
+      "approved_delta_bases": {
+        "daemon: REQUIREMENT REQ-daemon-5": "367df5fe387242c8bf6a85931c186cfd7bb299eba2dce88c18f4088398b691ef"
+      }
+    }
+  ],
   "reopenings": []
 }

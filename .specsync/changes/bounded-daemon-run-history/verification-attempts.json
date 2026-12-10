@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796938013,
+      "commit": "658cd6a1ecf7226789a868bdcdcdd8ec842fa17e",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 1 open task in `.specsync/changes/bounded-daemon-run-history/tasks.md` (line 18: \"Human approval of the change definition (not this session's to give).\") and mark it `[x]`, then re-run `specsync change check bounded-daemon-run-history`"
+    },
+    {
+      "timestamp": 1796938018,
+      "commit": "658cd6a1ecf7226789a868bdcdcdd8ec842fa17e",
+      "contract_digest": "8457ca2c31ecd34adaac2f549e7ff57dae0dea4c99c26b108651fd57b5ef36be",
+      "execution_digest": "43192a91af629f41a71781c78708bf5707dc23f9d9e87765eea551e61b6ea24f",
+      "workspace_digest": "515753ada98e5de7d576dc31eb4c3251e3ca703fd581789628e969460c042f11",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-daemon-5"
+      ]
+    }
+  ]
+}
