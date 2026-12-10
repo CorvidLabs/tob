@@ -13,7 +13,7 @@ struct AgentStatus: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
 
-    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default ~/Development/_tob/docs/evidence/scores.jsonl).")
+    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default docs/evidence/qwen4-scores.jsonl — the filename stem before -scores names the character).")
     var scorecard: [String] = []
 
     @Flag(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")

@@ -408,7 +408,7 @@ seated character, then `computed from <scorecard path> (<n> rows)`;
 block glyphs for strict ASCII (the §5 fallback flag; default keeps the
 box-drawing form); `--json` prints one sorted-key JSON object per command
 (TOB-8). Scorecards come from `--scorecard <path>` (repeatable; default
-`<tob workspace>/docs/evidence/scores.jsonl`); stored blocks, when
+`<tob workspace>/docs/evidence/qwen4-scores.jsonl`); stored blocks, when
 present, live flat at `$TOB_CHARACTERS/<id>.json` (default
 `~/.local/share/tob/characters/`, §6 A8) and drive the stale `⚠` marker only.
 Seated characters are the local team from the seats config (`glm`, `qwen`,
