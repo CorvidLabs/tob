@@ -190,6 +190,31 @@ final class HarnessRealPathTests: XCTestCase {
         XCTAssertEqual(plan.outcome, .error("agent busy"))
     }
 
+    /// PR-#112 review finding 3: the status decode is type-lenient — hc send
+    /// and hc wait carry a plain STRING status ("working"); if a run payload
+    /// ever does, the decode must not throw and must simply not be blocked.
+    func testStringStatusPayloadDecodesWithoutThrowing() throws {
+        let stringStatusJSON = """
+        {
+          "address": "t9",
+          "state": "live",
+          "exit_code": 0,
+          "status": "working",
+          "first_message": {
+            "sent": true,
+            "started": true,
+            "turn": 3,
+            "reason": null
+          }
+        }
+        """
+        let decoded = try JSONDecoder().decode(HarnessRunResult.self, from: Data(stringStatusJSON.utf8))
+        XCTAssertFalse(decoded.isBlocked, "a string status is not a blocked terminal")
+        let plan = HerdrHarness.launchPlan(from: decoded)
+        XCTAssertEqual(plan.turn, 3)
+        XCTAssertNil(plan.outcome, "a launched turn records no launch outcome")
+    }
+
     // MARK: - the 200 KB streaming child
 
     /// REQ-core-14: a real child producing 200 KB must complete (the measured
