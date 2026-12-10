@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796865000,
+      "commit": "84af3b47252a99e7227e6f0ad20568f726147b49",
+      "contract_digest": "c51cd835a5a048b0d41589d74fe90fd9331f1e31e85e34873f31e7f4e40f53cd",
+      "execution_digest": "682d0d477fad6cda08096571ebbd6cef671ddb81ebbded6b260714cda6b5c76d",
+      "workspace_digest": "4dd7b4cc7a152b2f3d4452468282626fe5e91e4670b15379008b5cfddd444431",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1796865005,
+      "commit": "e744bdf4ae687d08c6b98a8661d86312e240ecde",
+      "contract_digest": "c51cd835a5a048b0d41589d74fe90fd9331f1e31e85e34873f31e7f4e40f53cd",
+      "execution_digest": "682d0d477fad6cda08096571ebbd6cef671ddb81ebbded6b260714cda6b5c76d",
+      "workspace_digest": "4dd7b4cc7a152b2f3d4452468282626fe5e91e4670b15379008b5cfddd444431",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    },
+    {
+      "timestamp": 1796865005,
+      "commit": "698512b342b1b9b609b7db32eed872c35f76633a",
+      "contract_digest": "c51cd835a5a048b0d41589d74fe90fd9331f1e31e85e34873f31e7f4e40f53cd",
+      "execution_digest": "682d0d477fad6cda08096571ebbd6cef671ddb81ebbded6b260714cda6b5c76d",
+      "workspace_digest": "4dd7b4cc7a152b2f3d4452468282626fe5e91e4670b15379008b5cfddd444431",
+      "acceptance_input_digest": "bde1c01f828def9dfbd078c60ebb762f3ddd97cf1cf8413cf48207c433c4fa75",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "Sources/tob/Commands/Agent.swift,Tests/TobKitTests/AgentCommandHarnessTests.swift,specs/core/requirements.md",
+            "kind": "missing",
+            "mode": 0,
+            "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "entry_digest": "1e191a04c79f5fae516dda176b48436bfc2d20316acdc1c518a79bc2e29013bc",
+            "owners": [
+              "@exact:delivery"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check (no spec in scope)",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
+    }
+  ]
+}

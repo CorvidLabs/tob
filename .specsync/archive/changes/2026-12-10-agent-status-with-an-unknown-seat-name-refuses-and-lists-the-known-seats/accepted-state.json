@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+  "slug": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+  "title": "Agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+  "description": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+  "kind": "bug_fix",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "67980dc613141ada9e8a06fc3ce9b966b3ceaa33",
+  "created_at": 1796864707,
+  "updated_at": 1796865223,
+  "affected_specs": [],
+  "affected_paths": [
+    "Sources/tob/Commands/Agent.swift,Tests/TobKitTests/AgentCommandHarnessTests.swift,specs/core/requirements.md"
+  ],
+  "no_spec_change": true,
+  "no_spec_change_rationale": "TOB-6 (every failure exits non-zero with a plain message that says what to do next) already governs the behavior; this aligns the agent command with the existing criterion — no spec text changes",
+  "acceptance_criteria": [
+    "tob agent nosuchseat status exits 1 with a message naming 'nosuchseat' and listing the known seats; tob agent status (roster) and tob agent <known-seat> status are unchanged"
+  ],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "no_spec_change_rationale": "TOB-6 (every failure exits non-zero with a plain message) already covers the behavior; this aligns the agent command with the existing criterion, no spec text changes",
+    "public_contract": "no",
+    "spec_change": "no"
+  }
+}

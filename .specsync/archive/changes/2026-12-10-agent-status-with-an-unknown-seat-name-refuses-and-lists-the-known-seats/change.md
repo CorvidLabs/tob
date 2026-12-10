@@ -1,6 +1,6 @@
 ---
 id: agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 67980dc613141ada9e8a06fc3ce9b966b3ceaa33
 ---

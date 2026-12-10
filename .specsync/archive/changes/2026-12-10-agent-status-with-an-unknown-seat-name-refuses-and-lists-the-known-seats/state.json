@@ -7,11 +7,11 @@
   "title": "Agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
   "description": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
   "kind": "bug_fix",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "67980dc613141ada9e8a06fc3ce9b966b3ceaa33",
   "created_at": 1796864707,
-  "updated_at": 1796865006,
+  "updated_at": 1796865225,
   "affected_specs": [],
   "affected_paths": [
     "Sources/tob/Commands/Agent.swift,Tests/TobKitTests/AgentCommandHarnessTests.swift,specs/core/requirements.md"
