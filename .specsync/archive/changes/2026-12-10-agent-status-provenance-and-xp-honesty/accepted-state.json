@@ -7,11 +7,11 @@
   "title": "Agent-status provenance and XP honesty",
   "description": "agent-status provenance and XP honesty",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "54cdefb6d297f5a9a995a3b51145f36d3074e442",
   "created_at": 1796917020,
-  "updated_at": 1796925015,
+  "updated_at": 1796925026,
   "affected_specs": [
     "core"
   ],

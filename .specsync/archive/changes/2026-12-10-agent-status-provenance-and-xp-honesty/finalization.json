@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "agent-status-provenance-and-xp-honesty",
+  "implementation_commit": "ea508382f07ab3b5436f08dc6c416a7dcfdad1c2",
+  "implementation_tree": "b95b12be559a69e8806d9ff1841c88fd5e154575",
+  "contract_digest": "3c26d70ae52f7938d7caf03c4bf457bdaa7523652bf25001fac48b1b63ece650",
+  "workspace_digest": "c639d8940d8cf75119a46f4e7f7e4f7eb8c1053e0a743f52ae0016af7590e26b",
+  "closing_digest": "2ba159c14cab50f3fd37c949791cc46378b3f7b4cf58905fddc8215b74257ee3",
+  "review_digest": "a34989e3719db51ca7bc0caf90265d262b454a04950346ae995ca0bdc03cec8d",
+  "finalization_digest": "f52ebe83e50d331cb783f19db12749952ae630d9be12a39b2cedba0450d36755",
+  "timestamp": 1796925026
+}
