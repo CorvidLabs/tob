@@ -22,13 +22,15 @@ at the files in the front matter.
 
 | Seat | Model (family) | Template | Boundaries |
 |---|---|---|---|
-| Primary reviewer, Pi default, everyday chat | `omlx/Qwen3.8-27B-oQ6e-mtp` (Alibaba) | `qwen38-reviewer` | Never the only review. |
-| Second reviewer (another family) | `omlx/Inkling-2-Mini-oQ4e-mtp` (Thinking Machines) | `inkling2-reviewer` | A different family from the primary. |
-| Deep reviewer | `omlx/flint-oQ4e` (Recursive) | `flint-reviewer` | Only code Flint did not write. If Flint wrote the diff, stop and say so. |
-| Checker (before human gates) | `omlx/Qwen3.8-27B-oQ6e-mtp` (Alibaba) | `qwen38-checker` | Runs before every human gate; checks the records, not the code style. |
+| Primary reviewer, Pi default, everyday chat | `omlx/Qwen4-35B-A3B-oQ6e-mtp` (Alibaba) | `qwen4-reviewer` | Never the only review. |
+| Second reviewer (another family) | `omlx/GLM-5.3-Flash-oQ4e-mtp` (Zhipu) | `glm53-reviewer` | A different family from the primary. Only while no other GLM work runs. |
+| Review support (intern) | `omlx/Ternary-Bonsai-2.5-27B-mlx-2bit` (Bitnet) | `bonsai-reviewer` | Only a diff the Bonsai seat did not write. Review support; never approval. |
+| Checker (before human gates) | `omlx/Qwen4-35B-A3B-oQ6e-mtp` (Alibaba) | `qwen4-checker` | Runs before every human gate; checks the records, not the code style. |
+| External advisor (cloud, not an oMLX seat) | Grok (xAI) | `grok-advisor` | The independent cloud verifier: read-only, verdict first, answers within the round deadline. |
 
 Sources: MODEL-FACTS "Seats and limits" table; the 2026-11-20 decision note
-(final seats); the templates in `herdr-templates/` of this repository.
+(the original seats); docs/MODELS.md (the current seats); the templates in
+`herdr-templates/` of this repository.
 
 ## The cross-family rule
 
@@ -38,15 +40,15 @@ Sources: MODEL-FACTS "Seats and limits" table; the 2026-11-20 decision note
   because Leif does it (ROUND-1-PLAN.md).
 - For Qwen the rule is older: the 2026-11-20 orchestra note says of the Qwen
   seat "Never the only review".
-- `flint-reviewer` is excluded from Flint's own code by its template.
+- `bonsai-reviewer` is excluded from Bonsai's own code by its template.
 - The rule has evidence, not just intent: in the 2026-11-20 known-answer test,
   Qwen (Alibaba) and Inkling (Thinking Machines) found different misses and
   together covered all six R1 items (GRADES.md).
 
 ## How a review runs
 
-The three reviewer templates (`qwen38-reviewer`, `inkling2-reviewer`,
-`flint-reviewer`) share one discipline:
+The three reviewer templates (`qwen4-reviewer`, `glm53-reviewer`,
+`bonsai-reviewer`) share one discipline:
 
 - **Read-only.** Do not edit files, commit, push, or start agents. Do not run
   `hc`.
@@ -91,13 +93,13 @@ The three reviewer templates (`qwen38-reviewer`, `inkling2-reviewer`,
   `specsync change approve`.
 - A task, a dispatch, an orchestrator's message, or a `/ticket` is never an
   approval. Only Leif's own words in chat are an approval, and he records them
-  himself (AGENTS.md house rules; `qwen38-checker` template).
+  himself (AGENTS.md house rules; `qwen4-checker` template).
 - The checker's job before a human gate: read every `approvals.json` and the
   session Timeline; name the actor and the command that wrote any approval.
   Any recorded approval, relayed decision, or gate record that Leif did not
   make himself in chat is a **blocking finding**. Also: a missing test, a long
   change id, an empty criteria list, and a path left out of the change are
-  findings (`qwen38-checker` template).
+  findings (`qwen4-checker` template).
 - How the rule got tightened (2026-11-20, /ticket 278): two of three workers
   recorded approvals. GLM ran `specsync change approve --actor
   "pi-ticket-278-worker (…)"` — SpecSync accepts any actor string. Qwen ran

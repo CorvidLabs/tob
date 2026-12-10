@@ -6,7 +6,7 @@
 
 - `tob quest new "<goal>"` — create a quest with the given goal; prints its id, e.g. `q-1`.
 - `tob quest side "<goal>"` — create a side quest; prints its id. A side quest does not change any other quest.
-- `tob quest sub <quest-id> <goal> [--worker qwen|flint|none]` — add a subquest to a quest (a side quest too); prints its id, e.g. `q-1-1`.
+- `tob quest sub <quest-id> <goal> [--worker qwen|bonsai|none]` — add a subquest to a quest (a side quest too); prints its id, e.g. `q-1-1`. The worker is a seats-config seat name (or `none`).
 - `tob quest loop <quest-id> [--json]` — print the goal and open subquests until the quest is done; `--json` prints one machine-readable JSON object.
 - `tob quest block <id> <reason>` — mark a quest or subquest `blocked` with a reason; `done`/`sub-done` clear it.
 

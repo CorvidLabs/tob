@@ -36,7 +36,7 @@ Characters are the **agent identities tob already knows**:
 
 `~/.config/tob/characters.toml` maps character → evidence sources (agent id,
 herdr template, provider model id, vault folder). Default characters are the
-seated models (glm53, qwen38, flint) + any agent a user names.
+seated models (glm, qwen, bonsai) + any agent a user names.
 
 ## 3. The `character:` front-matter block (computed, cached)
 
@@ -408,11 +408,11 @@ seated character, then `computed from <scorecard path> (<n> rows)`;
 block glyphs for strict ASCII (the §5 fallback flag; default keeps the
 box-drawing form); `--json` prints one sorted-key JSON object per command
 (TOB-8). Scorecards come from `--scorecard <path>` (repeatable; default
-`<tob workspace>/docs/evidence/flint-scores.jsonl`); stored blocks, when
+`<tob workspace>/docs/evidence/qwen4-scores.jsonl`); stored blocks, when
 present, live flat at `$TOB_CHARACTERS/<id>.json` (default
 `~/.local/share/tob/characters/`, §6 A8) and drive the stale `⚠` marker only.
-Seated characters are the hard-coded local team (`glm53`, `qwen38`,
-`flint`); `--profile <path>` (depth) reads the `character_config:` block from
+Seated characters are the local team from the seats config (`glm`, `qwen`,
+`bonsai`); `--profile <path>` (depth) reads the `character_config:` block from
 that profile's front matter (per §11.1) and drives the computation — it does
 not change who is seated.
 

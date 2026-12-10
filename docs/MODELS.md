@@ -139,11 +139,13 @@ removed).
 ## 8. Herdr templates
 
 Live templates are `~/.config/herdr-core/templates/` — that directory is
-authoritative. The repo copies are `herdr-templates/` and still carry retired
-`flint-*`, `qwen38-*` and `deepseek-*` files; do not launch those. Seated team
-templates: `glm53-orchestrator`, `glm53-planner`, `glm53-reviewer`,
-`qwen4-worker`, `qwen4-reviewer`, `qwen4-checker`, `qwen4-writer`,
-`bonsai-worker`, `bonsai-reviewer`.
+authoritative. The repo copies are `herdr-templates/` and carry the current
+set: `glm53-*`, `qwen4-*`, `bonsai-*`, `grok-advisor`, `qwen-coder-worker`,
+`tob-live-smoke` and `vault-*`; the retired `flint-*`, `qwen38-*`,
+`deepseek-*` and `nemotron-*` files are gone. Seated team templates:
+`glm53-orchestrator`, `glm53-planner`, `glm53-reviewer`, `qwen4-worker`,
+`qwen4-reviewer`, `qwen4-checker`, `qwen4-writer`, `bonsai-worker`,
+`bonsai-reviewer`.
 
 ```sh
 tob hc run --bg --name w-issue --cwd . bonsai-worker "add the feature"
