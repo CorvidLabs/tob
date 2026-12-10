@@ -122,9 +122,19 @@ def evaluate(file_path, phase):
         if not isinstance(body, dict):
             violations.append(f"{file_path}: job '{job_name}' body is not a mapping — the guard fails closed")
             continue
-        # A reusable-workflow caller has no runner of its own; the called
-        # file is scanned on its own.
+        # A reusable-workflow caller has no runner of its own. A LOCAL call
+        # (./path) names a file inside the scanned workflows directory, which
+        # this guard scans on its own — safe to skip. A REMOTE call
+        # (owner/repo/path@ref) names a file OUTSIDE the scanned tree that
+        # this guard can never see, so the caller's real runner is unknown:
+        # fail closed in both phases (Grok round-4 MAJOR A — a self-hosted
+        # job hid behind a remote callee while the guard exited 0).
         if "uses" in body:
+            callee = str(body["uses"])
+            if not callee.startswith("./"):
+                violations.append(
+                    f"{file_path}: job '{job_name}' calls a remote reusable workflow ({callee}) the guard cannot scan — the caller's real runner is unknown; the guard fails closed (REQ-ci-1)"
+                )
             continue
         raw = body.get("runs-on")
         if raw is None:

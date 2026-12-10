@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
+  "slug": "grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
+  "title": "Grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
+  "description": "grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked",
+  "kind": "bug_fix",
+  "state": "draft",
+  "base_commit": "54cdefb6d297f5a9a995a3b51145f36d3074e442",
+  "created_at": 1796880229,
+  "updated_at": 1796880229,
+  "affected_specs": [
+    "ci"
+  ],
+  "affected_paths": [
+    "scripts/runner-policy.py,scripts/runner-policy-fixtures,.github/workflows/ci.yml"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": "Grok round-4 MAJOR A: remote reusable-workflow uses: callees are never scanned — fail closed in both phases",
+  "acceptance_criteria": [],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks"
+  ],
+  "dependencies": [],
+  "answers": {}
+}

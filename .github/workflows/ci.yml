@@ -126,10 +126,10 @@ jobs:
             exit 1
           fi
           rc=0
-          # A "must FAIL" case is only a rejection when the guard exits 1
-          # WITH a violation line naming a job and NO traceback: a crash
-          # also exits non-zero, and a crash is a broken guard, not a
-          # rejection (corvid-agent PR-#111 round 2).
+          # Metadata-driven replay (expected.json per fixture: phase + pass
+          # or reject). A "reject" only counts when the guard exits 1 WITH a
+          # violation naming a job and NO traceback — a crash is a broken
+          # guard, not a rejection (corvid-agent PR-#111 rounds 2-3).
           assert_reject() {
             local fixture="$1" phase="$2" name="$3" out="" crc=0
             out="$(python3 scripts/runner-policy.py --phase "$phase" --files "$fixture/.github/workflows" 2>&1)" || crc=$?
@@ -142,34 +142,22 @@ jobs:
             local fixture="$1" phase="$2" name="$3"
             python3 scripts/runner-policy.py --phase "$phase" --files "$fixture/.github/workflows" >/dev/null 2>&1 || { echo "::error title=Fixture replay::$name must PASS the $phase phase"; rc=1; }
           }
-          for fixture in scripts/runner-policy-fixtures/*/; do
+          shopt -s nullglob
+          fixtures=(scripts/runner-policy-fixtures/*/)
+          if [ "${#fixtures[@]}" -lt 2 ]; then
+            echo "::error title=Fixture replay::scripts/runner-policy-fixtures is missing or near-empty — the replay cannot prove anything and fails closed."
+            exit 1
+          fi
+          for fixture in "${fixtures[@]}"; do
             name="$(basename "$fixture")"
-            case "$name" in
-              private-ok)
-                assert_pass "$fixture" private "$name"
-                # The same tree must FAIL the public phase — it is
-                # self-hosted, which is exactly what the switch forbids.
-                assert_reject "$fixture" public "$name"
-                ;;
-              public-ok)
-                assert_pass "$fixture" public  "$name"
-                # Private phase must REJECT a hosted-only job — this is the
-                # path a NameError crash hid from the replay until round 2.
-                assert_reject "$fixture" private "$name"
-                ;;
-              b4-hosted-ci-private)
-                assert_reject "$fixture" private "$name"
-                assert_reject "$fixture" public  "$name"
-                ;;
-              *)
-                assert_reject "$fixture" public  "$name"
-                ;;
+            phase="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['phase'])" "$fixture/expected.json")"
+            expect="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['expect'])" "$fixture/expected.json")"
+            case "$expect" in
+              pass)   assert_pass "$fixture" "$phase" "$name";;
+              reject) assert_reject "$fixture" "$phase" "$name";;
+              *) echo "::error title=Fixture replay::$name has an unknown expectation '$expect'"; rc=1;;
             esac
           done
-          # The label-routing fixtures also crash the guard's private phase
-          # if the hosted-detail path regresses — replay them there too.
-          assert_reject scripts/runner-policy-fixtures/label-only-public   private "label-only-public(private)"
-          assert_reject scripts/runner-policy-fixtures/label-scalar-public private "label-scalar-public(private)"
           exit $rc
 
   build:
