@@ -1,6 +1,6 @@
 ---
 id: dashboard-daemon-runs-panel
-state: verifying
+state: archived
 type: feature
 base_commit: a3c7a0eae6cf5a15e9dd6ddd61cacf5de598469c
 ---

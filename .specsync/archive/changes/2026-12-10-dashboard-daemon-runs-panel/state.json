@@ -7,11 +7,11 @@
   "title": "Dashboard-daemon-runs-panel",
   "description": "dashboard-daemon-runs-panel",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "a3c7a0eae6cf5a15e9dd6ddd61cacf5de598469c",
   "created_at": 1796939940,
-  "updated_at": 1796940216,
+  "updated_at": 1796940237,
   "affected_specs": [
     "dashboard"
   ],
