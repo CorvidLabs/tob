@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "698512b342b1b9b609b7db32eed872c35f76633a",
+      "contract_digest": "c51cd835a5a048b0d41589d74fe90fd9331f1e31e85e34873f31e7f4e40f53cd",
+      "execution_digest": "682d0d477fad6cda08096571ebbd6cef671ddb81ebbded6b260714cda6b5c76d",
+      "workspace_digest": "4dd7b4cc7a152b2f3d4452468282626fe5e91e4670b15379008b5cfddd444431",
+      "timestamp": 1796865210
+    }
+  ]
+}

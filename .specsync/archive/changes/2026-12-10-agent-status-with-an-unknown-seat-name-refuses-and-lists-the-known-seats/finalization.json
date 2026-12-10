@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+  "implementation_commit": "698512b342b1b9b609b7db32eed872c35f76633a",
+  "implementation_tree": "acfe6eadbd44b35dbbbb8786818d1fde1273b279",
+  "contract_digest": "c51cd835a5a048b0d41589d74fe90fd9331f1e31e85e34873f31e7f4e40f53cd",
+  "workspace_digest": "4dd7b4cc7a152b2f3d4452468282626fe5e91e4670b15379008b5cfddd444431",
+  "closing_digest": "27d839fc171fed1d99423e883386ce874215b1a810ba2dec1ab1d0fbe1281ff1",
+  "review_digest": "1d4f6dc2cc049ebd1bef65fb2ba45fcf713a351eb9eea04d46daf320bdf30b0d",
+  "finalization_digest": "351b9c0dd75cece6ff25b4ae6140cf5fc7f6e2ceb2011d3cf50ed83682242b1c",
+  "timestamp": 1796865223
+}

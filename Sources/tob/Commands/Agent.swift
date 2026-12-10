@@ -54,6 +54,11 @@ struct Agent: AsyncParsableCommand {
         }
         let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
         let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
+        if let refusal = Agent.unknownSeatRefusal(seatName: seatName, rosterIDs: roster.map { $0.id }) {
+            FileHandle.standardError.write(Data(refusal.utf8))
+            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
+            throw ExitCode(1)
+        }
         let text = try await AgentStatus.render(
             env: ProcessInfo.processInfo.environment,
             seatName: resolvedSeat?.id,
@@ -64,6 +69,18 @@ struct Agent: AsyncParsableCommand {
             profile: nil
         )
         print(text)
+    }
+
+    /// The unknown-seat decision (TOB-6, Grok round-3 minor 2): a consumed
+    /// token that is neither a driving verb nor a known seat is a refusal —
+    /// a typoed seat must never silently render the roster. Nil when the
+    /// roster should render (bare or verb-led forms) or the seat is known.
+    static func unknownSeatRefusal(seatName: String?, rosterIDs: [String]) -> String? {
+        let drivingVerbs = ["status", "send", "stop", "do"]
+        guard let name = seatName, !drivingVerbs.contains(name), !rosterIDs.contains(name) else {
+            return nil
+        }
+        return "agent: unknown seat '\(name)' — known seats: \(rosterIDs.joined(separator: ", "))\n"
     }
 }
 

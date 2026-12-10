@@ -1,0 +1,45 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796864997,
+      "digest": "c51cd835a5a048b0d41589d74fe90fd9331f1e31e85e34873f31e7f4e40f53cd",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+        "title": "Agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+        "description": "agent-status-with-an-unknown-seat-name-refuses-and-lists-the-known-seats",
+        "kind": "bug_fix",
+        "affected_specs": [],
+        "affected_paths": [
+          "Sources/tob/Commands/Agent.swift,Tests/TobKitTests/AgentCommandHarnessTests.swift,specs/core/requirements.md"
+        ],
+        "no_spec_change": true,
+        "no_spec_change_rationale": "TOB-6 (every failure exits non-zero with a plain message that says what to do next) already governs the behavior; this aligns the agent command with the existing criterion — no spec text changes",
+        "acceptance_criteria": [
+          "tob agent nosuchseat status exits 1 with a message naming 'nosuchseat' and listing the known seats; tob agent status (roster) and tob agent <known-seat> status are unchanged"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "no_spec_change_rationale": "TOB-6 (every failure exits non-zero with a plain message) already covers the behavior; this aligns the agent command with the existing criterion, no spec text changes",
+          "public_contract": "no",
+          "spec_change": "no"
+        }
+      },
+      "approved_delta_digests": {},
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796865223,
+      "digest": "27d839fc171fed1d99423e883386ce874215b1a810ba2dec1ab1d0fbe1281ff1",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

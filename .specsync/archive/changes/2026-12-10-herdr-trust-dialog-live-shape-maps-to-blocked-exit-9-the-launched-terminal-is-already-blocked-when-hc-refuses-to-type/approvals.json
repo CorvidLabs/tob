@@ -1,0 +1,52 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796863341,
+      "digest": "c063ce45dfd3b5b9ddc38dc3a12a479c66d9fa9c7e695483902ef5fc2425ddfc",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
+        "title": "Herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
+        "description": "herdr-trust-dialog-live-shape-maps-to-blocked-exit-9-the-launched-terminal-is-already-blocked-when-hc-refuses-to-type",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/HerdrHarness.swift",
+          "Tests/TobKitTests/HarnessFakeHcTests.swift",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": "Grok dogfood round 3 MAJOR 2: the live trust-dialog shape (hc run exits 0 with first_message.sent:false and the terminal already blocked) mapped to .error/exit 1, never reaching the exit-9 branch; map it to .blocked and pin the live shape in the fake-hc test",
+        "acceptance_criteria": [
+          "The live trust-dialog shape (hc run exits 0, sent:false, state blocked) surfaces as .blocked — tob harness run exits 9 with seat/session/cwd named; fake-hc test replays the live shape; delivery-order pin unchanged"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no",
+          "spec_change": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "c85e22de2e6ad79578755f1586ad8511ec106233b5c19117c88119bd0f2f070e"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-54": "4150eb0b61ee1b1a567b8b4965acfd58bfe5354e1bfd499711139b43c8acfaf9"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796863374,
+      "digest": "16fbd52c6bc8e000009a112cdb268162deca180977c5daf59fa4022ff7f4b034",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}
