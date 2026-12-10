@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "quest-worker-wording-names-any-configured-seat",
+  "slug": "quest-worker-wording-names-any-configured-seat",
+  "title": "Quest-worker-wording-names-any-configured-seat",
+  "description": "quest-worker-wording-names-any-configured-seat",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "4fe3837b3874a7dfcff45742eab61949887192a8",
+  "created_at": 1796914815,
+  "updated_at": 1796925076,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "specs/core/requirements.md",
+    "Tests/TobKitTests/WordingDriftTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "The REQ-core-18 worker clause names any configured seats-config seat (or none), never a retired seat; the wording matches what the quest commands actually resolve (help text Quest.swift:85); a wording-drift test pins the clause against the shipped help vocabulary"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

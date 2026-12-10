@@ -7,11 +7,11 @@
   "title": "Quest-worker-wording-names-any-configured-seat",
   "description": "quest-worker-wording-names-any-configured-seat",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "4fe3837b3874a7dfcff45742eab61949887192a8",
   "created_at": 1796914815,
-  "updated_at": 1796925063,
+  "updated_at": 1796925074,
   "affected_specs": [
     "core"
   ],

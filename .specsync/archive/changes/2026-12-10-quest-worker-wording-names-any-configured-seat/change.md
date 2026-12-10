@@ -1,6 +1,6 @@
 ---
 id: quest-worker-wording-names-any-configured-seat
-state: verifying
+state: archived
 type: feature
 base_commit: 4fe3837b3874a7dfcff45742eab61949887192a8
 ---
