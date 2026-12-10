@@ -15,7 +15,8 @@ final class CharacterTests: XCTestCase {
 
     /// The historical Flint scorecard tracked in this repo
     /// (`docs/evidence/flint-scores.jsonl` — the 9 bake-off rows the design
-    /// appendix reproduces; the DEFAULT scorecard is qwen4-scores.jsonl),
+    /// appendix reproduces; the DEFAULT scorecards are one per seated character,
+    /// `<workspace>/docs/evidence/<seat>-scores.jsonl`),
     /// resolved from the repo root via `#filePath` (test file → TobKitTests →
     /// Tests → root), not from a machine-specific home directory.
     private static let realScorecard = URL(fileURLWithPath: #filePath)
@@ -25,7 +26,7 @@ final class CharacterTests: XCTestCase {
         .appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false)
 
     /// The repo root that `realScorecard` resolves under: the default scorecard
-    /// default (`kit.tobWorkspace/docs/evidence/qwen4-scores.jsonl`) differs; this file points here via
+    /// directory (`kit.tobWorkspace/docs/evidence/<seat>-scores.jsonl`) differs; this file points here via
     /// `TOB_WORKSPACE` so roster runs don't depend on a machine-specific home.
     private static let repoRoot = realScorecard
         .deletingLastPathComponent()
