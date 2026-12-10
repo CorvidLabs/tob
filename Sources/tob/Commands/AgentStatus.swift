@@ -6,9 +6,17 @@ import Foundation
 import TobKit
 
 struct AgentStatus: AsyncParsableCommand {
-    /// The default scorecard, relative to the tob workspace (TOB_WORKSPACE):
-    /// the filename stem before `-scores` names the character.
-    static let defaultScorecardRelativePath = "docs/evidence/qwen4-scores.jsonl"
+    /// The default scorecards' directory, relative to the tob workspace
+    /// (TOB_WORKSPACE): q-5 finding 4 reads one file per seated character,
+    /// `<seat>-scores.jsonl`, instead of a single hard-coded seat. The filename
+    /// stem before `-scores` names the character.
+    static let defaultScorecardDirectoryRelativePath = "docs/evidence"
+
+    /// The default scorecard paths for a roster, relative to the tob workspace:
+    /// one `<seat>-scores.jsonl` per seat id. Pure, so a test pins the shape.
+    static func defaultScorecardRelativePaths(seatIds: [String]) -> [String] {
+        seatIds.map { "\(defaultScorecardDirectoryRelativePath)/\($0)-scores.jsonl" }
+    }
     static let configuration = CommandConfiguration(commandName: "status", abstract: "Render the character panel for the seated agents (tob agent <name> status for one seat; tob agent status for the roster).")
 
     @ParentCommand var parent: Agent
@@ -16,7 +24,7 @@ struct AgentStatus: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Character panel to render (any configured seat name).")
     var panel: String?
 
-    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default <tob workspace>/docs/evidence/qwen4-scores.jsonl — the filename stem before -scores names the character).")
+    @Option(name: .long, help: "Scorecard JSONL path (repeatable; default <tob workspace>/docs/evidence/<seat>-scores.jsonl, one per seated character — the filename stem before -scores names the character).")
     var scorecard: [String] = []
 
     @Flag(name: .long, help: "Print one sorted-key JSON object instead of the text panel.")
@@ -48,9 +56,6 @@ struct AgentStatus: AsyncParsableCommand {
     static func render(env: [String: String], seatName: String?, panel: String?, scorecard: [String], json: Bool, ascii: Bool, profile: String?) async throws -> String {
         let kit = TobKit()
         var scorecardPaths: [URL] = []
-        if scorecard.isEmpty {
-            scorecardPaths.append(kit.tobWorkspace.appendingPathComponent(Self.defaultScorecardRelativePath, isDirectory: false))
-        }
         for raw in scorecard {
             scorecardPaths.append(URL(fileURLWithPath: (raw as NSString).expandingTildeInPath, isDirectory: false))
         }
@@ -95,19 +100,32 @@ struct AgentStatus: AsyncParsableCommand {
         // with no default scorecard renders the roster with an empty state and
         // exits 0 (an explicitly-passed --scorecard that is unreadable still fails).
         let roster = try Self.characterRoster(env: ProcessInfo.processInfo.environment)
+        // q-5 finding 4: one default scorecard per seated character. A default
+        // that names no file is skipped silently (F4: the scorecard is a bonus,
+        // not a requirement); an explicitly passed --scorecard still fails when
+        // it is unreadable, because it is not in this set.
+        var defaultScorecardPaths: Set<String> = []
+        let defaultScorecardDirectory = kit.tobWorkspace.appendingPathComponent(Self.defaultScorecardDirectoryRelativePath, isDirectory: true)
+        if scorecard.isEmpty {
+            for seatId in roster.map({ $0.id }) {
+                let url = defaultScorecardDirectory.appendingPathComponent("\(seatId)-scores.jsonl", isDirectory: false)
+                defaultScorecardPaths.insert(url.path)
+                scorecardPaths.append(url)
+            }
+        }
         var groups: [CharacterScorecardGroup] = []
         for path in scorecardPaths {
             let rows: [ScorecardRow]
             do {
                 rows = try CharacterEvidence.loadScorecardRows(from: path)
             } catch let error as CharacterError {
-                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
+                if defaultScorecardPaths.contains(path.path) && !FileManager.default.fileExists(atPath: path.path) {
                     continue
                 }
                 FileHandle.standardError.write(Data("agent status: \(error.description)\n".utf8))
                 throw ExitCode(1)
             } catch {
-                if scorecard.isEmpty && path == scorecardPaths.first && !FileManager.default.fileExists(atPath: path.path) {
+                if defaultScorecardPaths.contains(path.path) && !FileManager.default.fileExists(atPath: path.path) {
                     continue
                 }
                 FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
@@ -265,29 +283,25 @@ struct AgentStatus: AsyncParsableCommand {
             let line = CharacterPanelRenderer.rosterLine(for: entry.state)
             text += (rosterAscii ? CharacterPanelRenderer.asciiify(line) : line) + "\n"
         }
+        // q-5 finding 4: the provenance line names a character that really has
+        // a scorecard (or says none does), keeps the scorecard and ledger
+        // clauses separate, and counts the ledger rows whose actor is not on
+        // the roster instead of dropping them silently.
         if let first = entries.first {
+            let scorecards: [(characterId: String, path: String, rowCount: Int)] = entries
+                .map { (characterId: $0.character.id, path: $0.state.sources.scorecardPath, rowCount: $0.state.sources.rowCount) }
+                .filter { !$0.path.isEmpty }
             let source = first.state.sources
-            let computedLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows)"
-            if let ledgerPath = source.ledgerPath, let ledgerRowCount = source.ledgerRowCount, ledgerRowCount > 0 {
-                // REQ-core-38: the ledger is an award source. F5: the panel RUNS
-                // the same verify `tob ledger verify` runs (hash chain verified /
-                // unverified); the artifact cross-check wording stays — verify
-                // passing is the hash chain, not proof the evidence is true.
-                // SOURCE 2 (witnessed-turn rule): witnessed vs unwitnessed rows in
-                // plain words. SOURCE 5 (usage-xp-1): capped usage rows are their
-                // own plain word — an unwitnessed usage row is the day-cap row,
-                // not a witnessed-turn miss.
-                let witnessedCount = ledgerEvents.filter { $0.witnessed }.count
-                let cappedUsageCount = ledgerEvents.filter { !$0.witnessed && $0.kind == "usage" }.count
-                let unwitnessedCount = ledgerEvents.count - witnessedCount - cappedUsageCount
-                var ledgerLine = "computed from \(source.scorecardPath) (\(source.rowCount) rows) · ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
-                if cappedUsageCount > 0 { ledgerLine += " · capped \(cappedUsageCount)" }
-                let verifyWord = (source.ledgerVerified == true) ? "hash chain verified" : "unverified"
-                let line = ledgerLine + " · \(verifyWord) · unverified until evidence is cross-checked against artifacts"
-                text += (rosterAscii ? CharacterPanelRenderer.asciiify(line) : line) + "\n"
-            } else {
-                text += (rosterAscii ? CharacterPanelRenderer.asciiify(computedLine) : computedLine) + "\n"
-            }
+            let line = Self.provenanceLine(
+                scorecards: scorecards,
+                ledgerPath: source.ledgerPath,
+                ledgerRowCount: source.ledgerRowCount,
+                ledgerVerified: source.ledgerVerified,
+                ledgerEvents: ledgerEvents,
+                rosterIds: Set(roster.map { $0.id }),
+                scorecardSearch: "\(defaultScorecardDirectory.path)/<seat>-scores.jsonl"
+            )
+            text += (rosterAscii ? CharacterPanelRenderer.asciiify(line) : line) + "\n"
         }
 
         // The unified party table (REQ-core-54): one row per live seat across
@@ -357,6 +371,74 @@ struct AgentStatus: AsyncParsableCommand {
 
     /// The character id a scorecard file belongs to: the filename stem minus a
     /// trailing `-scores` (e.g. `flint-scores.jsonl` → `flint`).
+    /// The roster-mode provenance line (q-5 finding 4). Three honest clauses,
+    /// kept separate so a reader cannot mistake one source for the other:
+    ///
+    /// - the scorecard: a named seated character and the file that was really
+    ///   read, or an explicit `scorecard: none` that says where the per-seat
+    ///   defaults were looked for. The old line printed the FIRST roster
+    ///   character's source, which is whoever sorts first — with one hard-coded
+    ///   scorecard that rendered `computed from  (0 rows)` beside a real ledger.
+    /// - the ledger: its own path and row count, the witnessed/unwitnessed/capped
+    ///   words (REQ-core-38, F5, SOURCE 2, SOURCE 5), and — new — the rows whose
+    ///   actor is not on the roster. XP is awarded only where the row's actor
+    ///   equals a roster id, so those rows pay nobody; counting them is what
+    ///   keeps an empty XP column from looking like a broken one.
+    /// - the verify wording: the hash chain, not proof the evidence is true.
+    ///
+    /// Pure, so a test pins the shape without rendering a panel.
+    static func provenanceLine(
+        scorecards: [(characterId: String, path: String, rowCount: Int)],
+        ledgerPath: String?,
+        ledgerRowCount: Int?,
+        ledgerVerified: Bool?,
+        ledgerEvents: [EvidenceLedgerEvent],
+        rosterIds: Set<String>,
+        scorecardSearch: String
+    ) -> String {
+        var clauses: [String] = []
+        if let carrier = scorecards.first {
+            var scorecardClause = "scorecard: \(carrier.characterId) \(carrier.path) (\(carrier.rowCount) rows)"
+            if scorecards.count > 1 {
+                let extra = scorecards.count - 1
+                let noun = extra == 1 ? "seat" : "seats"
+                scorecardClause += " (+\(extra) more \(noun) scored)"
+            }
+            clauses.append(scorecardClause)
+        } else {
+            clauses.append("scorecard: none (no seated character has \(scorecardSearch))")
+        }
+        if let ledgerPath, let ledgerRowCount, ledgerRowCount > 0 {
+            let witnessedCount = ledgerEvents.filter { $0.witnessed }.count
+            let cappedUsageCount = ledgerEvents.filter { !$0.witnessed && $0.kind == "usage" }.count
+            let unwitnessedCount = ledgerEvents.count - witnessedCount - cappedUsageCount
+            var ledgerClause = "ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
+            if cappedUsageCount > 0 { ledgerClause += " · capped \(cappedUsageCount)" }
+            let offRoster = ledgerEvents.filter { !rosterIds.contains($0.actor) }
+            if !offRoster.isEmpty {
+                var countsByActor: [String: Int] = [:]
+                for event in offRoster {
+                    countsByActor[event.actor, default: 0] += 1
+                }
+                let pairs: [(actor: String, count: Int)] = countsByActor.map { (actor: $0.key, count: $0.value) }
+                let ordered = pairs.sorted { lhs, rhs in
+                    if lhs.count != rhs.count { return lhs.count > rhs.count }
+                    return lhs.actor < rhs.actor
+                }
+                var parts: [String] = []
+                for pair in ordered {
+                    parts.append("\(pair.actor) \(pair.count)")
+                }
+                let detail = parts.joined(separator: ", ")
+                ledgerClause += " · \(offRoster.count) of \(ledgerEvents.count) rows name an actor off the roster (\(detail))"
+            }
+            clauses.append(ledgerClause)
+            clauses.append(ledgerVerified == true ? "hash chain verified" : "unverified")
+            clauses.append("unverified until evidence is cross-checked against artifacts")
+        }
+        return clauses.joined(separator: " · ")
+    }
+
     static func characterId(forScorecardPath path: String) -> String {
         let name = URL(fileURLWithPath: path).lastPathComponent
         let stem = (name as NSString).deletingPathExtension
