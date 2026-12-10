@@ -269,11 +269,17 @@ public struct DaemonRunRecord: Codable, Sendable, Equatable {
     /// whether the job is due again. Nil in state files from before slots
     /// existed — decoding falls back to the run time.
     public var slot: Date?
+    /// The job this run belongs to (q-10): the run history is one flat list, so a
+    /// record has to name its own job. Nil in `lastOutcomes`, where the
+    /// dictionary key already names it, and in state files written before the
+    /// field existed.
+    public var job: String?
 
-    public init(at: Date, outcome: String, slot: Date? = nil) {
+    public init(at: Date, outcome: String, slot: Date? = nil, job: String? = nil) {
         self.at = at
         self.outcome = outcome
         self.slot = slot
+        self.job = job
     }
 }
 
@@ -287,24 +293,47 @@ public struct DaemonState: Codable, Sendable, Equatable {
     /// since …", never a false "never". The facts roll-up read exactly that
     /// false "never" while morning-facts was in flight.
     public var running: [String: Date]
+    /// The bounded run history (q-10): one record per job run, oldest first.
+    /// `lastRuns`/`lastOutcomes` keep only the newest run per job, so a timeline
+    /// of the last few runs — the shape a blank morning needs — had nowhere to
+    /// live. Bounded by `historyCap` so a long-lived daemon cannot grow the state
+    /// file without limit.
+    public var history: [DaemonRunRecord]
 
-    public init(lastRuns: [String: Date] = [:], lastOutcomes: [String: DaemonRunRecord] = [:], running: [String: Date] = [:]) {
+    /// How many run records the history keeps; the oldest are dropped past it.
+    public static let historyCap = 50
+
+    /// How many of the newest history records the status table renders.
+    public static let historyDisplayCount = 5
+
+    public init(lastRuns: [String: Date] = [:], lastOutcomes: [String: DaemonRunRecord] = [:], running: [String: Date] = [:], history: [DaemonRunRecord] = []) {
         self.lastRuns = lastRuns
         self.lastOutcomes = lastOutcomes
         self.running = running
+        self.history = history
     }
 
-    private enum CodingKeys: String, CodingKey { case lastRuns, lastOutcomes, running }
+    /// Append one run record to the bounded history, oldest first, dropping the
+    /// oldest entries past `historyCap`.
+    public mutating func record(_ record: DaemonRunRecord) {
+        history.append(record)
+        if history.count > Self.historyCap {
+            history.removeFirst(history.count - Self.historyCap)
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey { case lastRuns, lastOutcomes, running, history }
 
     /// Lenient decode: state files written before in-flight markers existed
     /// have no `running` key, and a strict decode would classify the whole
     /// state corrupt and re-fire every daily job (corvid-agent PR-#114
-    /// review, blocker 1).
+    /// review, blocker 1). The same rule covers the q-10 `history` key.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         lastRuns = try c.decode([String: Date].self, forKey: .lastRuns)
         lastOutcomes = try c.decode([String: DaemonRunRecord].self, forKey: .lastOutcomes)
         running = try c.decodeIfPresent([String: Date].self, forKey: .running) ?? [:]
+        history = try c.decodeIfPresent([DaemonRunRecord].self, forKey: .history) ?? []
     }
 
     public enum Load: Sendable, Equatable {
@@ -541,7 +570,20 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
             let finished = Date()
             state.running[job.name] = nil
             state.lastRuns[job.name] = finished
-            state.lastOutcomes[job.name] = DaemonRunRecord(at: finished, outcome: result.outcome, slot: Self.slot(for: job, now: now, calendar: calendar))
+            let record = DaemonRunRecord(
+                at: finished,
+                outcome: result.outcome,
+                slot: Self.slot(for: job, now: now, calendar: calendar),
+                job: job.name
+            )
+            // lastOutcomes stays job-less: the dictionary key already names the
+            // job, and the doc contract says the flat history carries it instead.
+            state.lastOutcomes[job.name] = DaemonRunRecord(
+                at: finished, outcome: result.outcome, slot: record.slot
+            )
+            // q-10: the flat, bounded timeline the status table and the dashboard
+            // render, appended after every job so a crash mid-run keeps it.
+            state.record(record)
             results.append(result)
             appendLog(result.logLine(now: finished))
             // Save after every job: a crash mid-run keeps finished jobs recorded.
@@ -731,6 +773,18 @@ public enum DaemonCore {
             }
             let outcome = state.running[job.name] != nil ? "running" : (state.lastOutcomes[job.name]?.outcome ?? "-")
             lines.append(column(job.name, 20) + column(job.seat, 18) + column(job.schedule, 14) + column(last, 22) + outcome)
+        }
+        // q-10 (b): the recent runs, oldest first, with their real finish times,
+        // jobs and outcomes. An empty history adds nothing, so a state file from
+        // before the history keeps the table it always had.
+        let recent = Array(state.history.suffix(DaemonState.historyDisplayCount))
+        if !recent.isEmpty {
+            lines.append("")
+            lines.append("recent runs (last \(recent.count) of \(state.history.count)):")
+            for record in recent {
+                let slot = record.slot.map { " slot " + formatter.string(from: $0) } ?? ""
+                lines.append("  \(formatter.string(from: record.at))  \(record.job ?? "-")  \(record.outcome)\(slot)")
+            }
         }
         return lines.joined(separator: "\n")
     }

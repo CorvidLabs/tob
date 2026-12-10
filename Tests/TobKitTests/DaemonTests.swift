@@ -838,6 +838,10 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(reloaded.running.isEmpty, "the stale marker is gone")
         let log = try String(contentsOf: logURL, encoding: .utf8)
         XCTAssertTrue(log.contains("outcome=interrupted"), "the dead run is logged as interrupted: \(log)")
+        // q-10 (c): the interrupted marker is not a run. It clears, and it does
+        // not invent history or a last run for a job that never finished.
+        XCTAssertTrue(reloaded.history.isEmpty, "an interrupted marker is not a run: \(reloaded.history)")
+        XCTAssertNil(reloaded.lastRuns["j"], "a run that never finished records no last run")
     }
 
     /// PR-#114 review should-fix 4: during a re-run, the outcome column says
@@ -956,5 +960,211 @@ final class DaemonTests: XCTestCase {
         let nonEmpty = stderr3.trimmingCharacters(in: .whitespacesAndNewlines)
         let count = nonEmpty.components(separatedBy: "\n").count
         XCTAssertEqual(count, 1, "a missing config must print exactly one plain message; got \(count) lines: \(nonEmpty)")
+    }
+
+    // MARK: - q-10: bounded run history
+
+    /// Two days of runs, one record each, oldest first, each naming its job and
+    /// keeping its own outcome, with the schedule slot rather than the wall clock.
+    func testRunHistoryAppendsOneRecordPerRunOldestFirst() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let seatsFile = dir.appendingPathComponent("tob.toml")
+        try """
+        [seats.librarian]
+        harness = "herdr"
+        template = "vault-librarian"
+        runtime = "pi"
+        model = "omlx/m"
+        provider = "test"
+
+        [daemon]
+        tick_seconds = 30
+
+        [[daemon.jobs]]
+        name = "notion-delta"
+        seat = "librarian"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "file the deltas"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+        try "[providers.test]\n".write(
+            to: dir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        let env: [String: String] = ["TOB_CONFIG_HOME": dir.path]
+        let config = try DaemonConfig.load(env: env)
+        let stateURL = dir.appendingPathComponent("daemon-state.json")
+        let logURL = dir.appendingPathComponent("daemon.log")
+        let lockURL = dir.appendingPathComponent("daemon.lock")
+        let first = today(atHour: 10, minute: 5)
+        let second = Calendar.current.date(byAdding: .day, value: 2, to: first)!
+        _ = try DaemonCore.runDue(
+            config: config, env: env, harness: StubHarness(outcomes: [.done]),
+            stateURL: stateURL, logURL: logURL, lockURL: lockURL, now: first)
+        _ = try DaemonCore.runDue(
+            config: config, env: env, harness: StubHarness(outcomes: [.blocked]),
+            stateURL: stateURL, logURL: logURL, lockURL: lockURL, now: second)
+        let state = DaemonState.load(url: stateURL)
+        XCTAssertEqual(state.history.count, 2, "one record per run: \(state.history.map(\.outcome))")
+        XCTAssertEqual(state.history.map(\.job), ["notion-delta", "notion-delta"], "a flat history has to name its job")
+        XCTAssertEqual(state.history.map(\.outcome), ["done", "blocked"], "each run keeps its own outcome")
+        XCTAssertTrue(state.history[0].at <= state.history[1].at, "oldest first")
+        XCTAssertEqual(state.history[0].slot, today(atHour: 10, minute: 0), "the slot is the 10:00 slot the run was for, not the 10:05 wall clock")
+        XCTAssertEqual(
+            state.history[1].slot,
+            Calendar.current.date(byAdding: .day, value: 2, to: today(atHour: 10, minute: 0))
+        )
+        XCTAssertNil(state.lastOutcomes["notion-delta"]?.job, "the REAL run path keeps lastOutcomes job-less: the dictionary key names the job, the history carries it (corvid-agent, PR #120)")
+    }
+
+    /// The cap: a long-lived daemon cannot grow the state file without bound, and
+    /// the newest records are the ones that survive.
+    func testRunHistoryIsCappedAtFiftyKeepingTheNewest() throws {
+        var state = DaemonState()
+        for index in 0..<(DaemonState.historyCap + 10) {
+            state.record(DaemonRunRecord(at: Date(timeIntervalSince1970: TimeInterval(index)), outcome: "done", job: "j"))
+        }
+        XCTAssertEqual(DaemonState.historyCap, 50, "the cap is 50")
+        XCTAssertEqual(state.history.count, DaemonState.historyCap)
+        XCTAssertEqual(state.history.first?.at, Date(timeIntervalSince1970: 10), "the ten oldest were dropped")
+        XCTAssertEqual(state.history.last?.at, Date(timeIntervalSince1970: TimeInterval(DaemonState.historyCap + 9)))
+    }
+
+    /// A state file written before the history existed has no `history` key and
+    /// must still load: a strict decode would classify the whole state corrupt
+    /// and re-fire every daily job (the same rule as the in-flight markers).
+    func testStateFromBeforeRunHistoryStillLoads() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        try """
+        {"lastOutcomes":{"j":{"at":"2026-12-09T10:00:00Z","outcome":"done"}},"lastRuns":{"j":"2026-12-09T10:00:00Z"},"running":{}}
+        """.write(to: stateURL, atomically: true, encoding: .utf8)
+        switch DaemonState.loadClassified(url: stateURL) {
+        case .loaded(let state):
+            XCTAssertTrue(state.history.isEmpty, "no history key decodes as an empty list")
+            XCTAssertEqual(state.lastOutcomes["j"]?.outcome, "done")
+            XCTAssertNil(state.lastOutcomes["j"]?.job, "lastOutcomes records carry no job field; the key names it")
+        default:
+            XCTFail("pre-history state must load, not classify corrupt")
+        }
+    }
+
+    /// The new field survives a write/read round trip, job and all.
+    func testRunHistoryRoundTripsThroughTheStateFile() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        var state = DaemonState()
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        state.record(DaemonRunRecord(at: at, outcome: "error", slot: at, job: "morning-facts"))
+        try state.save(url: stateURL)
+        let reloaded = DaemonState.load(url: stateURL)
+        XCTAssertEqual(reloaded.history.count, 1)
+        XCTAssertEqual(reloaded.history.first?.job, "morning-facts")
+        XCTAssertEqual(reloaded.history.first?.outcome, "error")
+        XCTAssertEqual(reloaded.history.first?.slot, at)
+    }
+
+    /// q-10 (b): the status table renders the recent runs — time, job, outcome —
+    /// so a blank morning is visible without opening the JSON. An empty history
+    /// adds no section, so a state file from before the history keeps its table.
+    func testStatusTableRendersRecentRunsWithRealTimes() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let seatsFile = dir.appendingPathComponent("tob.toml")
+        try """
+        [seats.librarian]
+        harness = "herdr"
+        template = "vault-librarian"
+        runtime = "pi"
+        model = "omlx/m"
+        provider = "test"
+
+        [daemon]
+        tick_seconds = 30
+
+        [[daemon.jobs]]
+        name = "notion-delta"
+        seat = "librarian"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "file the deltas"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+        try "[providers.test]\n".write(
+            to: dir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        let env: [String: String] = ["TOB_CONFIG_HOME": dir.path]
+        let config = try DaemonConfig.load(env: env)
+        let stateURL = dir.appendingPathComponent("daemon-state.json")
+
+        // No history: the table is exactly what it always was.
+        try DaemonState().save(url: stateURL)
+        let bare = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        XCTAssertFalse(bare.contains("recent runs"), "an empty history adds no section: \(bare)")
+
+        var state = DaemonState()
+        let older = Date(timeIntervalSince1970: 1_800_000_000)
+        let newer = older.addingTimeInterval(3600)
+        state.record(DaemonRunRecord(at: older, outcome: "done", slot: older, job: "notion-delta"))
+        state.record(DaemonRunRecord(at: newer, outcome: "error", slot: newer, job: "notion-delta"))
+        try state.save(url: stateURL)
+        let table = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        XCTAssertTrue(table.contains("recent runs"), table)
+        XCTAssertTrue(table.contains("notion-delta"), table)
+        XCTAssertTrue(table.contains("done"), table)
+        XCTAssertTrue(table.contains("error"), table)
+        XCTAssertTrue(table.contains(ISO8601DateFormatter().string(from: newer)), "real times, not a tick stamp: \(table)")
+        let lines = table.components(separatedBy: "\n")
+        let doneIndex = firstIndex(of: "done", in: lines)
+        let errorIndex = firstIndex(of: "error", in: lines)
+        XCTAssertNotNil(doneIndex)
+        XCTAssertNotNil(errorIndex)
+        XCTAssertTrue(doneIndex! < errorIndex!, "a timeline reads oldest first: \(table)")
+    }
+
+    /// The "five newest" SHALL has a cut: seven saved records render five, the
+    /// two oldest are dropped, and the header says "last 5 of 7" (corvid-agent,
+    /// PR #120: the 2-record pin never exercised the suffix).
+    func testStatusTableRendersOnlyTheFiveNewestOfMany() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let seatsFile = dir.appendingPathComponent("tob.toml")
+        try """
+        [seats.librarian]
+        harness = "herdr"
+        template = "vault-librarian"
+        runtime = "pi"
+        model = "omlx/m"
+        provider = "test"
+
+        [daemon]
+        tick_seconds = 30
+
+        [[daemon.jobs]]
+        name = "j"
+        seat = "librarian"
+        schedule = "daily@10:00"
+        cwd = ""
+        task = "x"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+        try "[providers.test]\n".write(
+            to: dir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        let env: [String: String] = ["TOB_CONFIG_HOME": dir.path]
+        let config = try DaemonConfig.load(env: env)
+        let stateURL = dir.appendingPathComponent("daemon-state.json")
+        var many = DaemonState()
+        let older = Date(timeIntervalSince1970: 1_800_000_000)
+        for i in 0..<7 {
+            many.record(DaemonRunRecord(at: older.addingTimeInterval(Double(i) * 60), outcome: "done", job: "job-\(i)"))
+        }
+        try many.save(url: stateURL)
+        let capped = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        XCTAssertTrue(capped.contains("last 5 of 7"), capped)
+        XCTAssertFalse(capped.contains("job-0") || capped.contains("job-1"), "only the five newest render: \(capped)")
+        XCTAssertTrue(capped.contains("job-2") && capped.contains("job-6"), capped)
+    }
+
+    private func firstIndex(of needle: String, in lines: [String]) -> Int? {
+        for (index, line) in lines.enumerated() where line.contains(needle) { return index }
+        return nil
     }
 }

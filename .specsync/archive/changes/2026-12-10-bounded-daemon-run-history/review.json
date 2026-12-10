@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "bounded-daemon-run-history",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "8f6f8fd243450d3a0f157291e1e2248f0e42a80b",
+  "contract_digest": "8457ca2c31ecd34adaac2f549e7ff57dae0dea4c99c26b108651fd57b5ef36be",
+  "execution_digest": "43192a91af629f41a71781c78708bf5707dc23f9d9e87765eea551e61b6ea24f",
+  "workspace_digest": "ff212720a09e452ff51d8366539411b8e43adbd5904ea353c14becd4f9d98cc3",
+  "timestamp": 1796938028
+}
