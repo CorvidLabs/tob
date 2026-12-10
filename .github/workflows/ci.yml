@@ -148,15 +148,26 @@ jobs:
             echo "::error title=Fixture replay::scripts/runner-policy-fixtures is missing or near-empty — the replay cannot prove anything and fails closed."
             exit 1
           fi
+          # Each expected.json is a LIST of {phase, expect} pairs: fixtures
+          # are replayed in EVERY phase they pin, so cross-phase regressions
+          # (private-ok must reject public; public-ok must reject private —
+          # the exact path where the round-2 NameError hid) cannot slip
+          # through a single-phase table (corvid-agent PR-#112 review).
           for fixture in "${fixtures[@]}"; do
             name="$(basename "$fixture")"
-            phase="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['phase'])" "$fixture/expected.json")"
-            expect="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['expect'])" "$fixture/expected.json")"
-            case "$expect" in
-              pass)   assert_pass "$fixture" "$phase" "$name";;
-              reject) assert_reject "$fixture" "$phase" "$name";;
-              *) echo "::error title=Fixture replay::$name has an unknown expectation '$expect'"; rc=1;;
-            esac
+            while IFS=$'\t' read -r phase expect; do
+              [ -n "$phase" ] || continue
+              case "$expect" in
+                pass)   assert_pass "$fixture" "$phase" "$name";;
+                reject) assert_reject "$fixture" "$phase" "$name";;
+                *) echo "::error title=Fixture replay::$name has an unknown expectation '$expect'"; rc=1;;
+              esac
+            done < <(python3 -c 'import json,sys
+import sys
+d=json.load(open(sys.argv[1]))
+d=d if isinstance(d,list) else [d]
+assert d, "empty expectations"
+[print(e["phase"]+"\t"+e["expect"]) for e in d]' "$fixture/expected.json") || { echo "::error title=Fixture replay::$name has unparsable or empty expected.json"; rc=1; }
           done
           exit $rc
 

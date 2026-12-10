@@ -1,1 +1,1 @@
-{"phase":"public","expect":"reject"}
+[{"phase":"public","expect":"reject"},{"phase":"private","expect":"reject"}]
