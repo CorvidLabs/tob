@@ -113,7 +113,12 @@ struct UpRun: AsyncParsableCommand {
 
         // 1. Daemon keepalive LaunchAgent.
         let bin = UpDefaults.tobBinary
-        guard FileManager.default.isExecutableFile(atPath: bin) else {
+        // Dry-run launches nothing, so the real-binary guard is meaningless
+        // there (CI runner: a non-executable ~/.local/bin/tob made tobBinary
+        // resolve to a path the guard then rejected — tests are hermetic or
+        // nothing). The plist still records the resolved path.
+        let dryRun = ProcessInfo.processInfo.environment["TOB_LAUNCHCTL_DRY_RUN"] != nil
+        guard dryRun || FileManager.default.isExecutableFile(atPath: bin) else {
             failures.append("no executable tob at \(bin) — install tob first")
             throw UpError(failures: failures)
         }
