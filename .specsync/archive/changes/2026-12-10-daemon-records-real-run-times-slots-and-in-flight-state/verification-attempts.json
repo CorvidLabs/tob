@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796887711,
+      "commit": "0e74b32cff6c92fdc82c892823fa01620cafc32a",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 1 open task in `.specsync/changes/daemon-records-real-run-times-slots-and-in-flight-state/tasks.md` (line 10: \"T3: check --commit, review (ask Leif first), ship.\") and mark it `[x]`, then re-run `specsync change check daemon-records-real-run-times-slots-and-in-flight-state --commit`"
+    },
+    {
+      "timestamp": 1796887715,
+      "commit": "0e74b32cff6c92fdc82c892823fa01620cafc32a",
+      "contract_digest": "2b87141b95bc005a6c56df07cf496ebb9ab47ab11dfeb593ec84a27cb293e96a",
+      "execution_digest": "e1af0a4ac428756e7ddc1d421907b2d8533e86601984b69471bd89469eda4d8e",
+      "workspace_digest": "a592cfbf43401e8233e27b567b00fb57491878d50cb14b1ec86d177b4347312f",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-daemon-5"
+      ]
+    },
+    {
+      "timestamp": 1796887717,
+      "commit": "2b65ab714a9ae8d00fb393d2e06c1f895526023f",
+      "contract_digest": "2b87141b95bc005a6c56df07cf496ebb9ab47ab11dfeb593ec84a27cb293e96a",
+      "execution_digest": "e1af0a4ac428756e7ddc1d421907b2d8533e86601984b69471bd89469eda4d8e",
+      "workspace_digest": "65e45c0e93e555f0ad4d6d5f0697834b9b719e7c45393d2c38af02cb4642751d",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-daemon-5"
+      ]
+    },
+    {
+      "timestamp": 1796887717,
+      "commit": "86428d1431c4f928ec6fb2038037797e6bddc738",
+      "contract_digest": "2b87141b95bc005a6c56df07cf496ebb9ab47ab11dfeb593ec84a27cb293e96a",
+      "execution_digest": "e1af0a4ac428756e7ddc1d421907b2d8533e86601984b69471bd89469eda4d8e",
+      "workspace_digest": "65e45c0e93e555f0ad4d6d5f0697834b9b719e7c45393d2c38af02cb4642751d",
+      "acceptance_input_digest": "600c518c51be35d6268cc5b7727eb21f6af773383515c748f61cc800144927fb",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "Sources/TobKit/Daemon.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7e88be8368f827db92c9f3dce175f1fb7370520bdf92012cd966c480cd0bfdb9",
+            "entry_digest": "7336a3e9af6de26482d69d25e794b442d341cfb3f7943c9a7a2a3b34e5123ac7",
+            "owners": [
+              "daemon"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/DaemonTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "06a228454d95251b1f42c87f419c38c9986ecda6b90719c64f30a285f4ecc4a5",
+            "entry_digest": "0f2b80642ea63ff74b5730729da5a966d54d33c369bca3c257726109a05791aa",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "specs/daemon/daemon.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7dd6cc335d7fbf46b57c9dbc677cc5d2c7711dfc8d484e9b1627a9f15c899bc0",
+            "entry_digest": "4b7fef5a21b39445076ae94f3dd6fec08988530900db6252c3657c48a67c36e8",
+            "owners": [
+              "daemon"
+            ]
+          },
+          {
+            "path": "specs/daemon/history/daemon-records-real-run-times-slots-and-in-flight-state.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "2ac4f865c4270b2120b489edc92592adcba8e92efaa65b0425b9de43211a3fb3",
+            "entry_digest": "545130c2664d4fb00f52b97665615978d4d30e3a019630d32290a65232c1c082",
+            "owners": [
+              "daemon"
+            ]
+          },
+          {
+            "path": "specs/daemon/history/tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5017a5d3f2183cf1b971296a77ba187c3ef4eb03d52031e727f1626f086b75f1",
+            "entry_digest": "af38192909fe12ab94ae6d96ee02e41dc9f3e01ff18cc4d0cbd24aab8f1628ef",
+            "owners": [
+              "daemon"
+            ]
+          },
+          {
+            "path": "specs/daemon/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "6b0c1f12c72a39c0ae894bba7d65028fbeaa7b750fecc3297631732c6d6c3d34",
+            "entry_digest": "1e063268153452d4816bec4b298a971eaf1beb266db4d980b27f1df686bcfd29",
+            "owners": [
+              "daemon"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-daemon-5"
+      ]
+    }
+  ]
+}

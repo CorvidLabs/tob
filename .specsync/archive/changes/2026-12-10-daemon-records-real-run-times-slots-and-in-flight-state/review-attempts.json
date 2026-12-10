@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "daemon-records-real-run-times-slots-and-in-flight-state",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "86428d1431c4f928ec6fb2038037797e6bddc738",
+      "contract_digest": "2b87141b95bc005a6c56df07cf496ebb9ab47ab11dfeb593ec84a27cb293e96a",
+      "execution_digest": "e1af0a4ac428756e7ddc1d421907b2d8533e86601984b69471bd89469eda4d8e",
+      "workspace_digest": "65e45c0e93e555f0ad4d6d5f0697834b9b719e7c45393d2c38af02cb4642751d",
+      "timestamp": 1796912420
+    }
+  ]
+}
