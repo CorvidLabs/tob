@@ -5,4 +5,6 @@ artifact: tasks
 
 # Tasks
 
-<!-- TODO: complete this artifact or remove it from selected_artifacts before approval. -->
+- [x] T1: nested status decode + isBlocked + launchPlan mapping.
+- [x] T2: pins (nested blocked -> blocked; working + refusal -> error); full suite 660/0/1.
+- [x] T3: check --commit, review (Leif asked via structured interview before the review record), ship.
