@@ -268,8 +268,10 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// correct-usage row pays 2 — a day of heavy dogfooding (the 20-row cap)
     /// stays worth about half a quest completion, so busywork never dominates.
     public static let usageAward = 2
-    /// The daily cap on PAID usage rows per actor (REQ-core-41): row 21 in a
-    /// UTC day records the honest 0-XP capped row.
+    /// The BINARY-default daily cap on PAID usage rows per actor (REQ-core-41):
+    /// row 21 in a UTC day records the honest 0-XP capped row under this
+    /// default. xp.toml's [sources.tob_use] daily_cap (shipped: 40) overrides
+    /// it at runtime; this constant survives as the ledger's fallback default.
     public static let usageDailyCap = 20
 
     /// The award value of a ledger kind (design §4): completion 40, review

@@ -922,7 +922,7 @@ final class CharacterTests: XCTestCase {
         ├─ xp source  requests: 0 xp · oMLX usage unavailable — requests unknown, 0 paid
         ├─ xp source  tok/s: 0 xp · no own-session terminal — a borrowed rate pays nothing, nil is nil
         ├─ xp source  confidence: 0 xp · no recorded confidence — change awards keep the full value (history never repriced)
-        ├─ xp source  tob-use: 0 xp · 0/40 commands today (ledger: \(ledger)/events.jsonl) — already in the evidence total
+        ├─ xp source  tob-use: 0 xp · 0 distinct commands paid · 0 rows today (ledger: \(ledger)/events.jsonl) — already in the evidence total
         ├─ party    party: none
         └─ log      #55 review fixes (7 findings across 6 files)
         """
@@ -951,7 +951,7 @@ final class CharacterTests: XCTestCase {
         +- xp source  requests: 0 xp - oMLX usage unavailable - requests unknown, 0 paid
         +- xp source  tok/s: 0 xp - no own-session terminal - a borrowed rate pays nothing, nil is nil
         +- xp source  confidence: 0 xp - no recorded confidence - change awards keep the full value (history never repriced)
-        +- xp source  tob-use: 0 xp - 0/40 commands today (ledger: \(ledger)/events.jsonl) - already in the evidence total
+        +- xp source  tob-use: 0 xp - 0 distinct commands paid - 0 rows today (ledger: \(ledger)/events.jsonl) - already in the evidence total
         +- party    party: none
         +- log      #55 review fixes (7 findings across 6 files)
         """

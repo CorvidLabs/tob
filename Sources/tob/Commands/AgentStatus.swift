@@ -114,7 +114,7 @@ struct AgentStatus: AsyncParsableCommand {
         // tok/s). Each degrades honestly — oMLX down or a backend down omits
         // its contribution and says so; a read-only panel never fails for it.
         let teamRoster = TeamRoster.loadOrShippedDefault(configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment))
-        var requestsBySeat: [String: (requests: Int, modelId: String)] = [:]
+        var requestsBySeat: [String: (requests: Int, modelId: String, shared: Bool)] = [:]
         var requestsNote: String? = nil
         do {
             let client = OmlxClient(baseURL: OmlxClient.baseURL(from: ProcessInfo.processInfo.environment["TOB_OMLX_URL"]), apiKey: OmlxClient.resolveAPIKey())
@@ -217,9 +217,9 @@ struct AgentStatus: AsyncParsableCommand {
             // REQ-core-27: when the terminal is not UTF-8, degrade to plain
             // ASCII (the --ascii flag forces it either way).
             let useAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
-            let group = groups.first { $0.characterId == target.id }
-            let rows = group?.rows ?? []
-            var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            let rows = Self.rows(for: target.id, groups: groups)
+            let firstGroup = groups.first { $0.characterId == target.id }
+            var source = CharacterSource(scorecardPath: firstGroup?.scorecardPath ?? "", rowCount: rows.count)
             if !ledgerEvents.isEmpty {
                 source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
             } else if ledgerVerified {
@@ -281,9 +281,9 @@ struct AgentStatus: AsyncParsableCommand {
         let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
         for character in roster.sorted(by: { $0.id < $1.id }) {
-            let group = groups.first { $0.characterId == character.id }
-            let rows = group?.rows ?? []
-            var source = CharacterSource(scorecardPath: group?.scorecardPath ?? "", rowCount: rows.count)
+            let rows = Self.rows(for: character.id, groups: groups)
+            let firstGroup = groups.first { $0.characterId == character.id }
+            var source = CharacterSource(scorecardPath: firstGroup?.scorecardPath ?? "", rowCount: rows.count)
             if !ledgerEvents.isEmpty {
                 source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerVerified)
             } else if ledgerVerified {
@@ -462,23 +462,35 @@ struct AgentStatus: AsyncParsableCommand {
     /// The oMLX usage attribution (pure, testable): a model id owned by exactly
     /// ONE roster member pays that member's resolved seat; a model id shared by
     /// two or more members (for example bonsai and bonsai-review on one model)
-    /// pays NONE of them — a shared total is nobody's evidence.
+    /// pays NONE of them — a shared total is nobody's evidence. Every seat with
+    /// a unique model gets an entry (0 requests when the model drew none
+    /// today), so the bar can name the RIGHT reason for a zero (round-1
+    /// review finding L4).
     static func requestsBySeat(
         usageModels: [OmlxUsageModel],
         members: [(key: String, modelID: String)],
         resolve: (String) -> String
-    ) -> [String: (requests: Int, modelId: String)] {
+    ) -> [String: (requests: Int, modelId: String, shared: Bool)] {
         var ownersByModel: [String: [String]] = [:]
         for member in members {
             guard let modelId = member.modelID.isEmpty ? nil : member.modelID else { continue }
             ownersByModel[modelId, default: []].append(resolve(member.key))
         }
-        var result: [String: (requests: Int, modelId: String)] = [:]
+        var result: [String: (requests: Int, modelId: String, shared: Bool)] = [:]
+        // Every uniquely-owned model starts its seat at 0 requests today.
+        for (modelId, owners) in ownersByModel where owners.count == 1 {
+            result[owners[0]] = (0, modelId, false)
+        }
         for model in usageModels {
             guard let modelId = model.modelId, let requests = model.requests, requests >= 0 else { continue }
-            guard let owners = ownersByModel[modelId], owners.count == 1, let seat = owners.first else { continue }
-            let existing = result[seat]?.requests ?? 0
-            result[seat] = (existing + requests, modelId)
+            let owners = ownersByModel[modelId] ?? []
+            if owners.count == 1, let seat = owners.first {
+                let existing = result[seat]?.requests ?? 0
+                result[seat] = (existing + requests, modelId, false)
+            } else if owners.count > 1 {
+                // A shared total: mark every owner so no seat invents a zero.
+                for seat in owners { result[seat] = (0, modelId, true) }
+            }
         }
         return result
     }
@@ -492,7 +504,7 @@ struct AgentStatus: AsyncParsableCommand {
     /// came from.
     static func runtimeSources(
         character: Character,
-        requests: (requests: Int, modelId: String)?,
+        requests: (requests: Int, modelId: String, shared: Bool)?,
         requestsNote: String?,
         partySeats: [PartySeat],
         ledgerEvents: [EvidenceLedgerEvent],
@@ -507,10 +519,14 @@ struct AgentStatus: AsyncParsableCommand {
         if let note = requestsNote {
             bars.append(XpSourceBar(name: "requests", xp: 0, detail: "\(note) — requests unknown, 0 paid"))
         } else if let requests {
-            let paid = min(requests.requests, xp.requests.dailyCap) * xp.requests.xpPer
-            runtimeXP += paid
-            let capped = requests.requests > xp.requests.dailyCap ? " (capped at \(xp.requests.dailyCap))" : ""
-            bars.append(XpSourceBar(name: "requests", xp: paid, detail: "oMLX usage today: \(requests.requests) requests\(capped), model \(requests.modelId)"))
+            if requests.shared {
+                bars.append(XpSourceBar(name: "requests", xp: 0, detail: "model \(requests.modelId) is shared on the roster — a shared total pays nobody"))
+            } else {
+                let paid = min(requests.requests, xp.requests.dailyCap) * xp.requests.xpPer
+                runtimeXP += paid
+                let capped = requests.requests > xp.requests.dailyCap ? " (capped at \(xp.requests.dailyCap))" : ""
+                bars.append(XpSourceBar(name: "requests", xp: paid, detail: "oMLX usage today: \(requests.requests) requests\(capped), model \(requests.modelId)"))
+            }
         } else {
             bars.append(XpSourceBar(name: "requests", xp: 0, detail: "no model id uniquely owned on the roster — a shared total pays nobody"))
         }
@@ -542,12 +558,18 @@ struct AgentStatus: AsyncParsableCommand {
             bars.append(XpSourceBar(name: "confidence", xp: 0, detail: "\(multipliers.joined(separator: ", ")) on \(recorded.count) change award\(recorded.count == 1 ? "" : "s") (floor \(xp.confidence.floor), full_at \(xp.confidence.fullAt)) — already in the evidence total"))
         }
 
-        // 4. tob-use: today's witnessed usage rows, valued/capped per config.
+        // 4. tob-use: the xp the evidence total actually pays for correct tob
+        // usage — awards dedup on (beneficiary, kind, work item) for life
+        // (round-1 review finding L5), so the bar counts DISTINCT witnessed
+        // usage work items ever, not raw rows; today's row count is named
+        // separately in the detail.
         let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
-        let usedToday = ledgerEvents.filter { xp.resolveName($0.actor) == character.id && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
-        let usageXP = min(usedToday * xp.tobUse.xpPerCommand, xp.tobUse.dailyCap)
+        let usageRows = ledgerEvents.filter { xp.resolveName($0.actor) == character.id && $0.kind == "usage" && $0.witnessed }
+        let distinctWorkItems = Set(usageRows.map { $0.workItem }).count
+        let usedToday = usageRows.filter { EvidenceLedger.utcDay(of: $0.ts) == day }.count
+        let usageXP = min(distinctWorkItems * xp.tobUse.xpPerCommand, xp.tobUse.dailyCap)
         let ledgerClause = ledgerPath.map { " (ledger: \($0))" } ?? ""
-        bars.append(XpSourceBar(name: "tob_use", xp: usageXP, detail: "\(usedToday)/\(xp.tobUse.dailyCap) commands today\(ledgerClause) — already in the evidence total"))
+        bars.append(XpSourceBar(name: "tob_use", xp: usageXP, detail: "\(distinctWorkItems) distinct commands paid · \(usedToday) rows today\(ledgerClause) — already in the evidence total"))
 
         return CharacterRuntimeSources(bars: bars, xp: runtimeXP)
     }
@@ -623,6 +645,15 @@ struct AgentStatus: AsyncParsableCommand {
         let home = SeatsConfig.configHome(in: env)
         let seats = try SeatsConfig.seats(inHome: home, env: env["TOB_SEATS"])
         return seats.map { SeatsConfig.character(for: $0) }.sorted { $0.id < $1.id }
+    }
+
+    /// One character's scorecard rows: the union of EVERY group whose resolved
+    /// character id matches, in path order (round-1 review finding B2) — a
+    /// seat's own `<seat>-scores.jsonl` and its alias files (e.g. a legacy
+    /// `flint-scores.jsonl` paying bonsai through the `[names]` map) BOTH
+    /// count; `groups.first` would silently drop the alias history.
+    static func rows(for characterId: String, groups: [CharacterScorecardGroup]) -> [ScorecardRow] {
+        return groups.filter { $0.characterId == characterId }.flatMap { $0.rows }
     }
 
     /// The party line for one character from the quest store (read-only): a

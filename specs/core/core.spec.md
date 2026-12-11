@@ -58,6 +58,8 @@ files:
   - Sources/TobKit/Party.swift
   - Sources/TobKit/Council.swift
   - Sources/TobKit/EvidenceLedger.swift
+  - Sources/TobKit/EvidenceLedgerUsage.swift
+  - Sources/TobKit/XpSources.swift
   - Sources/TobKit/HarnessSessionStore.swift
   - Sources/TobKit/SeatsConfig.swift
 

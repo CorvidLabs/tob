@@ -16,4 +16,4 @@ artifact: tasks
 - [x] Flint extract pin: level 0, 85 XP at curve sqrt
 - [x] Full `swift test` green; `python3 tools/lint_limits.py` clean
 - [x] Temp-home `tob agent status` live render with the four seats
-- [x] Commit + PR (no merge)
+- [x] Commit + PR (no merge)- [x] Round-1 review fixes (qwen4-reviewer, 2026-12-10): B2 alias-file rows merge (groups.first dropped legacy history) + both-files pin; B3 records reconciled (delta classic wording, acceptance criteria + affected_paths re-answered, send-back/re-approve with Leif's direct pi-chat citation, testing.md test-name citations corrected); L1 cap comments updated; L2 trailing newlines; L3 drift-guard exemption tightened to real alias lines (inversion caught and fixed); L4 requests bar distinguishes "owned model drew no requests" from "shared pays nobody"; L5 tob-use bar counts distinct work items ever (matches the evidence total) + pins

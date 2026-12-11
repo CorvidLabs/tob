@@ -239,7 +239,11 @@ final class XpSourcesTests: XCTestCase {
         )
         XCTAssertEqual(bySeat["glm53"]?.requests, 120)
         XCTAssertEqual(bySeat["glm53"]?.modelId, "omlx/GLM-5.3-Flash-oQ4e-mtp")
-        XCTAssertTrue(bySeat["qwen4"] == nil, "a model nobody's requests touch pays nothing")
+        // L4 semantics: every uniquely-owned seat gets an honest entry, even
+        // one whose model drew no requests today (0, owned, not shared).
+        XCTAssertEqual(bySeat["qwen4"]?.requests, 0)
+        XCTAssertEqual(bySeat["qwen4"]?.shared, false)
+        XCTAssertEqual(bySeat["qwen4"]?.modelId, "omlx/Qwen4-35B-A3B-oQ6e-mtp")
     }
 
     /// The shared-total rule: a model id claimed by two roster members (bonsai
@@ -250,7 +254,24 @@ final class XpSourcesTests: XCTestCase {
             members: [(key: "bonsai", modelID: "omlx/Bonsai-2.5-27B-mlx-2bit"), (key: "bonsai-review", modelID: "omlx/Bonsai-2.5-27B-mlx-2bit")],
             resolve: { $0 }
         )
-        XCTAssertTrue(bySeat.isEmpty, "a shared model total is nobody's evidence: \(bySeat)")
+        XCTAssertEqual(bySeat["bonsai"]?.shared, true, "a shared total marks its owners so the bar can say why they pay nothing")
+        XCTAssertEqual(bySeat["bonsai-review"]?.shared, true)
+        XCTAssertEqual(bySeat["bonsai"]?.requests, 0)
+    }
+
+    /// Round-1 review finding L4: a uniquely-owned seat that simply drew no
+    /// requests today gets (0, owned, shared=false) — the bar says "drew no
+    /// requests", NOT "a shared total pays nobody".
+    func testOwnedModelWithNoUsageStillGetsAnHonestZero() {
+        let bySeat = AgentStatus.requestsBySeat(
+            usageModels: [],
+            members: [(key: "glm53", modelID: "omlx/GLM-5.3-Flash-oQ4e-mtp"), (key: "qwen4", modelID: "omlx/Qwen4-35B-A3B-oQ6e-mtp")],
+            resolve: { $0 }
+        )
+        XCTAssertEqual(bySeat["glm53"]?.requests, 0)
+        XCTAssertEqual(bySeat["glm53"]?.shared, false)
+        XCTAssertEqual(bySeat["qwen4"]?.requests, 0)
+        XCTAssertEqual(bySeat["qwen4"]?.shared, false)
     }
 
     func testNameMapAppliesToModelOwners() {
@@ -318,11 +339,11 @@ final class XpSourcesTests: XCTestCase {
         let env = ["TOB_CONFIG_HOME": home.path]
         let glm = Character(id: "glm53", displayName: "GLM", glyph: "🧭", modelId: "omlx/GLM-5.3-Flash-oQ4e-mtp", seat: "glm53")
 
-        let paid = await AgentStatus.runtimeSources(character: glm, requests: (requests: 120, modelId: "omlx/GLM"), requestsNote: nil, partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
+        let paid = await AgentStatus.runtimeSources(character: glm, requests: (requests: 120, modelId: "omlx/GLM", shared: false), requestsNote: nil, partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(paid.xp, 120, "120 requests under the 200 daily cap pay 120 * xp_per")
         XCTAssertTrue(paid.bars.first { $0.name == "requests" }?.detail.contains("120 requests") == true)
 
-        let capped = await AgentStatus.runtimeSources(character: glm, requests: (requests: 500, modelId: "omlx/GLM"), requestsNote: nil, partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
+        let capped = await AgentStatus.runtimeSources(character: glm, requests: (requests: 500, modelId: "omlx/GLM", shared: false), requestsNote: nil, partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(capped.xp, 200, "the daily cap pays at most 200 * xp_per")
 
         let down = await AgentStatus.runtimeSources(character: glm, requests: nil, requestsNote: "oMLX usage unavailable", partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
@@ -347,11 +368,54 @@ final class XpSourcesTests: XCTestCase {
         let runtime = await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: [], ledgerEvents: events, ledgerPath: "/ledger/events.jsonl", env: env)
         let tobUse = runtime.bars.first { $0.name == "tob_use" }
         XCTAssertEqual(tobUse?.xp, 2, "the qwen38 usage row pays qwen4 through the name map (2 xp)")
-        XCTAssertTrue(tobUse?.detail.contains("1/40 commands today") == true, tobUse?.detail ?? "")
+        XCTAssertTrue(tobUse?.detail.contains("1 distinct commands paid") == true, tobUse?.detail ?? "")
+        XCTAssertTrue(tobUse?.detail.contains("1 rows today") == true, tobUse?.detail ?? "")
         let confidence = runtime.bars.first { $0.name == "confidence" }
         XCTAssertTrue(confidence?.detail.contains("×1.00") == true, confidence?.detail ?? "")
         XCTAssertTrue(confidence?.detail.contains("already in the evidence total") == true, "the confidence bar never double-counts")
         XCTAssertEqual(runtime.xp, 0, "the ledger-sourced bars add nothing to the runtime xp")
+    }
+
+    /// Round-1 review finding L5: awards dedup on (beneficiary, kind, work
+    /// item) for life, so the tob-use bar counts DISTINCT witnessed work
+    /// items ever — a duplicate row today or a repeat of the same work item
+    /// on a later day adds nothing, and the bar says so.
+    func testTobUseBarDeduplicatesByWorkItemForLife() async throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("xp-tobuse-dedup-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let env = ["TOB_CONFIG_HOME": home.path]
+        let qwen = Character(id: "qwen4", displayName: "Qwen4", glyph: "🌙", modelId: "omlx/Qwen4-35B-A3B-oQ6e-mtp", seat: "qwen4")
+        let today = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
+        let events = [
+            EvidenceLedgerEvent(seq: 1, ts: "\(today)T10:00:00Z", actor: "qwen4", kind: "usage", workItem: "usage:quest-log:q-1", claim: "correct tob usage", evidence: "usage:quest-log:q-1", witness: "tob/0.6.0", prevHash: "h", witnessed: true),
+            EvidenceLedgerEvent(seq: 2, ts: "\(today)T11:00:00Z", actor: "qwen4", kind: "usage", workItem: "usage:quest-log:q-1", claim: "correct tob usage", evidence: "usage:quest-log:q-1", witness: "tob/0.6.0", prevHash: "h", witnessed: true),
+            EvidenceLedgerEvent(seq: 3, ts: "\(today)T12:00:00Z", actor: "qwen4", kind: "usage", workItem: "usage:quest-log:q-2", claim: "correct tob usage", evidence: "usage:quest-log:q-2", witness: "tob/0.6.0", prevHash: "h", witnessed: true),
+        ]
+        let runtime = await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: [], ledgerEvents: events, ledgerPath: "/ledger/events.jsonl", env: env)
+        let tobUse = runtime.bars.first { $0.name == "tob_use" }
+        XCTAssertEqual(tobUse?.xp, 4, "2 distinct work items at 2 xp each — the duplicate pays nothing")
+        XCTAssertTrue(tobUse?.detail.contains("2 distinct commands paid") == true, tobUse?.detail ?? "")
+        XCTAssertTrue(tobUse?.detail.contains("3 rows today") == true, "the raw row count is named honestly in the detail")
+    }
+
+    /// Round-1 review finding B2: when a seat has BOTH its own scorecard file
+    /// and an alias file (e.g. flint-scores.jsonl paying bonsai), every
+    /// group's rows count — groups.first would drop the alias history.
+    func testAliasFileRowsSurviveAlongsideTheSeatOwnFile() throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("xp-b2-merge-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let own = home.appendingPathComponent("bonsai-scores.jsonl")
+        let alias = home.appendingPathComponent("flint-scores.jsonl")
+        let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
+        try Data("{\"day\":\"\(day)\",\"task\":\"own-file-task\",\"minutes\":10}\n".utf8).write(to: own)
+        try Data("{\"day\":\"\(day)\",\"task\":\"alias-file-task\",\"minutes\":85}\n".utf8).write(to: alias)
+        let config = XpSourcesConfig(names: ["flint": "bonsai"])
+        let groups = [
+            CharacterScorecardGroup(characterId: "bonsai", scorecardPath: own.path, rows: try CharacterEvidence.loadScorecardRows(from: own)),
+            CharacterScorecardGroup(characterId: "bonsai", scorecardPath: alias.path, rows: try CharacterEvidence.loadScorecardRows(from: alias)),
+        ]
+        let rows = AgentStatus.rows(for: "bonsai", groups: groups)
+        XCTAssertEqual(rows.map { $0.task }, ["own-file-task", "alias-file-task"], "the seat's own file AND the alias file both pay")
     }
 
     // MARK: - the usage award and cap come from xp.toml (REQ-core-41)

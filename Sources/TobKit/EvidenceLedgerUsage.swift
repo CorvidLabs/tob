@@ -13,8 +13,9 @@ extension EvidenceLedger {
     /// SOURCE 5 (usage-xp-1, review finding 4): one atomic usage pay — dedup,
     /// the cap count and the append all run under the ledger's serial lock (the
     /// flock around load→compute→append), so two concurrent tob processes with
-    /// the same claim/verb/target cannot double-pay and a day cannot pass 20
-    /// paid rows through a race. Returns what happened: `.paid` (2 XP row),
+    /// the same claim/verb/target cannot double-pay and a day cannot pass the
+    /// day's cap (binary default 20; xp.toml's shipped default is 40) through
+    /// a race. Returns what happened: `.paid` (2 XP row),
     /// `.duplicate` (this exact write already paid), or `.capped` (0-XP row
     /// appended).
     public enum UsagePayOutcome: Sendable, Equatable {

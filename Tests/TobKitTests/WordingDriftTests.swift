@@ -314,7 +314,17 @@ final class WordingDriftTests: XCTestCase {
             // through; the alias-definition lines are exempt from the drift
             // guard, everything else stays retired-name-free.
             let aliasExempt = Set(readme.components(separatedBy: "\n")
-                .filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("qwen38 =") || $0.trimmingCharacters(in: .whitespaces).hasPrefix("flint =") })
+                .filter { line in
+                    // Round-1 review finding L3: exempt ONLY real alias
+                    // lines — name = "current-seat-id" (an optional trailing
+                    // comment is stripped first) — so a line like
+                    // `flint = deepseek-worker` cannot smuggle a retired
+                    // name past the guard.
+                    var t = line.trimmingCharacters(in: .whitespaces)
+                    if let hash = t.range(of: "  #") { t = String(t[..<hash.lowerBound]).trimmingCharacters(in: .whitespaces) }
+                    guard t.hasPrefix("qwen38 =") || t.hasPrefix("flint =") else { return false }
+                    return t.hasSuffix("\"qwen4\"") || t.hasSuffix("\"bonsai\"")
+                })
             let lower = text
                 .components(separatedBy: "\n")
                 .filter { !aliasExempt.contains($0) }
@@ -333,7 +343,13 @@ final class WordingDriftTests: XCTestCase {
         // the legacy evidence names their rows pay through.
         let readmeLower = readme
             .components(separatedBy: "\n")
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("qwen38 =") && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("flint =") }
+            .filter { line in
+                var t = line.trimmingCharacters(in: .whitespaces)
+                if let hash = t.range(of: "  #") { t = String(t[..<hash.lowerBound]).trimmingCharacters(in: .whitespaces) }
+                guard t.hasPrefix("qwen38 =") || t.hasPrefix("flint =") else { return true }
+                // A real alias line is EXEMPT: drop it from the checked text.
+                return !(t.hasSuffix("\"qwen4\"") || t.hasSuffix("\"bonsai\""))
+            }
             .joined(separator: "\n")
             .lowercased()
         XCTAssertFalse(readmeLower.contains("flint"), "README names no retired Flint")
