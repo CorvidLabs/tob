@@ -336,7 +336,7 @@ final class EvidenceLedgerTests: XCTestCase {
         XCTAssertEqual(EvidenceLedger.reviewVerdictAward, 15)
         XCTAssertEqual(EvidenceLedger.scorecardSampleAward, 0)
         XCTAssertEqual(EvidenceLedger.usageAward, 2, "the usage award is fixed in the binary (REQ-core-41)")
-        XCTAssertEqual(EvidenceLedger.usageDailyCap, 20)
+        XCTAssertEqual(EvidenceLedger.usageDailyCap, 0, "Leif, 2026-12-11: the binary fallback default is no cap — a caller that omits the argument cannot quietly re-lock usage")
         XCTAssertEqual(EvidenceLedger.knownKinds().count, 4)
         XCTAssertFalse(EvidenceLedger.isKnownKind("bogus"))
     }
