@@ -582,7 +582,11 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
                 env: env["TOB_SEATS"]
             )
         } catch {
-            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "seat-unresolved", detail: plainReason(error))
+            // REQ-daemon-8: seat refusals are machine-side failures too — one
+            // sanitized stderr line (REQ-daemon-6 constrains what it carries).
+            let reason = sanitizedReason(error)
+            FileHandle.standardError.write(Data("tob daemon: job \(job.name) seat-unresolved: \(reason)\n".utf8))
+            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "seat-unresolved", detail: reason)
         }
         let options = HarnessSpawnOptions(
             background: true,
@@ -607,7 +611,7 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
             // text, cwd, seat output or env, REQ-daemon-6). Without it a spawn
             // failure is invisible: the 2026-12-12 name_taken debug needed a
             // patched build to see what one line would have said.
-            let reason = plainReason(error)
+            let reason = sanitizedReason(error)
             FileHandle.standardError.write(Data("tob daemon: job \(job.name) spawn-failed: \(reason)\n".utf8))
             return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "spawn-failed", detail: reason)
         }
@@ -627,10 +631,43 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
             // working. Kill it too — the next run needs the name, and a
             // timed-out nightly job should not run forever.
             try? harness.kill(sessionID)
-            let reason = plainReason(error)
+            let reason = sanitizedReason(error)
             FileHandle.standardError.write(Data("tob daemon: job \(job.name) wait-failed: \(reason)\n".utf8))
             return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "wait-failed", detail: reason)
         }
+    }
+
+    /// REQ-daemon-8: the sanitized machine-side reason for the stderr line and
+    /// the state-file detail — the error's case and its machine-authored facts
+    /// (exit code, hc's JSON error kind), never a verbatim description: a
+    /// description can embed the task text and cwd (decodingFailed carries the
+    /// full spawn arguments) or raw hc output (hcExitedNonZero), which
+    /// REQ-daemon-6 forbids. Newlines are folded and the length bounded so the
+    /// stderr line stays one line.
+    private func sanitizedReason(_ error: Error) -> String {
+        if let harnessError = error as? HarnessError {
+            switch harnessError {
+            case .hcExitedNonZero(_, let exitCode, let output):
+                var reason = "harness: hc exited \(exitCode)"
+                if let kind = hcJSONErrorKind(output) { reason += " (\(kind))" }
+                return reason
+            case .decodingFailed:
+                return "harness: could not decode hc output"
+            }
+        }
+        if let daemonError = error as? DaemonError { return DaemonJobResult.sanitize(daemonError.description) ?? "daemon-error" }
+        if let seatsError = error as? SeatsError { return DaemonJobResult.sanitize(seatsError.description) ?? "seat-unresolved" }
+        return String(describing: type(of: error))
+    }
+
+    /// The fixed error vocabulary hc writes as {"kind": ...} on machine
+    /// failures (name_taken, permission, ...). Only the kind is carried — the
+    /// message could quote arbitrary context.
+    private func hcJSONErrorKind(_ output: String) -> String? {
+        guard let data = output.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let kind = object["kind"] as? String, !kind.isEmpty else { return nil }
+        return kind
     }
 
     private func outcomeWord(_ outcome: Outcome) -> String {
@@ -655,8 +692,7 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
         if let daemonError = error as? DaemonError { return daemonError.description }
         if let seatsError = error as? SeatsError { return seatsError.description }
         return String(describing: error)
-    }
-}
+    }}
 // MARK: - core (the command's testable heart)
 
 /// The pieces `tob daemon` is made of, separated so tests drive the real

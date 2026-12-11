@@ -591,6 +591,41 @@ final class DaemonTests: XCTestCase {
         XCTAssertEqual(harness.kills, ["stub-session-0"], "the wait-failure path still kills the session")
     }
 
+    /// REQ-daemon-8: a seat refusal writes the same kind of one sanitized
+    /// stderr line — and neither the line nor the detail carries task text,
+    /// even for error types whose description embeds the spawn arguments.
+    func testSeatRefusalWritesSanitizedStderrLine() throws {
+        let job = DaemonJob(name: "j", seat: "no-such-seat", schedule: "daily@10:00", cwd: "", task: "secret task text")
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let emptySeats = dir.appendingPathComponent("empty.toml")
+        try "".write(to: emptySeats, atomically: true, encoding: .utf8)
+        let (runner, _, _, harness) = try makeRunner(jobs: [job], outcomes: [.done], env: ["TOB_SEATS": emptySeats.path])
+        let stderr = try captureStandardError {
+            _ = try runner.runOnce(now: today(atHour: 10, minute: 1))
+        }
+        XCTAssertTrue(stderr.contains("job j"))
+        XCTAssertTrue(stderr.contains("seat-unresolved"))
+        XCTAssertFalse(stderr.contains("secret task text"))
+        XCTAssertEqual(harness.kills.isEmpty, true, "nothing was spawned, so nothing is killed")
+    }
+
+    /// The decodingFailed case's description embeds the full spawn arguments
+    /// (task text + cwd); the sanitized line and detail must carry neither.
+    func testDecodingFailureLeaksNeitherTaskTextNorArguments() throws {
+        let job = DaemonJob(name: "j", seat: "librarian", schedule: "daily@10:00", cwd: "/secret/cwd", task: "secret task text")
+        let (runner, _, _, harness) = try makeRunner(jobs: [job], outcomes: [.done], spawnError: HarnessError.decodingFailed(executable: "hc", arguments: ["run", "--name", "tob-librarian", "secret task text", "--cwd", "/secret/cwd"], output: "junk"))
+        let stderr = try captureStandardError {
+            _ = try runner.runOnce(now: today(atHour: 10, minute: 1))
+        }
+        XCTAssertTrue(stderr.contains("spawn-failed"))
+        XCTAssertFalse(stderr.contains("secret task text"), "the arguments are never echoed")
+        XCTAssertFalse(stderr.contains("/secret/cwd"), "the cwd is never echoed")
+        XCTAssertFalse(stderr.contains("junk"), "raw output is never echoed")
+        XCTAssertTrue(stderr.contains("could not decode"))
+        XCTAssertEqual(harness.kills.isEmpty, true)
+    }
+
     /// REQ-daemon-8: a spawn-failed run writes ONE sanitized machine-side line
     /// to stderr — job + reason, never task text. Captured via fd redirection
     /// so the pin sees exactly what launchd's StandardErrorPath would.

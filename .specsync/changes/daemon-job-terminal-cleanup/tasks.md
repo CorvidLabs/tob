@@ -12,3 +12,13 @@ artifact: tasks
 - [x] REQ-daemon-8 added to `specs/daemon/requirements.md`
 - [x] Four pins in `DaemonTests`: kill after done; kill after error outcome; kill failure never changes the recorded outcome; spawn failure kills nothing and spawns nothing
 - [x] Full suite green (709 tests, 1 skipped, 0 failures) and `tools/lint_limits.py` clean
+
+## Review round 1 (qwen4-reviewer, r-daemon8, 2026-12-11) — fixes
+
+- [x] blocking: the stderr reason and state detail no longer carry verbatim error descriptions — `sanitizedReason` emits the error case plus machine-authored facts only (hc exit code + JSON error kind; decodingFailed names the case, never its arguments). Newlines folded, length bounded: the line is guaranteed one line.
+- [x] seat-refusal path now writes the spec-required sanitized stderr line (spec drift reconciled in code; the wait-failed line stays as beyond-minimum — REQ-daemon-8's "SHALL on seat-refusal or spawn failure" is a floor, and the wait-failed reason was already recorded; noted here rather than re-opening the approved delta).
+- [x] wait-failure kill path honestly pinned: the stub gained an injectable `waitError`; the misnamed test was split — `testRunnerKillsAfterSpawnSucceedsButWaitFails` now exercises a real wait failure, `testSpawnFailureKillsNothingAndRecordsTheReason` pins spawn failure.
+- [x] stderr line pinned via fd redirection (`testSpawnFailureWritesOneSanitizedStderrLine`, `testSeatRefusalWritesSanitizedStderrLine`, `testDecodingFailureLeaksNeitherTaskTextNorArguments`) — pins the real fd-2 write path instead of injecting a writer closure.
+- [x] trailing newlines added to the change docs, HANDOFF.md and specs/daemon/daemon.spec.md.
+- Correction to the definition-approval note: it mentions a "REQ-daemon-6 clarifier"; no REQ-daemon-6 text was changed — REQ-daemon-6 is referenced only as the constraint the stderr line must satisfy. The note overstated the diff; the approval scope itself (affected paths, AC) is accurate.
+- Deferred (pre-existing, outside this change's approved scope): on a post-launch spawn failure (hc launched the terminal, then the harness failed to decode the address) the orphan terminal keeps the fixed name taken; best-effort lookup-by-sessionTag kill needs its own change since the approved AC pins "a spawn failure kills nothing".
