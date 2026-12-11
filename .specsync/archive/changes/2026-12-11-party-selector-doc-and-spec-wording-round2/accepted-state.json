@@ -7,11 +7,11 @@
   "title": "Party-selector-doc-and-spec-wording-round2",
   "description": "party-selector-doc-and-spec-wording-round2",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "37528cb953bc701c32a197f836ba62cefefb4bdf",
   "created_at": 1796950391,
-  "updated_at": 1796950431,
+  "updated_at": 1796950440,
   "affected_specs": [
     "core"
   ],

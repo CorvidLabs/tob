@@ -1,6 +1,6 @@
 ---
 id: party-selector-doc-and-spec-wording-round2
-state: verifying
+state: archived
 type: feature
 base_commit: 37528cb953bc701c32a197f836ba62cefefb4bdf
 ---

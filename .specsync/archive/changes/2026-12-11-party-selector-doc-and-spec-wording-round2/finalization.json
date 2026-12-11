@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "party-selector-doc-and-spec-wording-round2",
+  "implementation_commit": "6856188ed5c15c7188d435714ff62baada2079d3",
+  "implementation_tree": "49e61523bc56b75914b3c14623268c5a795991a5",
+  "contract_digest": "8707f486562ba1724fef2b92bc3e1eeab384d933fded3e4be42b96b564f29277",
+  "workspace_digest": "ec9a9b9100c5704c8495f2514f6b78c922eb6ed4418cc445b086df4f4b8ff5af",
+  "closing_digest": "3753a231ba0fe2d64887e365895da8304c56de6a39a8886bd045441d2bee3076",
+  "review_digest": "335700b7cff7079fe9dcc2cff5a2cc9e5be39919ff1b3454a4bef6ae0b2c4631",
+  "finalization_digest": "c5d131b36698599410f4431b22c9405db0bb64c3901b1a5df3c612c6589c1a59",
+  "timestamp": 1796950440
+}
