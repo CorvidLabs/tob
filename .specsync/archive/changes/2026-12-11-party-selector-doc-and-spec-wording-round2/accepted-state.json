@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "party-selector-doc-and-spec-wording-round2",
+  "slug": "party-selector-doc-and-spec-wording-round2",
+  "title": "Party-selector-doc-and-spec-wording-round2",
+  "description": "party-selector-doc-and-spec-wording-round2",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "37528cb953bc701c32a197f836ba62cefefb4bdf",
+  "created_at": 1796950391,
+  "updated_at": 1796950440,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/PiSessionUsage.swift",
+    "Sources/TobKit/PartyDps.swift",
+    "specs/core/requirements.md",
+    "specs/core/history/"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Doc comments and the REQ-core-54 clause state the rule the code keeps (nearest within ±5s, else earliest later, newest-writer fallback); no 'never outrank' over-claim; history stubs carry one-line summaries"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

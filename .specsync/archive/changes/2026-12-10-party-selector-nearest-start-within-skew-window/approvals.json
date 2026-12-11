@@ -1,0 +1,88 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796945681,
+      "digest": "5918b7412036c413adbf7d7f786a8346d1286114dfe8b221d1d8e6d9a50f820f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "party-selector-nearest-start-within-skew-window",
+        "title": "Party-selector-nearest-start-within-skew-window",
+        "description": "party-selector-nearest-start-within-skew-window",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/PiSessionUsage.swift",
+          "Tests/TobKitTests/PartyDpsTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The per-terminal session selector picks the session whose header timestamp is nearest the terminal's anchor within the 5s skew window; a failing-first pin spaces two sessions 2s-inside and 1s-after the anchor and asserts the near-own one wins; the existing shared-cwd pin (skew case: session 1s before its terminal) still passes"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "a92212d909005204f6550d6eaf89999e975cdfa9a71c6a66450bca6446c1d06e"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-54": "2d5304d7fa1f6a14915dbba15af67cbdd1b0bfd1328f415e2db542882a555c73"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796945705,
+      "digest": "5918b7412036c413adbf7d7f786a8346d1286114dfe8b221d1d8e6d9a50f820f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "party-selector-nearest-start-within-skew-window",
+        "title": "Party-selector-nearest-start-within-skew-window",
+        "description": "party-selector-nearest-start-within-skew-window",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/PiSessionUsage.swift",
+          "Tests/TobKitTests/PartyDpsTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The per-terminal session selector picks the session whose header timestamp is nearest the terminal's anchor within the 5s skew window; a failing-first pin spaces two sessions 2s-inside and 1s-after the anchor and asserts the near-own one wins; the existing shared-cwd pin (skew case: session 1s before its terminal) still passes"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "ac1c09917bee73fd60069866f54e786487697940a466be3966430ae161c5a397"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-54": "2d5304d7fa1f6a14915dbba15af67cbdd1b0bfd1328f415e2db542882a555c73"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796945725,
+      "digest": "761c326006b9e8f249eb5d389c0e94a06a8d44f8547c8a0c8254c930b93af6a0",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

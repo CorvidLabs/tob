@@ -62,8 +62,8 @@ public struct AgentSample: Codable, Sendable, Equatable {
 
     /// The terminal's creation time (`hc ls` `created_ms`, milliseconds since
     /// epoch): the per-terminal session selector's anchor — the pi session a
-    /// terminal drives starts when the terminal does, so its record's header
-    /// timestamp is the one closest above this anchor.
+    /// terminal drives starts nearest the terminal's creation (±5s skew) or,
+    /// beyond +5s, is the earliest later one.
     public let createdMs: Int?
     /// The program the terminal runs (`hc ls` `agent`): only a `pi` terminal
     /// drives a pi session JSONL — a zsh or grok terminal has none, and
@@ -481,8 +481,9 @@ private func sessionTps(cwd: String?, startedAt: Date?, env: [String: String], a
     // Per-terminal selection (q-3 finding 3): terminals that SHARE a cwd
     // share the slug directory, and "newest file" gave every one of them the
     // same borrowed rate. When the terminal's creation time is known, the
-    // session it drives is the one whose header timestamp is closest above
-    // that anchor; newest-writer stays the fallback (rune rows, old captures).
+    // session it drives is the one whose header start is nearest the anchor
+    // within ±5s, else the earliest later one; newest-writer stays the
+    // fallback (rune rows, old captures).
     let sessionFile: URL?
     if let anchor {
         sessionFile = PiSessionUsageSampler.sessionStartingClosestAfter(

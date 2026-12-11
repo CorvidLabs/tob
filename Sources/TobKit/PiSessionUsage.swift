@@ -188,10 +188,11 @@ public enum PiSessionUsageSampler {
 }
 
 extension PiSessionUsageSampler {
-    /// The session whose header timestamp is the smallest one at or after
-    /// `anchor` — the session a terminal created at `anchor` drives (per-
-    /// terminal tok/s for terminals that share a cwd; q-3 finding 3). Nil
-    /// when the slug directory has no session at or after the anchor.
+    /// The session a terminal created at `anchor` drives (per-terminal
+    /// tok/s for terminals that share a cwd; q-3 finding 3): the header
+    /// start nearest the anchor within ±5s (clock skew); otherwise the
+    /// earliest start after anchor + 5s. Nil when no session started at or
+    /// after anchor - 5s (the caller then falls back to newest-writer).
     public static func sessionStartingClosestAfter(
         cwd: URL,
         anchor: Date,
@@ -207,7 +208,17 @@ extension PiSessionUsageSampler {
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let plain = ISO8601DateFormatter()
+        // Closest start wins (Grok round 5, q-8): the session whose header
+        // timestamp is nearest the terminal's anchor, within the 5-second
+        // skew window. The merged #115 predicate kept the EARLIEST header
+        // with started >= anchor - 5s, so a session begun up to 5s BEFORE
+        // the terminal beat the terminal's own later session — a borrowed
+        // rate with the old shape. Nearest-start keeps the skew tolerance
+        // (a session starting 1s before its terminal is still its own) while
+        // beyond +5s the earliest later start wins (no upper bound: pi may
+        // launch long after hc made the terminal).
         var best: (URL, Date)?
+        var later: (URL, Date)?
         for entry in entries where entry.pathExtension == "jsonl" {
             // Read only the first line: sessions run to many MB and this
             // runs per pi terminal per party sample (corvid-agent, PR #115).
@@ -217,10 +228,22 @@ extension PiSessionUsageSampler {
                   object["type"] as? String == "session",
                   let stamp = object["timestamp"] as? String else { continue }
             guard let started = fractional.date(from: stamp) ?? plain.date(from: stamp) else { continue }
-            guard started >= anchor.addingTimeInterval(-5) else { continue }
-            if best == nil || started < best!.1 { best = (entry, started) }
+            let delta = started.timeIntervalSince(anchor)
+            if abs(delta) <= 5 {
+                // Inside the skew window the NEAREST start wins.
+                if best == nil || abs(delta) < abs(best!.1.timeIntervalSince(anchor)) {
+                    best = (entry, started)
+                }
+            } else if delta > 5 {
+                // Beyond +5s the earliest still matches (no upper bound): pi
+                // may launch long after hc created the terminal, and that
+                // session is the terminal's own — dropping it here would fall
+                // back to newest-writer in a shared cwd, the borrowed rate
+                // #115 removed (corvid-agent, PR #123 round 2).
+                if later == nil || started < later!.1 { later = (entry, started) }
+            }
         }
-        return best?.0
+        return best?.0 ?? later?.0
     }
 
     /// The file's first line, bounded: at most one 4 KB chunk, cut at the

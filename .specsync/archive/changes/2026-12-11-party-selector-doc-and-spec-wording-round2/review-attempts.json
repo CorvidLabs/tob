@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "party-selector-doc-and-spec-wording-round2",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "6856188ed5c15c7188d435714ff62baada2079d3",
+      "contract_digest": "8707f486562ba1724fef2b92bc3e1eeab384d933fded3e4be42b96b564f29277",
+      "execution_digest": "b59db96a3d99a1778938629264af4bf48e7518daebf22bedd5605dcdb6772953",
+      "workspace_digest": "ec9a9b9100c5704c8495f2514f6b78c922eb6ed4418cc445b086df4f4b8ff5af",
+      "timestamp": 1796950432
+    }
+  ]
+}

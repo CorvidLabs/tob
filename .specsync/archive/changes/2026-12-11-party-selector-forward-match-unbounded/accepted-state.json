@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "party-selector-forward-match-unbounded",
+  "slug": "party-selector-forward-match-unbounded",
+  "title": "Party-selector-forward-match-unbounded",
+  "description": "party-selector-forward-match-unbounded",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "0d4152138e2a66ae378b84629a000063aa9efa96",
+  "created_at": 1796947621,
+  "updated_at": 1796947670,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/PiSessionUsage.swift",
+    "Tests/TobKitTests/PartyDpsTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "The forward match has no upper bound: beyond +5s the earliest at/after session wins; failing-first pin at anchor+10s (red at the two-sided window, verified); the skew and shared-cwd pins stay green"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
