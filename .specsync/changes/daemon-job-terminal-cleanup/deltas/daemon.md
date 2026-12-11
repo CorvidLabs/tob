@@ -11,7 +11,7 @@ be swallowed and SHALL NOT change the recorded outcome or reason. The daemon
 owns its job terminals (REQ-daemon-1), a report-only job leaves no terminal
 behind, and the seat's spawn name is free for the next run (a herdr terminal
 stays alive after its turn finishes, so a fixed-name spawn without cleanup can
-never run twice — live finding 2026-12-12: hc `name_taken` on every run after a
+never run twice — live finding 2026-12-11/12 MST: hc `name_taken` on every run after a
 seat's first success).
 
 On a seat-refusal or spawn failure the daemon SHALL additionally write ONE
