@@ -189,6 +189,16 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
     /// REQ-daemon-6 forbids. Newlines are folded and the length bounded so the
     /// stderr line stays one line.
     private func sanitizedReason(_ error: Error) -> String {
+        if let seatsError = error as? SeatsError {
+            // REQ-daemon-6: a malformed config line's text must never reach
+            // the stderr log or the state detail — the line could carry
+            // credential-adjacent material. Name the line number, redact the
+            // content; the operator has the file.
+            if case .invalidLine(let line, _) = seatsError {
+                return "seats config line \(line) is invalid (content redacted)"
+            }
+            return DaemonJobResult.sanitize(seatsError.description) ?? "seat-unresolved"
+        }
         if let harnessError = error as? HarnessError {
             switch harnessError {
             case .hcExitedNonZero(_, let exitCode, let output):
@@ -200,7 +210,6 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
             }
         }
         if let daemonError = error as? DaemonError { return DaemonJobResult.sanitize(daemonError.description) ?? "daemon-error" }
-        if let seatsError = error as? SeatsError { return DaemonJobResult.sanitize(seatsError.description) ?? "seat-unresolved" }
         return String(describing: type(of: error))
     }
 

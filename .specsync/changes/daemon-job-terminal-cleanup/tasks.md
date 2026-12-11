@@ -30,3 +30,9 @@ artifact: tasks
 - [x] dead `plainReason` removed (regression trap).
 - Recorded, not codeable: `DaemonRunner.swift` is outside the approved affected_paths — it is the same approved `Daemon.swift` runner section extracted to its own file for lint's 800-line ceiling (zero behavior change, verified by round 2); amending the approved scope would stale the definition approval for a file move, so the rationale is recorded here instead.
 - Noted (round 2 nit): a seat refusal may echo the user's own malformed config line via `SeatsError.invalidLine` — user-authored config, folded and bounded, consistent with existing CLI output.
+
+## Second-family review (glm53-reviewer, r-daemon8-glm, 2026-12-11) — verdict pass; fixes
+
+- [x] SeatsError.invalidLine content is now redacted in sanitizedReason ("seats config line N is invalid (content redacted)") — a malformed config line's text can carry credential-adjacent material and REQ-daemon-6 forbids credential material in the stderr line; the line number is kept so the operator can find it.
+- Recorded (low spec-wording items, deferred to a future amendment rather than re-opening the approved delta): REQ-daemon-8's second paragraph names the stderr line on "seat-refusal or spawn failure" while the implementation also writes one on wait-failure (sanitized, intent-aligned — recorded in round 1); and the parenthetical "the harness or seat-output error text" over-promises since non-JSON hc output yields only the exit code (deliberate, REQ-daemon-6).
+- Recorded (medium, ledger): Sources/TobKit/DaemonRunner.swift remains outside the approved affected_paths — rationale recorded in the round-2 section (file move for lint ceiling, zero behavior change, spec files: list updated). The bare duplicate approval entries (indices 0, 2, 3) are lifecycle snapshots from the materialize/check steps; the citation-bearing entry (index 1) is the decision record and resolves to Leif's typed yes.
