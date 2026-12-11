@@ -693,15 +693,19 @@ final class EvidenceLedgerTests: XCTestCase {
     }
 
     private func withEnv(_ vars: [String: String?], _ body: () async throws -> String) async throws -> String {
-        var saved: [String: String?] = [:]
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
         for (name, value) in vars {
-            saved[name] = getenv(name).map { String(cString: $0) }
+            if let prior = getenv(name).map({ String(cString: $0) }) {
+                previouslySet[name] = prior
+            } else {
+                previouslyUnset.append(name)
+            }
             if let value { setenv(name, value, 1) } else { unsetenv(name) }
         }
         defer {
-            for (name, value) in saved {
-                if let value { setenv(name, value, 1) } else { unsetenv(name) }
-            }
+            for (name, value) in previouslySet { setenv(name, value, 1) }
+            for name in previouslyUnset { unsetenv(name) }
         }
         return try await body()
     }
