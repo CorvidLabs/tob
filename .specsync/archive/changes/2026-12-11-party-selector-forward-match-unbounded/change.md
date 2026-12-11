@@ -1,6 +1,6 @@
 ---
 id: party-selector-forward-match-unbounded
-state: verifying
+state: archived
 type: feature
 base_commit: 0d4152138e2a66ae378b84629a000063aa9efa96
 ---

@@ -7,11 +7,11 @@
   "title": "Party-selector-forward-match-unbounded",
   "description": "party-selector-forward-match-unbounded",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "0d4152138e2a66ae378b84629a000063aa9efa96",
   "created_at": 1796947621,
-  "updated_at": 1796947659,
+  "updated_at": 1796947671,
   "affected_specs": [
     "core"
   ],
