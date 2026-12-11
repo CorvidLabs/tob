@@ -1,6 +1,6 @@
 ---
 id: tobkittests-withenv-restores-the-full-prior-environment-a-previously-unset-key-comes-back-unset-and-the-empty-roster
-state: draft
+state: verifying
 type: bug_fix
 base_commit: 30f306ec1d657e63871f7678b45112d3cad6559b
 ---
