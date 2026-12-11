@@ -305,7 +305,7 @@ final class XpSourcesTests: XCTestCase {
 
         // An own terminal at 32 tok/s pays 3 xp (floor(32/10) * 1).
         let own = [PartySeat(name: "tob-qwen4", backend: "herdr", state: "busy", tokPerSecond: 32.0)]
-        let runtime = await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: own, ledgerEvents: [], ledgerPath: nil, env: env)
+        let runtime = try await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: own, ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(runtime.xp, 3, "floor(32/10) * xp_per_10 = 3: \(runtime.bars)")
         let tps = runtime.bars.first { $0.name == "tokens_per_second" }
         XCTAssertEqual(tps?.xp, 3)
@@ -314,19 +314,19 @@ final class XpSourcesTests: XCTestCase {
 
         // A borrowed rate (nil tok/s) pays nothing and says so honestly.
         let borrowed = [PartySeat(name: "tob-qwen4", backend: "herdr", state: "busy", tokPerSecond: nil)]
-        let nilRuntime = await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: borrowed, ledgerEvents: [], ledgerPath: nil, env: env)
+        let nilRuntime = try await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: borrowed, ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(nilRuntime.xp, 0, "a borrowed rate pays nothing")
         let nilBar = nilRuntime.bars.first { $0.name == "tokens_per_second" }
         XCTAssertTrue(nilBar?.detail.contains("pays nothing") == true, nilBar?.detail ?? "")
 
         // A rate that does not name this seat pays nothing.
         let other = [PartySeat(name: "tob-grok", backend: "herdr", state: "busy", tokPerSecond: 90.0)]
-        let otherRuntime = await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: other, ledgerEvents: [], ledgerPath: nil, env: env)
+        let otherRuntime = try await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: other, ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(otherRuntime.xp, 0, "another seat's rate is not this seat's evidence")
 
         // The cap: 400 tok/s would pay 40; cap_per_turn is 20.
         let fast = [PartySeat(name: "qwen4", backend: "rune", state: "busy", tokPerSecond: 400.0)]
-        let capped = await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: fast, ledgerEvents: [], ledgerPath: nil, env: env)
+        let capped = try await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: fast, ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(capped.xp, 20, "cap_per_turn caps the tok/s source")
         XCTAssertTrue(capped.bars.first { $0.name == "tokens_per_second" }?.detail.contains("capped") == true)
     }
@@ -339,14 +339,14 @@ final class XpSourcesTests: XCTestCase {
         let env = ["TOB_CONFIG_HOME": home.path]
         let glm = Character(id: "glm53", displayName: "GLM", glyph: "🧭", modelId: "omlx/GLM-5.3-Flash-oQ4e-mtp", seat: "glm53")
 
-        let paid = await AgentStatus.runtimeSources(character: glm, requests: (requests: 120, modelId: "omlx/GLM", shared: false), requestsNote: nil, partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
+        let paid = try await AgentStatus.runtimeSources(character: glm, requests: (requests: 120, modelId: "omlx/GLM", shared: false), requestsNote: nil, partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(paid.xp, 120, "120 requests under the 200 daily cap pay 120 * xp_per")
         XCTAssertTrue(paid.bars.first { $0.name == "requests" }?.detail.contains("120 requests") == true)
 
-        let capped = await AgentStatus.runtimeSources(character: glm, requests: (requests: 500, modelId: "omlx/GLM", shared: false), requestsNote: nil, partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
+        let capped = try await AgentStatus.runtimeSources(character: glm, requests: (requests: 500, modelId: "omlx/GLM", shared: false), requestsNote: nil, partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(capped.xp, 200, "the daily cap pays at most 200 * xp_per")
 
-        let down = await AgentStatus.runtimeSources(character: glm, requests: nil, requestsNote: "oMLX usage unavailable", partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
+        let down = try await AgentStatus.runtimeSources(character: glm, requests: nil, requestsNote: "oMLX usage unavailable", partySeats: [], ledgerEvents: [], ledgerPath: nil, env: env)
         XCTAssertEqual(down.xp, 0)
         let bar = down.bars.first { $0.name == "requests" }
         XCTAssertTrue(bar?.detail.contains("requests unknown, 0 paid") == true, bar?.detail ?? "", )
@@ -365,11 +365,11 @@ final class XpSourcesTests: XCTestCase {
             EvidenceLedgerEvent(seq: 1, ts: "\(day)T10:00:00Z", actor: "qwen38", kind: "usage", workItem: "usage:quest-log:q-1", claim: "correct tob usage", evidence: "usage:quest-log:q-1", witness: "tob/0.6.0", prevHash: "h", witnessed: true),
             EvidenceLedgerEvent(seq: 2, ts: "\(day)T11:00:00Z", actor: "qwen4", kind: "completion", workItem: "w-2", claim: "shipped", evidence: "w-2", witness: "tob/0.6.0", prevHash: "h", witnessed: true, confidence: 0.90),
         ]
-        let runtime = await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: [], ledgerEvents: events, ledgerPath: "/ledger/events.jsonl", env: env)
+        let runtime = try await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: [], ledgerEvents: events, ledgerPath: "/ledger/events.jsonl", env: env)
         let tobUse = runtime.bars.first { $0.name == "tob_use" }
         XCTAssertEqual(tobUse?.xp, 2, "the qwen38 usage row pays qwen4 through the name map (2 xp)")
         XCTAssertTrue(tobUse?.detail.contains("1 distinct commands paid") == true, tobUse?.detail ?? "")
-        XCTAssertTrue(tobUse?.detail.contains("1 rows today") == true, tobUse?.detail ?? "")
+        XCTAssertTrue(tobUse?.detail.contains("1/40 rows today") == true, tobUse?.detail ?? "")
         let confidence = runtime.bars.first { $0.name == "confidence" }
         XCTAssertTrue(confidence?.detail.contains("×1.00") == true, confidence?.detail ?? "")
         XCTAssertTrue(confidence?.detail.contains("already in the evidence total") == true, "the confidence bar never double-counts")
@@ -391,11 +391,44 @@ final class XpSourcesTests: XCTestCase {
             EvidenceLedgerEvent(seq: 2, ts: "\(today)T11:00:00Z", actor: "qwen4", kind: "usage", workItem: "usage:quest-log:q-1", claim: "correct tob usage", evidence: "usage:quest-log:q-1", witness: "tob/0.6.0", prevHash: "h", witnessed: true),
             EvidenceLedgerEvent(seq: 3, ts: "\(today)T12:00:00Z", actor: "qwen4", kind: "usage", workItem: "usage:quest-log:q-2", claim: "correct tob usage", evidence: "usage:quest-log:q-2", witness: "tob/0.6.0", prevHash: "h", witnessed: true),
         ]
-        let runtime = await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: [], ledgerEvents: events, ledgerPath: "/ledger/events.jsonl", env: env)
+        let runtime = try await AgentStatus.runtimeSources(character: qwen, requests: nil, requestsNote: nil, partySeats: [], ledgerEvents: events, ledgerPath: "/ledger/events.jsonl", env: env)
         let tobUse = runtime.bars.first { $0.name == "tob_use" }
         XCTAssertEqual(tobUse?.xp, 4, "2 distinct work items at 2 xp each — the duplicate pays nothing")
         XCTAssertTrue(tobUse?.detail.contains("2 distinct commands paid") == true, tobUse?.detail ?? "")
-        XCTAssertTrue(tobUse?.detail.contains("3 rows today") == true, "the raw row count is named honestly in the detail")
+        XCTAssertTrue(tobUse?.detail.contains("3/40 rows today") == true, "the raw row count is named honestly in the detail: \(tobUse?.detail ?? "")")
+    }
+
+    /// Round-2 review finding M3: the shipped [names] map must never steal a
+    /// LIVE seat's own history. With both flint and bonsai rostered, flint's
+    /// own scorecard rows and ledger rows stay flint's — the map pays legacy
+    /// names only.
+    func testLiveSeatIsNeverStolenByTheNameMap() throws {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "🌱", modelId: "omlx/Bonsai-2.5-27B-mlx-2bit", seat: "flint")
+        let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
+        let flintRows = [ScorecardRow(ts: "\(day)T10:00:00Z", role: "worker", task: "flint-own-task", minutes: 10)]
+        let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: flintRows.count)
+        let config = CharacterConfig.default
+        let xp = XpSourcesConfig.default  // ships flint → bonsai
+        let events = [EvidenceLedgerEvent(seq: 1, ts: "\(day)T10:00:00Z", actor: "flint", kind: "completion", workItem: "flint-own-task", claim: "done", evidence: "flint-own-task", witness: "tob/0.6.0", prevHash: "h", witnessed: true)]
+        // With flint declared live, flint's own rows pay FLINT.
+        let state = CharacterCompute.state(character: flint, rows: flintRows, source: source, config: config, ledgerEvents: events, xpSources: xp, liveSeats: ["flint", "bonsai"])
+        XCTAssertTrue(state.xp >= config.completionAward, "a live seat's own evidence pays itself: \(state.xp)")
+        XCTAssertTrue(state.tasksCompletedProvenance.contains { $0.contains("flint-own-task") })
+        // Without the live-seat guard (the old behavior), the same rows would
+        // have been paid to bonsai and flint would show 0.
+    }
+
+    /// Round-2 review finding L2: two roster entries resolving to the SAME
+    /// seat (qwen38 and qwen4 both rostered on one model) are ONE owner — the
+    /// model pays that seat, it is not a shared total.
+    func testDuplicateRosterKeysResolvingToOneSeatAreOneOwner() {
+        let bySeat = AgentStatus.requestsBySeat(
+            usageModels: [model("omlx/Qwen4-35B-A3B-oQ6e-mtp", 61)],
+            members: [(key: "qwen38", modelID: "omlx/Qwen4-35B-A3B-oQ6e-mtp"), (key: "qwen4", modelID: "omlx/Qwen4-35B-A3B-oQ6e-mtp")],
+            resolve: { $0 == "qwen38" ? "qwen4" : $0 }
+        )
+        XCTAssertEqual(bySeat["qwen4"]?.requests, 61, "one resolved seat owns the model outright")
+        XCTAssertEqual(bySeat["qwen4"]?.shared, false)
     }
 
     /// Round-1 review finding B2: when a seat has BOTH its own scorecard file

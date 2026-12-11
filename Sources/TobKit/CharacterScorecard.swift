@@ -346,7 +346,8 @@ public enum CharacterCompute {
         now: Date = Date(),
         ledgerEvents: [EvidenceLedgerEvent] = [],
         xpSources: XpSourcesConfig = .default,
-        runtime: CharacterRuntimeSources? = nil
+        runtime: CharacterRuntimeSources? = nil,
+        liveSeats: Set<String>? = nil
     ) -> CharacterState {
         let awards = Self.awards(
             character: character,
@@ -354,7 +355,8 @@ public enum CharacterCompute {
             source: source,
             ledgerEvents: ledgerEvents,
             config: config,
-            xp: xpSources
+            xp: xpSources,
+            liveSeats: liveSeats
         )
 
         var xp = 0
@@ -456,7 +458,8 @@ public enum CharacterCompute {
         source: CharacterSource,
         ledgerEvents: [EvidenceLedgerEvent],
         config: CharacterConfig,
-        xp: XpSourcesConfig = .default
+        xp: XpSourcesConfig = .default,
+        liveSeats: Set<String>? = nil
     ) -> [EvidenceAward] {
         var awards: [EvidenceAward] = []
         var seen = Set<String>()
@@ -477,7 +480,15 @@ public enum CharacterCompute {
                 pay(character.id, "review_verdict", workItem, config.reviewVerdictAward, CharacterCompute.citation(index: index, row: row, source: source))
             }
         }
-        for event in ledgerEvents.sorted(by: { $0.seq < $1.seq }) where xp.resolveName(event.actor) == character.id {
+        // Round-2 review finding M3: the [names] map pays LEGACY ledger actor
+        // names to their current seats — it must never steal a live seat's own
+        // rows. When the raw actor name is itself a live roster seat id, read
+        // it as itself, map or no map.
+        func resolvedActor(_ raw: String) -> String {
+            if let liveSeats, liveSeats.contains(raw) { return raw }
+            return xp.resolveName(raw)
+        }
+        for event in ledgerEvents.sorted(by: { $0.seq < $1.seq }) where resolvedActor(event.actor) == character.id {
             guard let value = EvidenceLedger.awardValue(forEvent: event, config: config, xp: xp) else { continue }
             // SOURCE 2 (witnessed-turn rule): an unwitnessed bare done earns the
             // 0-XP unwitnessed row, not a task completion — it pays nothing and

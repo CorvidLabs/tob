@@ -322,8 +322,12 @@ final class WordingDriftTests: XCTestCase {
                     // name past the guard.
                     var t = line.trimmingCharacters(in: .whitespaces)
                     if let hash = t.range(of: "  #") { t = String(t[..<hash.lowerBound]).trimmingCharacters(in: .whitespaces) }
-                    guard t.hasPrefix("qwen38 =") || t.hasPrefix("flint =") else { return false }
-                    return t.hasSuffix("\"qwen4\"") || t.hasSuffix("\"bonsai\"")
+                    // Round-2 review finding L3: pair-aware — qwen38 aliases
+                    // only qwen4, flint only bonsai, so a crossed line like
+                    // `flint = "qwen4"` stays checked.
+                    if t.hasPrefix("qwen38 =") { return t.hasSuffix("\"qwen4\"") }
+                    if t.hasPrefix("flint =") { return t.hasSuffix("\"bonsai\"") }
+                    return false
                 })
             let lower = text
                 .components(separatedBy: "\n")
@@ -346,9 +350,12 @@ final class WordingDriftTests: XCTestCase {
             .filter { line in
                 var t = line.trimmingCharacters(in: .whitespaces)
                 if let hash = t.range(of: "  #") { t = String(t[..<hash.lowerBound]).trimmingCharacters(in: .whitespaces) }
-                guard t.hasPrefix("qwen38 =") || t.hasPrefix("flint =") else { return true }
-                // A real alias line is EXEMPT: drop it from the checked text.
-                return !(t.hasSuffix("\"qwen4\"") || t.hasSuffix("\"bonsai\""))
+                // Pair-aware (round-2 L3): qwen38 aliases only qwen4, flint
+                // only bonsai; a crossed line stays checked. A real alias line
+                // is EXEMPT: drop it from the checked text.
+                if t.hasPrefix("qwen38 =") { return !t.hasSuffix("\"qwen4\"") }
+                if t.hasPrefix("flint =") { return !t.hasSuffix("\"bonsai\"") }
+                return true
             }
             .joined(separator: "\n")
             .lowercased()

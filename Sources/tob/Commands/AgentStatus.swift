@@ -171,7 +171,14 @@ struct AgentStatus: AsyncParsableCommand {
                 FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
                 throw ExitCode(1)
             }
-            groups.append(CharacterScorecardGroup(characterId: xpConfig.resolveName(Self.characterId(forScorecardPath: path.path)), scorecardPath: path.path, rows: rows))
+            let rawId = Self.characterId(forScorecardPath: path.path)
+            // Round-2 review finding M3: the [names] map pays LEGACY evidence
+            // names to their current seats — it must never steal a seat's own
+            // history. If the raw stem is itself a live roster seat id, read
+            // it as that seat, map or no map.
+            let liveIds = Set(roster.map { $0.id })
+            let resolvedId = liveIds.contains(rawId) ? rawId : xpConfig.resolveName(rawId)
+            groups.append(CharacterScorecardGroup(characterId: resolvedId, scorecardPath: path.path, rows: rows))
         }
 
         // The evidence ledger (design §6; the ledger first slice of party-cast-1's
@@ -225,16 +232,18 @@ struct AgentStatus: AsyncParsableCommand {
             } else if ledgerVerified {
                 source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
-            let runtime = await Self.runtimeSources(
+            let runtime = try await Self.runtimeSources(
                 character: target,
                 requests: requestsBySeat[target.id],
                 requestsNote: requestsNote,
                 partySeats: partySeatsAll,
                 ledgerEvents: ledgerEvents,
                 ledgerPath: ledgerURL.path,
-                env: ProcessInfo.processInfo.environment
+                env: ProcessInfo.processInfo.environment,
+                xp: xpConfig
             )
-            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents, xpSources: xpConfig, runtime: runtime)
+            let liveSeatIds = Set(roster.map { $0.id })
+            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents, xpSources: xpConfig, runtime: runtime, liveSeats: liveSeatIds)
             let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             let log = Self.log(for: rows, ledgerEvents: ledgerEvents, actor: target.seat, resolve: xpConfig.resolveName)
             let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
@@ -289,16 +298,18 @@ struct AgentStatus: AsyncParsableCommand {
             } else if ledgerVerified {
                 source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
-            let runtime = await Self.runtimeSources(
+            let runtime = try await Self.runtimeSources(
                 character: character,
                 requests: requestsBySeat[character.id],
                 requestsNote: requestsNote,
                 partySeats: partySeatsAll,
                 ledgerEvents: ledgerEvents,
                 ledgerPath: ledgerURL.path,
-                env: ProcessInfo.processInfo.environment
+                env: ProcessInfo.processInfo.environment,
+                xp: xpConfig
             )
-            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents, xpSources: xpConfig, runtime: runtime)
+            let liveSeatIds = Set(roster.map { $0.id })
+            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents, xpSources: xpConfig, runtime: runtime, liveSeats: liveSeatIds)
             let party = Self.party(for: character, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             entries.append((character, state, party))
         }
@@ -474,7 +485,10 @@ struct AgentStatus: AsyncParsableCommand {
         var ownersByModel: [String: [String]] = [:]
         for member in members {
             guard let modelId = member.modelID.isEmpty ? nil : member.modelID else { continue }
-            ownersByModel[modelId, default: []].append(resolve(member.key))
+            let seat = resolve(member.key)
+            var owners = ownersByModel[modelId] ?? []
+            if !owners.contains(seat) { owners.append(seat) }
+            ownersByModel[modelId] = owners
         }
         var result: [String: (requests: Int, modelId: String, shared: Bool)] = [:]
         // Every uniquely-owned model starts its seat at 0 requests today.
@@ -509,9 +523,13 @@ struct AgentStatus: AsyncParsableCommand {
         partySeats: [PartySeat],
         ledgerEvents: [EvidenceLedgerEvent],
         ledgerPath: String?,
-        env: [String: String]
-    ) async -> CharacterRuntimeSources {
-        let xp = (try? XpSourcesConfig.load(env: env)) ?? .default
+        env: [String: String],
+        xp: XpSourcesConfig? = nil
+    ) async throws -> CharacterRuntimeSources {
+        // The caller already loaded (and validated) the xp config once for the
+        // whole command; the nil default keeps test call sites readable. A
+        // load error here propagates — never a silent default fallback.
+        let xp = try xp ?? XpSourcesConfig.load(env: env)
         var bars: [XpSourceBar] = []
         var runtimeXP = 0
 
@@ -567,9 +585,13 @@ struct AgentStatus: AsyncParsableCommand {
         let usageRows = ledgerEvents.filter { xp.resolveName($0.actor) == character.id && $0.kind == "usage" && $0.witnessed }
         let distinctWorkItems = Set(usageRows.map { $0.workItem }).count
         let usedToday = usageRows.filter { EvidenceLedger.utcDay(of: $0.ts) == day }.count
-        let usageXP = min(distinctWorkItems * xp.tobUse.xpPerCommand, xp.tobUse.dailyCap)
+        // No lifetime cap here: the daily_cap in xp.toml caps the rows the
+        // ledger APPENDS per UTC day (REQ-core-41); the read side pays every
+        // distinct witnessed work item. Capping this view would under-report
+        // past daily_cap distinct items.
+        let usageXP = distinctWorkItems * xp.tobUse.xpPerCommand
         let ledgerClause = ledgerPath.map { " (ledger: \($0))" } ?? ""
-        bars.append(XpSourceBar(name: "tob_use", xp: usageXP, detail: "\(distinctWorkItems) distinct commands paid · \(usedToday) rows today\(ledgerClause) — already in the evidence total"))
+        bars.append(XpSourceBar(name: "tob_use", xp: usageXP, detail: "\(distinctWorkItems) distinct commands paid · \(usedToday)/\(xp.tobUse.dailyCap) rows today (the daily cap rules the appends)\(ledgerClause) — already in the evidence total"))
 
         return CharacterRuntimeSources(bars: bars, xp: runtimeXP)
     }
