@@ -625,6 +625,7 @@ final class DaemonTests: XCTestCase {
         }
         XCTAssertTrue(stderr.contains("seat-unresolved"), "the refusal is still recorded")
         XCTAssertTrue(stderr.contains("content redacted"), "the line number is named")
+        XCTAssertTrue(stderr.contains("line 1"), "the line number is retained for the operator")
         XCTAssertFalse(stderr.contains("secret-token-abc"), "the config line's text is redacted from stderr")
         let state = try String(contentsOf: stateURL, encoding: .utf8)
         XCTAssertFalse(state.contains("secret-token-abc"), "the config line's text is redacted from the state detail")
