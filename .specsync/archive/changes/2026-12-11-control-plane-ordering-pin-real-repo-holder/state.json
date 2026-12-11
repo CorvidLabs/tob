@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "control-plane-ordering-pin-real-repo-holder",
+  "slug": "control-plane-ordering-pin-real-repo-holder",
+  "title": "Control-plane-ordering-pin-real-repo-holder",
+  "description": "control-plane-ordering-pin-real-repo-holder",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "a8d3bc69ec8d69af830b7012727041becde69348",
+  "created_at": 1796947354,
+  "updated_at": 1796947403,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Tests/TobKitTests/AgentsLiveTests.swift",
+    "Sources/TobKit/AgentsLive.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "The command-path ordering pin uses a real git repo pre-seeded with a live holder so a guard-first order fails the pin (red-verified); capUnknownRefusal never prints an empty reason"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

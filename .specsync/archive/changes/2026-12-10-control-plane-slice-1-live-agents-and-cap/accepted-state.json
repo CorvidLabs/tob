@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "control-plane-slice-1-live-agents-and-cap",
+  "slug": "control-plane-slice-1-live-agents-and-cap",
+  "title": "Control-plane-slice-1-live-agents-and-cap",
+  "description": "control-plane-slice-1-live-agents-and-cap",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "033b6416bbe9788a8aa9e26746ae090d6a5e572e",
+  "created_at": 1796944850,
+  "updated_at": 1796945051,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/AgentsLive.swift",
+    "Sources/TobKit/SeatsConfig.swift",
+    "Sources/tob/Commands/AgentsCommand.swift",
+    "Sources/tob/Commands/Harness.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/AgentsLiveTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob agents lists live agents from daemon rune sessions (status op) and herdr terminals (hc ls), each source degrading independently and honestly; the [agents] max_live cap is read from the tob config (unset = no cap, garbage refused); the report names the cap and headroom; tob harness run refuses at the cap with a plain message naming cap, count and holders; the agents command is pinned on the registered surface"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

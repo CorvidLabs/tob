@@ -181,6 +181,7 @@ struct Tob: AsyncParsableCommand {
             Voice.self,
             Hc.self,
             Harness.self,
+            AgentsCommand.self,
             SeatCommand.self,
             Providers.self,
             Omlx.self,

@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "dashboard-coordinator-node-renders-the-roster-orchestrator",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "29a5fbb3f59a6de190363b946a315496b5f697c6",
+  "contract_digest": "cbc1bf1cf576f0c94b45f4507f910338bfdeecc5b1046bcfe0a25b95c002032d",
+  "execution_digest": "b2e02f9efb428b6dd74afc25b42fd1b53447302e0c32ebc99db57cde3b3b34b6",
+  "workspace_digest": "98395a15c95e51ee136b84c26e1a0a0c46dae265f7b280c4e402c2ea2d8641c0",
+  "timestamp": 1796949032
+}
