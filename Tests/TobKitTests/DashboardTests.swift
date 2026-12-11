@@ -397,7 +397,7 @@ final class DashboardTests: XCTestCase {
         ])
         let html = DashboardRenderer.html(s)
         XCTAssertTrue(html.contains("Throughput"), "the card has a title")
-        XCTAssertTrue(html.contains("674K"), "the newest day's tokens print in thousands: \(html)")
+        XCTAssertTrue(html.contains("673.7K"), "the newest day's tokens print in thousands: \(html)")
         XCTAssertTrue(html.contains("12-09") && html.contains("12-11"), "both ends of the span are labelled")
         // REQ-dashboard-4: "each day's short date label". With three days the
         // interior day can only come from the axis ticks, never from the span.
@@ -406,9 +406,20 @@ final class DashboardTests: XCTestCase {
         XCTAssertTrue(html.contains("÷"), "the caption states the weighting rule in words")
         XCTAssertTrue(html.contains("class=spk"), "the trend is an SVG series like the page's other charts")
         XCTAssertTrue(
-            html.contains("grid-template-columns:1.3fr .95fr .8fr .95fr"),
-            "the card's track is asked for when the card exists"
+            html.contains("class='row r1 r4'"),
+            "the card asks for its four tracks with a class, never an inline style: \(html)"
         )
+        XCTAssertFalse(
+            html.contains("style='grid-template-columns"),
+            "no inline grid columns: an inline style would beat the responsive rule below 900px"
+        )
+        // The four-track row must still stack on a narrow window, which it only
+        // does if the media block names the two-class selector.
+        XCTAssertTrue(
+            html.contains("@media (max-width:900px)") && html.contains(".r1,.r2,.r1.r4{grid-template-columns:1fr}"),
+            "the responsive rule stacks the four-track row too"
+        )
+        XCTAssertTrue(html.contains(".r4{grid-template-columns:1.3fr .95fr .8fr .95fr}"), "the stylesheet carries the four tracks")
         XCTAssertFalse(html.contains("<script"), "no new page asset or script")
         XCTAssertTrue(html.hasPrefix("<!doctype html>"))
         XCTAssertTrue(html.contains("http-equiv=refresh content=60"))
@@ -420,9 +431,10 @@ final class DashboardTests: XCTestCase {
         let html = DashboardRenderer.html(DashboardSnapshot())
         XCTAssertFalse(html.contains("Throughput"), "no card when the history holds no day")
         XCTAssertFalse(
-            html.contains("grid-template-columns:1.3fr .95fr .8fr .95fr"),
+            html.contains("class='row r1 r4'"),
             "the empty page keeps the page's own three-track first row instead of a hole"
         )
+        XCTAssertTrue(html.contains("class='row r1'"), "the empty page's first row is the page's own")
         XCTAssertTrue(dashboardUsageTrendCard([]).isEmpty, "the card renders nothing for no days")
         XCTAssertTrue(
             dashboardUsageSeries([], span: "", label: "", unit: "", value: { _ in 0 }, format: { "\($0)" }, detail: { _ in "" }).isEmpty,
@@ -432,7 +444,30 @@ final class DashboardTests: XCTestCase {
         let one = dashboardUsageTrendCard(dashboardUsageTrend([
             usageRow("2026-12-11", "glm-oQ4e", completion: 138_923, seconds: 2_480, tps: 56),
         ]))
-        XCTAssertTrue(one.contains("139K"), one)
+        XCTAssertTrue(one.contains("138.9K"), one)
         XCTAssertFalse(one.contains("class=spk"), "a single day draws no graph")
+    }
+
+    /// PR #132 review: a quiet day is a number, not a rounding artefact. A
+    /// 400-token day used to print "0K" because every count was divided by a
+    /// thousand and rounded to none of its digits.
+    func testUsageTrendPrintsASubThousandDayAsItsCountNotZeroK() {
+        XCTAssertEqual(dashboardUsageTokenCount(0), "0")
+        XCTAssertEqual(dashboardUsageTokenCount(400), "400")
+        XCTAssertEqual(dashboardUsageTokenCount(999), "999")
+        XCTAssertEqual(dashboardUsageTokenCount(1000), "1.0K")
+        XCTAssertEqual(dashboardUsageTokenCount(673_733), "673.7K")
+        let card = dashboardUsageTrendCard(dashboardUsageTrend([
+            usageRow("2026-12-10", "glm-oQ4e", completion: 400, seconds: 12, tps: 33),
+            usageRow("2026-12-11", "glm-oQ4e", completion: 673_733, seconds: 10_648, tps: 63),
+        ]))
+        XCTAssertTrue(card.contains("400 tokens"), "the hover title carries the count: \(card)")
+        XCTAssertTrue(card.contains(">673.7K <"), "the head still carries the newest day in thousands: \(card)")
+        XCTAssertFalse(card.contains("0K"), "a 400-token day is not zero thousand: \(card)")
+        let one = dashboardUsageTrendCard(dashboardUsageTrend([
+            usageRow("2026-12-11", "glm-oQ4e", completion: 400, seconds: 12, tps: 33),
+        ]))
+        XCTAssertTrue(one.contains(">400 <"), "a single quiet day's head value is its count: \(one)")
+        XCTAssertFalse(one.contains("0K"), "a single quiet day is not zero thousand: \(one)")
     }
 }

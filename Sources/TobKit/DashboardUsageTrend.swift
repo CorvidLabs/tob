@@ -78,6 +78,13 @@ func dashboardUsageDayLabel(_ date: String) -> String {
     date.count >= 10 ? String(date.dropFirst(5)) : date
 }
 
+/// Tokens as a human reads them: the count under a thousand, thousands above.
+/// Dividing everything by 1000 made a quiet 400-token day print "0K", which is
+/// a real day with a real number, not zero.
+func dashboardUsageTokenCount(_ tokens: Int) -> String {
+    tokens < 1000 ? "\(tokens)" : DashboardRenderer.f(Double(tokens) / 1000, 1) + "K"
+}
+
 /**
  * One day-granularity series in the page's existing SVG vocabulary — a soft
  * area, a line, a dot on the newest day and a hover title per day. Recorded
@@ -133,13 +140,13 @@ public func dashboardUsageTrendCard(_ days: [DashboardUsageDay]) -> String {
         ? "\(dashboardUsageDayLabel(first.date)) → \(dashboardUsageDayLabel(last.date))"
         : dashboardUsageDayLabel(last.date)
     func detail(_ d: DashboardUsageDay) -> String {
-        "\(d.date) · \(DashboardRenderer.f(Double(d.completionTokens) / 1000))K tokens · "
+        "\(d.date) · \(dashboardUsageTokenCount(d.completionTokens)) tokens · "
             + "\(DashboardRenderer.f(d.weightedTps)) tok/s · \(d.models) model\(d.models == 1 ? "" : "s")"
     }
     let tokens = dashboardUsageSeries(
         days, span: span, label: "Tokens per day", unit: "",
         value: { Double($0.completionTokens) },
-        format: { DashboardRenderer.f($0 / 1000) + "K" }, detail: detail)
+        format: { dashboardUsageTokenCount(Int($0)) }, detail: detail)
     let speed = dashboardUsageSeries(
         days, span: span, label: "Weighted speed", unit: "tok/s",
         value: { $0.weightedTps }, format: { DashboardRenderer.f($0) }, detail: detail)
