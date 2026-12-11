@@ -331,9 +331,14 @@ public actor OmlxClient {
     public let baseURL: URL
     public let apiKey: String?
 
-    public init(baseURL: URL, apiKey: String?) {
+    /// The transport. Tests inject a URLProtocol-faked session (no live server,
+    /// no mock server process); the command leaves it at the default.
+    private let session: URLSession
+
+    public init(baseURL: URL, apiKey: String?, session: URLSession = URLSession(configuration: URLSessionConfiguration.default)) {
         self.baseURL = baseURL
         self.apiKey = apiKey
+        self.session = session
     }
 
     /// The oMLX base URL: an explicit string (the `--url` flag) wins, then
@@ -542,7 +547,6 @@ public actor OmlxClient {
         if let apiKey, !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         }
-        let session = URLSession(configuration: URLSessionConfiguration.default)
         let (data, response) = try await Self.dataTask(session: session, request: request, base: baseURL)
         guard let http = response as? HTTPURLResponse else {
             throw OmlxClientError.unreachable(baseURL.absoluteString)
