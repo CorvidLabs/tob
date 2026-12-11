@@ -1,0 +1,43 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796947379,
+      "digest": "9df0c356a9244ab5ede636a01bb21e367ffcef9fde5b030f6efc184c9ed3b7d5",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "control-plane-ordering-pin-real-repo-holder",
+        "title": "Control-plane-ordering-pin-real-repo-holder",
+        "description": "control-plane-ordering-pin-real-repo-holder",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentsLive.swift",
+          "Tests/TobKitTests/AgentsLiveTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The command-path ordering pin uses a real git repo pre-seeded with a live holder so a guard-first order fails the pin (red-verified); capUnknownRefusal never prints an empty reason"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "1371aba4872e313ed29140adab94db7f913a52f8d407866171830950afd24d1c"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-62": "e6d4e03c3614557211c7ef17d03c3fe7bff1aab86d210462304652bb030e01c8"
+      }
+    }
+  ],
+  "reopenings": []
+}
