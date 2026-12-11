@@ -27,10 +27,15 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-12**  tob shows me which agents are working and lets me cap how many may work at once
 - **TOB-13**  tob keeps a queue of work that I add to with one command and the daemon runs
 - **TOB-14**  the agents do quests and talk and work with their party through tob
+- **TOB-15**  TOB first always: tob talks to agents through its own verbs — the raw herdr passthrough command is removed from tob entirely, never a fallback.
 
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
+
+## Source 2026-12-11 — TOB-first, no raw passthrough (Leif, pi chat)
+
+On 2026-12-11, Leif in this pi chat said: "I'm noting that you're still using TOB space HC for the commands, where I think we should just remove that command entirely from Tob, and we should just uh always just use Tob to talk to the agents and and that stuff. Like it should just be Tob first always and that should help drive and and everything." TOB-15 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above).
 
 ## Amendment 2026-11-27 — tob serves other people's Macs too (Leif, pi chat t14z)
 
