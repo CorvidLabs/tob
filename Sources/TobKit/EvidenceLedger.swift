@@ -265,7 +265,7 @@ public final class EvidenceLedger: @unchecked Sendable {
     public static let reviewVerdictAward = 15
     public static let scorecardSampleAward = 0
     /// XP source 5 (REQ-core-41, Leif's 2026-11-28 interview): one witnessed
-    /// correct-usage row pays 2 — a day of heavy dogfooding (the 20-row cap)
+    /// correct-usage row pays 2 — a day of heavy dogfooding (uncapped by default)
     /// stays worth about half a quest completion, so busywork never dominates.
     public static let usageAward = 2
     /// The BINARY-default daily cap on PAID usage rows per actor (REQ-core-41):

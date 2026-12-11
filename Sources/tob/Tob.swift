@@ -17,7 +17,7 @@ struct Tob: AsyncParsableCommand {
     /// The usage-XP pay site: called after the dispatched subcommand exits 0.
     /// Resolves the claim against the configured character roster, computes
     /// `usage:<verb>:<target>` from the parsed verb and target the paying entry
-    /// point handed in, dedups against the ledger, applies the 20-row UTC-day
+    /// point handed in, dedups against the ledger, applies the configured UTC-day
     /// cap, and appends the witnessed 2-XP row or the honest capped row. Every
     /// refusal is silent-for-the-command but honest: an unclaimed (human)
     /// invocation records nothing at all; an unknown claim prints one stderr
