@@ -1,4 +1,51 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797008019,
+      "digest": "02009c0aeba9aa61047f6895ba80d8b664da6671d3cc6d870d39f158c360877f",
+      "note": "Approved by 0xLeif at the Chough gate \"Scope approval of tob-agent-status-empty-roster-message-names-the-seats-path-actually-resolved-tob-seats-tob-config-home-not-the\": \"yes\" (pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 483, 2026-12-11T16:53:30.915Z). Relayed and recorded by pi agent (GLM orchestrator seat, session 2026-12-11-daemon-job-terminal-cleanup) at 2026-12-11T16:53:38Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-agent-status-empty-roster-message-names-the-seats-path-actually-resolved-tob-seats-tob-config-home-not-the",
+        "title": "Tob agent status empty-roster message names the seats path actually resolved (TOB_SEATS/TOB_CONFIG_HOME), not the hardcoded default",
+        "description": "tob agent status empty-roster message names the seats path actually resolved (TOB_SEATS/TOB_CONFIG_HOME), not the hardcoded default",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/tob/Commands/AgentStatus.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "changelog.d",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "With TOB_SEATS pointing at an empty or missing roster file, 'tob agent status' exits 0 and its empty-roster message names the override path actually consulted, not the hardcoded default; TOB_CONFIG_HOME moves the named default directory the same way; with no override the message names the documented default seats file (tob.toml under the tob config home) exactly as before. Pinned by a real-path test through the real command handler (CharacterTests), plus the existing empty-HOME pin still passing."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "176158221711fd26a67db1095a03b999f95f63e6512731d8c555d178c3794596"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-27": "2a2f9ee86df16b5b475eb7262cd9ea1b71b2b1ff96205bd5ed1ccccd23f5aefd"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "yes",
+        "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 483, 2026-12-11T16:53:30.915Z",
+        "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-daemon-job-terminal-cleanup)"
+      }
+    }
+  ],
   "reopenings": []
 }

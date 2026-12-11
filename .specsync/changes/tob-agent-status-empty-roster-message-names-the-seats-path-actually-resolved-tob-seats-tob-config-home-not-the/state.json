@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "tob-agent-status-empty-roster-message-names-the-seats-path-actually-resolved-tob-seats-tob-config-home-not-the",
   "slug": "tob-agent-status-empty-roster-message-names-the-seats-path-actually-resolved-tob-seats-tob-config-home-not-the",
   "title": "Tob agent status empty-roster message names the seats path actually resolved (TOB_SEATS/TOB_CONFIG_HOME), not the hardcoded default",
   "description": "tob agent status empty-roster message names the seats path actually resolved (TOB_SEATS/TOB_CONFIG_HOME), not the hardcoded default",
   "kind": "bug_fix",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "7d58d0cd90c5bf03856e5572997790ecc8abdcfb",
   "created_at": 1797006459,
-  "updated_at": 1797006523,
+  "updated_at": 1797008026,
   "affected_specs": [
     "core"
   ],
