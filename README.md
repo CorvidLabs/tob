@@ -285,7 +285,7 @@ full_at = 0.90            # reaching full at confidence 0.90; an event with
 
 [sources.tob_use]         # the usage award and its UTC-day cap
 xp_per_command = 2
-daily_cap = 40
+daily_cap = 0   # 0 = no daily cap (Leif, 2026-12-11: "unlock it")
 
 [names]                   # aliases old evidence names to current seats;
 qwen38 = "qwen4"          # an explicit [names] table replaces this map
@@ -317,8 +317,9 @@ TOB_AS=bonsai tob quest done q-3-1    # same via the environment variable
   character (`~/.config/tob/tob.toml` roster); a mistyped seat earns nothing.
 - **One award per (seat, verb, target)** — repeating the same write pays
   once; a distinct target pays again.
-- **40 paid rows per UTC day** (the xp.toml default; `daily_cap` tweaks it) —
-  row 41 records the honest 0-XP row, marked **capped** in `tob ledger list`
+- **No daily cap by default** (Leif, 2026-12-11: "unlock it" — a 24/7 agent
+  is not to be discouraged); a positive `daily_cap` in xp.toml still records
+  the honest 0-XP row past it, marked **capped** in `tob ledger list`
   and the panel; XP stays display-only.
 | `tob log [--level <level>] <message>` | Emit a Scribe log line |
 

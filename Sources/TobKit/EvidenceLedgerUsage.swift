@@ -14,7 +14,7 @@ extension EvidenceLedger {
     /// the cap count and the append all run under the ledger's serial lock (the
     /// flock around load→compute→append), so two concurrent tob processes with
     /// the same claim/verb/target cannot double-pay and a day cannot pass the
-    /// day's cap (binary default 20; xp.toml's shipped default is 40) through
+    /// day's cap (xp.toml `daily_cap`; the shipped default is 0 = no cap) through
     /// a race. Returns what happened: `.paid` (2 XP row),
     /// `.duplicate` (this exact write already paid), or `.capped` (0-XP row
     /// appended).
@@ -55,7 +55,11 @@ extension EvidenceLedger {
             let paidToday = events.filter { $0.actor == actor && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
             let seq = (events.last?.seq ?? 0) + 1
             let prevHash = read.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
-            if paidToday >= max(dailyCap, 0) {
+            // dailyCap <= 0 = no daily cap (Leif, 2026-12-11: an agent
+            // working 24/7 should not be capped — "why would we lock it at a
+            // certain amount to discourage its use?"). A positive cap still
+            // produces the honest capped rows.
+            if dailyCap > 0 && paidToday >= dailyCap {
                 let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "capped", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: false)
                 try self.appendLine(Self.line(of: event) + "\n", to: url)
                 try self.writeHead(EvidenceLedger.hash(of: event))

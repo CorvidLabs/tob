@@ -34,10 +34,14 @@ public struct XpSourcesConfig: Sendable, Equatable {
     }
 
     /// `[sources.tob_use]`: the usage-XP award and daily cap (REQ-core-41).
+    /// Leif, 2026-12-11 (message 9632): "I think we should just like unlock
+    /// it. I mean, if the agent's working like 24 7, why would we lock it at a
+    /// certain amount to discourage its, you know, use?" — the shipped default
+    /// cap is 0 = NO daily cap; an operator can still set one.
     public struct TobUse: Sendable, Equatable {
         public var xpPerCommand: Int
         public var dailyCap: Int
-        public static let `default` = TobUse(xpPerCommand: 2, dailyCap: 40)
+        public static let `default` = TobUse(xpPerCommand: 2, dailyCap: 0)
     }
 
     public var requests: Requests

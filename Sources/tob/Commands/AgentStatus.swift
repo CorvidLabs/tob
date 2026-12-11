@@ -622,7 +622,8 @@ struct AgentStatus: AsyncParsableCommand {
         // past daily_cap distinct items.
         let usageXP = distinctWorkItems * xp.tobUse.xpPerCommand
         let ledgerClause = ledgerPath.map { " (ledger: \($0))" } ?? ""
-        bars.append(XpSourceBar(name: "tob_use", xp: usageXP, detail: "\(distinctWorkItems) distinct commands paid · \(usedToday)/\(xp.tobUse.dailyCap) rows today (the daily cap rules the appends)\(ledgerClause) — already in the evidence total"))
+        let capClause = xp.tobUse.dailyCap > 0 ? "\(usedToday)/\(xp.tobUse.dailyCap) rows today (the daily cap rules the appends)" : "\(usedToday) rows today (no daily cap (Leif, 2026-12-11: use is not discouraged))"
+        bars.append(XpSourceBar(name: "tob_use", xp: usageXP, detail: "\(distinctWorkItems) distinct commands paid · \(capClause)\(ledgerClause) — already in the evidence total"))
 
         return CharacterRuntimeSources(bars: bars, xp: runtimeXP)
     }

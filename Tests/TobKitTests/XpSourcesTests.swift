@@ -85,7 +85,7 @@ final class XpSourcesTests: XCTestCase {
         XCTAssertEqual(config.confidence.floor, 0.25, accuracy: 0.0001)
         XCTAssertEqual(config.confidence.fullAt, 0.90, accuracy: 0.0001)
         XCTAssertEqual(config.tobUse.xpPerCommand, 2)
-        XCTAssertEqual(config.tobUse.dailyCap, 40)
+        XCTAssertEqual(config.tobUse.dailyCap, 0, "Leif, 2026-12-11: the shipped default is unlocked (no daily cap)")
         XCTAssertEqual(config.resolveName("qwen38"), "qwen4", "the shipped name map aliases Leif's legacy seat names")
         XCTAssertEqual(config.resolveName("flint"), "bonsai")
         XCTAssertEqual(config.resolveName("glm53"), "glm53")
@@ -403,7 +403,7 @@ final class XpSourcesTests: XCTestCase {
         let tobUse = runtime.bars.first { $0.name == "tob_use" }
         XCTAssertEqual(tobUse?.xp, 2, "the qwen38 usage row pays qwen4 through the name map (2 xp)")
         XCTAssertTrue(tobUse?.detail.contains("1 distinct commands paid") == true, tobUse?.detail ?? "")
-        XCTAssertTrue(tobUse?.detail.contains("1/40 rows today") == true, tobUse?.detail ?? "")
+        XCTAssertTrue(tobUse?.detail.contains("1 rows today") == true && tobUse?.detail.contains("no daily cap") == true, tobUse?.detail ?? "")
         let confidence = runtime.bars.first { $0.name == "confidence" }
         XCTAssertTrue(confidence?.detail.contains("×1.00") == true, confidence?.detail ?? "")
         XCTAssertTrue(confidence?.detail.contains("already in the evidence total") == true, "the confidence bar never double-counts")
@@ -429,7 +429,7 @@ final class XpSourcesTests: XCTestCase {
         let tobUse = runtime.bars.first { $0.name == "tob_use" }
         XCTAssertEqual(tobUse?.xp, 4, "2 distinct work items at 2 xp each — the duplicate pays nothing")
         XCTAssertTrue(tobUse?.detail.contains("2 distinct commands paid") == true, tobUse?.detail ?? "")
-        XCTAssertTrue(tobUse?.detail.contains("3/40 rows today") == true, "the raw row count is named honestly in the detail: \(tobUse?.detail ?? "")")
+        XCTAssertTrue(tobUse?.detail.contains("3 rows today") == true, "the raw row count is named honestly in the detail: \(tobUse?.detail ?? "")")
     }
 
     /// Round-2 review finding M3: the shipped [names] map must never steal a
