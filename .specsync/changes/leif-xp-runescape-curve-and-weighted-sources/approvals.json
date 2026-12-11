@@ -169,6 +169,59 @@
         "where": "pi chat session 01a262e8-4533-7511-9fde-01f7bfdc6738, 2026-12-10 ~19:2x MST — Leif typed 'yes' in his own chat in reply to the one-line merge question for PR #124; covers the definition amendment made after his direct rename instruction (runescape→classic) and the review-fix re-scoping",
         "recorded_by": "qwen4 orchestrator (pi session)"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796960301,
+      "digest": "b9225ac474ff95304e8eb436bdcb9f873f8dc8d655639ded7dbfcd5c09ff8f54",
+      "note": "relayed=pi chat; decided-by=0xLeif; words=yes; where=pi chat session 01a250fe-f803-74fe-9aa6-9dfbae9a973b, message 9443, 2026-12-11T03:37:58.494Z (2026-12-10 20:37 MST) — typed by Leif in his own chat in reply to the one-screen Gate #1 summary (scope approval for the XP change at HEAD 8f579b9 and the merge of PR #124 after a clean second-family review); recorded-by=qwen4 orchestrator (pi session)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "leif-xp-runescape-curve-and-weighted-sources",
+        "title": "Leif-xp-runescape-curve-and-weighted-sources",
+        "description": "leif-xp-runescape-curve-and-weighted-sources",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/CharacterProfile.swift",
+          "Sources/TobKit/CharacterScorecard.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/TobKit/EvidenceLedgerUsage.swift",
+          "Sources/TobKit/XpSources.swift",
+          "Sources/tob/Commands/AgentStatus.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/EvidenceLedgerTests.swift",
+          "Tests/TobKitTests/UsageXPTests.swift",
+          "Tests/TobKitTests/WordingDriftTests.swift",
+          "Tests/TobKitTests/XpSourcesTests.swift",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "REQ-core-26 accepts curve sqrt and classic (classic is the default); the classic-curve thresholds are pinned (L1=0, L2=83, L3=174, L10=1154, L50=101333, L92=6517253, L99=13034431, cap 99); four weighted sources from ~/.config/tob/xp.toml with shipped defaults (requests, tokens_per_second, confidence, tob_use) plus a name map; a shared model total pays no seat; a borrowed tok/s pays nothing; confidence 0 pays 0 and confidence at full_at pays the full award; the panel shows level, XP into the next threshold and four source bars, still naming each number's source; XP display-only; the flint extract still computes level 0 and 85 XP at curve sqrt"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "b6a318cd8df1607ee5a175d9e802c5277edde937d0b6d9edb0ce61d89029a3ba"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-26": "92a6c96d7469ff97afc10e65764ed52c12cb3863a0ed48624e6510ed4a8f9a43",
+        "core: REQUIREMENT REQ-core-38": "f7168f002fa6518ef274ca51f631107b864c4fa3254fa057203ba0bb88ab2f70",
+        "core: REQUIREMENT REQ-core-41": "5188fb5b566dc587eb206c57fd86813ef8314ae3f0d0cf4051f2b6fcaf053e92"
+      }
     }
   ],
   "reopenings": [],
