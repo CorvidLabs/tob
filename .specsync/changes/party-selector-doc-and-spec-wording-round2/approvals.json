@@ -1,0 +1,45 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796950411,
+      "digest": "8707f486562ba1724fef2b92bc3e1eeab384d933fded3e4be42b96b564f29277",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "party-selector-doc-and-spec-wording-round2",
+        "title": "Party-selector-doc-and-spec-wording-round2",
+        "description": "party-selector-doc-and-spec-wording-round2",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/TobKit/PiSessionUsage.swift",
+          "specs/core/history/",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Doc comments and the REQ-core-54 clause state the rule the code keeps (nearest within ±5s, else earliest later, newest-writer fallback); no 'never outrank' over-claim; history stubs carry one-line summaries"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "aa33879af0934986e066d83e5eaa80ae76ebc83ba6aa19b5d5448fedbd4e3019"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-54": "17d5dabec6b7bbdc236393f8dcced143415e2c21ccfb751c8237cdc7fa4a8e1a"
+      }
+    }
+  ],
+  "reopenings": []
+}

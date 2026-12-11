@@ -188,10 +188,11 @@ public enum PiSessionUsageSampler {
 }
 
 extension PiSessionUsageSampler {
-    /// The session whose header timestamp is the smallest one at or after
-    /// `anchor` — the session a terminal created at `anchor` drives (per-
-    /// terminal tok/s for terminals that share a cwd; q-3 finding 3). Nil
-    /// when the slug directory has no session at or after the anchor.
+    /// The session a terminal created at `anchor` drives (per-terminal
+    /// tok/s for terminals that share a cwd; q-3 finding 3): the header
+    /// start nearest the anchor within ±5s (clock skew); otherwise the
+    /// earliest start after anchor + 5s. Nil when no session started at or
+    /// after anchor - 5s (the caller then falls back to newest-writer).
     public static func sessionStartingClosestAfter(
         cwd: URL,
         anchor: Date,
@@ -214,7 +215,8 @@ extension PiSessionUsageSampler {
         // the terminal beat the terminal's own later session — a borrowed
         // rate with the old shape. Nearest-start keeps the skew tolerance
         // (a session starting 1s before its terminal is still its own) while
-        // never letting a far-earlier session outrank the near-own one.
+        // beyond +5s the earliest later start wins (no upper bound: pi may
+        // launch long after hc made the terminal).
         var best: (URL, Date)?
         var later: (URL, Date)?
         for entry in entries where entry.pathExtension == "jsonl" {
