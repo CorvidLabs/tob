@@ -281,6 +281,13 @@
         "where": "pi chat session 01a250fe-f803-74fe-9aa6-9dfbae9a973b, message 9443, 2026-12-11T03:37:58.494Z (2026-12-10 20:37 MST) — typed by Leif in his own chat in reply to the one-screen Gate #1 summary; recorded by the qwen4 orchestrator",
         "recorded_by": "qwen4 orchestrator (pi session)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796960927,
+      "digest": "1bfd6b0097965c0f4e609e88f20fb53d806a34eaad446abd8e24b42e1067c26d",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],
