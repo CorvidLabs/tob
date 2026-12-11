@@ -378,6 +378,83 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("FLINT"), "bare tob agent status renders the roster: \(output)")
     }
 
+    /// Runs `body` inside `withEnv`, then restores the EXACT pre-test value of
+    /// every variable `vars` names — including the ones that were unset before
+    /// the call. `withEnv`'s own restore only covers variables that already had
+    /// a value (its `saved` dictionary drops the keys whose previous value was
+    /// nil, so a previously-unset variable leaks); that gap is pre-existing and
+    /// out of scope here, but a test that points TOB_SEATS at a missing file
+    /// must not leak it into the next test in the process.
+    private func withEnvRestored(_ vars: [String: String?], _ body: () async throws -> String) async throws -> String {
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
+        for name in vars.keys {
+            if let existing = getenv(name).map({ String(cString: $0) }) {
+                previouslySet[name] = existing
+            } else {
+                previouslyUnset.append(name)
+            }
+        }
+        defer {
+            for (name, value) in previouslySet { setenv(name, value, 1) }
+            for name in previouslyUnset { unsetenv(name) }
+        }
+        return try await withEnv(vars, body)
+    }
+
+    /// Dogfood Finding 1 (2026-12-11, MINOR): with the roster empty and
+    /// TOB_SEATS overriding the seats path, the empty-roster message must name
+    /// the OVERRIDE path actually consulted — the pre-fix code printed the
+    /// hardcoded default config-home path while the roster load read the
+    /// override (REQ-core-27; 'tob daemon status' already got this right).
+    func testAgentStatusEmptyRosterMessageNamesTheSeatsOverridePath() async throws {
+        let seatsURL = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tob-q13-missing-seats-\(UUID().uuidString)", isDirectory: false)
+        // The override file does not exist: an honest empty roster (REQ-core-27).
+        let output = try await withEnvRestored([
+            "TOB_SEATS": seatsURL.path,
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
+        ]) {
+            try await runAgentStatusCapture([])
+        }
+        XCTAssertTrue(
+            output.contains("no seats configured at \(seatsURL.path)"),
+            "the empty-roster pointer names the resolved TOB_SEATS path: \(output)"
+        )
+        XCTAssertFalse(
+            output.contains(".config/tob/tob.toml"),
+            "the pointer never names the hardcoded default while TOB_SEATS is set: \(output)"
+        )
+    }
+
+    /// Dogfood Finding 1 (2026-12-11, MINOR), the TOB_CONFIG_HOME half:
+    /// without TOB_SEATS the pointer must name the config home actually
+    /// consulted, so an overridden config home moves the named path with it
+    /// (REQ-core-27).
+    func testAgentStatusEmptyRosterMessageNamesTheConfigHomeOverridePath() async throws {
+        let configHome = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-q13-config-home-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: configHome, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: configHome) }
+        try "[names]\n".write(to: configHome.appendingPathComponent("xp.toml", isDirectory: false), atomically: true, encoding: .utf8)
+        let expectedSeatsPath = configHome.appendingPathComponent("tob.toml", isDirectory: false).path
+        // TOB_SEATS explicitly unset: the config home is the only override.
+        let output = try await withEnvRestored([
+            "TOB_CONFIG_HOME": configHome.path,
+            "TOB_SEATS": nil,
+        ]) {
+            try await runAgentStatusCapture([])
+        }
+        XCTAssertTrue(
+            output.contains("no seats configured at \(expectedSeatsPath)"),
+            "the empty-roster pointer names the resolved TOB_CONFIG_HOME path: \(output)"
+        )
+        XCTAssertFalse(
+            output.contains(".config/tob/tob.toml"),
+            "the pointer never names the hardcoded default while TOB_CONFIG_HOME is set: \(output)"
+        )
+    }
+
     private func runAgentStatusCaptureNoNormalize(_ arguments: [String]) async throws -> String {
         let command = try Agent.parseAsRoot(arguments)
         if var asyncCommand = command as? AsyncParsableCommand {

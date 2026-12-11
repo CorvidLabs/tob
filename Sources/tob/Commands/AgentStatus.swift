@@ -285,9 +285,18 @@ struct AgentStatus: AsyncParsableCommand {
         // Roster mode: one line per seated character, plus the computed sources.
         // An honest empty roster (agent-safety-1 scope 2): no seats are configured,
         // so print the pointer to the one seats file and exit 0 — never a built-in
-        // example roster.
+        // example roster. The pointer names the seats path ACTUALLY resolved — the
+        // same resolution the roster load above used (TOB_SEATS, then the
+        // TOB_CONFIG_HOME config home, then the conventional default) — never a
+        // hardcoded default while an override is in effect (dogfood Finding 1,
+        // 2026-12-11; REQ-core-27).
         if roster.isEmpty {
-            return "no seats configured at \(SeatsConfig.homeDirectory.path)/tob.toml — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders"
+            let resolvedEnv = ProcessInfo.processInfo.environment
+            let resolvedSeatsPath = SeatsConfig.seatsFileURL(
+                env: resolvedEnv["TOB_SEATS"],
+                home: SeatsConfig.configHome(in: resolvedEnv)
+            ).path
+            return "no seats configured at \(resolvedSeatsPath) — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders"
         }
         let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []
