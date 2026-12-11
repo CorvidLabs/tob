@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s",
+  "slug": "the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s",
+  "title": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
+  "description": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "465b9bdea5d7aff94ada9679dbbf3305e92668bf",
+  "created_at": 1797025566,
+  "updated_at": 1797025680,
+  "affected_specs": [
+    "dashboard"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Dashboard.swift",
+    "Sources/TobKit/DashboardUsageTrend.swift",
+    "Tests/TobKitTests/DashboardTests.swift",
+    "specs/dashboard/dashboard.spec.md",
+    "changelog.d/2026-12-11-dashboard-throughput-card.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Two recorded days render two points, oldest first, the token point equal to that day's summed completion_tokens across every recorded model; the speed point equals that day's summed completion_tokens divided by its summed generation_seconds (never the mean of the models' generation_tps), and a day whose seconds sum to zero renders 0 tok/s with no nan or inf anywhere on the page; only the newest 14 recorded days render; a missing, empty or wholly unreadable usage history renders no card at all and the page still builds from <!doctype html>; a row for a model that is not on the roster still counts toward its day; the existing empty-snapshot render pin passes unchanged."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design",
+    "research"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

@@ -1,0 +1,62 @@
+# .chough/cases/dashboard.usage-trend.cases.toml — the throughput card (module dashboard).
+# Kept in this change's folder, not in .chough/cases/, until REQ-dashboard-4 exists
+# natively: `chough cases check` refuses a case that links a requirement the approved
+# delta has not materialized yet. It moves when the scope gate closes and the delta lands.
+profile = "chough-testing/1"
+module = "dashboard"
+
+[[case]]
+id = "TC-dashboard-usage-trend-weighting"
+title = "A day's speed is that day's tokens over that day's generation seconds, never the mean of the models' tok/s"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-dashboard-4"]
+paths = ["Sources/TobKit/DashboardUsageTrend.swift", "Tests/TobKitTests/DashboardTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["Rows for two days; one day carries a long orchestrator run and a short intern run whose generation_tps mean differs from the quotient; one day has zero generation seconds"]
+steps = [
+  "Collapse the rows into per-day points",
+  "Read the token point, the speed point and the model count of each day",
+  "Collapse fifteen recorded days and read which survive",
+]
+expected = [
+  "The day's token point equals its summed completion_tokens across every model, including a model that is not on the roster",
+  "The day's speed point equals summed completion_tokens divided by summed generation_seconds, and differs from the mean of the models' generation_tps",
+  "The zero-seconds day renders 0 tok/s and no rendered page contains nan or inf",
+  "Fifteen recorded days render the newest 14, oldest dropped, oldest first",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DashboardTests/test(UsageTrendWeightsTokensOverGenerationSecondsNotTheMeanOfPerModelSpeeds|UsageTrendSumsEveryRecordedModelIncludingAnUnseatedOne|UsageTrendRendersZeroTokensPerSecondWhenADayHasNoGenerationSeconds|UsageTrendKeepsTheNewestFourteenDaysAndDropsTheOldest|UsageTrendOrdersDaysOldestFirstWithEachDaysTotalCompletionTokens)"]
+expect_output = ["with 0 failures"]
+
+[[case]]
+id = "TC-dashboard-usage-trend-card-hidden-when-there-is-no-history"
+title = "A missing, empty or unreadable usage history hides the card and never fails the build"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-dashboard-4"]
+paths = ["Sources/TobKit/DashboardUsageTrend.swift", "Sources/TobKit/Dashboard.swift", "Tests/TobKitTests/DashboardTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A temp data directory: no history file, an empty history file, and a history file whose lines are all unreadable; a snapshot with and without days"]
+steps = [
+  "Read the history through the collector's lenient read in each of the three states",
+  "Render the page from a snapshot with no days and from one that carries days",
+]
+expected = [
+  "All three states yield no days and no error",
+  "The page with no days contains no throughput card and still starts <!doctype html> with the refresh meta",
+  "The page with days contains the throughput card, its two series and a per-point hover title with the full date",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DashboardTests/test(UsageTrendCollectorReadsAMissingEmptyOrUnreadableHistoryAsNoDays|TheThroughputCardRendersWhenTheSnapshotCarriesDays|UsageTrendCardIsAbsentFromAnEmptySnapshotPage)"]
+expect_output = ["with 0 failures"]
