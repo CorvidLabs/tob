@@ -289,6 +289,25 @@ final class XpSourcesTests: XCTestCase {
         XCTAssertEqual(bySeat["glm53"]?.requests, 0)
     }
 
+    /// corvid-agent round-7 nit: a live seat literally named like an alias key
+    /// keeps its own model ownership — the [names] map pays only legacy names.
+    func testLiveSeatRequestsResolverKeepsALiveSeatNamedLikeAnAliasKey() {
+        let xp = XpSourcesConfig.default  // ships flint → bonsai
+        let resolve = AgentStatus.requestsResolver(renderedIds: ["flint", "bonsai"], xp: xp)
+        XCTAssertEqual(resolve("flint"), "flint", "a live seat named flint reads as itself, map or no map")
+        XCTAssertEqual(resolve("qwen38"), "qwen4", "a legacy name still aliases")
+        let bySeat = AgentStatus.requestsBySeat(
+            usageModels: [model("omlx/Bonsai-2.5-27B-mlx-2bit", 61)],
+            members: [(key: "flint", modelID: "omlx/Bonsai-2.5-27B-mlx-2bit"), (key: "bonsai", modelID: "omlx/Bonsai-2.5-27B-mlx-2bit")],
+            resolve: resolve
+        )
+        // Both keys are live ids here, so the model has two owners — a shared
+        // total pays nobody. The point of the pin: flint is NOT silently
+        // merged into bonsai (which would leave ONE owner and pay bonsai).
+        XCTAssertEqual(bySeat["flint"]?.shared, true)
+        XCTAssertEqual(bySeat["bonsai"]?.shared, true)
+    }
+
     func testNameMapAppliesToModelOwners() {
         let bySeat = AgentStatus.requestsBySeat(
             usageModels: [model("omlx/Legacy-27B", 9)],
