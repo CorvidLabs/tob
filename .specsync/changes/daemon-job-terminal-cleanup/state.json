@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "daemon-job-terminal-cleanup",
+  "slug": "daemon-job-terminal-cleanup",
+  "title": "Daemon-job-terminal-cleanup",
+  "description": "daemon-job-terminal-cleanup",
+  "kind": "feature",
+  "state": "draft",
+  "base_commit": "07b7db377983351c01289eeb7ee26f28147d467d",
+  "created_at": 1796973464,
+  "updated_at": 1796973464,
+  "affected_specs": [],
+  "affected_paths": [],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {}
+}

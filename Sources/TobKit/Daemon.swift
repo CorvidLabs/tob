@@ -458,49 +458,6 @@ public struct DaemonLock {
 
 // MARK: - runner
 
-/// The outcome of driving one job, for logging and state.
-public struct DaemonJobResult: Sendable, Equatable {
-    public let job: String
-    public let seat: String
-    public let schedule: String
-    public let outcome: String
-    /// Fixed reason class for the log line (REQ-daemon-6): seat-unresolved,
-    /// spawn-failed, wait-failed, daemon-error, unknown — never seat output.
-    public let reason: String?
-    /// Bounded, single-line detail for `daemon-state.json` only; never logged.
-    public let detail: String?
-
-    public init(job: String, seat: String, schedule: String, outcome: String, reason: String? = nil, detail: String? = nil) {
-        self.job = job
-        self.seat = seat
-        self.schedule = schedule
-        self.outcome = outcome
-        self.reason = reason
-        self.detail = DaemonJobResult.sanitize(detail)
-    }
-
-    /// Single-line, bounded: the state file must stay parseable and the
-    /// detail must never carry a seat's multi-line output.
-    static func sanitize(_ text: String?) -> String? {
-        guard var t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
-        t = t.replacingOccurrences(of: "\r\n", with: " ")
-            .replacingOccurrences(of: "\n", with: " ")
-            .replacingOccurrences(of: "\r", with: " ")
-        if t.count > 200 { t = String(t.prefix(200)) + "…" }
-        return t
-    }
-
-    /// The one log line for this run (REQ-daemon-6: timestamp, job, seat,
-    /// schedule, outcome, fixed reason class — never task text, cwd, seat
-    /// output, or environment).
-    public func logLine(now: Date = Date()) -> String {
-        let formatter = ISO8601DateFormatter()
-        var line = "\(formatter.string(from: now)) job=\(job) seat=\(seat) schedule=\(schedule) outcome=\(outcome)"
-        if let reason, !reason.isEmpty { line += " reason=\(reason)" }
-        return line
-    }
-}
-
 /// Drives due jobs through the harness trait: resolve the seat, spawn it with
 /// the job's task, wait, record, log. Generic over the harness so tests drive
 /// the real runner with a stub (REQ-daemon-7).
@@ -635,22 +592,44 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
             sessionTag: "tob-daemon-\(job.name)"
         )
         let cwdURL = job.cwd.isEmpty ? nil : URL(fileURLWithPath: (job.cwd as NSString).expandingTildeInPath, isDirectory: true)
+        let sessionID: H.SessionID
         let turn: H.TurnHandle
         do {
-            (_, turn) = try harness.spawn(
+            (sessionID, turn) = try harness.spawn(
                 name: AgentCommandHarness.spawnName(for: seat),
                 task: job.task,
                 cwd: cwdURL,
                 options: options
             )
         } catch {
-            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "spawn-failed", detail: plainReason(error))
+            // REQ-daemon-8: the machine-side error reaches the daemon's stderr
+            // error channel — one sanitized line, job + reason only (never task
+            // text, cwd, seat output or env, REQ-daemon-6). Without it a spawn
+            // failure is invisible: the 2026-12-12 name_taken debug needed a
+            // patched build to see what one line would have said.
+            let reason = plainReason(error)
+            FileHandle.standardError.write(Data("tob daemon: job \(job.name) spawn-failed: \(reason)\n".utf8))
+            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "spawn-failed", detail: reason)
         }
         do {
             let outcome = try harness.wait(turn, timeout: jobTimeout)
+            // REQ-daemon-8: the daemon owns the job's terminal — after the run
+            // settles (any outcome) it kills the session, best-effort. A herdr
+            // terminal stays alive after its turn finishes, so without the kill
+            // the seat's fixed spawn name (tob-<seat>) stays taken and every
+            // later run of that seat fails with hc's name_taken (live finding:
+            // one success per seat, ever). A kill failure never changes the
+            // recorded outcome.
+            try? harness.kill(sessionID)
             return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: outcomeWord(outcome), detail: outcomeDetail(outcome))
         } catch {
-            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "wait-failed", detail: plainReason(error))
+            // The wait failed (e.g. the job timeout): the terminal may still be
+            // working. Kill it too — the next run needs the name, and a
+            // timed-out nightly job should not run forever.
+            try? harness.kill(sessionID)
+            let reason = plainReason(error)
+            FileHandle.standardError.write(Data("tob daemon: job \(job.name) wait-failed: \(reason)\n".utf8))
+            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "wait-failed", detail: reason)
         }
     }
 
