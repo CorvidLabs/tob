@@ -198,6 +198,9 @@ public struct DashboardSnapshot: @unchecked Sendable {
     /// The daemon's bounded run history (q-9; the data `tob daemon status`
     /// renders): newest last in the state file, rendered newest-first.
     public var daemonRuns: [DashboardDaemonRun] = []
+    /// The daily usage history collapsed per day (REQ-dashboard-4, q-13-2):
+    /// oldest first, empty when the history file holds no day.
+    public var usageTrend: [DashboardUsageDay] = []
     public init() {}
 }
 
@@ -336,6 +339,7 @@ public enum DashboardCollector {
            let notes = try? JSONDecoder().decode(DashboardNotes.self, from: data) { s.notes = notes }
         s.github = github(repo: paths.repo, state: &state, now: now)
         s.daemonRuns = daemonRuns(stateDirectory: DaemonCore.stateDirectoryURL(config: nil))
+        s.usageTrend = usageTrend(at: OmlxUsageHistory.fileURL(env: ProcessInfo.processInfo.environment["TOB_USAGE"], home: FileManager.default.homeDirectoryForCurrentUser))
         s.comfyUp = await comfyUp()
         if let attrs = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory()),
            let free = attrs[.systemFreeSize] as? NSNumber { s.diskFreeBytes = free.doubleValue }
@@ -736,6 +740,7 @@ public enum DashboardRenderer {
         <section class='row r1'>
          <div class=card><h2>Team and server <span>live</span></h2>\(nodeDiagram(s, roster: roster))</div>
          <div class=card><h2>oMLX today <span>by model</span></h2>\(charts)<div style='margin-top:auto'>\(trends)</div></div>
+         \(dashboardUsageTrendCard(s.usageTrend))
          <div class=card><h2>Model downloads</h2>\(dl)<h2 style='margin-top:6px'>\(esc(s.pi.configured ? s.pi.title : "Agent task")) <span>\(esc(s.pi.issue ?? ""))</span></h2>\(pi)</div>
         </section>
         <section class='row r2'>
@@ -757,7 +762,7 @@ public enum DashboardRenderer {
     .muted{color:var(--muted)}i{font-style:normal}code{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2)}.cap{color:var(--muted);font-size:11px}.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .kpis{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}.kpi{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:8px 12px;min-width:0}
     .kpi .k{color:var(--ink2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi .v{font-size:22px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}.kpi .s{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .row{display:grid;gap:10px;min-height:0}.r1{grid-template-columns:1.45fr 1fr 1fr}.r2{grid-template-columns:1.1fr 1.25fr .95fr}
+    .row{display:grid;gap:10px;min-height:0}.r1{grid-template-columns:1.3fr .95fr .8fr .95fr}.r2{grid-template-columns:1.1fr 1.25fr .95fr}
     .card{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:10px 12px;min-height:0;overflow:hidden;display:flex;flex-direction:column}
     .card h2{font-size:12.5px;margin:0 0 6px;font-weight:650;display:flex;justify-content:space-between;gap:8px}.card h2 span{font-weight:400;color:var(--muted)}
     .chart{width:100%;height:auto;display:block}.nodes{flex:1;min-height:0;height:100%}

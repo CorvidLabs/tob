@@ -5,40 +5,58 @@ artifact: testing
 
 # Testing
 
-Nothing has run yet: the change is a draft held at its scope gate, so there is
-no implementation and no evidence. This file is the plan the build and test
-stages fill in with real commands and their real exit codes.
+## What was run (real commands, real exit codes)
 
-## What will be run
+- `swift test --filter DashboardTests` — **26 tests, 0 failures**, exit 0. That
+  is the 18 pins the module had plus the 8 new ones below.
+- `fledge run test` (the repository's lane) — **766 tests, 1 test skipped,
+  0 failures in 134.1 s**, exit 0.
+- `fledge run lint` → `python3 tools/lint_limits.py` — **clean**, exit 0:
+  "every file under 800 lines, every function at complexity 15 or under".
+  `Sources/TobKit/Dashboard.swift` is 786 lines of its 800 after the three added
+  lines; the new logic is `Sources/TobKit/DashboardUsageTrend.swift` (156 lines).
+- `fledge run fmt` — **no such task** in this repository (exit 1, `Unknown task
+  'fmt'`; the available tasks are build/test/lint and the tob verbs). Nothing to
+  run, so nothing was claimed.
+- **The real page, not only the helpers** (TOB-9). Built with
+  `.build/debug/tob dashboard run --once` against temp data directories pointed
+  at fixture histories through `$TOB_USAGE`:
+  - a three-day fixture (8 rows, 2–3 models a day) → the card renders with both
+    series, `12-09 → 12-11`, `674K` tokens and `63 tok/s` for the newest day,
+    and a hover title per day (`2026-12-11 · 674K tokens · 63 tok/s · 3 models`);
+  - a one-day fixture → the value line and no graph (`Tokens per day · 12-11
+    674K`, `Weighted speed · 12-11 63 tok/s`, "1 day · …");
+  - an empty directory → **zero** occurrences of "Throughput" in the page, and
+    the build still exits 0.
+  Each page was rendered in headless Chrome and looked at (`--screenshot`), so
+  the layout was seen, not asserted: the card sits after "oMLX today", nothing
+  wraps, and the numbers read as text.
 
-- `swift test --filter DashboardTests` after each step, then the full `swift test`
-  before the review gate. The pre-change suite is the baseline; the new pins are
-  counted against it, never folded into it silently.
-- `python3 tools/lint_limits.py` — the file ceiling is why the new logic is a new
-  file (`Sources/TobKit/Dashboard.swift` is 781 of the 800 allowed lines today).
-- `chough cases check`.
-- One real build of the page: `tob dashboard run --once` with a data directory
-  pointed at a two-day fixture, then read the emitted `index.html` for the card,
-  its two series and its absence in the empty case (TOB-9: the render is observed
-  through the command, not only through the pure helpers).
+## The pins
 
-## Pins the dispatch and the requirement name
-
-- **Weighting, not averaging.** A fixture where the mean of the models'
-  `generation_tps` differs from tokens ÷ seconds. The mean is the wrong answer;
-  the pin asserts the quotient. Mutation-checked by averaging in the code and
-  watching the pin fail.
-- **Zero generation seconds** renders `0` tok/s and no `nan`/`inf` anywhere in the
-  rendered page.
-- **Window.** Fifteen recorded days render fourteen, the oldest dropped.
-- **Order and sum.** Two days render oldest first; the token point equals that
-  day's summed `completion_tokens`.
-- **Degradation, three ways.** Missing file, empty file, and a file whose lines
-  are all unreadable each yield no card and a page that still starts
-  `<!doctype html>`. The collector's read is driven directly against a temp file,
-  so the tolerant path is tested where it really runs.
-- **Old input still reads.** `OmlxUsageHistory.read(at:)` is unchanged; the pins
-  that cover it keep passing, and a `daily.jsonl` written by the shipped
-  recorder (the nine keys, snake_case) decodes into days without a new reader.
-- **The empty-snapshot pin is untouched** and still passes: no days means no card,
-  so `testFullPageRendersFromAnEmptySnapshot` needs no edit.
+- **Weighting, not averaging** — `testUsageTrendWeightsTokensOverGenerationSecondsNotTheMeanOfPerModelSpeeds`
+  uses the live 2026-12-11 rows: 673 733 tokens / 10 648 s = 63.27 tok/s, and
+  the mean of the three reported speeds is 61.0, so the two cannot be confused.
+  **Mutation-checked**: dividing the day's seconds by the model count (which
+  turns the quotient into a per-model mean) fails this pin at 189.8 vs 63.27,
+  and also the unseated-sum pin; restoring the file makes both pass again.
+- **Zero generation seconds** — `…RendersZeroTokensPerSecondWhenADayHasNoGenerationSeconds`
+  asserts `0` and no `nan`/`inf` in the card. Mutation-checked too: clamping the
+  seconds to 1 fails it (500 vs 0).
+- **Every model counts** — `…SumsEveryRecordedModelIncludingAnUnseatedOne`.
+- **Window and order** — `…KeepsTheNewestFourteenDaysAndDropsTheOldest`
+  (sixteen real calendar days → fourteen, `2026-11-19` … `2026-12-02`) and
+  `…OrdersDaysOldestFirstWithEachDaysTotalCompletionTokens`.
+- **Degradation, three ways, through the real read** —
+  `…CollectorReadsAMissingEmptyOrUnreadableHistoryAsNoDays` drives
+  `DashboardCollector.usageTrend(at:)` against a temp file: no file, an empty
+  file, non-row lines, and then a line in the exact shape the shipped recorder
+  writes (which does decode, to 138 923 tokens and 56.0 tok/s). The old input
+  still reads: no change to `OmlxUsageHistory`.
+- **Render and absence** — `testTheThroughputCardRendersWhenTheSnapshotCarriesDays`
+  (title, both days, the full date in a hover title, the `÷` rule caption, an
+  SVG series, no `<script`, the doctype and the refresh meta) and
+  `testUsageTrendCardIsAbsentFromAnEmptySnapshotPage`.
+- **Old behaviour untouched** — `testFullPageRendersFromAnEmptySnapshot` and
+  every other pre-existing pin pass unedited; `OmlxUsageHistoryTests` is
+  untouched and green inside the full suite.

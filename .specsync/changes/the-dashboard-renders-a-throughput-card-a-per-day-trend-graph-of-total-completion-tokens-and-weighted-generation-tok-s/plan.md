@@ -18,9 +18,11 @@ so it is testable without a server, a browser or the live file.
      [DashboardUsageDay]` — group by `date`, sum `completionTokens` and
      `generationSeconds`, `weightedTps = seconds > 0 ? tokens / seconds : 0`,
      sort by date ascending, keep the newest `limit`. Pure, no clock, no file.
-   - `dashboardUsageDayEpoch(_ date: String) -> Double?` — the day's noon as
-     epoch seconds, for the graph's x axis; nil on an unparseable date (such a
-     row is skipped, never plotted at 0).
+   - `dashboardUsageDayLabel(_:)` — `yyyy-MM-dd` as the page's short `MM-dd`
+     label. (The plan first named a date→epoch helper for the x axis; the build
+     spaces recorded days evenly and puts the real date in the hover title and
+     the span in the head line, so no epoch conversion is needed and none was
+     added.)
    - `dashboardUsageTrendCard(_ days: [DashboardUsageDay]) -> String` — the card
      markup, or `""` for no days. Two day-granularity series (tokens, tok/s)
      drawn with the page's existing SVG classes, a `<title>` per point carrying
@@ -29,10 +31,11 @@ so it is testable without a server, a browser or the live file.
      day renders as the last-value line, not a graph. No new CSS.
 2. **`Sources/TobKit/Dashboard.swift`.** `DashboardSnapshot` gains
    `usageTrend: [DashboardUsageDay] = []`; `DashboardCollector.collect` sets it
-   from `dashboardUsageTrend(OmlxUsageHistory.read(at:
-   OmlxUsageHistory.fileURL(env:home:)).rows)` behind a `try?`; `html()` inserts
-   the card after the "oMLX today" card. Roughly five added lines, which keeps
-   the file under the 800-line lint ceiling (it is 781 today).
+   from `usageTrend(at:)`, the lenient read in the new file, over
+   `OmlxUsageHistory.fileURL(env:home:)`; `html()` interpolates
+   `dashboardUsageTrendCard(s.usageTrend)` after the "oMLX today" card and the
+   `.r1` grid takes a fourth, narrower column for it. Five added lines, which
+   keeps the file under the 800-line lint ceiling (786 of 800 after the change).
 3. **Tests** in `Tests/TobKitTests/DashboardTests.swift` beside the daemon-run
    pins, including one that drives the collector's read against a temp file (the
    real path, per TOB-9) and the unchanged empty-snapshot pin.

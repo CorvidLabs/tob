@@ -1,6 +1,6 @@
 ---
 id: the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s
-state: draft
+state: verifying
 type: feature
 base_commit: 465b9bdea5d7aff94ada9679dbbf3305e92668bf
 ---

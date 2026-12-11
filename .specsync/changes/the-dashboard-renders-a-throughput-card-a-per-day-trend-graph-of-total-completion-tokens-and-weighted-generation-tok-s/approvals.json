@@ -1,4 +1,50 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797026848,
+      "digest": "f7c48d7b8f61f37d85df0170fa10f15c52f48b1b3e58856431739766e8343c77",
+      "note": "Approved by 0xLeif at the Chough gate \"Leif's scope approval of the change definition (native change the-dashboard-renders-a-throughput-card…, 'chough change ready' clean) covering: the new REQ-dashboard-4, the weighted-average rule, the all-models counting, the 14-day window, and the tob-side files\": \"Yes\" (pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 778, 2026-12-11T22:07:15.058Z). Relayed and recorded by pi agent (GLM orchestrator seat, session 2026-12-11-q17-dashboard-tokps) at 2026-12-11T22:07:27Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s",
+        "title": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
+        "description": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Sources/TobKit/DashboardUsageTrend.swift",
+          "Tests/TobKitTests/DashboardTests.swift",
+          "changelog.d/2026-12-11-dashboard-throughput-card.md",
+          "specs/dashboard/dashboard.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Two recorded days render two points, oldest first, the token point equal to that day's summed completion_tokens across every recorded model; the speed point equals that day's summed completion_tokens divided by its summed generation_seconds (never the mean of the models' generation_tps), and a day whose seconds sum to zero renders 0 tok/s with no nan or inf anywhere on the page; only the newest 14 recorded days render; a missing, empty or wholly unreadable usage history renders no card at all and the page still builds from <!doctype html>; a row for a model that is not on the roster still counts toward its day; the existing empty-snapshot render pin passes unchanged."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "8df6044230c188fb653687efc4718611df8b83f569493e025469e5c53be2720e"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes",
+        "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 778, 2026-12-11T22:07:15.058Z",
+        "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-q17-dashboard-tokps)"
+      }
+    }
+  ],
   "reopenings": []
 }

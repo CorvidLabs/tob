@@ -1,7 +1,9 @@
 # .chough/cases/dashboard.usage-trend.cases.toml — the throughput card (module dashboard).
-# Kept in this change's folder, not in .chough/cases/, until REQ-dashboard-4 exists
-# natively: `chough cases check` refuses a case that links a requirement the approved
-# delta has not materialized yet. It moves when the scope gate closes and the delta lands.
+# REQ-dashboard-4 (quest q-13-2). The plan first kept this file in the change's folder
+# on the belief that `chough cases check` refuses a case whose requirement is not in
+# the canonical spec yet; measured on 2026-12-11 it does not — the check is valid with
+# the requirement held only in the session's approved delta — so the cases live here,
+# where `chough cases select` and `chough cases run` can reach them.
 profile = "chough-testing/1"
 module = "dashboard"
 
