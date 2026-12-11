@@ -22,7 +22,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-7**  tob is written Swift first: Swift, then Rust, then shell glue, and Python or TypeScript only where the ecosystem requires it, such as diffusers or Pi extensions.
 - **TOB-8**  Each job is one tob command, such as `tob vault` or `tob image 3d`, not a separate script.
 - **TOB-9**  tob's tests exercise the real behaviour, such as the command handlers and the real search backend, not only pure helpers.
-- **TOB-10**  Agent characters earn XP for correct tob usage: a tob command that writes pays the character named by --as <seat> (or TOB_AS), never a read, never an unnamed human; one award per (seat, verb, target) with a 20-row daily cap beyond which usage records honestly unpaid.
+- **TOB-10**  Agent characters earn XP for correct tob usage: a tob command that writes pays the character named by --as <seat> (or TOB_AS), never a read, never an unnamed human; one award per (seat, verb, target); no daily cap by default (Leif, 2026-12-11: "unlock it... why would we lock it at a certain amount to discourage its use?"); an operator may set one in xp.toml, beyond which usage records honestly unpaid.
 - **TOB-11**  tob should be the daemon and then it drive all of it
 - **TOB-12**  tob shows me which agents are working and lets me cap how many may work at once
 - **TOB-13**  tob keeps a queue of work that I add to with one command and the daemon runs
