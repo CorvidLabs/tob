@@ -1,6 +1,6 @@
 ---
 id: dashboard-coordinator-node-round4-render-and-pin-fixes
-state: verifying
+state: archived
 type: feature
 base_commit: f82b9f67db34ca8bf278557c9837f5433242b30c
 ---

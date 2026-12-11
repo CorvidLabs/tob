@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "dashboard-coordinator-node-round4-render-and-pin-fixes",
+  "implementation_commit": "cedcac5574ef6bb56d52656aacff3537c7ab76dd",
+  "implementation_tree": "8dabf0e9e62249843e54fb04d74a36173c54de45",
+  "contract_digest": "05639970262d0a2b6b04188a1de2aa830686a68a1459ddac2a6f386f1fd21155",
+  "workspace_digest": "befee5054c0acbe4bb0f9b27d4721ee26d8da719ba1172026ddb29408c632000",
+  "closing_digest": "3bac5ffcefc69014b647ac94d4d34c48569fce3689b555fcea2266e27c2a8fb7",
+  "review_digest": "16d83f225f3b49d04059ea6bdde307e157fc6f8382650561452fbe2063665df6",
+  "finalization_digest": "ed5f372f8f28b67e5624e9b2130e39bb21a40d50fc02f8951b4872dcac197045",
+  "timestamp": 1796949610
+}
