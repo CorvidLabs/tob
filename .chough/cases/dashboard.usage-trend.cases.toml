@@ -22,13 +22,13 @@ setup = ["Rows for two days; one day carries a long orchestrator run and a short
 steps = [
   "Collapse the rows into per-day points",
   "Read the token point, the speed point and the model count of each day",
-  "Collapse fifteen recorded days and read which survive",
+  "Collapse sixteen recorded days and read which survive",
 ]
 expected = [
   "The day's token point equals its summed completion_tokens across every model, including a model that is not on the roster",
   "The day's speed point equals summed completion_tokens divided by summed generation_seconds, and differs from the mean of the models' generation_tps",
   "The zero-seconds day renders 0 tok/s and no rendered page contains nan or inf",
-  "Fifteen recorded days render the newest 14, oldest dropped, oldest first",
+  "Sixteen recorded days render the newest 14 and drop the oldest two, oldest first",
 ]
 
 [case.bind]
