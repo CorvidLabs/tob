@@ -359,16 +359,20 @@ public enum CharacterCompute {
             liveSeats: liveSeats
         )
 
+        // REQ-core-26: the evidence total is the scorecard proxy awards PLUS
+        // the ledger awards of REQ-core-38/41 — completion, review_verdict AND
+        // usage all count into the level XP (corvid-agent round-7 item 1:
+        // usage awards were silently dropped before this fix; the tob-use bar
+        // is the VIEW over the same awards, never a second payment).
         var xp = 0
         var tasksCompleted = 0
         var tasksCompletedProvenance: [String] = []
-        for award in awards where award.kind == "completion" {
+        for award in awards {
             xp += award.value
-            tasksCompleted += 1
-            tasksCompletedProvenance.append(award.evidence)
-        }
-        for award in awards where award.kind == "review_verdict" {
-            xp += award.value
+            if award.kind == "completion" {
+                tasksCompleted += 1
+                tasksCompletedProvenance.append(award.evidence)
+            }
         }
 
         let runtimeXP = runtime?.xp ?? 0

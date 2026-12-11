@@ -347,4 +347,32 @@ extension UsageXPTests {
         XCTAssertEqual(workItem?.target, "hi")
         XCTAssertEqual(Tob.usageWorkItemKey(verb: "agent-send", target: "hi"), "usage:agent-send:hi")
     }
+
+    /// corvid-agent round-7 item 1: REQ-core-26 says the evidence total is the
+    /// scorecard proxy awards PLUS the ledger awards of REQ-core-38/41 — so a
+    /// witnessed usage award counts into the LEVEL XP exactly once, and the
+    /// tob-use bar is the view over the same award (never a second payment).
+    func testUsageAwardCountsIntoLevelXPExactlyOnce() throws {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "🌱", modelId: "omlx/Bonsai-2.5-27B-mlx-2bit", seat: "flint")
+        let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 0)
+        let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
+        let usage = EvidenceLedgerEvent(seq: 1, ts: "\(day)T10:00:00Z", actor: "flint", kind: "usage", workItem: "usage:quest-log:q-20", claim: "correct tob usage", evidence: "usage:quest-log:q-20", witness: "tob/0.6.0", prevHash: "h", witnessed: true)
+
+        let bare = CharacterCompute.state(character: flint, rows: [], source: source)
+        XCTAssertEqual(bare.xp, 0)
+
+        let withUsage = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [usage], liveSeats: ["flint"])
+        XCTAssertEqual(withUsage.xp, EvidenceLedger.awardValue(forEvent: usage), "the witnessed usage award counts into the level XP")
+
+        // A duplicate of the same work item dedups to one award — the level
+        // does not move twice.
+        let duplicate = EvidenceLedgerEvent(seq: 2, ts: "\(day)T11:00:00Z", actor: "flint", kind: "usage", workItem: "usage:quest-log:q-20", claim: "correct tob usage", evidence: "usage:quest-log:q-20", witness: "tob/0.6.0", prevHash: "h", witnessed: true)
+        let withDuplicate = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [usage, duplicate], liveSeats: ["flint"])
+        XCTAssertEqual(withDuplicate.xp, withUsage.xp, "the same (beneficiary, kind, work item) pays once")
+
+        // A DIFFERENT work item pays again.
+        let other = EvidenceLedgerEvent(seq: 3, ts: "\(day)T12:00:00Z", actor: "flint", kind: "usage", workItem: "usage:quest-log:q-21", claim: "correct tob usage", evidence: "usage:quest-log:q-21", witness: "tob/0.6.0", prevHash: "h", witnessed: true)
+        let withOther = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [usage, other], liveSeats: ["flint"])
+        XCTAssertEqual(withOther.xp, withUsage.xp + (EvidenceLedger.awardValue(forEvent: other) ?? 0))
+    }
 }

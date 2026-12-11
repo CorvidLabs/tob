@@ -36,3 +36,15 @@ Ruled out: putting the weights in `tob.toml` (mixes roster with economy), derivi
   counts per RESOLVED seat — a character paying through both a legacy alias and its real
   seat could show n/cap-today above the cap in the bar. The ledger's appends stay honestly
   capped per raw name; the bar's row count is a view. Contrived; left as-is for this change.
+
+## Post-archive note (corvid-agent round-7 item 2)
+
+The archived acceptance criteria say "confidence 0 pays 0" — pre-floor wording from the
+change's creation, before Leif's review round established the floor behavior. The approved
+delta, the living `specs/core/requirements.md` (REQ-core-38: confidence 0 on a witnessed
+change pays the floor 0.25; a bare unwitnessed done pays 0; full_at pays the full award)
+and the shipped code (`testConfidenceZeroOnAWitnessedRealAttemptPaysTheFloor`) all say
+floor. The AC digest above is historical and NOT corrected by editing this archive; the
+next SpecSync change touching REQ-core-38 should carry the corrected AC text:
+"confidence 0 on a witnessed change pays the floor (0.25); a bare unwitnessed done pays 0;
+confidence at full_at pays the full award".
