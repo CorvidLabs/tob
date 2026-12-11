@@ -18,6 +18,43 @@
       "requirement_ids": [
         "REQ-daemon-8"
       ]
+    },
+    {
+      "timestamp": 1796997823,
+      "commit": "133ed7a483d4a9c3ee9a8ad6256f3a1166f4c6e4",
+      "contract_digest": "1513f41e08379daa1d331f3784969aec4cb9f7fa72ba389ac809948f761f9879",
+      "execution_digest": "b2c47655657e1b5c7fd78bccc01d932bdd240fa4d3f59091763ba085289e49f5",
+      "workspace_digest": "413ecacc90e0ef79d3eef4be681c289d4d712fc48146059e9db925a78d1a3109",
+      "passed": false,
+      "commands": [
+        {
+          "command": "specsync check --spec daemon",
+          "success": false,
+          "exit_code": 1,
+          "output": "requirement ID `REQ-daemon-8` appears 2 times in specs/daemon/requirements.md"
+        }
+      ],
+      "requirement_ids": [
+        "REQ-daemon-8"
+      ]
+    },
+    {
+      "timestamp": 1796997852,
+      "commit": "133ed7a483d4a9c3ee9a8ad6256f3a1166f4c6e4",
+      "contract_digest": "1513f41e08379daa1d331f3784969aec4cb9f7fa72ba389ac809948f761f9879",
+      "execution_digest": "57a11702a2232131684aafab1fa9db3fc11939f9c3290af5566b36ee0bbecabf",
+      "workspace_digest": "b747c22a28b455e3f4b3755111eea1e1e0d5dbc0ecd8bc38bca01acbd255c84e",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-daemon-8"
+      ]
     }
   ]
 }

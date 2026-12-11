@@ -85,6 +85,86 @@
         "where": "pi chat session 01a250fe-f803-74fe-9aa6-9dfbae9a973b, message 10112, 2026-12-11T14:00:59.315Z",
         "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-daemon-job-terminal-cleanup)"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796997819,
+      "digest": "1513f41e08379daa1d331f3784969aec4cb9f7fa72ba389ac809948f761f9879",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "daemon-job-terminal-cleanup",
+        "title": "Daemon-job-terminal-cleanup",
+        "description": "daemon-job-terminal-cleanup",
+        "kind": "feature",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Daemon.swift",
+          "Sources/TobKit/DaemonJobResult.swift",
+          "Tests/TobKitTests/DaemonTests.swift",
+          "specs/daemon/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "After a settled daemon job run (any wait outcome) the harness records a kill of the spawned session; a wait failure also kills; a kill failure never changes the recorded outcome; a spawn failure kills nothing and writes one sanitized stderr line naming the job and the error, with no task text; swift test pins all of these (DaemonTests, stub harness)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "bb5b56fdae662c13c4ae854c5fe5d25c7d941dc77d0962e6d99ba9b340b95643"
+      },
+      "approved_delta_bases": {
+        "daemon: REQUIREMENT REQ-daemon-8": "8c9dbe969873e8bfa5e0de11c9553dc537c76d5a6fa69e48979707e2e81b1e1d"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1796997851,
+      "digest": "1513f41e08379daa1d331f3784969aec4cb9f7fa72ba389ac809948f761f9879",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "daemon-job-terminal-cleanup",
+        "title": "Daemon-job-terminal-cleanup",
+        "description": "daemon-job-terminal-cleanup",
+        "kind": "feature",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Daemon.swift",
+          "Sources/TobKit/DaemonJobResult.swift",
+          "Tests/TobKitTests/DaemonTests.swift",
+          "specs/daemon/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "After a settled daemon job run (any wait outcome) the harness records a kill of the spawned session; a wait failure also kills; a kill failure never changes the recorded outcome; a spawn failure kills nothing and writes one sanitized stderr line naming the job and the error, with no task text; swift test pins all of these (DaemonTests, stub harness)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "e9d8eb1a39ad9a6ec4262eca9266082ae9d8a5d6c68a9c649221d90f830c6198"
+      },
+      "approved_delta_bases": {
+        "daemon: REQUIREMENT REQ-daemon-8": "0770a413bac5a65263fdd30ede7726a776ab3811a34ae8baf75c23a390b1b8b9"
+      }
     }
   ],
   "reopenings": []
