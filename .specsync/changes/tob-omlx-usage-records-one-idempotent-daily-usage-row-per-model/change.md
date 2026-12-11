@@ -1,6 +1,6 @@
 ---
 id: tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model
-state: draft
+state: verifying
 type: feature
 base_commit: f378425e16e74dbf754866de1fb2cb23d8db2d32
 ---
