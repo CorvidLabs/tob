@@ -1,6 +1,6 @@
 ---
 id: daemon-job-terminal-cleanup
-state: draft
+state: verifying
 type: feature
 base_commit: 07b7db377983351c01289eeb7ee26f28147d467d
 ---

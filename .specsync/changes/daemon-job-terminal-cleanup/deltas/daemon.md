@@ -1,8 +1,8 @@
 # Delta — daemon-job-terminal-cleanup
 
-## Module: daemon
+## Modified
 
-### The behavior change (REQ-daemon-4/5 amendment, new requirement REQ-daemon-8)
+### REQUIREMENT REQ-daemon-8
 
 **Finding (live, 2026-12-11 ~23:50–00:20 MST):** daemon jobs are not repeatable.
 `DaemonCore.runJob` spawns each job's terminal under the seat's FIXED spawn name
@@ -21,6 +21,12 @@ stays taken. Evidence:
 - Consequence: each seat's daemon job can succeed at most ONCE until the stale
   terminal dies by outside intervention.
 
+Acceptance Criteria:
+- After a settled run (any outcome) the harness records a kill of the spawned session; a kill failure leaves the recorded outcome unchanged.
+- A wait failure (timeout) still kills the session.
+- A spawn-failed run writes one stderr line naming the job and the sanitized error, with no task text.
+- `swift test` pins all of these against the stub harness (DaemonTests).
+
 **Fix:** the daemon cleans up the terminal it owns after the run settles. In
 `DaemonCore.runJob`: capture the spawn's sessionID (currently discarded as
 `_`), and after `harness.wait` settles — on ANY outcome (done, blocked, error,
@@ -36,7 +42,7 @@ outcome, or a wait failure), the daemon SHALL kill the job's spawned session
 recorded outcome or reason), so the seat's spawn name is free for the next run
 and a report-only job leaves no terminal behind.
 
-**Second finding (same live debug):** `spawn-failed` / `seat-unresolved`
+**Second finding (same live debug, part of this requirement):** `spawn-failed` / `seat-unresolved`
 results carry a sanitized single-line `detail` (`plainReason`), but nothing
 persists it — the state file encodes only at/job/outcome/slot, and the daemon
 log line omits it. Tonight's diagnosis required a throwaway patched build; the

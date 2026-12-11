@@ -4,6 +4,7 @@ version: 1
 status: draft
 files:
   - Sources/TobKit/Daemon.swift
+  - Sources/TobKit/DaemonJobResult.swift
   - Sources/tob/Commands/Daemon.swift
   - Tests/TobKitTests/DaemonTests.swift
 
