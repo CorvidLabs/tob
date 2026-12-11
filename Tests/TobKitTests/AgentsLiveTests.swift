@@ -163,9 +163,24 @@ final class AgentsLiveTests: XCTestCase {
         base_url = "http://127.0.0.1:9/v1"
         api_key_ref = "test-only"
         """.write(to: configDir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
-        // A checkout: any dir with a .git so the writer guard WOULD claim.
+        // A REAL checkout, pre-seeded with a live holder (this test process):
+        // if the writer guard ran before the cap check, the refusal would be
+        // the guard's "held by another live agent", not the cap's — the
+        // stderr assertion then fails, so the ORDER is pinned, not just the
+        // refusal (corvid-agent, PR #122 round 2). An empty .git would make
+        // gitDirectory() bail and the ordering assertion can't fail.
         let checkout = home.appendingPathComponent("checkout", isDirectory: true)
-        try FileManager.default.createDirectory(at: checkout.appendingPathComponent(".git", isDirectory: true), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: checkout, withIntermediateDirectories: true)
+        let gitInit = Process()
+        gitInit.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        gitInit.arguments = ["init", "-q", checkout.path]
+        try gitInit.run(); gitInit.waitUntilExit()
+        XCTAssertEqual(gitInit.terminationStatus, 0, "git init of the probe checkout failed")
+        let holders = checkout.appendingPathComponent(".git/tob-writers", isDirectory: true)
+        try FileManager.default.createDirectory(at: holders, withIntermediateDirectories: true)
+        let me = ProcessInfo.processInfo.processIdentifier
+        let seeded = "{\"pid\":\(me),\"cwd\":\"\(checkout.path)\",\"recordedAt\":\"\(ISO8601DateFormatter().string(from: Date()))\"}"
+        try seeded.write(to: holders.appendingPathComponent("\(me).json"), atomically: true, encoding: .utf8)
         let binary = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // .../Tests/TobKitTests
             .deletingLastPathComponent() // Tests
@@ -192,10 +207,9 @@ final class AgentsLiveTests: XCTestCase {
         let stderr = String(decoding: data, as: UTF8.self)
         XCTAssertTrue(stderr.contains("the live count is unknown"), stderr)
         XCTAssertTrue(stderr.contains("max_live is 0"), stderr)
-        // No writer-guard record was claimed before the refusal.
-        let holders = checkout.appendingPathComponent(".git/tob-writers", isDirectory: true)
-        let claimed = (try? FileManager.default.contentsOfDirectory(at: holders, includingPropertiesForKeys: nil)) ?? []
-        XCTAssertTrue(claimed.isEmpty, "the guard must not claim before the cap check: \\(claimed.map(\\.lastPathComponent))")
+        XCTAssertFalse(stderr.contains("held by another live agent"), "the writer guard ran before the cap check: \(stderr)")
+        let left = try FileManager.default.contentsOfDirectory(atPath: holders.path)
+        XCTAssertEqual(left, ["\(me).json"], "only the seeded holder; the refused run claimed nothing")
         #endif
     }
 

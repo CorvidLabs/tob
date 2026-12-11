@@ -78,8 +78,8 @@ public struct AgentsLive: Sendable, Equatable {
     /// unavailable source's reason.
     public static func capUnknownRefusal(cap: Int, live: AgentsLive) -> String {
         var reasons: [String] = []
-        if let reason = live.rune.reason, !live.rune.available { reasons.append("daemon-rune: \(reason)") }
-        if let reason = live.herdr.reason, !live.herdr.available { reasons.append("herdr: \(reason)") }
+        if !live.rune.available { reasons.append("daemon-rune: \(live.rune.reason ?? "unavailable")") }
+        if !live.herdr.available { reasons.append("herdr: \(live.herdr.reason ?? "unavailable")") }
         return "[agents] max_live is \(cap) but the live count is unknown (\(reasons.joined(separator: "; "))) — fix the source or remove the cap"
     }
 
