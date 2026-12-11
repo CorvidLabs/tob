@@ -49,6 +49,13 @@
         "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 710, 2026-12-11T21:36:07.510Z",
         "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-q16-omlx-usage-history)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797025039,
+      "digest": "875308d270e7980c91dc4bff5a32e8c6990d4adb40ce1cc4452f13128e500951",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
