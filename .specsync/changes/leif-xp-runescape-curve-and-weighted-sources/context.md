@@ -30,3 +30,9 @@ Ruled out: putting the weights in `tob.toml` (mixes roster with economy), derivi
   the ledger and the archive. The CONTRACT wording is `classic` everywhere (the delta, the
   living requirements, the code); Leif's rename instruction (his message 8447 in session
   01a250fe, 2026-12-11T01:18:41Z) is reflected in the contract, not the id.
+
+- **glm53-reviewer finding 5 (info): the usage daily cap rules the appends per RAW actor
+  name** (`recordUsageOnce` dedups/caps on the claim actor), while the panel's tob-use bar
+  counts per RESOLVED seat — a character paying through both a legacy alias and its real
+  seat could show n/cap-today above the cap in the bar. The ledger's appends stay honestly
+  capped per raw name; the bar's row count is a view. Contrived; left as-is for this change.

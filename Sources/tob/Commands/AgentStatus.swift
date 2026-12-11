@@ -119,10 +119,15 @@ struct AgentStatus: AsyncParsableCommand {
         do {
             let client = OmlxClient(baseURL: OmlxClient.baseURL(from: ProcessInfo.processInfo.environment["TOB_OMLX_URL"]), apiKey: OmlxClient.resolveAPIKey())
             let usage = try await client.fetchUsage(range: "today")
+            // glm53-reviewer finding 2: the same live-seat guard as the
+            // ledger/scorecard paths — a roster key that names a rendered
+            // character id reads as itself; the [names] map pays only legacy
+            // names.
+            let renderedIds = Set(roster.map { $0.id })
             requestsBySeat = Self.requestsBySeat(
                 usageModels: usage.models ?? [],
                 members: teamRoster.members.map { (key: $0.key, modelID: $0.modelID) },
-                resolve: xpConfig.resolveName
+                resolve: { raw in renderedIds.contains(raw) ? raw : xpConfig.resolveName(raw) }
             )
         } catch {
             requestsNote = "oMLX usage unavailable"
