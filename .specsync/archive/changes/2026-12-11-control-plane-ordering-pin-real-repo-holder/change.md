@@ -1,6 +1,6 @@
 ---
 id: control-plane-ordering-pin-real-repo-holder
-state: verifying
+state: archived
 type: feature
 base_commit: a8d3bc69ec8d69af830b7012727041becde69348
 ---

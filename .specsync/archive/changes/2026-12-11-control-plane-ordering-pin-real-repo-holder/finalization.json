@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "control-plane-ordering-pin-real-repo-holder",
+  "implementation_commit": "6097044b82181be9093dbc3d712c6aa298eb1572",
+  "implementation_tree": "5131e542802ca4dda04438f28f58c440df646c2e",
+  "contract_digest": "9df0c356a9244ab5ede636a01bb21e367ffcef9fde5b030f6efc184c9ed3b7d5",
+  "workspace_digest": "5ae4483178e6aedd67a47df2e7ada3b2d4a76dbe4fe16ef6a1920a2c1569f2e6",
+  "closing_digest": "f3816ea548ae5fe8131ca262447741d6f85363aa0e16c570675b29fa2aec3352",
+  "review_digest": "d6df283c8000aa604eb4066aef0394ba281fa20750f90d31a33d161b11a9fc5d",
+  "finalization_digest": "ac7425b9b668d930d4f44add7439075b48bea34aa9c31800b7a656fd575fd764",
+  "timestamp": 1796947401
+}

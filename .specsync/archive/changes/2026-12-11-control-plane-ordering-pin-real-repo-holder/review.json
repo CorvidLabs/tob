@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "control-plane-ordering-pin-real-repo-holder",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "6097044b82181be9093dbc3d712c6aa298eb1572",
+  "contract_digest": "9df0c356a9244ab5ede636a01bb21e367ffcef9fde5b030f6efc184c9ed3b7d5",
+  "execution_digest": "2c95dbd8cf5845be851d426dd6c4746f1d4d275322d60f5ba386d727d798d66d",
+  "workspace_digest": "5ae4483178e6aedd67a47df2e7ada3b2d4a76dbe4fe16ef6a1920a2c1569f2e6",
+  "timestamp": 1796947393
+}

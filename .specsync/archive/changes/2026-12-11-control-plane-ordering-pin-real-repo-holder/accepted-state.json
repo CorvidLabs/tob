@@ -7,11 +7,11 @@
   "title": "Control-plane-ordering-pin-real-repo-holder",
   "description": "control-plane-ordering-pin-real-repo-holder",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "a8d3bc69ec8d69af830b7012727041becde69348",
   "created_at": 1796947354,
-  "updated_at": 1796947391,
+  "updated_at": 1796947401,
   "affected_specs": [
     "core"
   ],
