@@ -232,6 +232,8 @@ struct AgentStatus: AsyncParsableCommand {
             } else if ledgerVerified {
                 source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
+            let liveSeatIds = Set(roster.map { $0.id })
+            let seatResolve: (String) -> String = { raw in liveSeatIds.contains(raw) ? raw : xpConfig.resolveName(raw) }
             let runtime = try await Self.runtimeSources(
                 character: target,
                 requests: requestsBySeat[target.id],
@@ -240,12 +242,12 @@ struct AgentStatus: AsyncParsableCommand {
                 ledgerEvents: ledgerEvents,
                 ledgerPath: ledgerURL.path,
                 env: ProcessInfo.processInfo.environment,
-                xp: xpConfig
+                xp: xpConfig,
+                liveSeats: liveSeatIds
             )
-            let liveSeatIds = Set(roster.map { $0.id })
             let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents, xpSources: xpConfig, runtime: runtime, liveSeats: liveSeatIds)
             let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
-            let log = Self.log(for: rows, ledgerEvents: ledgerEvents, actor: target.seat, resolve: xpConfig.resolveName)
+            let log = Self.log(for: rows, ledgerEvents: ledgerEvents, actor: target.seat, resolve: seatResolve)
             let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
             var stale = false
             if let stored = CharacterEvidence.loadStoredBlock(root: storeRoot, characterId: target.id) {
@@ -298,6 +300,7 @@ struct AgentStatus: AsyncParsableCommand {
             } else if ledgerVerified {
                 source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
+            let liveSeatIds = Set(roster.map { $0.id })
             let runtime = try await Self.runtimeSources(
                 character: character,
                 requests: requestsBySeat[character.id],
@@ -306,9 +309,9 @@ struct AgentStatus: AsyncParsableCommand {
                 ledgerEvents: ledgerEvents,
                 ledgerPath: ledgerURL.path,
                 env: ProcessInfo.processInfo.environment,
-                xp: xpConfig
+                xp: xpConfig,
+                liveSeats: liveSeatIds
             )
-            let liveSeatIds = Set(roster.map { $0.id })
             let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents, xpSources: xpConfig, runtime: runtime, liveSeats: liveSeatIds)
             let party = Self.party(for: character, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             entries.append((character, state, party))
@@ -490,21 +493,30 @@ struct AgentStatus: AsyncParsableCommand {
             if !owners.contains(seat) { owners.append(seat) }
             ownersByModel[modelId] = owners
         }
-        var result: [String: (requests: Int, modelId: String, shared: Bool)] = [:]
-        // Every uniquely-owned model starts its seat at 0 requests today.
+        // Round-3 review finding L5': accumulate unique-model totals BEFORE
+        // applying shared marks, so a seat that owns model A outright and is
+        // also a member of shared model B keeps A's requests (order cannot
+        // clobber them). A shared total is still nobody's evidence.
+        var uniqueRequests: [String: Int] = [:]
+        var uniqueModelId: [String: String] = [:]
+        var sharedModels: [String: Set<String>] = [:]
         for (modelId, owners) in ownersByModel where owners.count == 1 {
-            result[owners[0]] = (0, modelId, false)
+            uniqueRequests[owners[0], default: 0] += 0
+            if uniqueModelId[owners[0]] == nil { uniqueModelId[owners[0]] = modelId }
         }
         for model in usageModels {
             guard let modelId = model.modelId, let requests = model.requests, requests >= 0 else { continue }
             let owners = ownersByModel[modelId] ?? []
             if owners.count == 1, let seat = owners.first {
-                let existing = result[seat]?.requests ?? 0
-                result[seat] = (existing + requests, modelId, false)
+                uniqueRequests[seat, default: 0] += requests
             } else if owners.count > 1 {
-                // A shared total: mark every owner so no seat invents a zero.
-                for seat in owners { result[seat] = (0, modelId, true) }
+                for seat in owners { sharedModels[seat, default: []].insert(modelId) }
             }
+        }
+        var result: [String: (requests: Int, modelId: String, shared: Bool)] = [:]
+        for seat in Set(uniqueRequests.keys).union(sharedModels.keys) {
+            let modelId = uniqueModelId[seat] ?? sharedModels[seat]?.sorted().first ?? ""
+            result[seat] = (uniqueRequests[seat] ?? 0, modelId, !(sharedModels[seat]?.isEmpty ?? true))
         }
         return result
     }
@@ -524,12 +536,21 @@ struct AgentStatus: AsyncParsableCommand {
         ledgerEvents: [EvidenceLedgerEvent],
         ledgerPath: String?,
         env: [String: String],
-        xp: XpSourcesConfig? = nil
+        xp: XpSourcesConfig? = nil,
+        liveSeats: Set<String>? = nil
     ) async throws -> CharacterRuntimeSources {
         // The caller already loaded (and validated) the xp config once for the
         // whole command; the nil default keeps test call sites readable. A
         // load error here propagates — never a silent default fallback.
         let xp = try xp ?? XpSourcesConfig.load(env: env)
+        // Round-3 review finding L3': the bars are views over the evidence
+        // total, so their actor resolution MUST match the awards' rule — a
+        // raw actor name that is itself a live roster seat id reads as
+        // itself, [names] map or no map (round-2 finding M3).
+        func resolvedActor(_ raw: String) -> String {
+            if let liveSeats, liveSeats.contains(raw) { return raw }
+            return xp.resolveName(raw)
+        }
         var bars: [XpSourceBar] = []
         var runtimeXP = 0
 
@@ -543,7 +564,8 @@ struct AgentStatus: AsyncParsableCommand {
                 let paid = min(requests.requests, xp.requests.dailyCap) * xp.requests.xpPer
                 runtimeXP += paid
                 let capped = requests.requests > xp.requests.dailyCap ? " (capped at \(xp.requests.dailyCap))" : ""
-                bars.append(XpSourceBar(name: "requests", xp: paid, detail: "oMLX usage today: \(requests.requests) requests\(capped), model \(requests.modelId)"))
+                let sharedClause = requests.shared ? "; any shared model total pays nobody" : ""
+                bars.append(XpSourceBar(name: "requests", xp: paid, detail: "oMLX usage today: \(requests.requests) requests\(capped), model \(requests.modelId)\(sharedClause)"))
             }
         } else {
             bars.append(XpSourceBar(name: "requests", xp: 0, detail: "no model id uniquely owned on the roster — a shared total pays nobody"))
@@ -568,7 +590,7 @@ struct AgentStatus: AsyncParsableCommand {
         // change awards with a RECORDED confidence. A view over the evidence
         // total (its xp is already inside it — never added again).
         let changeKinds: Set<String> = ["completion", "review_verdict"]
-        let recorded = ledgerEvents.filter { xp.resolveName($0.actor) == character.id && $0.witnessed && changeKinds.contains($0.kind) && $0.confidence != nil }
+        let recorded = ledgerEvents.filter { resolvedActor($0.actor) == character.id && $0.witnessed && changeKinds.contains($0.kind) && $0.confidence != nil }
         if recorded.isEmpty {
             bars.append(XpSourceBar(name: "confidence", xp: 0, detail: "no recorded confidence — change awards keep the full value (history never repriced)"))
         } else {
@@ -582,7 +604,7 @@ struct AgentStatus: AsyncParsableCommand {
         // usage work items ever, not raw rows; today's row count is named
         // separately in the detail.
         let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
-        let usageRows = ledgerEvents.filter { xp.resolveName($0.actor) == character.id && $0.kind == "usage" && $0.witnessed }
+        let usageRows = ledgerEvents.filter { resolvedActor($0.actor) == character.id && $0.kind == "usage" && $0.witnessed }
         let distinctWorkItems = Set(usageRows.map { $0.workItem }).count
         let usedToday = usageRows.filter { EvidenceLedger.utcDay(of: $0.ts) == day }.count
         // No lifetime cap here: the daily_cap in xp.toml caps the rows the

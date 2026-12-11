@@ -274,6 +274,21 @@ final class XpSourcesTests: XCTestCase {
         XCTAssertEqual(bySeat["qwen4"]?.shared, false)
     }
 
+    /// Round-3 review finding L5': a seat that owns model A outright AND is a
+    /// member of shared model B keeps A's requests — the shared total pays
+    /// nobody but never clobbers the seat's own evidence (order-independent).
+    func testOwnedModelRequestsSurviveASharedModelMark() {
+        let bySeat = AgentStatus.requestsBySeat(
+            usageModels: [model("omlx/A", 120), model("omlx/B", 61)],
+            members: [(key: "qwen4", modelID: "omlx/A"), (key: "qwen4", modelID: "omlx/B"), (key: "glm53", modelID: "omlx/B")],
+            resolve: { $0 }
+        )
+        XCTAssertEqual(bySeat["qwen4"]?.requests, 120, "the owned model's requests survive the shared mark")
+        XCTAssertEqual(bySeat["qwen4"]?.shared, true, "the seat participates in a shared total")
+        XCTAssertEqual(bySeat["glm53"]?.shared, true)
+        XCTAssertEqual(bySeat["glm53"]?.requests, 0)
+    }
+
     func testNameMapAppliesToModelOwners() {
         let bySeat = AgentStatus.requestsBySeat(
             usageModels: [model("omlx/Legacy-27B", 9)],
@@ -402,20 +417,32 @@ final class XpSourcesTests: XCTestCase {
     /// LIVE seat's own history. With both flint and bonsai rostered, flint's
     /// own scorecard rows and ledger rows stay flint's — the map pays legacy
     /// names only.
-    func testLiveSeatIsNeverStolenByTheNameMap() throws {
+    func testLiveSeatIsNeverStolenByTheNameMap() async throws {
         let flint = Character(id: "flint", displayName: "Flint", glyph: "🌱", modelId: "omlx/Bonsai-2.5-27B-mlx-2bit", seat: "flint")
         let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
         let flintRows = [ScorecardRow(ts: "\(day)T10:00:00Z", role: "worker", task: "flint-own-task", minutes: 10)]
         let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: flintRows.count)
         let config = CharacterConfig.default
         let xp = XpSourcesConfig.default  // ships flint → bonsai
-        let events = [EvidenceLedgerEvent(seq: 1, ts: "\(day)T10:00:00Z", actor: "flint", kind: "completion", workItem: "flint-own-task", claim: "done", evidence: "flint-own-task", witness: "tob/0.6.0", prevHash: "h", witnessed: true)]
+        let events = [
+            EvidenceLedgerEvent(seq: 1, ts: "\(day)T10:00:00Z", actor: "flint", kind: "completion", workItem: "flint-own-task", claim: "done", evidence: "flint-own-task", witness: "tob/0.6.0", prevHash: "h", witnessed: true),
+            EvidenceLedgerEvent(seq: 2, ts: "\(day)T11:00:00Z", actor: "flint", kind: "usage", workItem: "usage:quest-log:q-1", claim: "correct tob usage", evidence: "usage:quest-log:q-1", witness: "tob/0.6.0", prevHash: "h", witnessed: true),
+        ]
         // With flint declared live, flint's own rows pay FLINT.
         let state = CharacterCompute.state(character: flint, rows: flintRows, source: source, config: config, ledgerEvents: events, xpSources: xp, liveSeats: ["flint", "bonsai"])
         XCTAssertTrue(state.xp >= config.completionAward, "a live seat's own evidence pays itself: \(state.xp)")
         XCTAssertTrue(state.tasksCompletedProvenance.contains { $0.contains("flint-own-task") })
         // Without the live-seat guard (the old behavior), the same rows would
         // have been paid to bonsai and flint would show 0.
+        // The BARS agree with the evidence total (round-3 finding L3'): the
+        // confidence and tob-use views resolve flint's rows to flint, so the
+        // panel never contradicts itself under a colliding roster.
+        let runtime = try await AgentStatus.runtimeSources(character: flint, requests: nil, requestsNote: nil, partySeats: [], ledgerEvents: events, ledgerPath: "/ledger/events.jsonl", env: ["TOB_CONFIG_HOME": FileManager.default.temporaryDirectory.path], xp: xp, liveSeats: ["flint", "bonsai"])
+        let tobUse = runtime.bars.first { $0.name == "tob_use" }
+        XCTAssertEqual(tobUse?.xp, 2, "the tob-use bar pays flint's own usage row to flint")
+        let confidence = runtime.bars.first { $0.name == "confidence" }
+        XCTAssertEqual(confidence?.xp, 0)
+        XCTAssertTrue(confidence?.detail.contains("no recorded confidence") == true, "flint's completion row is not another seat's confidence view: \(confidence?.detail ?? "")")
     }
 
     /// Round-2 review finding L2: two roster entries resolving to the SAME
