@@ -1,6 +1,6 @@
 ---
 id: dashboard-coordinator-node-renders-the-roster-orchestrator
-state: verifying
+state: archived
 type: feature
 base_commit: 0a32d917fd7f36b5ebaad0f9f89a9e51ef278007
 ---
