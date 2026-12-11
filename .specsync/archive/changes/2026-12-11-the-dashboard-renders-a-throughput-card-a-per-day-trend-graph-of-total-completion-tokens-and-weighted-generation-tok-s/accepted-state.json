@@ -7,11 +7,11 @@
   "title": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
   "description": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "465b9bdea5d7aff94ada9679dbbf3305e92668bf",
   "created_at": 1797025566,
-  "updated_at": 1797031519,
+  "updated_at": 1797031532,
   "affected_specs": [
     "dashboard"
   ],
