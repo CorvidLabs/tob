@@ -11,16 +11,20 @@
   "canonical_applied": true,
   "base_commit": "465b9bdea5d7aff94ada9679dbbf3305e92668bf",
   "created_at": 1797025566,
-  "updated_at": 1797029252,
+  "updated_at": 1797031517,
   "affected_specs": [
     "dashboard"
   ],
   "affected_paths": [
-    "Sources/TobKit/Dashboard.swift",
     "Sources/TobKit/DashboardUsageTrend.swift",
+    "Sources/TobKit/Dashboard.swift",
     "Tests/TobKitTests/DashboardTests.swift",
+    ".chough/cases/dashboard.usage-trend.cases.toml",
+    "changelog.d/2026-12-11-dashboard-throughput-card.md",
+    "specs/dashboard/requirements.md",
     "specs/dashboard/dashboard.spec.md",
-    "changelog.d/2026-12-11-dashboard-throughput-card.md"
+    "specs/dashboard/history/",
+    ".specsync/changes/ (this change's records)"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
@@ -40,6 +44,7 @@
   "dependencies": [],
   "answers": {
     "architecture_risk": "yes",
+    "constraints": "Constraint amendment per Leif's 'Yes' (pi chat 01a26571, line 840, 2026-12-11T23:24:13.264Z): REQ-dashboard-4's card clause reads 'the axis carries the first, middle, and last day's short date labels; interior days' dates live in the hover titles' — the product code already implements this exactly. The acceptance criteria are the delta's seven bullets. The strict-check duplicate ownership of Sources/tob/Commands/Omlx.swift is pre-existing (PR #130) and is not this change's to carry; its fix is queued separately.",
     "public_contract": "yes"
   }
 }
