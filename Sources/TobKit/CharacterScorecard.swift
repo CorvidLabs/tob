@@ -36,6 +36,63 @@ public enum CharacterMath: Sendable {
         xpNext(forLevel: level, base: 100)
     }
 
+    // MARK: - the classic curve (REQ-core-26, Leif 2026-12-10)
+
+    /// The level cap on the classic curve.
+    public static let classicLevelCap = 99
+
+    /// The cumulative xp needed to REACH `level` on the classic curve:
+    /// `floor(sum_{n=1}^{L-1} floor(n + 300 * 2^(n/7)) / 4)` — level 1 begins
+    /// at 0 xp, level 2 at 83, level 3 at 174, level 99 at 13,034,431.
+    /// Direct summation per call (L ≤ 99, so it stays cheap). Levels below 1
+    /// and above the cap are total: below 1 gives 0, above the cap gives the
+    /// level-99 threshold.
+    public static func classicXP(forLevel level: Int) -> Int {
+        let top = min(max(level, 1), classicLevelCap) - 1
+        guard top >= 1 else { return 0 }
+        var total = 0
+        for n in 1...top {
+            let term = Int((Double(n) + 300 * pow(2, Double(n) / 7)).rounded(.down))
+            total += term
+        }
+        return total / 4
+    }
+
+    /// The level for a total xp on the named curve (REQ-core-26): `sqrt`
+    /// keeps `floor(sqrt(max(0, xp) / base))`; `classic` returns the highest
+    /// level whose threshold is at most the xp (level 1 at 0 xp), capped at
+    /// 99. An unknown curve is total: it computes level 0 rather than trapping
+    /// (the config validation refuses it first).
+    public static func level(forXp xp: Int, curve: String, base: Int) -> Int {
+        switch curve {
+        case "classic":
+            var level = 1
+            while level < classicLevelCap && classicXP(forLevel: level + 1) <= max(0, xp) {
+                level += 1
+            }
+            return level
+        case "sqrt":
+            return level(forXp: xp, base: base)
+        default:
+            return 0
+        }
+    }
+
+    /// The next level's xp threshold on the named curve (REQ-core-26): on
+    /// `classic` the next level's threshold (at the 99 cap, the level-99
+    /// threshold itself); on `sqrt` the base*(level+1)² shape.
+    public static func xpNext(forLevel level: Int, curve: String, base: Int) -> Int {
+        switch curve {
+        case "classic":
+            let next = min(max(level, 1), classicLevelCap - 1) + 1
+            return classicXP(forLevel: next)
+        case "sqrt":
+            return xpNext(forLevel: level, base: base)
+        default:
+            return 0
+        }
+    }
+
     /// The skill band for a windowed evidence mean (0–100 scale): 0 = no rows,
     /// 1 = <50, 2 = 50–64, 3 = 65–74, 4 = 75–89, 5 = ≥90.
     public static func band(forMean mean: Double?) -> Int {
@@ -276,38 +333,51 @@ public enum CharacterCompute {
     /// in add their own awards (design §4/§6, one award per
     /// `(beneficiary, kind, work-item)` over the union, so nothing double
     /// counts). The level and xp-to-next follow the configured curve (default:
-    /// v0's base-100 sqrt). Every stat carries row-level provenance citations;
-    /// an empty list means unknown.
+    /// the classic curve, REQ-core-26; `curve: sqrt` keeps v0's base-100
+    /// shape). Runtime sources (requests, tokens-per-second) add their xp to
+    /// the evidence total before the level is computed; they never write the
+    /// ledger. Every stat carries row-level provenance citations; an empty
+    /// list means unknown.
     public static func state(
         character: Character,
         rows: [ScorecardRow],
         source: CharacterSource,
         config: CharacterConfig = .default,
         now: Date = Date(),
-        ledgerEvents: [EvidenceLedgerEvent] = []
+        ledgerEvents: [EvidenceLedgerEvent] = [],
+        xpSources: XpSourcesConfig = .default,
+        runtime: CharacterRuntimeSources? = nil,
+        liveSeats: Set<String>? = nil
     ) -> CharacterState {
         let awards = Self.awards(
             character: character,
             rows: rows,
             source: source,
             ledgerEvents: ledgerEvents,
-            config: config
+            config: config,
+            xp: xpSources,
+            liveSeats: liveSeats
         )
 
+        // REQ-core-26: the evidence total is the scorecard proxy awards PLUS
+        // the ledger awards of REQ-core-38/41 — completion, review_verdict AND
+        // usage all count into the level XP (corvid-agent round-7 item 1:
+        // usage awards were silently dropped before this fix; the tob-use bar
+        // is the VIEW over the same awards, never a second payment).
         var xp = 0
         var tasksCompleted = 0
         var tasksCompletedProvenance: [String] = []
-        for award in awards where award.kind == "completion" {
+        for award in awards {
             xp += award.value
-            tasksCompleted += 1
-            tasksCompletedProvenance.append(award.evidence)
-        }
-        for award in awards where award.kind == "review_verdict" {
-            xp += award.value
+            if award.kind == "completion" {
+                tasksCompleted += 1
+                tasksCompletedProvenance.append(award.evidence)
+            }
         }
 
-        let level = CharacterMath.level(forXp: xp, base: config.base)
-        let xpNext = CharacterMath.xpNext(forLevel: level, base: config.base)
+        let runtimeXP = runtime?.xp ?? 0
+        let level = CharacterMath.level(forXp: xp + runtimeXP, curve: config.curve, base: config.base)
+        let xpNext = CharacterMath.xpNext(forLevel: level, curve: config.curve, base: config.base)
 
         let codeValues = rows.map { $0.scores?.code.flatMap { Double($0) } }
         let reviewValues = rows.map { $0.scores?.reviewAccuracy.flatMap { Double($0) } }
@@ -371,14 +441,15 @@ public enum CharacterCompute {
         return CharacterState(
             name: character.id,
             level: level,
-            xp: xp,
+            xp: xp + runtimeXP,
             xpNext: xpNext,
             skills: skills,
             stats: stats,
             tasksCompleted: tasksCompleted,
             tasksCompletedProvenance: tasksCompletedProvenance,
             sources: source,
-            computedAt: CharacterMath.iso8601(now)
+            computedAt: CharacterMath.iso8601(now),
+            xpSources: runtime?.bars ?? []
         )
     }
 
@@ -390,7 +461,9 @@ public enum CharacterCompute {
         rows: [ScorecardRow],
         source: CharacterSource,
         ledgerEvents: [EvidenceLedgerEvent],
-        config: CharacterConfig
+        config: CharacterConfig,
+        xp: XpSourcesConfig = .default,
+        liveSeats: Set<String>? = nil
     ) -> [EvidenceAward] {
         var awards: [EvidenceAward] = []
         var seen = Set<String>()
@@ -411,8 +484,16 @@ public enum CharacterCompute {
                 pay(character.id, "review_verdict", workItem, config.reviewVerdictAward, CharacterCompute.citation(index: index, row: row, source: source))
             }
         }
-        for event in ledgerEvents.sorted(by: { $0.seq < $1.seq }) where event.actor == character.id {
-            guard let value = EvidenceLedger.awardValue(forEvent: event, config: config) else { continue }
+        // Round-2 review finding M3: the [names] map pays LEGACY ledger actor
+        // names to their current seats — it must never steal a live seat's own
+        // rows. When the raw actor name is itself a live roster seat id, read
+        // it as itself, map or no map.
+        func resolvedActor(_ raw: String) -> String {
+            if let liveSeats, liveSeats.contains(raw) { return raw }
+            return xp.resolveName(raw)
+        }
+        for event in ledgerEvents.sorted(by: { $0.seq < $1.seq }) where resolvedActor(event.actor) == character.id {
+            guard let value = EvidenceLedger.awardValue(forEvent: event, config: config, xp: xp) else { continue }
             // SOURCE 2 (witnessed-turn rule): an unwitnessed bare done earns the
             // 0-XP unwitnessed row, not a task completion — it pays nothing and
             // never counts a task done.

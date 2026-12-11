@@ -309,7 +309,31 @@ final class WordingDriftTests: XCTestCase {
                     "\(name) names the current template \(member.template) (REQ-core-52)")
             }
             XCTAssertTrue(text.contains("team.toml"), "\(name) names team.toml as the roster file")
-            let lower = text.lowercased()
+            // The xp.toml `[names]` sample (Leif's XP change, REQ-core-38)
+            // deliberately names the legacy evidence names its alias rows pay
+            // through; the alias-definition lines are exempt from the drift
+            // guard, everything else stays retired-name-free.
+            let aliasExempt = Set(readme.components(separatedBy: "\n")
+                .filter { line in
+                    // Round-1 review finding L3: exempt ONLY real alias
+                    // lines — name = "current-seat-id" (an optional trailing
+                    // comment is stripped first) — so a line like
+                    // `flint = deepseek-worker` cannot smuggle a retired
+                    // name past the guard.
+                    var t = line.trimmingCharacters(in: .whitespaces)
+                    if let hash = t.range(of: "  #") { t = String(t[..<hash.lowerBound]).trimmingCharacters(in: .whitespaces) }
+                    // Round-2 review finding L3: pair-aware — qwen38 aliases
+                    // only qwen4, flint only bonsai, so a crossed line like
+                    // `flint = "qwen4"` stays checked.
+                    if t.hasPrefix("qwen38 =") { return t.hasSuffix("\"qwen4\"") }
+                    if t.hasPrefix("flint =") { return t.hasSuffix("\"bonsai\"") }
+                    return false
+                })
+            let lower = text
+                .components(separatedBy: "\n")
+                .filter { !aliasExempt.contains($0) }
+                .joined(separator: "\n")
+                .lowercased()
             XCTAssertFalse(lower.contains("flint-worker"), "\(name) presents no retired flint-worker seat")
             XCTAssertFalse(lower.contains("qwen38"), "\(name) presents no retired qwen38 template")
             XCTAssertFalse(lower.contains("deepseek-worker"), "\(name) presents no retired deepseek-worker seat")
@@ -318,8 +342,23 @@ final class WordingDriftTests: XCTestCase {
 
         // The README carries no historical sections: it names no retired model
         // at all (the retired list lives in the roster's retired line and in
-        // docs/MODELS.md's history).
-        let readmeLower = readme.lowercased()
+        // docs/MODELS.md's history) — EXCEPT the xp.toml `[names]` sample
+        // (Leif's XP change, REQ-core-38), whose alias lines deliberately name
+        // the legacy evidence names their rows pay through.
+        let readmeLower = readme
+            .components(separatedBy: "\n")
+            .filter { line in
+                var t = line.trimmingCharacters(in: .whitespaces)
+                if let hash = t.range(of: "  #") { t = String(t[..<hash.lowerBound]).trimmingCharacters(in: .whitespaces) }
+                // Pair-aware (round-2 L3): qwen38 aliases only qwen4, flint
+                // only bonsai; a crossed line stays checked. A real alias line
+                // is EXEMPT: drop it from the checked text.
+                if t.hasPrefix("qwen38 =") { return !t.hasSuffix("\"qwen4\"") }
+                if t.hasPrefix("flint =") { return !t.hasSuffix("\"bonsai\"") }
+                return true
+            }
+            .joined(separator: "\n")
+            .lowercased()
         XCTAssertFalse(readmeLower.contains("flint"), "README names no retired Flint")
         XCTAssertFalse(readmeLower.contains("qwen3.8"), "README names no retired Qwen3.8")
         XCTAssertFalse(readmeLower.contains("deepseek"), "README names no retired DeepSeek")

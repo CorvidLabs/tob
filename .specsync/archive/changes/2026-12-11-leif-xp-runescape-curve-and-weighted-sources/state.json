@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "leif-xp-runescape-curve-and-weighted-sources",
+  "slug": "leif-xp-runescape-curve-and-weighted-sources",
+  "title": "Leif-xp-runescape-curve-and-weighted-sources",
+  "description": "leif-xp-runescape-curve-and-weighted-sources",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "033b6416bbe9788a8aa9e26746ae090d6a5e572e",
+  "created_at": 1796951019,
+  "updated_at": 1796960929,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "specs/core/requirements.md",
+    "Sources/TobKit/Character.swift",
+    "Sources/TobKit/CharacterScorecard.swift",
+    "Sources/TobKit/CharacterProfile.swift",
+    "Sources/TobKit/EvidenceLedger.swift",
+    "Sources/TobKit/EvidenceLedgerUsage.swift",
+    "Sources/TobKit/XpSources.swift",
+    "Sources/tob/Commands/AgentStatus.swift",
+    "Sources/tob/Tob.swift",
+    "README.md",
+    "Tests/TobKitTests/UsageXPTests.swift",
+    "Tests/TobKitTests/CharacterTests.swift",
+    "Tests/TobKitTests/EvidenceLedgerTests.swift",
+    "Tests/TobKitTests/WordingDriftTests.swift",
+    "Tests/TobKitTests/XpSourcesTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "REQ-core-26 accepts curve sqrt and classic (classic is the default); the classic-curve thresholds are pinned (L1=0, L2=83, L3=174, L10=1154, L50=101333, L92=6517253, L99=13034431, cap 99); four weighted sources from ~/.config/tob/xp.toml with shipped defaults (requests, tokens_per_second, confidence, tob_use) plus a name map; a shared model total pays no seat; a borrowed tok/s pays nothing; confidence 0 pays 0 and confidence at full_at pays the full award; the panel shows level, XP into the next threshold and four source bars, still naming each number's source; XP display-only; the flint extract still computes level 0 and 85 XP at curve sqrt"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

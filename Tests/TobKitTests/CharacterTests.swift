@@ -97,8 +97,8 @@ final class CharacterTests: XCTestCase {
             source: CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: rows.count)
         )
         XCTAssertEqual(state.xp, 85, "1 completion x 40 + 3 reviewer verdicts x 15 = 85 (the chough-10 row earns nothing)")
-        XCTAssertEqual(state.level, 0)
-        XCTAssertEqual(state.xpNext, 100)
+        XCTAssertEqual(state.level, 2, "85 xp on the default classic curve is level 2 (threshold 83)")
+        XCTAssertEqual(state.xpNext, 174)
         XCTAssertEqual(state.tasksCompleted, 1)
     }
 
@@ -111,7 +111,7 @@ final class CharacterTests: XCTestCase {
         let state = CharacterCompute.state(character: flint, rows: rows, source: CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: rows.count))
         XCTAssertEqual(state.xp, 0)
         XCTAssertEqual(state.tasksCompleted, 0)
-        XCTAssertEqual(state.level, 0)
+        XCTAssertEqual(state.level, 1, "0 xp on the classic curve is still level 1 (level 1 begins at 0)")
     }
 
     func testSkillBandsAtEveryBoundary() {
@@ -181,9 +181,9 @@ final class CharacterTests: XCTestCase {
     func testNoEvidenceCharacterRendersUnknownStatsAndZeroXp() {
         let qwen = Character(id: "qwen38", displayName: "Qwen3.8 27B", glyph: "🌙", modelId: "omlx/Qwen3.8-27B-oQ6e-mtp", seat: "qwen")
         let state = CharacterCompute.state(character: qwen, rows: [], source: CharacterSource(scorecardPath: "/tmp/qwen38-scores.jsonl", rowCount: 0))
-        XCTAssertEqual(state.level, 0)
+        XCTAssertEqual(state.level, 1, "0 xp on the default classic curve is level 1")
         XCTAssertEqual(state.xp, 0)
-        XCTAssertEqual(state.xpNext, 100)
+        XCTAssertEqual(state.xpNext, 83)
         XCTAssertTrue(state.skills.isEmpty || state.skills.allSatisfy { $0.level == 0 })
         XCTAssertTrue(state.stats.allSatisfy { $0.value == nil })
     }
@@ -198,9 +198,9 @@ final class CharacterTests: XCTestCase {
         let state = CharacterCompute.state(character: flint, rows: rows, source: CharacterSource(scorecardPath: url.path, rowCount: rows.count))
 
         XCTAssertEqual(state.name, "flint")
-        XCTAssertEqual(state.level, 0)
+        XCTAssertEqual(state.level, 2, "85 xp on the default classic curve is level 2")
         XCTAssertEqual(state.xp, 85, "1 completion x 40 + 3 reviewer verdicts x 15")
-        XCTAssertEqual(state.xpNext, 100)
+        XCTAssertEqual(state.xpNext, 174)
         XCTAssertEqual(state.tasksCompleted, 1)
 
         let code = state.skills.first { $0.name == "code" }
@@ -290,10 +290,10 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusPanelRendersRosterSkillStatsPartyLogFromRealScorecard() async throws {
         let url = Self.realScorecard
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
-        XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "roster line: \(output)")
+        XCTAssertTrue(output.contains("FLINT Lv 2 · 85/174 xp"), "roster line: \(output)")
         XCTAssertTrue(output.contains("├─ skills"))
         XCTAssertTrue(output.contains("review_accuracy: scorecard:\(url.path):1:2026-11-20 20:30, scorecard:\(url.path):2:2026-11-20 21:10, scorecard:\(url.path):7:2026-11-21 01:25"), "row-level citations under stats: \(output)")
         XCTAssertTrue(output.contains("tasks_completed: scorecard:\(url.path):8:2026-11-21 10:05"), "tasks_completed cites the completion row: \(output)")
@@ -307,10 +307,10 @@ final class CharacterTests: XCTestCase {
         // status` with no seat), and the driving commands take the seat the same
         // name-first way.
         let url = Self.realScorecard
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["flint", "--scorecard", url.path])
         }
-        XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "the seat name selects the flint panel: \(output)")
+        XCTAssertTrue(output.contains("FLINT Lv 2 · 85/174 xp"), "the seat name selects the flint panel: \(output)")
         XCTAssertTrue(output.contains("├─ skills"))
         XCTAssertTrue(output.contains("└─ log"))
     }
@@ -325,6 +325,7 @@ final class CharacterTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: emptyHome) }
         let output = try await withEnv([
             "HOME": emptyHome.path,
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
             "TOB_SEATS": try flintSeatsConfig(),
             "TOB_LEDGER": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("missing-ledger").path,
             "TOB_CHARACTERS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("characters").path,
@@ -366,6 +367,7 @@ final class CharacterTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: emptyHome) }
         let output = try await withEnv([
             "HOME": emptyHome.path,
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
             "TOB_SEATS": try flintSeatsConfig(),
             "TOB_LEDGER": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("missing-ledger").path,
             "TOB_CHARACTERS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("characters").path,
@@ -397,6 +399,7 @@ final class CharacterTests: XCTestCase {
         let ledger = EvidenceLedger(env: nil, home: ledgerDir)
         _ = try ledger.append(actor: "flint", kind: "completion", claim: "test", evidence: "test", workItem: "test-1")
         let output = try await withEnv([
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
             "TOB_SEATS": try flintSeatsConfig(),
             "TOB_LEDGER": ledgerDir.appendingPathComponent(".local/share/tob/ledger").path,
         ]) {
@@ -424,6 +427,7 @@ final class CharacterTests: XCTestCase {
             .replacingOccurrences(of: "honest row", with: "tampered row")
         try raw.write(to: eventsURL, atomically: true, encoding: .utf8)
         let output = try await withEnv([
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
             "TOB_SEATS": try flintSeatsConfig(),
             "TOB_LEDGER": ledgerDir.appendingPathComponent(".local/share/tob/ledger").path,
         ]) {
@@ -436,7 +440,7 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusJSONDecodesToCharacterPanelJSON() async throws {
         let url = Self.realScorecard
-        let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
         }
         let data = output.data(using: .utf8) ?? Data()
@@ -444,9 +448,9 @@ final class CharacterTests: XCTestCase {
         XCTAssertEqual(payload.characters.count, 1)
         let entry = payload.characters[0]
         XCTAssertEqual(entry.name, "flint")
-        XCTAssertEqual(entry.level, 0)
+        XCTAssertEqual(entry.level, 2, "85 xp on the default classic curve is level 2")
         XCTAssertEqual(entry.xp, 85)
-        XCTAssertEqual(entry.xpNext, 100)
+        XCTAssertEqual(entry.xpNext, 174)
         XCTAssertEqual(entry.sources.rowCount, 9)
         XCTAssertTrue(entry.sources.scorecardPath.contains("flint-scores.jsonl"))
         XCTAssertEqual(entry.skills.first { $0.name == "code" }?.level, 4)
@@ -489,12 +493,12 @@ final class CharacterTests: XCTestCase {
         let url = Self.realScorecard
         // TOB_QUESTS is restored to its previous value afterwards (unset when it
         // was unset), never left behind as an empty string.
-        let output = try await withEnv(["TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
         XCTAssertTrue(output.contains("party: \(quest.id)"), "flint joins the two-worker party: \(output)")
 
-        let glmOutput = try await withEnv(["TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        let glmOutput = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "glm53", "--scorecard", url.path])
         }
         XCTAssertTrue(glmOutput.contains("party: none"), "glm53 (seat none) never joins a party: \(glmOutput)")
@@ -503,13 +507,13 @@ final class CharacterTests: XCTestCase {
     // MARK: - locale fallback, read-only store, stale markers
 
     func testAgentStatusNonUTF8LocaleFallsBackToAscii() async throws {
-        let panel = try await withEnv(["LC_ALL": "C", "TOB_SEATS": try flintSeatsConfig()]) {
+        let panel = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "C", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(panel.utf8.allSatisfy { $0 < 128 }, "panel under LC_ALL=C must contain no non-ASCII bytes: \(panel)")
         XCTAssertTrue(panel.contains("FLINT Lv"), "the roster line still renders: \(panel)")
 
-        let roster = try await withEnv(["LC_ALL": "C", "TOB_WORKSPACE": Self.repoRoot.path]) {
+        let roster = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "C", "TOB_WORKSPACE": Self.repoRoot.path]) {
             try await runAgentStatusCapture([])
         }
         XCTAssertTrue(roster.utf8.allSatisfy { $0 < 128 }, "roster under LC_ALL=C must contain no non-ASCII bytes: \(roster)")
@@ -535,7 +539,7 @@ final class CharacterTests: XCTestCase {
         }
 
         let before = try snapshot()
-        _ = try await withEnv(["TOB_CHARACTERS": storeRoot.path, "TOB_WORKSPACE": Self.repoRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        _ = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_CHARACTERS": storeRoot.path, "TOB_WORKSPACE": Self.repoRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
             return try await runAgentStatusCapture([])
         }
@@ -554,7 +558,7 @@ final class CharacterTests: XCTestCase {
         let stored = CharacterStoredBlock(computed: nil, level: 9, xp: 500, xpNext: 3600, skills: nil, stats: nil, tasksCompleted: 7)
         try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(output.contains("⚠"), "a drifting stored block must mark the panel stale: \(output)")
@@ -584,7 +588,7 @@ final class CharacterTests: XCTestCase {
         XCTAssertFalse(stored.differsFrom(state), "the block matches the fresh computation; only its timestamp is stale")
         try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(output.contains("⚠"), "a computed-older-than-newest-row block must mark the panel stale: \(output)")
@@ -645,8 +649,8 @@ final class CharacterTests: XCTestCase {
 
     func testLevelCurveConfiguredBase() throws {
         let config = try CharacterConfig(base: 25)
-        XCTAssertEqual(config.curve, "sqrt", "the curve defaults to sqrt")
-        XCTAssertEqual(CharacterMath.level(forXp: 25, base: config.base), 1, "xp 25 on a base-25 curve is level 1")
+        XCTAssertEqual(config.curve, "classic", "the curve defaults to the classic big curve (Leif's XP change)")
+        XCTAssertEqual(CharacterMath.level(forXp: 25, base: config.base), 1, "xp 25 on a base-25 sqrt curve is level 1")
         XCTAssertEqual(CharacterMath.xpNext(forLevel: 1, base: config.base), 100)
     }
 
@@ -683,8 +687,8 @@ final class CharacterTests: XCTestCase {
         let raised = try CharacterConfig(reviewVerdictAward: 30)
         let state30 = CharacterCompute.state(character: flint, rows: rows, source: source, config: raised)
         XCTAssertEqual(state30.xp, 130, "40 + 3×30")
-        XCTAssertEqual(state30.level, 1, "130 xp is level 1 on the default curve")
-        XCTAssertEqual(state30.xpNext, 400)
+        XCTAssertEqual(state30.level, 2, "130 xp is level 2 on the default classic curve (threshold 83)")
+        XCTAssertEqual(state30.xpNext, 174)
 
         let lowered = try CharacterConfig(completionMinChough: 10)
         let stateLow = CharacterCompute.state(character: flint, rows: rows, source: source, config: lowered)
@@ -903,16 +907,22 @@ final class CharacterTests: XCTestCase {
         try FileManager.default.createDirectory(at: questRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: questRoot) }
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
-            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
+        var ledger = ""
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+            ledger = ProcessInfo.processInfo.environment["TOB_LEDGER"] ?? ""
+            return try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
         let path = url.path
         let expected = """
-        FLINT Lv 0 · 85/100 xp
+        FLINT Lv 2 · 85/174 xp
         ├─ skills   code ████░ 4 · review ██░░░ 2 · process ████░ 4 · writing ██░░░ 2 (capped, n=2) · testing ░░░░░ 0
         ├─ stats    review-accuracy 60% · tests n/a · gate-discipline n/a · throughput n/a
         │          review_accuracy: scorecard:\(path):1:2026-11-20 20:30, scorecard:\(path):2:2026-11-20 21:10, scorecard:\(path):7:2026-11-21 01:25
         │          tasks_completed: scorecard:\(path):8:2026-11-21 10:05
+        ├─ xp source  requests: 0 xp · oMLX usage unavailable — requests unknown, 0 paid
+        ├─ xp source  tok/s: 0 xp · no own-session terminal — a borrowed rate pays nothing, nil is nil
+        ├─ xp source  confidence: 0 xp · no recorded confidence — change awards keep the full value (history never repriced)
+        ├─ xp source  tob-use: 0 xp · 0 distinct commands paid · 0 rows today (no daily cap (Leif, 2026-12-11: use is not discouraged)) (ledger: \(ledger)/events.jsonl) — already in the evidence total
         ├─ party    party: none
         └─ log      #55 review fixes (7 findings across 6 files)
         """
@@ -926,16 +936,22 @@ final class CharacterTests: XCTestCase {
         try FileManager.default.createDirectory(at: questRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: questRoot) }
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
-            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--ascii"])
+        var ledger = ""
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+            ledger = ProcessInfo.processInfo.environment["TOB_LEDGER"] ?? ""
+            return try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--ascii"])
         }
         let path = url.path
         let expected = """
-        FLINT Lv 0 - 85/100 xp
+        FLINT Lv 2 - 85/174 xp
         +- skills   code ####. 4 - review ##... 2 - process ####. 4 - writing ##... 2 (capped, n=2) - testing ..... 0
         +- stats    review-accuracy 60% - tests n/a - gate-discipline n/a - throughput n/a
         |          review_accuracy: scorecard:\(path):1:2026-11-20 20:30, scorecard:\(path):2:2026-11-20 21:10, scorecard:\(path):7:2026-11-21 01:25
         |          tasks_completed: scorecard:\(path):8:2026-11-21 10:05
+        +- xp source  requests: 0 xp - oMLX usage unavailable - requests unknown, 0 paid
+        +- xp source  tok/s: 0 xp - no own-session terminal - a borrowed rate pays nothing, nil is nil
+        +- xp source  confidence: 0 xp - no recorded confidence - change awards keep the full value (history never repriced)
+        +- xp source  tob-use: 0 xp - 0 distinct commands paid - 0 rows today (no daily cap (Leif, 2026-12-11: use is not discouraged)) (ledger: \(ledger)/events.jsonl) - already in the evidence total
         +- party    party: none
         +- log      #55 review fixes (7 findings across 6 files)
         """
@@ -971,7 +987,7 @@ final class CharacterTests: XCTestCase {
         # Flint
         """.write(to: raised, atomically: true, encoding: .utf8)
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", raised.path])
         }
         // Awards are fixed in the binary: the raised review_verdict is ignored and
@@ -988,10 +1004,10 @@ final class CharacterTests: XCTestCase {
 
         # Flint
         """.write(to: bare, atomically: true, encoding: .utf8)
-        let defaultOutput = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+        let defaultOutput = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", bare.path])
         }
-        XCTAssertTrue(defaultOutput.contains("FLINT Lv 0 · 85/100 xp"), "no character_config keeps the v0 numbers: \(defaultOutput)")
+        XCTAssertTrue(defaultOutput.contains("FLINT Lv 2 · 85/174 xp"), "no character_config keeps the default classic curve: \(defaultOutput)")
 
         do {
             _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", "/nope/missing-profile.md"])
@@ -1026,7 +1042,7 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusJSONCarriesTasksCompletedAndRowCitations() async throws {
         let url = Self.realScorecard
-        let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
         }
         let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: output.data(using: .utf8) ?? Data())
@@ -1122,10 +1138,10 @@ final class CharacterTests: XCTestCase {
         expectBadJSON("{\"reviewVerdictAward\": -1}", key: "xp_awards.review_verdict", value: "-1")
         expectBadJSON("{\"completionMinChough\": 101}", key: "xp_awards.completion_min_chough", value: "101")
 
-        // A valid partial JSON decodes with the v0 defaults for the missing keys.
+        // A valid partial JSON decodes with the v1 defaults for the missing keys.
         let config = try JSONDecoder().decode(CharacterConfig.self, from: "{\"base\": 25}".data(using: .utf8) ?? Data())
         XCTAssertEqual(config.base, 25)
-        XCTAssertEqual(config.curve, "sqrt")
+        XCTAssertEqual(config.curve, "classic")
         XCTAssertEqual(config.completionAward, 40)
         XCTAssertEqual(config.reviewVerdictAward, 15)
         XCTAssertEqual(config.completionMinChough, 50)
@@ -1211,6 +1227,19 @@ final class CharacterTests: XCTestCase {
     /// `TOB_SEATS`).
     /// The caller owns the temp directory's lifetime (withEnv restores env in its
     /// defer, which runs only after the returned path has been consumed).
+
+    /// A config home whose xp.toml declares an explicit empty `[names]`
+    /// table: the shipped map (flint → bonsai) is replaced, so a test passing
+    /// the flint extract keeps attributing it to the flint panel. (The
+    /// alias path itself is pinned in XpSourcesTests.)
+    private func xpNoNamesConfigHome() throws -> String {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-xp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try "[names]\n".write(to: dir.appendingPathComponent("xp.toml", isDirectory: false), atomically: true, encoding: .utf8)
+        return dir.path
+    }
+
     private func flintSeatsConfig() throws -> String {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-characters-seats-\(UUID().uuidString)", isDirectory: true)

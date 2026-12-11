@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "leif-xp-runescape-curve-and-weighted-sources",
+  "implementation_commit": "f9018ec135349c76c6bf28d961f351bba0337cb9",
+  "implementation_tree": "ef378c271fa468cd1ac04d749b842f33f4066803",
+  "contract_digest": "b9225ac474ff95304e8eb436bdcb9f873f8dc8d655639ded7dbfcd5c09ff8f54",
+  "workspace_digest": "510bc8a7f9074b52f320140afa3e26b974aba1b5013777c8000a71b9f0a743c5",
+  "closing_digest": "1bfd6b0097965c0f4e609e88f20fb53d806a34eaad446abd8e24b42e1067c26d",
+  "review_digest": "5d6b9f909c05d6f07d5f17377c82a3fc30e5d38a2101ff451591b810d6eebba4",
+  "finalization_digest": "75a54c15994597f92d8a926c46cad0f1985b47a0028dfbf5fb929c7e12acdc8a",
+  "timestamp": 1796960927
+}

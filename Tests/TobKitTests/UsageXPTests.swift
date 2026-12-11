@@ -185,23 +185,40 @@ final class UsageXPTests: XCTestCase {
 
     // MARK: - the daily cap
 
-    /// Row 21 in a UTC day records the honest 0-XP capped row: unwitnessed,
-    /// claim "capped", work item still the exact write — and capped rows never
-    /// count toward the cap themselves.
-    func testRowTwentyOneIsTheCappedZeroXPRow() throws {
+    /// Leif, 2026-12-11 (message 9632): "I think we should just like unlock
+    /// it. I mean, if the agent's working like 24 7, why would we lock it at a
+    /// certain amount to discourage its, you know, use?" — the shipped default
+    /// daily cap is 0 = NO cap: 45 writes in a day all pay, none capped.
+    func testUnlockedDefaultPaysEveryUsageRow() throws {
         Tob.usageClaim = "flint"
         defer { Tob.usageClaim = nil }
-        for index in 1...21 {
+        for index in 1...45 {
             Tob.payUsageXP(verb: "quest-log", target: "cap-q-\(index)", environment: env())
         }
         let events = try events()
-        XCTAssertEqual(events.count, 21)
-        let paid = events.filter { $0.witnessed }
+        XCTAssertEqual(events.count, 45)
+        XCTAssertTrue(events.allSatisfy { $0.witnessed }, "no daily cap by default: every distinct write pays")
+        XCTAssertTrue(events.allSatisfy { $0.claim == "correct tob usage" })
+    }
+
+    /// An operator CAN set a cap: a positive daily_cap still records the
+    /// honest 0-XP capped row past it (unwitnessed, claim "capped"), and
+    /// capped rows never count toward the cap themselves.
+    func testPositiveCapStillProducesHonestCappedRows() throws {
+        Tob.usageClaim = "flint"
+        defer { Tob.usageClaim = nil }
+        let config = try XpSourcesConfig.parse("[sources.tob_use]\nxp_per_command = 2\ndaily_cap = 3\n", path: "/tmp/xp.toml")
+        let ledger = EvidenceLedger(env: ledgerRoot.path, home: URL(fileURLWithPath: "/tmp", isDirectory: true))
+        let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
+        for index in 1...4 {
+            let outcome = try ledger.recordUsageOnce(actor: "flint", workItem: "usage:quest-log:cap-q-\(index)", day: day, dailyCap: config.tobUse.dailyCap)
+            if index <= 3 { XCTAssertEqual(outcome, .paid) } else { XCTAssertEqual(outcome, .capped) }
+        }
+        let events = try ledger.loadEvents()
+        XCTAssertEqual(events.filter { $0.witnessed }.count, 3)
         let capped = events.filter { !$0.witnessed }
-        XCTAssertEqual(paid.count, 20)
         XCTAssertEqual(capped.count, 1)
         XCTAssertEqual(capped[0].claim, "capped")
-        XCTAssertEqual(capped[0].workItem, "usage:quest-log:cap-q-21")
         XCTAssertEqual(EvidenceLedger.awardValue(forEvent: capped[0]), 0)
     }
 
@@ -222,11 +239,17 @@ final class UsageXPTests: XCTestCase {
     }
 
     /// `tob ledger list` marks the capped row "capped" (not "unwitnessed").
+    /// The default is unlocked (no cap), so this pin sets a positive cap.
     func testLedgerListMarksCappedRows() async throws {
         Tob.usageClaim = "flint"
         defer { Tob.usageClaim = nil }
-        for index in 1...21 {
-            Tob.payUsageXP(verb: "quest-log", target: "cap-q-\(index)", environment: env())
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("usage-cap-toml-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        try Data("[sources.tob_use]\nxp_per_command = 2\ndaily_cap = 3\n".utf8).write(to: home.appendingPathComponent("xp.toml"))
+        var cappedEnv = env()
+        cappedEnv["TOB_CONFIG_HOME"] = home.path
+        for index in 1...4 {
+            Tob.payUsageXP(verb: "quest-log", target: "cap-q-\(index)", environment: cappedEnv)
         }
         setenv("TOB_LEDGER", ledgerRoot.path, 1)
         defer { setenv("TOB_LEDGER", "", 1) }
@@ -345,5 +368,33 @@ extension UsageXPTests {
         XCTAssertEqual(workItem?.verb, "agent-send")
         XCTAssertEqual(workItem?.target, "hi")
         XCTAssertEqual(Tob.usageWorkItemKey(verb: "agent-send", target: "hi"), "usage:agent-send:hi")
+    }
+
+    /// corvid-agent round-7 item 1: REQ-core-26 says the evidence total is the
+    /// scorecard proxy awards PLUS the ledger awards of REQ-core-38/41 — so a
+    /// witnessed usage award counts into the LEVEL XP exactly once, and the
+    /// tob-use bar is the view over the same award (never a second payment).
+    func testUsageAwardCountsIntoLevelXPExactlyOnce() throws {
+        let flint = Character(id: "flint", displayName: "Flint", glyph: "🌱", modelId: "omlx/Bonsai-2.5-27B-mlx-2bit", seat: "flint")
+        let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 0)
+        let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
+        let usage = EvidenceLedgerEvent(seq: 1, ts: "\(day)T10:00:00Z", actor: "flint", kind: "usage", workItem: "usage:quest-log:q-20", claim: "correct tob usage", evidence: "usage:quest-log:q-20", witness: "tob/0.6.0", prevHash: "h", witnessed: true)
+
+        let bare = CharacterCompute.state(character: flint, rows: [], source: source)
+        XCTAssertEqual(bare.xp, 0)
+
+        let withUsage = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [usage], liveSeats: ["flint"])
+        XCTAssertEqual(withUsage.xp, EvidenceLedger.awardValue(forEvent: usage), "the witnessed usage award counts into the level XP")
+
+        // A duplicate of the same work item dedups to one award — the level
+        // does not move twice.
+        let duplicate = EvidenceLedgerEvent(seq: 2, ts: "\(day)T11:00:00Z", actor: "flint", kind: "usage", workItem: "usage:quest-log:q-20", claim: "correct tob usage", evidence: "usage:quest-log:q-20", witness: "tob/0.6.0", prevHash: "h", witnessed: true)
+        let withDuplicate = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [usage, duplicate], liveSeats: ["flint"])
+        XCTAssertEqual(withDuplicate.xp, withUsage.xp, "the same (beneficiary, kind, work item) pays once")
+
+        // A DIFFERENT work item pays again.
+        let other = EvidenceLedgerEvent(seq: 3, ts: "\(day)T12:00:00Z", actor: "flint", kind: "usage", workItem: "usage:quest-log:q-21", claim: "correct tob usage", evidence: "usage:quest-log:q-21", witness: "tob/0.6.0", prevHash: "h", witnessed: true)
+        let withOther = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [usage, other], liveSeats: ["flint"])
+        XCTAssertEqual(withOther.xp, withUsage.xp + (EvidenceLedger.awardValue(forEvent: other) ?? 0))
     }
 }
