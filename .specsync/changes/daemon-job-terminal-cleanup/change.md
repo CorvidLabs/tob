@@ -13,11 +13,11 @@ daemon-job-terminal-cleanup
 
 ## Affected Canonical Specs
 
-- None
+- `daemon`
 
 ## Acceptance Criteria
 
-- <!-- TODO: add observable acceptance criteria -->
+- After a settled daemon job run (any wait outcome) the harness records a kill of the spawned session; a wait failure also kills; a kill failure never changes the recorded outcome; a spawn failure kills nothing and writes one sanitized stderr line naming the job and the error, with no task text; swift test pins all of these (DaemonTests, stub harness)
 
 ## No-spec Rationale
 
