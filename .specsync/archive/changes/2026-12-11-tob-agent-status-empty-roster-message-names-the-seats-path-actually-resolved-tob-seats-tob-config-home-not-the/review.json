@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-agent-status-empty-roster-message-names-the-seats-path-actually-resolved-tob-seats-tob-config-home-not-the",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "872fe6a731a0c7d78d69d9c16c509b62f4315bcc",
+  "contract_digest": "02009c0aeba9aa61047f6895ba80d8b664da6671d3cc6d870d39f158c360877f",
+  "execution_digest": "13368136ae09f4098bdb1671472935d6209d062caa38b13ba36b2e0259399396",
+  "workspace_digest": "ea04f678bb3098d1278369def3e15ecd94e27b697c2480398235b8b648d2e833",
+  "timestamp": 1797008058,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "yes",
+    "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 483, 2026-12-11T16:53:30.915Z",
+    "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-daemon-job-terminal-cleanup)"
+  }
+}

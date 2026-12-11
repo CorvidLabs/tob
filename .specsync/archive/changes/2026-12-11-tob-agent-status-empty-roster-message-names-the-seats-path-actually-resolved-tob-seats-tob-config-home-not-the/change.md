@@ -1,6 +1,6 @@
 ---
 id: tob-agent-status-empty-roster-message-names-the-seats-path-actually-resolved-tob-seats-tob-config-home-not-the
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 7d58d0cd90c5bf03856e5572997790ecc8abdcfb
 ---
