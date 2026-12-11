@@ -145,6 +145,24 @@
       "requirement_ids": [
         "REQ-daemon-8"
       ]
+    },
+    {
+      "timestamp": 1797000372,
+      "commit": "3f5cc538f33e3cbb67cf84a241e69617ed98ed36",
+      "contract_digest": "1513f41e08379daa1d331f3784969aec4cb9f7fa72ba389ac809948f761f9879",
+      "execution_digest": "1f9175789b922398dccb2c13a23390cfaa7fb72c9f26561b30e3aab0a2f6993d",
+      "workspace_digest": "b9ec44da6b93169a6035f4241396184fcd493780e89790102b333581a1178bb1",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-daemon-8"
+      ]
     }
   ]
 }

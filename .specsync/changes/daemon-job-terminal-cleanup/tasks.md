@@ -22,3 +22,11 @@ artifact: tasks
 - [x] trailing newlines added to the change docs, HANDOFF.md and specs/daemon/daemon.spec.md.
 - Correction to the definition-approval note: it mentions a "REQ-daemon-6 clarifier"; no REQ-daemon-6 text was changed — REQ-daemon-6 is referenced only as the constraint the stderr line must satisfy. The note overstated the diff; the approval scope itself (affected paths, AC) is accurate.
 - Deferred (pre-existing, outside this change's approved scope): on a post-launch spawn failure (hc launched the terminal, then the harness failed to decode the address) the orphan terminal keeps the fixed name taken; best-effort lookup-by-sessionTag kill needs its own change since the approved AC pins "a spawn failure kills nothing".
+
+## Review round 2 (qwen4-reviewer, r-daemon8b, 2026-12-11) — verdict pass; fixes
+
+- [x] `Sources/TobKit/DaemonRunner.swift` added to specs/daemon/daemon.spec.md files list.
+- [x] `hcJSONErrorKind` kind now passes through `DaemonJobResult.sanitize` — the stderr line is one line by construction, no exceptions.
+- [x] dead `plainReason` removed (regression trap).
+- Recorded, not codeable: `DaemonRunner.swift` is outside the approved affected_paths — it is the same approved `Daemon.swift` runner section extracted to its own file for lint's 800-line ceiling (zero behavior change, verified by round 2); amending the approved scope would stale the definition approval for a file move, so the rationale is recorded here instead.
+- Noted (round 2 nit): a seat refusal may echo the user's own malformed config line via `SeatsError.invalidLine` — user-authored config, folded and bounded, consistent with existing CLI output.

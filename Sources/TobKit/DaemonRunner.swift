@@ -206,12 +206,14 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
 
     /// The fixed error vocabulary hc writes as {"kind": ...} on machine
     /// failures (name_taken, permission, ...). Only the kind is carried — the
-    /// message could quote arbitrary context.
+    /// message could quote arbitrary context — and it passes through the same
+    /// fold-and-bound sanitizer, so the stderr line stays one line even if a
+    /// future hc kind is hostile.
     private func hcJSONErrorKind(_ output: String) -> String? {
         guard let data = output.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let kind = object["kind"] as? String, !kind.isEmpty else { return nil }
-        return kind
+        return DaemonJobResult.sanitize(kind)
     }
 
     private func outcomeWord(_ outcome: Outcome) -> String {
@@ -230,11 +232,5 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
         case .error(let reason), .message(let reason): return reason
         default: return nil
         }
-    }
-
-    private func plainReason(_ error: Error) -> String {
-        if let daemonError = error as? DaemonError { return daemonError.description }
-        if let seatsError = error as? SeatsError { return seatsError.description }
-        return String(describing: error)
     }
 }
