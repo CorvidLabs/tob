@@ -325,7 +325,7 @@ final class DashboardTests: XCTestCase {
         let card = dashboardUsageTrendCard(days)
         XCTAssertFalse(card.contains("nan"), card)
         XCTAssertFalse(card.contains("inf"), card)
-        XCTAssertTrue(card.contains("0"), "the zero prints as a number, with its label")
+        XCTAssertTrue(card.contains(">0 tok/s</b>"), "the zero prints as its own labelled number: \(card)")
     }
 
     /// REQ-dashboard-4: the newest 14 recorded days, oldest dropped.
@@ -391,16 +391,24 @@ final class DashboardTests: XCTestCase {
     func testTheThroughputCardRendersWhenTheSnapshotCarriesDays() {
         var s = DashboardSnapshot()
         s.usageTrend = dashboardUsageTrend([
+            usageRow("2026-12-09", "glm-oQ4e", completion: 300_000, seconds: 4_000, tps: 55),
             usageRow("2026-12-10", "glm-oQ4e", completion: 500_000, seconds: 9_000, tps: 55),
             usageRow("2026-12-11", "glm-oQ4e", completion: 673_733, seconds: 10_648, tps: 63),
         ])
         let html = DashboardRenderer.html(s)
         XCTAssertTrue(html.contains("Throughput"), "the card has a title")
         XCTAssertTrue(html.contains("674K"), "the newest day's tokens print in thousands: \(html)")
-        XCTAssertTrue(html.contains("12-10") && html.contains("12-11"), "both days are labelled")
+        XCTAssertTrue(html.contains("12-09") && html.contains("12-11"), "both ends of the span are labelled")
+        // REQ-dashboard-4: "each day's short date label". With three days the
+        // interior day can only come from the axis ticks, never from the span.
+        XCTAssertTrue(html.contains(">12-10<"), "the interior day is on the axis, not only in a hover title")
         XCTAssertTrue(html.contains("2026-12-11"), "the hover title carries the full date")
         XCTAssertTrue(html.contains("÷"), "the caption states the weighting rule in words")
         XCTAssertTrue(html.contains("class=spk"), "the trend is an SVG series like the page's other charts")
+        XCTAssertTrue(
+            html.contains("grid-template-columns:1.3fr .95fr .8fr .95fr"),
+            "the card's track is asked for when the card exists"
+        )
         XCTAssertFalse(html.contains("<script"), "no new page asset or script")
         XCTAssertTrue(html.hasPrefix("<!doctype html>"))
         XCTAssertTrue(html.contains("http-equiv=refresh content=60"))
@@ -411,7 +419,15 @@ final class DashboardTests: XCTestCase {
     func testUsageTrendCardIsAbsentFromAnEmptySnapshotPage() {
         let html = DashboardRenderer.html(DashboardSnapshot())
         XCTAssertFalse(html.contains("Throughput"), "no card when the history holds no day")
+        XCTAssertFalse(
+            html.contains("grid-template-columns:1.3fr .95fr .8fr .95fr"),
+            "the empty page keeps the page's own three-track first row instead of a hole"
+        )
         XCTAssertTrue(dashboardUsageTrendCard([]).isEmpty, "the card renders nothing for no days")
+        XCTAssertTrue(
+            dashboardUsageSeries([], span: "", label: "", unit: "", value: { _ in 0 }, format: { "\($0)" }, detail: { _ in "" }).isEmpty,
+            "an empty series renders nothing, never a crash"
+        )
         // One day is the last-value line, not a graph.
         let one = dashboardUsageTrendCard(dashboardUsageTrend([
             usageRow("2026-12-11", "glm-oQ4e", completion: 138_923, seconds: 2_480, tps: 56),

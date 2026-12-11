@@ -89,8 +89,8 @@ func dashboardUsageSeries(
     _ days: [DashboardUsageDay], span: String, label: String, unit: String,
     value: (DashboardUsageDay) -> Double, format: (Double) -> String, detail: (DashboardUsageDay) -> String
 ) -> String {
+    guard !days.isEmpty, let last = days.last else { return "" }
     let esc = DashboardRenderer.esc
-    let last = days[days.count - 1]
     let head = "<div class=sparkhead><span>\(esc(label)) <i class=muted>· \(esc(span))</i></span>"
         + "<b>\(esc(format(value(last)))) \(esc(unit))</b></div>"
     guard days.count > 1 else { return "<div class=spark>\(head)</div>" }
@@ -114,15 +114,21 @@ func dashboardUsageSeries(
     let shapes = "<path d='\(area)' class=area /><path d='\(path)' class=line />"
         + "<circle cx='\(lastX)' cy='\(lastY)' r='3.5' class=dot />"
     let svg = "<svg viewBox='0 0 \(Int(w)) \(Int(h))' class=spk preserveAspectRatio=none>\(grid)\(shapes)\(hits)</svg>"
-    return "<div class=spark>\(head)\(svg)</div>"
+    // The axis names its days: first, middle and last under the line, so an
+    // interior day is readable without hovering (REQ-dashboard-4's "each day's
+    // short date label"). Two days carry only their ends.
+    let ticks = (days.count >= 3 ? [0, days.count / 2, days.count - 1] : [0, days.count - 1])
+        .map { "<span class=muted>\(esc(dashboardUsageDayLabel(days[$0].date)))</span>" }
+        .joined()
+    let axis = "<div class=sparkhead>\(ticks)</div>"
+    return "<div class=spark>\(head)\(svg)\(axis)</div>"
 }
 
 /// The whole throughput card, or `""` when the history holds no day: with no
 /// data the card is absent from the page, not empty and not an error
 /// (REQ-dashboard-4). No new page asset, no script, nothing by color alone.
 public func dashboardUsageTrendCard(_ days: [DashboardUsageDay]) -> String {
-    guard let last = days.last else { return "" }
-    let first = days.first!
+    guard let last = days.last, let first = days.first else { return "" }
     let span = days.count > 1
         ? "\(dashboardUsageDayLabel(first.date)) → \(dashboardUsageDayLabel(last.date))"
         : dashboardUsageDayLabel(last.date)
