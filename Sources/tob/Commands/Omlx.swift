@@ -11,13 +11,14 @@ import TobKit
  * override with `--url`) and prints a human-readable report with the sections
  * Server, Memory (with a text bar), Models (aligned table, ●/○ for loaded),
  * Usage (`--range`), Live, and SSD cache. `tob omlx status --json` prints one
- * combined JSON object (no secrets).
+ * combined JSON object (no secrets). `tob omlx usage` (OmlxUsage.swift) keeps
+ * the same report as a daily history file.
  */
 struct Omlx: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "omlx",
         abstract: "Local oMLX model server status (server, memory, models, usage, live, SSD cache).",
-        subcommands: [OmlxStatus.self]
+        subcommands: [OmlxStatus.self, OmlxUsageSnapshot.self]
     )
 }
 

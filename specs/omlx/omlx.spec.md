@@ -4,6 +4,9 @@ version: 1
 status: draft
 files:
   - Sources/TobKit/Omlx.swift
+  - Sources/TobKit/OmlxUsageHistory.swift
+  - Sources/tob/Commands/Omlx.swift
+  - Sources/tob/Commands/OmlxUsage.swift
 
 db_tables: []
 depends_on: []

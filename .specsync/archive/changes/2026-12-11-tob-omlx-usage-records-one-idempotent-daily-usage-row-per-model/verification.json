@@ -1,0 +1,174 @@
+{
+  "timestamp": 1797025025,
+  "commit": "d6922bc8ea3019570c2d6e755f1704b9f8cc65e9",
+  "contract_digest": "a45a786fd0ff7e6182ebf47fded26f78a6ae09ed938637817aa46752b9237b48",
+  "execution_digest": "697eb8ec248cd70a67f711080ebb6294a8d23b50787b38c8c9171ec35dbd5280",
+  "workspace_digest": "5ed88c3014d1685bd49b2c0e07eb0ac616251b231b38745ca4a9159c634b8a44",
+  "acceptance_input_digest": "bfeffb8f59776d8a11a2d0ac1705f071f2b650c8880041b91e98186efb3b1158",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "README.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "dbecc20729c9aa749ed04fc7c15a5e62cadd34d0b7600215a16cf55c65b5b48d",
+        "entry_digest": "b54dedcf0797b17632bc34de1a73050736a8d0b52495bfe461ae2171378678dd",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "Sources/TobKit/Omlx.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fb132be5e20196afdfc08207cd7e6f99fd4c8f737d74ee105f2628a57304214a",
+        "entry_digest": "c1010c5024a6a1eef5c4423dce12d275c1676d86dd8ea1b5e9e390fcf550a301",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "Sources/TobKit/OmlxUsageHistory.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "52241be524f1033d10698fe2b382ce3b08ca6fbcd572f9a9e59dafaa8c164155",
+        "entry_digest": "e5ee8c6b6357782e7feeca319c29cdba29bbcd48bc46554af61c98ed01d37695",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "Sources/tob/Commands/Omlx.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0ab2dfba7634ba3df2b2c4cf2384a3d9c0b06f207a5fb78152325e91a4182541",
+        "entry_digest": "9a82aa56bad846ee8c7d70f5332690dea0323188673b93628e21e64d1e5a0185",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "Sources/tob/Commands/OmlxUsage.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7fa826a343cb22cefaefcb3532547d2ca10c78819cd3feaee5f0f65e72598036",
+        "entry_digest": "239082fd78d83c09e198376001c2c6fc09b97ab03083d6fe9f054ca6b33dfde4",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/OmlxUsageHistoryTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "b3c14525142ee99b39ef46df0b7ed3a37dcd23e752ac08d2e1a3aa3a1d6d6651",
+        "entry_digest": "0d062ea8f822f13c8a6587f159e18b6ff104585417e54c1a282f6dd9c40f2893",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-12-11-omlx-usage-history.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "32d74eea29b847947abd3e08d0e48b2ae23105823bf8c7b5d97090aab0b8777f",
+        "entry_digest": "1424dd84790dd20648095e48bbf199b1bad8cbabaa4e5399ff54c60e15713595",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "docs/OMLX.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3b4519a14f7637b6a323f57fc8f21a0a048c64db6984f6c33be36d7451a158f2",
+        "entry_digest": "20f8d0db44cf381a3a7b10654fa1e5e0ec463bd1c5db3e9c549541d9ed20a900",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/omlx/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4319c4720f6cda41bbf4f3e69c866f3e05e7d28df63a5ba3d7f71029e68c8207",
+        "entry_digest": "12f7dd7e35e8a915b3a17eae55f47d7f506bcc5057077103c64191dccc82e1fb",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "specs/omlx/history/persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fa19fadda1b43877433b1e6a9c9506262da8c9ad4908210e2d72df3083f66653",
+        "entry_digest": "64c9a43320a4d911be615e39920b1ef053e968e36eaab7b51ef960e0c7539c6b",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "specs/omlx/history/tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "450a57967e067bee1d754fe0ac6a64b2d96262eaf7a043ff58d91b32a25bcdc0",
+        "entry_digest": "85912037be34ef64f5bc36bd3b5e9775c7d62012effeb356ea758deabe7952a8",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "specs/omlx/omlx.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7e7402bfc5c32ea79cb38d283edbc1f6b2e6d34222bf1f656e9f2298bc32dd9d",
+        "entry_digest": "e8034426bd5a5f6734e7d60fc10762ffa36b05182e5015c44a78035bb0d9e441",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "specs/omlx/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3e97ac3eacbb9f8f137a3cffafc33990fa7a8dd110c6296a927ea0f2c514b3ed",
+        "entry_digest": "4c2ca28a20bde35787d7b835b28858fddabe0efd1462880f1cad4e1edd205fae",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "specs/omlx/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "725df51c2e1f8c6765a25d14622073fc9cd1c1cb7dfb3ec446195e12b934741e",
+        "entry_digest": "4d486738c370206c86ada94a656925672db87b0de6a0f6ddd1881d38259d6a76",
+        "owners": [
+          "omlx"
+        ]
+      },
+      {
+        "path": "specs/omlx/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "307a244e570c18f714851a827c7cadd3ec215a8eb7a7d984f7391ae69de71656",
+        "entry_digest": "28689af0c870c4ad1fecf8e36b5afedf9ceb4fc0174522a7adee96d3622b443a",
+        "owners": [
+          "omlx"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core --spec omlx",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-omlx-10"
+  ]
+}

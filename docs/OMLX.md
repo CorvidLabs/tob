@@ -18,7 +18,8 @@ oMLX is the local OpenAI-compatible server on this Mac. The whole orchestra —
 GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp and
 Ternary-Bonsai-2.5-27B-mlx-2bit — runs on it. This doc covers the service,
 logs, the `~/.omlx/ready` links, adding a model, the API key, the SSD cache,
-the Reload button warning, the thinking-and-effort table, and `tob omlx status`.
+the Reload button warning, the thinking-and-effort table, `tob omlx status` and
+`tob omlx usage`.
 
 ## The service
 
@@ -202,6 +203,41 @@ shipped behavior:
 - **`--json`:** prints one combined JSON object, without secrets.
 - **When the server is down:** prints
   `oMLX is not reachable at <url> (start it with: omlx start)` and exits 1.
+
+## `tob omlx usage` — the daily usage snapshot (quest q-13-1)
+
+`tob omlx status` prints the usage report and drops it. `tob omlx usage` keeps it:
+one JSON row per (day, model) in `~/.local/share/tob/usage/daily.jsonl`, so a day's
+numbers survive the server's window moving on.
+
+```
+tob omlx usage                      # today, the default range
+tob omlx usage --range 7d --json    # print the rows it wrote
+tob omlx usage --url http://127.0.0.1:8000
+```
+
+- **Reads** the same report `tob omlx status` reads, through the same client, base URL
+  resolution, key and `--range` vocabulary (`today`, `yesterday`, `7d`, `30d`, `90d`,
+  `month`). It never calls `/admin/api/stats` — that endpoint returns the key — and no
+  key or token reaches the file, stdout or stderr.
+- **Row keys, exactly these nine:** `date` (the local calendar day the snapshot ran,
+  `yyyy-MM-dd`), `model`, `requests`, `completion_tokens`, `prompt_tokens`,
+  `total_tokens`, `generation_tps`, `generation_seconds`, `cache_efficiency`. Counts
+  are integers; a field the server omits is recorded as `0`, never invented.
+- **Idempotent:** running it again the same day updates that day's rows with the newer
+  numbers instead of appending a copy, and leaves other days alone. The merge key is
+  `(date, model)`. A line on file that is not a row is counted and reported on stderr,
+  never dropped in silence.
+- **`$TOB_USAGE`** overrides the data directory, the way `$TOB_LEDGER` does for the
+  ledger — tests point it at a temp directory.
+- **The day is the run's local day, not the server's.** `--range` picks the server's
+  window; the row is filed under today's local date. A snapshot run just after
+  midnight files the previous night's `today` numbers under the new day.
+- **Key:** the usage endpoint is admin-scoped, so it needs the main key — the agents'
+  sub key gets 401 there (measured 2026-11-21, above). Run it as Leif, or with
+  `OMLX_API_KEY` set to a key that may read usage.
+- **When the server is down:** the same plain not-reachable line as `tob omlx status`,
+  exit 1, and no file written.
 
 ## The seated models
 

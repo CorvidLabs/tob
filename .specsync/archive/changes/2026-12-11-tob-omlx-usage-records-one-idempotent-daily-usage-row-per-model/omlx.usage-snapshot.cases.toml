@@ -1,0 +1,86 @@
+# .chough/cases/omlx.usage-snapshot.cases.toml — the daily usage snapshot (module omlx).
+profile = "chough-testing/1"
+module = "omlx"
+
+[[case]]
+id = "TC-omlx-usage-idempotent-day"
+title = "Recording the same day twice updates one row per model instead of duplicating"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-omlx-10"]
+paths = ["Sources/TobKit/OmlxUsageHistory.swift", "Tests/TobKitTests/OmlxUsageHistoryTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A temp usage history file; a today payload with two models and a later payload for the same day"]
+steps = [
+  "Record the payload, record the later payload for the same day, then read the file back",
+  "Seed a row for an earlier day before recording",
+  "Put a truncated, undecodable line in the file before recording",
+]
+expected = [
+  "One row per model for the day, holding the later run's numbers (requests 20, completion 950, generation_tps 44.1)",
+  "The earlier day's row is untouched by today's snapshot",
+  "The unreadable line is counted and reported, and the readable rows still record",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "OmlxUsageHistoryTests/test(RecordingTheSameDayTwiceUpdatesOneRowInsteadOfDuplicating|RecordingKeepsOtherDaysAndRecordsEachModelSeparately|AnUnreadableExistingLineIsCountedNotSilentlyDropped)"]
+expect_output = ["Executed 3 tests, with 0 failures"]
+
+[[case]]
+id = "TC-omlx-usage-row-schema"
+title = "The row carries exactly the nine pinned keys and no invented numbers"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-4", "TOB-9"]
+requirements = ["REQ-omlx-10"]
+paths = ["Sources/TobKit/OmlxUsageHistory.swift", "Tests/TobKitTests/OmlxUsageHistoryTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A usage payload in the live shape: one model complete, one missing the timing fields"]
+steps = [
+  "Encode a row and read back its keys",
+  "Map the payload onto rows and read the values",
+]
+expected = [
+  "Exactly date, model, requests, completion_tokens, prompt_tokens, total_tokens, generation_tps, generation_seconds, cache_efficiency — snake_case, nothing else",
+  "A written row reads back unchanged",
+  "A model whose payload omits the timing fields records 0 for them",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "OmlxUsageHistoryTests/test(UsageRowCarriesExactlyTheNinePinnedKeys|RowsMapFromTheUsagePayloadAndAbsentFieldsAreZero)"]
+expect_output = ["Executed 2 tests, with 0 failures"]
+
+[[case]]
+id = "TC-omlx-usage-command-path"
+title = "The command handler, the real parse and the real failure path"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6", "TOB-9"]
+requirements = ["REQ-omlx-10"]
+paths = ["Sources/tob/Commands/OmlxUsage.swift", "Sources/tob/Commands/Omlx.swift", "Sources/TobKit/Omlx.swift", "Tests/TobKitTests/OmlxUsageHistoryTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A URLProtocol-faked oMLX transport answering only /admin/api/usage; a temp history file; TOB_USAGE pointing at it"]
+steps = [
+  "Drive the handler the CLI runs twice through the stub and print under --json",
+  "Parse and run the real command against an unreachable server",
+  "Parse `tob omlx usage` off the omlx group and an unknown word under it",
+]
+expected = [
+  "Two runs leave one row per model; --json prints the rows written and no secret",
+  "The unreachable server exits non-zero with the plain message and writes no file",
+  "`tob omlx usage` resolves to the usage command; an unknown omlx word is a usage error",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "OmlxUsageHistoryTests/test(TheCommandRecordsOneRowPerModelAndPrintsItWithJSON|TheRealCommandFailsLoudlyAndWritesNothingWhenTheServerIsUnreachable|TheUsageSubcommandIsRegisteredOnTheOmlxGroup)"]
+expect_output = ["Executed 3 tests, with 0 failures"]
