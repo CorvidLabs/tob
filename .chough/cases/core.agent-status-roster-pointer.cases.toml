@@ -1,0 +1,30 @@
+# .chough/cases/core.agent-status-roster-pointer.cases.toml — the empty-roster
+# pointer names the seats path actually resolved (dogfood Finding 1, 2026-12-11;
+# module core).
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-agent-status-roster-pointer-override"
+title = "Empty-roster message names the seats path actually resolved"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-9"]
+requirements = ["REQ-core-27"]
+paths = ["Sources/tob/Commands/AgentStatus.swift", "Tests/TobKitTests/CharacterTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["TOB_SEATS (and separately TOB_CONFIG_HOME) pointed at a temp path with an empty or missing roster"]
+steps = ["Run the two empty-roster pins through the real command handler (Agent.parseAsRoot + captured stdout)"]
+expected = [
+  "tob agent status exits 0",
+  "the empty-roster message names the override path actually consulted",
+  "the hardcoded default path never appears while an override is set",
+  "with no override the conventional default is named as before (existing pins)",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testAgentStatusEmptyRosterMessageNames"]
+expect_output = ["0 failures"]

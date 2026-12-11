@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-agent-status-empty-roster-message-names-the-seats-path-actually-resolved-tob-seats-tob-config-home-not-the",
+  "implementation_commit": "872fe6a731a0c7d78d69d9c16c509b62f4315bcc",
+  "implementation_tree": "9522189a0b49849637e9b6368c00bc5bf449e5c3",
+  "contract_digest": "02009c0aeba9aa61047f6895ba80d8b664da6671d3cc6d870d39f158c360877f",
+  "workspace_digest": "ea04f678bb3098d1278369def3e15ecd94e27b697c2480398235b8b648d2e833",
+  "closing_digest": "9591a9628b8d9a45f788f96549ba2a04c96062328e059d66a34141d0f289c161",
+  "review_digest": "1573c3139781bf7f119d4d64000773fcc220382f91984298b8774987afb1628a",
+  "finalization_digest": "8d0153365eb0d849d8643a5f3a2c44d0a5d8b2294d4008b4eefeea309325da37",
+  "timestamp": 1797008065
+}
