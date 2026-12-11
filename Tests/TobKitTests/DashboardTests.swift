@@ -177,6 +177,17 @@ final class DashboardTests: XCTestCase {
         XCTAssertTrue(DashboardRenderer.sparkline([(1, 2)], label: "Memory", unit: "GiB") { "\($0)" }.contains("Collecting"))
     }
 
+    /// Leif (2026-12-10 evening): the node diagram hard-coded "Claude ·
+    /// coordinator", but GLM orchestrates (team table 2026-12-06/07) and no
+    /// Herdr template runs Claude. The coordinator node renders the roster's
+    /// orchestrator member — a shipped-default roster means GLM-5.3-Flash.
+    func testNodeDiagramCoordinatorIsTheRostersOrchestratorNotAClaudeHardcode() {
+        let html = DashboardRenderer.nodeDiagram(DashboardSnapshot())
+        XCTAssertTrue(html.contains("GLM-5.3-Flash"), "the coordinator node names the roster's orchestrator member")
+        XCTAssertTrue(html.contains("orchestrator"), "the node carries the orchestrator role")
+        XCTAssertFalse(html.contains(">Claude<"), "Claude is never hard-coded as the coordinator: \(html.contains("Claude"))")
+    }
+
     /// q-9 (week plan): the dashboard renders the daemon's bounded run history
     /// as its own panel — job, outcome chip (icon + label), real finish time —
     /// so a blank morning like the 2026-12-10 spawn-failed slots is visible at

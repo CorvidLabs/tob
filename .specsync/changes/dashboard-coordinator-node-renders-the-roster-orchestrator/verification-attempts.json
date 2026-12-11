@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796949013,
+      "commit": "0a32d917fd7f36b5ebaad0f9f89a9e51ef278007",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-dashboard-3; add a row for it to the `## Requirement evidence` table in .specsync/changes/dashboard-coordinator-node-renders-the-roster-orchestrator/testing.md"
+    },
+    {
+      "timestamp": 1796949019,
+      "commit": "0a32d917fd7f36b5ebaad0f9f89a9e51ef278007",
+      "contract_digest": "cbc1bf1cf576f0c94b45f4507f910338bfdeecc5b1046bcfe0a25b95c002032d",
+      "execution_digest": "b2e02f9efb428b6dd74afc25b42fd1b53447302e0c32ebc99db57cde3b3b34b6",
+      "workspace_digest": "7f1b35125a81c9aec101e5bbbb1248399d3e60503b459aa578606348441a5559",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-dashboard-3"
+      ]
+    }
+  ]
+}

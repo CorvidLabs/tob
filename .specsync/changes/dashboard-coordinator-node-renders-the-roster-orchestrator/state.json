@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "dashboard-coordinator-node-renders-the-roster-orchestrator",
+  "slug": "dashboard-coordinator-node-renders-the-roster-orchestrator",
+  "title": "Dashboard-coordinator-node-renders-the-roster-orchestrator",
+  "description": "dashboard-coordinator-node-renders-the-roster-orchestrator",
+  "kind": "feature",
+  "state": "verifying",
+  "canonical_applied": true,
+  "base_commit": "0a32d917fd7f36b5ebaad0f9f89a9e51ef278007",
+  "created_at": 1796948956,
+  "updated_at": 1796949020,
+  "affected_specs": [
+    "dashboard"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Dashboard.swift",
+    "Tests/TobKitTests/DashboardTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "The node diagram's coordinator node renders the team roster's orchestrator member (label + role), never a hardcoded Claude; a pin asserts GLM-5.3-Flash renders and >Claude< never does with the shipped default roster"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

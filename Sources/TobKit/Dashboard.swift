@@ -558,9 +558,14 @@ public enum DashboardRenderer {
         func edge(_ x1: Int, _ y1: Int, _ x2: Int, _ y2: Int, dashed: Bool = false) -> String {
             "<path d='M\(x1),\(y1) C\((x1 + x2) / 2),\(y1) \((x1 + x2) / 2),\(y2) \(x2),\(y2)' class='edge\(dashed ? " dashed" : "")' marker-end='url(#arr)' />"
         }
-        let claude = s.agents.first { $0.agent == "claude-code" }
+        // The coordinator node renders the roster's orchestrator member —
+        // never a hardcoded model name. Leif's team table (2026-12-07): GLM
+        // orchestrates; no Herdr template runs Claude (the retired line says
+        // so), and the old hardcoded "Claude · coordinator" box named a
+        // coordinator the team no longer has (Leif, 2026-12-10 evening).
+        let coordinator = roster.members.first { $0.role == "orchestrator" } ?? roster.members.first
         o += box(6, 112, 100, 44, "Leif", "decides gates", "you") + edge(106, 134, 124, 134)
-        o += box(124, 112, 116, 44, "Claude", "coordinator · \(claude?.address ?? "—")", "coord") + edge(240, 134, 258, 134)
+        o += box(124, 112, 116, 44, coordinator?.label ?? "—", coordinator.map { "orchestrator · \($0.seat)" } ?? "orchestrator", "coord") + edge(240, 134, 258, 134)
         let up = s.server != nil
         o += box(258, 104, 112, 60, "oMLX :8000", "\(s.server?.activeRequests ?? 0) active · \(f(gib(s.server?.modelMemoryUsed))) GiB", "server\(up ? "" : " down")")
         o += "<text x='268' y='158' class=ns>\(up ? "● up" : "✕ down")</text>"
