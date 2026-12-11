@@ -247,9 +247,10 @@ tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 
 `tob agent status` computes XP from evidence: scorecard rows and the
 append-only ledger at `~/.local/share/tob/ledger/events.jsonl` (`tob ledger
-list`, `tob ledger verify`). Award sizes are fixed in the binary (completion
-40xp, review verdict 15xp, scorecard sample 0, usage 2xp) and are never read
-from a profile. The panel itself runs the same hash-chain verify `tob ledger
+list`, `tob ledger verify`). Award sizes ship as binary defaults (completion
+40xp, review verdict 15xp, scorecard sample 0, usage 2xp) and the
+operator-tweakable weights live in `~/.config/tob/xp.toml` (see below). The
+panel itself runs the same hash-chain verify `tob ledger
 verify` runs and shows whether the chain held (`hash chain verified` /
 `unverified`); a verify pass proves the rows were not tampered with since tob
 wrote them — it is a tripwire beside the ledger, not an anchor an agent
@@ -257,6 +258,44 @@ cannot rewrite. The stored head hash sits in the same directory as the ledger
 with the same access; `tob ledger verify` re-walks the hash chain against it
 and catches last-row edits, truncation, forged appends and whole-file
 replacement.
+
+### Agent XP: the classic curve and the four weighted sources
+
+Leif, 2026-12-10: the XP becomes "a mixture of requests, tokens per second,
+and confidence of the change, and also using Tob itself", tweakable, with
+big leveling curves so hard-working agents level up. The level curve
+defaults to the **classic** big curve (RPG-style exponential thresholds, cap
+99, level 1 at 0 xp); `curve: sqrt` (v0's `floor(sqrt(xp/100))`) stays valid
+via a profile's `character_config:`. The four weights live in
+`~/.config/tob/xp.toml` — a missing file means these shipped defaults:
+
+```toml
+[sources.requests]        # oMLX requests attributed through the roster's
+xp_per = 1                # unique model ids; a model shared by two seats
+daily_cap = 200           # (e.g. bonsai + bonsai-review) pays nobody
+
+[sources.tokens_per_second]  # the seat's OWN session rate only; a borrowed
+xp_per_10 = 1             # rate pays nothing; a null rate is null, not zero
+cap_per_turn = 20
+
+[sources.confidence]      # scales a witnessed change award from the floor
+floor = 0.25              # (a real attempt) to the full award (40/15),
+full_at = 0.90            # reaching full at confidence 0.90; an event with
+                          # no recorded confidence keeps the full award
+
+[sources.tob_use]         # the usage award and its UTC-day cap
+xp_per_command = 2
+daily_cap = 40
+
+[names]                   # aliases old evidence names to current seats;
+qwen38 = "qwen4"          # an explicit [names] table replaces this map
+flint = "bonsai"
+```
+
+An unknown `[sources.<name>]` table is a plain error naming the name. The
+panel shows the four source bars (requests, tok/s, confidence, tob-use),
+each still naming where its number came from. XP stays display-only: a level
+never changes what a command does.
 
 ### Usage XP (source 5): agents earn by correct tob usage
 
@@ -278,8 +317,9 @@ TOB_AS=bonsai tob quest done q-3-1    # same via the environment variable
   character (`~/.config/tob/tob.toml` roster); a mistyped seat earns nothing.
 - **One award per (seat, verb, target)** — repeating the same write pays
   once; a distinct target pays again.
-- **20 paid rows per UTC day** — row 21 records the honest 0-XP row, marked
-  **capped** in `tob ledger list` and the panel; XP stays display-only.
+- **40 paid rows per UTC day** (the xp.toml default; `daily_cap` tweaks it) —
+  row 41 records the honest 0-XP row, marked **capped** in `tob ledger list`
+  and the panel; XP stays display-only.
 | `tob log [--level <level>] <message>` | Emit a Scribe log line |
 
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded

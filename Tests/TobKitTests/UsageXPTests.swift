@@ -185,23 +185,24 @@ final class UsageXPTests: XCTestCase {
 
     // MARK: - the daily cap
 
-    /// Row 21 in a UTC day records the honest 0-XP capped row: unwitnessed,
-    /// claim "capped", work item still the exact write — and capped rows never
-    /// count toward the cap themselves.
-    func testRowTwentyOneIsTheCappedZeroXPRow() throws {
+    /// Row 41 in a UTC day records the honest 0-XP capped row (the xp.toml
+    /// default daily cap is 40, REQ-core-41): unwitnessed, claim "capped",
+    /// work item still the exact write — and capped rows never count toward
+    /// the cap themselves.
+    func testRowFortyOneIsTheCappedZeroXPRow() throws {
         Tob.usageClaim = "flint"
         defer { Tob.usageClaim = nil }
-        for index in 1...21 {
+        for index in 1...41 {
             Tob.payUsageXP(verb: "quest-log", target: "cap-q-\(index)", environment: env())
         }
         let events = try events()
-        XCTAssertEqual(events.count, 21)
+        XCTAssertEqual(events.count, 41)
         let paid = events.filter { $0.witnessed }
         let capped = events.filter { !$0.witnessed }
-        XCTAssertEqual(paid.count, 20)
+        XCTAssertEqual(paid.count, 40, "the xp.toml default daily cap is 40 paid rows")
         XCTAssertEqual(capped.count, 1)
         XCTAssertEqual(capped[0].claim, "capped")
-        XCTAssertEqual(capped[0].workItem, "usage:quest-log:cap-q-21")
+        XCTAssertEqual(capped[0].workItem, "usage:quest-log:cap-q-41")
         XCTAssertEqual(EvidenceLedger.awardValue(forEvent: capped[0]), 0)
     }
 
@@ -225,7 +226,7 @@ final class UsageXPTests: XCTestCase {
     func testLedgerListMarksCappedRows() async throws {
         Tob.usageClaim = "flint"
         defer { Tob.usageClaim = nil }
-        for index in 1...21 {
+        for index in 1...41 {
             Tob.payUsageXP(verb: "quest-log", target: "cap-q-\(index)", environment: env())
         }
         setenv("TOB_LEDGER", ledgerRoot.path, 1)

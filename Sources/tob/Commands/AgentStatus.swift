@@ -100,6 +100,36 @@ struct AgentStatus: AsyncParsableCommand {
         // with no default scorecard renders the roster with an empty state and
         // exits 0 (an explicitly-passed --scorecard that is unreadable still fails).
         let roster = try Self.characterRoster(env: ProcessInfo.processInfo.environment)
+        // Leif's XP change (REQ-core-38): the operator-tweakable weights. A
+        // malformed xp.toml is a plain error (exit 1), never a silent default.
+        let xpConfig: XpSourcesConfig
+        do {
+            xpConfig = try XpSourcesConfig.load(env: ProcessInfo.processInfo.environment)
+        } catch {
+            FileHandle.standardError.write(Data("agent status: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        // The runtime sources' inputs, fetched once for both modes: the oMLX
+        // usage today (requests) and the unified party table (own-session
+        // tok/s). Each degrades honestly — oMLX down or a backend down omits
+        // its contribution and says so; a read-only panel never fails for it.
+        let teamRoster = TeamRoster.loadOrShippedDefault(configDirectory: SeatsConfig.configHome(in: ProcessInfo.processInfo.environment))
+        var requestsBySeat: [String: (requests: Int, modelId: String)] = [:]
+        var requestsNote: String? = nil
+        do {
+            let client = OmlxClient(baseURL: OmlxClient.baseURL(from: ProcessInfo.processInfo.environment["TOB_OMLX_URL"]), apiKey: OmlxClient.resolveAPIKey())
+            let usage = try await client.fetchUsage(range: "today")
+            requestsBySeat = Self.requestsBySeat(
+                usageModels: usage.models ?? [],
+                members: teamRoster.members.map { (key: $0.key, modelID: $0.modelID) },
+                resolve: xpConfig.resolveName
+            )
+        } catch {
+            requestsNote = "oMLX usage unavailable"
+            FileHandle.standardError.write(Data("tob agent status: requests source unavailable (\(DaemonCore.plain(error))) — requests unknown, 0 paid\n".utf8))
+        }
+        let (herdrSeats, herdrNote, runeSeats, runeNote) = await Self.unifiedPartySeats(env: ProcessInfo.processInfo.environment)
+        let partySeatsAll = herdrSeats + runeSeats
         // q-5 finding 4: one default scorecard per seated character. A default
         // that names no file is skipped silently (F4: the scorecard is a bonus,
         // not a requirement); an explicitly passed --scorecard still fails when
@@ -111,6 +141,16 @@ struct AgentStatus: AsyncParsableCommand {
                 let url = defaultScorecardDirectory.appendingPathComponent("\(seatId)-scores.jsonl", isDirectory: false)
                 defaultScorecardPaths.insert(url.path)
                 scorecardPaths.append(url)
+                // Leif's XP change (REQ-core-38): the [names] map aliases legacy
+                // scorecard files to their target seat — read them through the
+                // map, never rewrite them.
+                for alias in xpConfig.names.keys.sorted() where xpConfig.resolveName(alias) == seatId {
+                    let aliasURL = defaultScorecardDirectory.appendingPathComponent("\(alias)-scores.jsonl", isDirectory: false)
+                    if !defaultScorecardPaths.contains(aliasURL.path) {
+                        defaultScorecardPaths.insert(aliasURL.path)
+                        scorecardPaths.append(aliasURL)
+                    }
+                }
             }
         }
         var groups: [CharacterScorecardGroup] = []
@@ -131,7 +171,7 @@ struct AgentStatus: AsyncParsableCommand {
                 FileHandle.standardError.write(Data("agent status: scorecard unreadable at \(path.path) (check the file is JSONL, or pass --scorecard <path>)\n".utf8))
                 throw ExitCode(1)
             }
-            groups.append(CharacterScorecardGroup(characterId: Self.characterId(forScorecardPath: path.path), scorecardPath: path.path, rows: rows))
+            groups.append(CharacterScorecardGroup(characterId: xpConfig.resolveName(Self.characterId(forScorecardPath: path.path)), scorecardPath: path.path, rows: rows))
         }
 
         // The evidence ledger (design §6; the ledger first slice of party-cast-1's
@@ -185,9 +225,18 @@ struct AgentStatus: AsyncParsableCommand {
             } else if ledgerVerified {
                 source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
-            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
+            let runtime = await Self.runtimeSources(
+                character: target,
+                requests: requestsBySeat[target.id],
+                requestsNote: requestsNote,
+                partySeats: partySeatsAll,
+                ledgerEvents: ledgerEvents,
+                ledgerPath: ledgerURL.path,
+                env: ProcessInfo.processInfo.environment
+            )
+            let state = CharacterCompute.state(character: target, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents, xpSources: xpConfig, runtime: runtime)
             let party = Self.party(for: target, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
-            let log = Self.log(for: rows, ledgerEvents: ledgerEvents, actor: target.seat)
+            let log = Self.log(for: rows, ledgerEvents: ledgerEvents, actor: target.seat, resolve: xpConfig.resolveName)
             let storeRoot = CharacterEvidence.characterStoreRoot(env: ProcessInfo.processInfo.environment["TOB_CHARACTERS"], home: kit.homeDirectory)
             var stale = false
             if let stored = CharacterEvidence.loadStoredBlock(root: storeRoot, characterId: target.id) {
@@ -209,7 +258,8 @@ struct AgentStatus: AsyncParsableCommand {
                     tasksCompletedProvenance: state.tasksCompletedProvenance,
                     party: party.questId ?? "none",
                     sources: state.sources,
-                    computedAt: state.computedAt
+                    computedAt: state.computedAt,
+                    xpSources: state.xpSources
                 )
                 let payload = CharacterPanelJSON(characters: [entry])
                 if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
@@ -239,7 +289,16 @@ struct AgentStatus: AsyncParsableCommand {
             } else if ledgerVerified {
                 source = CharacterSource(scorecardPath: source.scorecardPath, rowCount: source.rowCount, ledgerPath: ledgerURL.path, ledgerRowCount: 0, ledgerVerified: true)
             }
-            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents)
+            let runtime = await Self.runtimeSources(
+                character: character,
+                requests: requestsBySeat[character.id],
+                requestsNote: requestsNote,
+                partySeats: partySeatsAll,
+                ledgerEvents: ledgerEvents,
+                ledgerPath: ledgerURL.path,
+                env: ProcessInfo.processInfo.environment
+            )
+            let state = CharacterCompute.state(character: character, rows: rows, source: source, config: config, ledgerEvents: ledgerEvents, xpSources: xpConfig, runtime: runtime)
             let party = Self.party(for: character, roster: roster, questRoot: Quest.questsRoot(env: ProcessInfo.processInfo.environment["TOB_QUESTS"], home: kit.homeDirectory))
             entries.append((character, state, party))
         }
@@ -248,7 +307,6 @@ struct AgentStatus: AsyncParsableCommand {
             // still render; the party table is skipped with a stderr note
             // (read-only command must not fail because a sampler backend is
             // down).
-            let (herdrSeats, herdrNote, runeSeats, runeNote) = await Self.unifiedPartySeats(env: ProcessInfo.processInfo.environment)
             if let herdrNote {
                 FileHandle.standardError.write(Data("tob agent status: \(herdrNote)\n".utf8))
             }
@@ -269,7 +327,8 @@ struct AgentStatus: AsyncParsableCommand {
                     tasksCompletedProvenance: entry.state.tasksCompletedProvenance,
                     party: entry.party.questId ?? "none",
                     sources: entry.state.sources,
-                    computedAt: entry.state.computedAt
+                    computedAt: entry.state.computedAt,
+                    xpSources: entry.state.xpSources
                 )
             }, partySeats: partySeats.isEmpty ? nil : partySeats)
             if let data = try? encoder.encode(payload), let printed = String(data: data, encoding: .utf8) {
@@ -299,7 +358,8 @@ struct AgentStatus: AsyncParsableCommand {
                 ledgerVerified: source.ledgerVerified,
                 ledgerEvents: ledgerEvents,
                 rosterIds: Set(roster.map { $0.id }),
-                scorecardSearch: "\(defaultScorecardDirectory.path)/<seat>-scores.jsonl"
+                scorecardSearch: "\(defaultScorecardDirectory.path)/<seat>-scores.jsonl",
+                resolve: xpConfig.resolveName
             )
             text += (rosterAscii ? CharacterPanelRenderer.asciiify(line) : line) + "\n"
         }
@@ -310,8 +370,8 @@ struct AgentStatus: AsyncParsableCommand {
         // the session's own pi record (PiSessionUsageSampler); a missing rate
         // is a dash, never a guess. The daemon is not auto-started here: the
         // daemon-rune status/spawn paths own the auto-start, so a daemon-less
-        // machine renders the herdr rows and notes the absence.
-        let (herdrSeats, herdrNote, runeSeats, runeNote) = await Self.unifiedPartySeats(env: ProcessInfo.processInfo.environment)
+        // machine renders the herdr rows and notes the absence. (Fetched once
+        // above — the same rows the XP source bars read.)
         if let herdrNote {
             FileHandle.standardError.write(Data("tob agent status: \(herdrNote)\n".utf8))
         }
@@ -387,6 +447,111 @@ struct AgentStatus: AsyncParsableCommand {
     /// - the verify wording: the hash chain, not proof the evidence is true.
     ///
     /// Pure, so a test pins the shape without rendering a panel.
+    /// Whether a live seat's terminal name names this character (Leif's XP
+    /// change, REQ-core-38): the resolved seat name equals the character id or
+    /// ends with `-<id>` / `_<id>` (terminal names like `tob-qwen4`). A name
+    /// that merely CONTAINS the id is not enough — `qwen4-review` must never
+    /// pay `qwen4`.
+    static func seatOwns(_ seatName: String, characterId: String, resolve: (String) -> String) -> Bool {
+        let resolved = resolve(seatName)
+        return resolved == characterId
+            || resolved.hasSuffix("-" + characterId)
+            || resolved.hasSuffix("_" + characterId)
+    }
+
+    /// The oMLX usage attribution (pure, testable): a model id owned by exactly
+    /// ONE roster member pays that member's resolved seat; a model id shared by
+    /// two or more members (for example bonsai and bonsai-review on one model)
+    /// pays NONE of them — a shared total is nobody's evidence.
+    static func requestsBySeat(
+        usageModels: [OmlxUsageModel],
+        members: [(key: String, modelID: String)],
+        resolve: (String) -> String
+    ) -> [String: (requests: Int, modelId: String)] {
+        var ownersByModel: [String: [String]] = [:]
+        for member in members {
+            guard let modelId = member.modelID.isEmpty ? nil : member.modelID else { continue }
+            ownersByModel[modelId, default: []].append(resolve(member.key))
+        }
+        var result: [String: (requests: Int, modelId: String)] = [:]
+        for model in usageModels {
+            guard let modelId = model.modelId, let requests = model.requests, requests >= 0 else { continue }
+            guard let owners = ownersByModel[modelId], owners.count == 1, let seat = owners.first else { continue }
+            let existing = result[seat]?.requests ?? 0
+            result[seat] = (existing + requests, modelId)
+        }
+        return result
+    }
+
+    /// The four XP source bars + the runtime (non-ledger) xp for one character
+    /// (Leif's XP change, REQ-core-38): requests pay from the oMLX usage today
+    /// through the roster's unique model ids; tokens-per-second pay only the
+    /// seat's OWN session rate (a borrowed rate pays nothing, a null rate is
+    /// null); the confidence and tob-use bars are views over the ledger awards
+    /// already inside the evidence total. Every bar names where its number
+    /// came from.
+    static func runtimeSources(
+        character: Character,
+        requests: (requests: Int, modelId: String)?,
+        requestsNote: String?,
+        partySeats: [PartySeat],
+        ledgerEvents: [EvidenceLedgerEvent],
+        ledgerPath: String?,
+        env: [String: String]
+    ) async -> CharacterRuntimeSources {
+        let xp = (try? XpSourcesConfig.load(env: env)) ?? .default
+        var bars: [XpSourceBar] = []
+        var runtimeXP = 0
+
+        // 1. requests: min(n, daily_cap) * xp_per from the oMLX usage today.
+        if let note = requestsNote {
+            bars.append(XpSourceBar(name: "requests", xp: 0, detail: "\(note) — requests unknown, 0 paid"))
+        } else if let requests {
+            let paid = min(requests.requests, xp.requests.dailyCap) * xp.requests.xpPer
+            runtimeXP += paid
+            let capped = requests.requests > xp.requests.dailyCap ? " (capped at \(xp.requests.dailyCap))" : ""
+            bars.append(XpSourceBar(name: "requests", xp: paid, detail: "oMLX usage today: \(requests.requests) requests\(capped), model \(requests.modelId)"))
+        } else {
+            bars.append(XpSourceBar(name: "requests", xp: 0, detail: "no model id uniquely owned on the roster — a shared total pays nobody"))
+        }
+
+        // 2. tokens-per-second: only the seat's OWN session rate; a borrowed
+        // rate pays nothing; a null rate is null, not a zero invented.
+        let own = partySeats.filter { Self.seatOwns($0.name, characterId: character.id, resolve: xp.resolveName) }
+        let rates = own.compactMap { $0.tokPerSecond }
+        let tpsXP = min(rates.map { Int(($0 / 10).rounded(.down)) * xp.tokensPerSecond.xpPer10 }.reduce(0, +), xp.tokensPerSecond.capPerTurn)
+        runtimeXP += tpsXP
+        if rates.isEmpty {
+            let borrowed = own.isEmpty ? "no own-session terminal" : "own terminal has no rate of its own"
+            bars.append(XpSourceBar(name: "tokens_per_second", xp: 0, detail: "\(borrowed) — a borrowed rate pays nothing, nil is nil"))
+        } else {
+            let shown = rates.map { String(format: "%.1f", $0) }.joined(separator: ", ")
+            let capped = tpsXP >= xp.tokensPerSecond.capPerTurn && !rates.isEmpty ? " (capped at \(xp.tokensPerSecond.capPerTurn))" : ""
+            bars.append(XpSourceBar(name: "tokens_per_second", xp: tpsXP, detail: "own session rate\(rates.count == 1 ? "" : "s") \(shown) tok/s\(capped)"))
+        }
+
+        // 3. confidence: the multiplier applied to this character's witnessed
+        // change awards with a RECORDED confidence. A view over the evidence
+        // total (its xp is already inside it — never added again).
+        let changeKinds: Set<String> = ["completion", "review_verdict"]
+        let recorded = ledgerEvents.filter { xp.resolveName($0.actor) == character.id && $0.witnessed && changeKinds.contains($0.kind) && $0.confidence != nil }
+        if recorded.isEmpty {
+            bars.append(XpSourceBar(name: "confidence", xp: 0, detail: "no recorded confidence — change awards keep the full value (history never repriced)"))
+        } else {
+            let multipliers = recorded.map { String(format: "×%.2f", xp.confidenceMultiplier(forConfidence: $0.confidence!)) }
+            bars.append(XpSourceBar(name: "confidence", xp: 0, detail: "\(multipliers.joined(separator: ", ")) on \(recorded.count) change award\(recorded.count == 1 ? "" : "s") (floor \(xp.confidence.floor), full_at \(xp.confidence.fullAt)) — already in the evidence total"))
+        }
+
+        // 4. tob-use: today's witnessed usage rows, valued/capped per config.
+        let day = EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now())
+        let usedToday = ledgerEvents.filter { xp.resolveName($0.actor) == character.id && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
+        let usageXP = min(usedToday * xp.tobUse.xpPerCommand, xp.tobUse.dailyCap)
+        let ledgerClause = ledgerPath.map { " (ledger: \($0))" } ?? ""
+        bars.append(XpSourceBar(name: "tob_use", xp: usageXP, detail: "\(usedToday)/\(xp.tobUse.dailyCap) commands today\(ledgerClause) — already in the evidence total"))
+
+        return CharacterRuntimeSources(bars: bars, xp: runtimeXP)
+    }
+
     static func provenanceLine(
         scorecards: [(characterId: String, path: String, rowCount: Int)],
         ledgerPath: String?,
@@ -394,7 +559,8 @@ struct AgentStatus: AsyncParsableCommand {
         ledgerVerified: Bool?,
         ledgerEvents: [EvidenceLedgerEvent],
         rosterIds: Set<String>,
-        scorecardSearch: String
+        scorecardSearch: String,
+        resolve: (String) -> String = { $0 }
     ) -> String {
         var clauses: [String] = []
         if let carrier = scorecards.first {
@@ -414,7 +580,7 @@ struct AgentStatus: AsyncParsableCommand {
             let unwitnessedCount = ledgerEvents.count - witnessedCount - cappedUsageCount
             var ledgerClause = "ledger: \(ledgerPath) (\(ledgerRowCount) rows) · witnessed \(witnessedCount) · unwitnessed \(unwitnessedCount)"
             if cappedUsageCount > 0 { ledgerClause += " · capped \(cappedUsageCount)" }
-            let offRoster = ledgerEvents.filter { !rosterIds.contains($0.actor) }
+            let offRoster = ledgerEvents.filter { !rosterIds.contains(resolve($0.actor)) }
             if !offRoster.isEmpty {
                 var countsByActor: [String: Int] = [:]
                 for event in offRoster {
@@ -483,9 +649,9 @@ struct AgentStatus: AsyncParsableCommand {
     /// an advisor with no scorecard rows shows its latest ledger event's claim
     /// (e.g. a review_verdict row the council wrote for a delivered verdict)
     /// instead of "no recorded activity" — the panel reads real records.
-    static func log(for rows: [ScorecardRow], ledgerEvents: [EvidenceLedgerEvent] = [], actor: String? = nil) -> String {
+    static func log(for rows: [ScorecardRow], ledgerEvents: [EvidenceLedgerEvent] = [], actor: String? = nil, resolve: (String) -> String = { $0 }) -> String {
         if let last = rows.last { return last.task ?? "no recorded activity" }
-        if let actor, let latest = ledgerEvents.last(where: { $0.actor == actor }) {
+        if let actor, let latest = ledgerEvents.last(where: { $0.actor == actor || resolve($0.actor) == actor }) {
             let claim = latest.claim.trimmingCharacters(in: .whitespacesAndNewlines)
             if !claim.isEmpty {
                 let firstLine = claim.components(separatedBy: .newlines).first ?? claim

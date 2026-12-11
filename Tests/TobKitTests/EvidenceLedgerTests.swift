@@ -301,6 +301,15 @@ final class EvidenceLedgerTests: XCTestCase {
 
     // MARK: - F10: a witnessed settle wins over an earlier bare row
 
+    /// A no-alias xp config: the shipped map aliases flint → bonsai, and these
+    /// unit tests exercise the award math for a character whose ledger actor
+    /// is its own id. (The alias path is pinned in XpSourcesTests.)
+    private let noAliasXP = {
+        var xp = XpSourcesConfig.default
+        xp.names = [:]
+        return xp
+    }()
+
     /// F10 (Leif-confirmed): a witnessed settle wins over an earlier bare
     /// (unwitnessed) row for the same (beneficiary, kind, work item) — the
     /// panel's award and the XP it feeds agree.
@@ -308,11 +317,11 @@ final class EvidenceLedgerTests: XCTestCase {
         let flint = Character(id: "flint", displayName: "Flint", glyph: "\u{2695}", modelId: "omlx/flint-oQ4e", seat: "flint")
         let bare = EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "unwitnessed", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash(), witnessed: false)
         let settle = EvidenceLedgerEvent(seq: 2, ts: "2026-11-27T22:20:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "flint shipped the party cast", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.hash(of: bare), witnessed: true)
-        let awards = EvidenceAwards.awards(forEvents: [bare, settle])
+        let awards = EvidenceAwards.awards(forEvents: [bare, settle], xp: noAliasXP)
         XCTAssertEqual(awards.count, 1)
         XCTAssertEqual(awards[0].value, 40, "the witnessed settle pays, not the earlier bare row")
         let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 0)
-        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [bare, settle])
+        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [bare, settle], xpSources: noAliasXP)
         XCTAssertEqual(state.xp, 40, "the panel's XP agrees with the winning award")
     }
 
@@ -340,11 +349,11 @@ final class EvidenceLedgerTests: XCTestCase {
             EvidenceLedgerEvent(seq: 1, ts: "2026-11-27T22:18:04Z", actor: "flint", kind: "completion", workItem: "chough:2026-11-27-party-cast-1", claim: "flint shipped", evidence: "chough:2026-11-27-party-cast-1", witness: EvidenceLedger.witness(), prevHash: EvidenceLedger.genesisHash()),
         ]
         let source = CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: 9)
-        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: events)
+        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: events, xpSources: noAliasXP)
         XCTAssertEqual(state.xp, 40, "the ledger completion award drives the panel's xp")
         XCTAssertEqual(state.tasksCompleted, 1)
-        XCTAssertEqual(state.level, 0)
-        XCTAssertEqual(state.xpNext, 100)
+        XCTAssertEqual(state.level, 1, "40 xp on the default classic curve is level 1")
+        XCTAssertEqual(state.xpNext, 83)
     }
 
     /// One task cannot pay twice across the ledger + scorecard union: the same
@@ -574,7 +583,7 @@ final class EvidenceLedgerTests: XCTestCase {
             prevHash: EvidenceLedger.genesisHash(),
             witnessed: true
         )
-        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [witnessed])
+        let state = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [witnessed], xpSources: noAliasXP)
         XCTAssertEqual(state.xp, 40, "the witnessed settle pays the fixed completion award once")
         XCTAssertEqual(state.tasksCompleted, 1)
 
@@ -590,7 +599,7 @@ final class EvidenceLedgerTests: XCTestCase {
             prevHash: EvidenceLedger.hash(of: witnessed),
             witnessed: false
         )
-        let bareState = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [unwitnessed])
+        let bareState = CharacterCompute.state(character: flint, rows: [], source: source, ledgerEvents: [unwitnessed], xpSources: noAliasXP)
         XCTAssertEqual(bareState.xp, 0, "a bare sub-done with no witnessed turn pays nothing")
         XCTAssertEqual(bareState.tasksCompleted, 0)
     }

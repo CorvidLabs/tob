@@ -33,15 +33,19 @@ struct Tob: AsyncParsableCommand {
         let workItem = usageWorkItemKey(verb: verb, target: target)
         do {
             let kit = TobKit()
+            // The usage award and daily cap come from xp.toml (Leif's XP change,
+            // REQ-core-41); a malformed file refuses the XP honestly on stderr —
+            // the command itself already ran and must not fail for it.
+            let xpConfig = try XpSourcesConfig.load(env: environment)
             let roster = try AgentStatus.characterRoster(env: environment)
-            guard roster.contains(where: { $0.id == claim }) else {
+            guard roster.contains(where: { $0.id == xpConfig.resolveName(claim) || $0.id == claim }) else {
                 FileHandle.standardError.write(Data("usage xp: no character '\(claim)' — xp refused\n".utf8))
                 return
             }
             let ledger = EvidenceLedger(env: environment["TOB_LEDGER"], home: kit.homeDirectory)
             // One locked decision (review finding 4): dedup, cap and append
             // under the ledger's flock, so a race cannot double-pay.
-            _ = try ledger.recordUsageOnce(actor: claim, workItem: workItem, day: EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now()))
+            _ = try ledger.recordUsageOnce(actor: claim, workItem: workItem, day: EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now()), dailyCap: xpConfig.tobUse.dailyCap)
         } catch {
             // A ledger refusal must never fail the user's command after it
             // already succeeded; the honest line rides stderr.

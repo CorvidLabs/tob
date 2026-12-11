@@ -83,6 +83,13 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
     /// without one records the unwitnessed 0-XP row. Legacy rows (written before
     /// the field existed) decode as witnessed.
     public let witnessed: Bool
+    /// The change's recorded confidence (0–1, Leif's XP change REQ-core-38):
+    /// scales the witnessed change award from the floor to the full award. Nil
+    /// (legacy rows, and rows appended without one) keeps the full award —
+    /// history is never repriced. A nil confidence row serializes byte-
+    /// identical to today's shape (the synthesized encoder skips nil), so the
+    /// hash-as-written of every existing row is unchanged.
+    public let confidence: Double?
 
     public init(
         seq: Int,
@@ -94,7 +101,8 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
         evidence: String,
         witness: String,
         prevHash: String,
-        witnessed: Bool = true
+        witnessed: Bool = true,
+        confidence: Double? = nil
     ) {
         self.seq = seq
         self.ts = ts
@@ -106,12 +114,14 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
         self.witness = witness
         self.prevHash = prevHash
         self.witnessed = witnessed
+        self.confidence = confidence
     }
 
     public enum CodingKeys: String, CodingKey {
         case seq, ts, actor, kind, workItem = "work_item", claim, evidence, witness
         case prevHash = "prev_hash"
         case witnessed
+        case confidence
     }
 
     public init(from decoder: Decoder) throws {
@@ -126,6 +136,7 @@ public struct EvidenceLedgerEvent: Sendable, Equatable, Codable {
         witness = try container.decode(String.self, forKey: .witness)
         prevHash = try container.decode(String.self, forKey: .prevHash)
         witnessed = try container.decodeIfPresent(Bool.self, forKey: .witnessed) ?? true
+        confidence = try container.decodeIfPresent(Double.self, forKey: .confidence)
     }
 }
 
@@ -153,12 +164,12 @@ public struct EvidenceAward: Sendable, Equatable {
 public enum EvidenceAwards {
     /// Derive the deduplicated award list from the ledger events, oldest seq
     /// first. An unknown kind earns nothing (the kind is refused at append).
-    public static func awards(forEvents events: [EvidenceLedgerEvent], config: CharacterConfig = .default) -> [EvidenceAward] {
+    public static func awards(forEvents events: [EvidenceLedgerEvent], config: CharacterConfig = .default, xp: XpSourcesConfig = .default) -> [EvidenceAward] {
         var awards: [EvidenceAward] = []
         var seen = Set<String>()
         let sorted = events.sorted { $0.seq < $1.seq }
         for event in sorted {
-            guard let value = EvidenceLedger.awardValue(forEvent: event, config: config) else { continue }
+            guard let value = EvidenceLedger.awardValue(forEvent: event, config: config, xp: xp) else { continue }
             let beneficiary = event.actor
             let workItem = event.workItem
             let key = "\(beneficiary)|\(event.kind)|\(workItem)"
@@ -283,10 +294,26 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// completion whose turn was NOT witnessed (the bare quest/sub-done the
     /// witnessed-turn rule leaves unwitnessed) earns the unwitnessed 0-XP row, and
     /// a usage row past the daily cap earns the capped 0-XP row (REQ-core-41).
-    public static func awardValue(forEvent event: EvidenceLedgerEvent, config: CharacterConfig = .default) -> Int? {
+    /// A witnessed change award (completion, review_verdict) with a RECORDED
+    /// confidence scales by the xp.toml confidence multiplier (Leif's XP
+    /// change, REQ-core-38): confidence 0 on a witnessed real attempt pays the
+    /// floor, confidence at `full_at` pays the full award, a bare done pays 0
+    /// regardless; an event with NO recorded confidence keeps the full award —
+    /// history is never repriced.
+    public static func awardValue(forEvent event: EvidenceLedgerEvent, config: CharacterConfig = .default, xp: XpSourcesConfig = .default) -> Int? {
         guard let value = EvidenceLedger.awardValue(forKind: event.kind, config: config) else { return nil }
         if event.kind == "completion" && !event.witnessed { return 0 }
         if event.kind == "usage" && !event.witnessed { return 0 }
+        if event.witnessed, let confidence = event.confidence,
+           event.kind == "completion" || event.kind == "review_verdict" {
+            let multiplier = xp.confidenceMultiplier(forConfidence: confidence)
+            return Int((Double(value) * multiplier).rounded())
+        }
+        // The usage award reads the configured xp_per_command (REQ-core-41);
+        // the binary constant stays the shipped default.
+        if event.kind == "usage" {
+            return xp.tobUse.xpPerCommand
+        }
         return value
     }
 
@@ -606,7 +633,7 @@ public final class EvidenceLedger: @unchecked Sendable {
     /// the append loudly — the file is never truncated or rewritten behind the
     /// chain. The serial queue is the single-writer lock for the ledger file.
     @discardableResult
-    public func append(actor: String, kind: String, claim: String, evidence: String, workItem: String? = nil, witnessed: Bool = true) throws -> EvidenceLedgerEvent {
+    public func append(actor: String, kind: String, claim: String, evidence: String, workItem: String? = nil, witnessed: Bool = true, confidence: Double? = nil) throws -> EvidenceLedgerEvent {
         let cleanActor = actor.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanClaim = claim.trimmingCharacters(in: .whitespacesAndNewlines)
         var finalClaim = cleanClaim
@@ -661,7 +688,8 @@ public final class EvidenceLedger: @unchecked Sendable {
                 evidence: finalEvidence,
                 witness: EvidenceLedger.witness(),
                 prevHash: prevHash,
-                witnessed: witnessed
+                witnessed: witnessed,
+                confidence: confidence
             )
             let line = Self.line(of: event) + "\n"
             try self.appendLine(line, to: url)

@@ -21,7 +21,7 @@ extension EvidenceLedger {
         case paid, duplicate, capped
     }
 
-    public func recordUsageOnce(actor: String, workItem: String, day: String) throws -> UsagePayOutcome {
+    public func recordUsageOnce(actor: String, workItem: String, day: String, dailyCap: Int = EvidenceLedger.usageDailyCap) throws -> UsagePayOutcome {
         // Cheap pre-checks outside the lock keep the common no-pay paths
         // lock-free; the decision itself is remade inside the locked section.
         return try lockQueue.sync {
@@ -54,7 +54,7 @@ extension EvidenceLedger {
             let paidToday = events.filter { $0.actor == actor && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
             let seq = (events.last?.seq ?? 0) + 1
             let prevHash = read.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
-            if paidToday >= EvidenceLedger.usageDailyCap {
+            if paidToday >= max(dailyCap, 0) {
                 let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "capped", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: false)
                 try self.appendLine(Self.line(of: event) + "\n", to: url)
                 try self.writeHead(EvidenceLedger.hash(of: event))
@@ -67,9 +67,9 @@ extension EvidenceLedger {
         }
     }
 
-    /// SOURCE 5 (usage-xp-1): the capped row — usage past the 20-row UTC-day
-    /// cap records the honest 0-XP row, plainly marked capped, under the
-    /// ledger's flock.
+    /// SOURCE 5 (usage-xp-1): the capped row — usage past the configured UTC-day
+    /// cap (default the binary's 20) records the honest 0-XP row, plainly marked
+    /// capped, under the ledger's flock.
     @discardableResult
     public func recordCappedUsage(actor: String, workItem: String) throws -> EvidenceLedgerEvent {
         try self.append(actor: actor, kind: "usage", claim: "capped", evidence: workItem, workItem: workItem, witnessed: false)

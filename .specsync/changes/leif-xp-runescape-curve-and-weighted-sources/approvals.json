@@ -1,0 +1,57 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif (relayed)",
+      "timestamp": 1796951831,
+      "digest": "c1c22ae50cbdff1f7cb6e2b9d451aa8b9c3fe496dfbe6888c77d459e21b3f938",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "leif-xp-runescape-curve-and-weighted-sources",
+        "title": "Leif-xp-runescape-curve-and-weighted-sources",
+        "description": "leif-xp-runescape-curve-and-weighted-sources",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Character.swift",
+          "Sources/TobKit/CharacterProfile.swift",
+          "Sources/TobKit/CharacterScorecard.swift",
+          "Sources/TobKit/EvidenceLedger.swift",
+          "Sources/tob/Commands/AgentStatus.swift",
+          "Tests/TobKitTests/CharacterTests.swift",
+          "Tests/TobKitTests/UsageXPTests.swift",
+          "specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "REQ-core-26 accepts curve sqrt and runescape (runescape is the default); the RuneScape thresholds are pinned (L1=0, L2=83, L3=174, L10=1154, L50=101333, L92=6517253, L99=13034431, cap 99); four weighted sources from ~/.config/tob/xp.toml with shipped defaults (requests, tokens_per_second, confidence, tob_use) plus a name map; a shared model total pays no seat; a borrowed tok/s pays nothing; confidence 0 pays 0 and confidence at full_at pays the full award; the panel shows level, XP into the next threshold and four source bars, still naming each number's source; XP display-only; the flint extract still computes level 0 and 85 XP at curve sqrt"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "70cb360c616f587c381d817acb9cbb9bb92c4b6f69bab83adb6bb19d43da59ed"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-26": "1e669af8daff06e42ffea3118822f8a7694ee461e9d5a619f3a4090441ace9da",
+        "core: REQUIREMENT REQ-core-38": "4f48eb78e290f0b1f6d213502332b6ad72126ee58d721288fa4e13897dfb2598",
+        "core: REQUIREMENT REQ-core-41": "5188fb5b566dc587eb206c57fd86813ef8314ae3f0d0cf4051f2b6fcaf053e92"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif (relayed)",
+        "words": "I want the XP to be a mixture of requests, tokens per second, and confidence of the change, and also using Tob itself. I want to be able to add and tweak all of that. The XP is a little too strict. Make the levels like RuneScape levels, with a big curve. The agents that are working hard should level up.",
+        "where": "Cursor chat, 2026-12-10, relayed verbatim via the task brief",
+        "recorded_by": "qwen4 orchestrator (pi session)"
+      }
+    }
+  ],
+  "reopenings": []
+}
