@@ -610,6 +610,26 @@ final class DaemonTests: XCTestCase {
         XCTAssertEqual(harness.kills.isEmpty, true, "nothing was spawned, so nothing is killed")
     }
 
+    /// REQ-daemon-6: a malformed seats-config line's text never reaches the
+    /// stderr line or the state detail — it could carry credential-adjacent
+    /// material. The line NUMBER is kept so the operator can find it.
+    func testMalformedConfigLineContentIsRedactedFromRefusalOutput() throws {
+        let job = DaemonJob(name: "j", seat: "librarian", schedule: "daily@10:00", cwd: "", task: "t")
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let badSeats = dir.appendingPathComponent("bad.toml")
+        try "not a key line secret-token-abc\n".write(to: badSeats, atomically: true, encoding: .utf8)
+        let (runner, stateURL, _, _) = try makeRunner(jobs: [job], outcomes: [.done], env: ["TOB_SEATS": badSeats.path])
+        let stderr = try captureStandardError {
+            _ = try runner.runOnce(now: today(atHour: 10, minute: 1))
+        }
+        XCTAssertTrue(stderr.contains("seat-unresolved"), "the refusal is still recorded")
+        XCTAssertTrue(stderr.contains("content redacted"), "the line number is named")
+        XCTAssertFalse(stderr.contains("secret-token-abc"), "the config line's text is redacted from stderr")
+        let state = try String(contentsOf: stateURL, encoding: .utf8)
+        XCTAssertFalse(state.contains("secret-token-abc"), "the config line's text is redacted from the state detail")
+    }
+
     /// The decodingFailed case's description embeds the full spawn arguments
     /// (task text + cwd); the sanitized line and detail must carry neither.
     func testDecodingFailureLeaksNeitherTaskTextNorArguments() throws {

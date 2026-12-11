@@ -44,3 +44,9 @@ artifact: tasks
 - Requirement text date fixed: "live finding 2026-12-12" → "live finding 2026-12-11/12 MST" (the name_taken failures span 12-10–12-11 UTC; the patched-build proof was ~23:50 MST 12-11), in both the spec and the delta.
 - Test evidence being recorded through chough evidence (product-test, REQ-daemon-8).
 - A focused review pass covers the commits after the last reviewed head (invalidLine redaction + these record repairs) before the gate; the checker re-runs after it.
+
+## Review round 3 (qwen4-reviewer, r-daemon8c, 2026-12-11) — fixes
+
+- [x] The missing redaction pin now exists: `testMalformedConfigLineContentIsRedactedFromRefusalOutput` — a malformed seats line carrying a secret-shaped token is redacted from both the stderr line ("seats config line N is invalid (content redacted)", line number kept) and the state detail. (The reviewer was right that the evidence entry over-claimed; the pin landed with this commit and the full suite is 714/1 skip/0 failures.)
+- [x] Scope note for the redaction: it lives in Sources/TobKit/DaemonRunner.swift, which is outside the approved affected_paths — same situation as the extraction (rationale recorded in round 2); at the gate, Leif's fresh yes will be recorded against the current scope and delta text.
+- Ship precondition (restated): the only cited definition approval covers delta digest 2265d163, not the current text; Leif's fresh yes at the accept/ship gate — with the full current REQ-daemon-8 text shown to him — is the decision that covers the shipping delta.
