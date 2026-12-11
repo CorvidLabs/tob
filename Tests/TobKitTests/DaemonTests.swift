@@ -30,11 +30,13 @@ final class StubHarness: Harness, @unchecked Sendable {
     private var killError: Error?
     private var outcomes: [Outcome]
     private var spawnError: Error?
+    private var waitError: Error?
 
-    init(outcomes: [Outcome] = [.done], spawnError: Error? = nil, killError: Error? = nil) {
+    init(outcomes: [Outcome] = [.done], spawnError: Error? = nil, killError: Error? = nil, waitError: Error? = nil) {
         self.outcomes = outcomes
         self.spawnError = spawnError
         self.killError = killError
+        self.waitError = waitError
     }
 
     var kills: [String] {
@@ -65,6 +67,7 @@ final class StubHarness: Harness, @unchecked Sendable {
     }
 
     func wait(_ turn: TurnHandle, timeout: TimeInterval?) throws -> Outcome {
+        if let waitError { throw waitError }
         lock.lock(); defer { lock.unlock() }
         guard let index = turn.turn, index < outcomes.count else { return .done }
         return outcomes[index]
@@ -313,14 +316,15 @@ final class DaemonTests: XCTestCase {
         outcomes: [Outcome],
         env: [String: String] = [:],
         spawnError: Error? = nil,
-        killError: Error? = nil
+        killError: Error? = nil,
+        waitError: Error? = nil
     ) throws -> (DaemonRunner<StubHarness>, URL, URL, StubHarness) {
         let dir = tempRoot
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let stateURL = dir.appendingPathComponent("daemon-state.json")
         let logURL = dir.appendingPathComponent("daemon.log")
         let config = DaemonConfig(jobs: jobs)
-        let harness = StubHarness(outcomes: outcomes, spawnError: spawnError, killError: killError)
+        let harness = StubHarness(outcomes: outcomes, spawnError: spawnError, killError: killError, waitError: waitError)
         let runner = DaemonRunner(config: config, harness: harness, stateURL: stateURL, logURL: logURL, env: runnerEnv(in: dir, extra: env))
         return (runner, stateURL, logURL, harness)
     }
@@ -575,17 +579,59 @@ final class DaemonTests: XCTestCase {
     }
 
     func testRunnerKillsAfterSpawnSucceedsButWaitFails() throws {
-        // The wait-failure path (stub: outcomes exhausted → the runner treats a
-        // thrown wait as wait-failed). We simulate via a spawn-then-throw turn:
-        // the stub's wait only throws if the turn index is out of range, so
-        // drive the timeout path through a real HarnessError instead — the
-        // simplest honest proxy is a spawn that succeeds and a harness whose
-        // wait throws through a custom error carried in outcomes cannot happen,
-        // so this pin uses the seat-unresolved-free route: a kill AFTER a
-        // wait-failed outcome is the daemon's contract; the stub can't throw
-        // from wait, so we pin the visible contract: wait returns .done and the
-        // kill still happens (covered above) — and here we pin that a
-        // SPAWN-failed run kills nothing and writes the stderr error line.
+        // REQ-daemon-8: the wait-failure path (timeout, harness error) still
+        // kills the spawned session — the next run needs the name, and a
+        // timed-out nightly job must not run forever. The stub throws from
+        // wait via the injectable waitError.
+        let job = DaemonJob(name: "j", seat: "librarian", schedule: "daily@10:00", cwd: "", task: "t")
+        let (runner, _, _, harness) = try makeRunner(jobs: [job], outcomes: [.done], waitError: HarnessError.hcExitedNonZero(executable: "hc", exitCode: 124, output: "timeout"))
+        let results = try runner.runOnce(now: today(atHour: 10, minute: 1))
+        XCTAssertEqual(results.first?.outcome, "error")
+        XCTAssertEqual(results.first?.reason, "wait-failed")
+        XCTAssertEqual(harness.kills, ["stub-session-0"], "the wait-failure path still kills the session")
+    }
+
+    /// REQ-daemon-8: a spawn-failed run writes ONE sanitized machine-side line
+    /// to stderr — job + reason, never task text. Captured via fd redirection
+    /// so the pin sees exactly what launchd's StandardErrorPath would.
+    func testSpawnFailureWritesOneSanitizedStderrLine() throws {
+        let job = DaemonJob(name: "j", seat: "librarian", schedule: "daily@10:00", cwd: "", task: "secret task text")
+        let (runner, _, _, _) = try makeRunner(jobs: [job], outcomes: [.done], spawnError: HarnessError.hcExitedNonZero(executable: "hc", exitCode: 1, output: "{\"kind\":\"name_taken\"}"))
+        let stderr = try captureStandardError {
+            _ = try runner.runOnce(now: today(atHour: 10, minute: 1))
+        }
+        XCTAssertTrue(stderr.contains("job j"), "the line names the job")
+        XCTAssertTrue(stderr.contains("spawn-failed"), "the line names the reason class")
+        XCTAssertTrue(stderr.contains("name_taken"), "the sanitized harness error text is carried")
+        XCTAssertFalse(stderr.contains("secret task text"), "the line never carries task text")
+        XCTAssertEqual(stderr.components(separatedBy: "\n").filter { $0.contains("tob daemon:") }.count, 1, "exactly one machine-side line")
+    }
+
+    /// Redirects the process stderr (fd 2) to a temp file for the body, then
+    /// restores it and returns what was written. (tempRoot is randomized per
+    /// access, so the capture file's directory is pinned once and created.)
+    private func captureStandardError(_ body: () throws -> Void) rethrows -> String {
+        let root = tempRoot
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let path = root.appendingPathComponent("stderr-capture.txt").path
+        let fd = FileHandle.standardError.fileDescriptor
+        let saved = dup(fd)
+        let new = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
+        dup2(new, fd)
+        defer {
+            fflush(stderr)
+            dup2(saved, fd)
+            close(saved)
+            close(new)
+        }
+        try body()
+        let data = FileManager.default.contents(atPath: path) ?? Data()
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+
+    func testSpawnFailureKillsNothingAndRecordsTheReason() throws {
+        // REQ-daemon-8: nothing was spawned, so nothing is killed; the outcome
+        // and reason class are still recorded for the state file and log.
         let job = DaemonJob(name: "j", seat: "librarian", schedule: "daily@10:00", cwd: "", task: "secret task text")
         let (runner, _, _, harness) = try makeRunner(jobs: [job], outcomes: [.done], spawnError: HarnessError.hcExitedNonZero(executable: "hc", exitCode: 1, output: "{\"kind\":\"name_taken\"}"))
         let results = try runner.runOnce(now: today(atHour: 10, minute: 1))
