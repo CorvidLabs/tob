@@ -459,6 +459,32 @@ final class PartyDpsTests: XCTestCase {
         )
     }
 
+    /// corvid-agent (PR #123 round 2): the forward match has NO upper bound —
+    /// a session whose header is anchor +10s (pi launched 10s after hc made
+    /// the terminal) is still that terminal's own. At the two-sided ±5s
+    /// window this pin failed (nil → newest-writer fallback = the borrowed
+    /// rate #115 removed).
+    func testSelectorMatchesASessionStartedLongAfterTheTerminal() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-party-late-pi-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sharedCwd = root.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: sharedCwd, withIntermediateDirectories: true)
+        let own = try writeFakeSession(cwd: sharedCwd.path, sessionsRoot: root, tokens: 100, durationMs: 1000)
+        let withMillis = ISO8601DateFormatter()
+        withMillis.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let ownHeader: [String: Any] = ["type": "session", "version": 3, "id": "late", "timestamp": withMillis.string(from: Date().addingTimeInterval(10)), "cwd": sharedCwd.path]
+        let ownExisting = try String(contentsOf: own, encoding: .utf8)
+        try (String(data: try JSONSerialization.data(withJSONObject: ownHeader), encoding: .utf8)! + "\n" + ownExisting).write(to: own, atomically: true, encoding: .utf8)
+        let anchor = Date()
+        let picked = PiSessionUsageSampler.sessionStartingClosestAfter(
+            cwd: sharedCwd, anchor: anchor, sessionsRoot: root
+        )
+        XCTAssertEqual(picked?.standardizedFileURL.path, own.standardizedFileURL.path,
+                       "a session started well after the terminal is still its own (no upper bound on the forward match)")
+    }
+
     /// Grok round 5 (q-8): the 5-second skew lookback must never hand a
     /// terminal a session that STARTED BEFORE the terminal when a session
     /// at/after the anchor exists. The old predicate kept the earliest

@@ -216,6 +216,7 @@ extension PiSessionUsageSampler {
         // (a session starting 1s before its terminal is still its own) while
         // never letting a far-earlier session outrank the near-own one.
         var best: (URL, Date)?
+        var later: (URL, Date)?
         for entry in entries where entry.pathExtension == "jsonl" {
             // Read only the first line: sessions run to many MB and this
             // runs per pi terminal per party sample (corvid-agent, PR #115).
@@ -225,12 +226,22 @@ extension PiSessionUsageSampler {
                   object["type"] as? String == "session",
                   let stamp = object["timestamp"] as? String else { continue }
             guard let started = fractional.date(from: stamp) ?? plain.date(from: stamp) else { continue }
-            guard abs(started.timeIntervalSince(anchor)) <= 5 else { continue }
-            if best == nil || abs(started.timeIntervalSince(anchor)) < abs(best!.1.timeIntervalSince(anchor)) {
-                best = (entry, started)
+            let delta = started.timeIntervalSince(anchor)
+            if abs(delta) <= 5 {
+                // Inside the skew window the NEAREST start wins.
+                if best == nil || abs(delta) < abs(best!.1.timeIntervalSince(anchor)) {
+                    best = (entry, started)
+                }
+            } else if delta > 5 {
+                // Beyond +5s the earliest still matches (no upper bound): pi
+                // may launch long after hc created the terminal, and that
+                // session is the terminal's own — dropping it here would fall
+                // back to newest-writer in a shared cwd, the borrowed rate
+                // #115 removed (corvid-agent, PR #123 round 2).
+                if later == nil || started < later!.1 { later = (entry, started) }
             }
         }
-        return best?.0
+        return best?.0 ?? later?.0
     }
 
     /// The file's first line, bounded: at most one 4 KB chunk, cut at the
