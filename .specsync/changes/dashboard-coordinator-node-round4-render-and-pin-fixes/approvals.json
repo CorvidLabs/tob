@@ -1,0 +1,44 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796949590,
+      "digest": "05639970262d0a2b6b04188a1de2aa830686a68a1459ddac2a6f386f1fd21155",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "dashboard-coordinator-node-round4-render-and-pin-fixes",
+        "title": "Dashboard-coordinator-node-round4-render-and-pin-fixes",
+        "description": "dashboard-coordinator-node-round4-render-and-pin-fixes",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Tests/TobKitTests/DashboardTests.swift",
+          "specs/dashboard/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The coordinator node's visible subtitle is the role (orchestrator) with label + seat in the tooltip, never a doubled seat line; the pin is hermetic (shippedDefault roster) and scoped to the coord group; REQ-dash-4's diagram bullet no longer names Claude"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "faa7ad412dcb4c0ae7ee7ce9e102f9c467cd5874f13839e963b43c0dd3532a24"
+      },
+      "approved_delta_bases": {
+        "dashboard: REQUIREMENT REQ-dashboard-3": "1f8f5306456e72b596b8f7229fec6ff7f5a5211a718711475668157dd5a1da88"
+      }
+    }
+  ],
+  "reopenings": []
+}

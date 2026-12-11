@@ -182,10 +182,19 @@ final class DashboardTests: XCTestCase {
     /// Herdr template runs Claude. The coordinator node renders the roster's
     /// orchestrator member — a shipped-default roster means GLM-5.3-Flash.
     func testNodeDiagramCoordinatorIsTheRostersOrchestratorNotAClaudeHardcode() {
-        let html = DashboardRenderer.nodeDiagram(DashboardSnapshot())
-        XCTAssertTrue(html.contains("GLM-5.3-Flash"), "the coordinator node names the roster's orchestrator member")
-        XCTAssertTrue(html.contains("orchestrator"), "the node carries the orchestrator role")
-        XCTAssertFalse(html.contains(">Claude<"), "Claude is never hard-coded as the coordinator: \(html.contains("Claude"))")
+        // Hermetic: the SHIPPED default roster, never the machine's team.toml
+        // (corvid-agent, PR #122 round 4). Scoped to the coord group so the
+        // member-row loop's own GLM box can't make the positive assertions
+        // vacuous.
+        let html = DashboardRenderer.nodeDiagram(DashboardSnapshot(), roster: .shippedDefault)
+        let coord = html.components(separatedBy: "<g class='node coord'>").dropFirst().first?
+            .components(separatedBy: "</g>").first ?? ""
+        XCTAssertTrue(coord.contains(">GLM-5.3-Flash</text>"), "coord node is the roster's orchestrator: \(coord)")
+        XCTAssertTrue(coord.contains(">orchestrator</text>"), "coord subtitle is the role, not a doubled seat line: \(coord)")
+        // The seat line lives in the member row and the tooltip, not the
+        // coord box's visible text.
+        XCTAssertFalse(coord.contains(">orchestrator · 2nd review</text>"), "the coord box's visible text is the role, not the seat line: \(coord)")
+        XCTAssertFalse(html.contains(">Claude<"), "Claude is never hard-coded as the coordinator")
     }
 
     /// q-9 (week plan): the dashboard renders the daemon's bounded run history

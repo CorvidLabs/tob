@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "dashboard-coordinator-node-round4-render-and-pin-fixes",
+  "slug": "dashboard-coordinator-node-round4-render-and-pin-fixes",
+  "title": "Dashboard-coordinator-node-round4-render-and-pin-fixes",
+  "description": "dashboard-coordinator-node-round4-render-and-pin-fixes",
+  "kind": "feature",
+  "state": "verifying",
+  "canonical_applied": true,
+  "base_commit": "f82b9f67db34ca8bf278557c9837f5433242b30c",
+  "created_at": 1796949566,
+  "updated_at": 1796949592,
+  "affected_specs": [
+    "dashboard"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Dashboard.swift",
+    "Tests/TobKitTests/DashboardTests.swift",
+    "specs/dashboard/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "The coordinator node's visible subtitle is the role (orchestrator) with label + seat in the tooltip, never a doubled seat line; the pin is hermetic (shippedDefault roster) and scoped to the coord group; REQ-dash-4's diagram bullet no longer names Claude"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
