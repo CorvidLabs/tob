@@ -7,11 +7,11 @@
   "title": "TobKitTests withEnv restores the full prior environment (a previously-unset key comes back unset), and the empty-roster pointer degrades to ASCII under a non-UTF-8 locale — the isolation fix exposes that pointer as the whole LC_ALL=C output",
   "description": "TobKitTests withEnv restores the full prior environment (a previously-unset key comes back unset), and the empty-roster pointer degrades to ASCII under a non-UTF-8 locale — the isolation fix exposes that pointer as the whole LC_ALL=C output",
   "kind": "bug_fix",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "30f306ec1d657e63871f7678b45112d3cad6559b",
   "created_at": 1797010915,
-  "updated_at": 1797016016,
+  "updated_at": 1797016031,
   "affected_specs": [
     "core"
   ],

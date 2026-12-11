@@ -41,6 +41,13 @@
         "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 653, 2026-12-11T19:06:16.487Z — 'Yes to both' answering the batched ask (q14 scope gate + PR #128 TOB-15 wording); the no_spec_change option approved as recommended",
         "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-daemon-job-terminal-cleanup)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797016031,
+      "digest": "75d3b49f30152d156b6c324ee045f85757cfd965dc59ccee847004fd7656435d",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
