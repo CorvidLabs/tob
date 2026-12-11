@@ -296,7 +296,15 @@ struct AgentStatus: AsyncParsableCommand {
                 env: resolvedEnv["TOB_SEATS"],
                 home: SeatsConfig.configHome(in: resolvedEnv)
             ).path
-            return "no seats configured at \(resolvedSeatsPath) — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders"
+            let emptyRoster = "no seats configured at \(resolvedSeatsPath) — the one seats file (override with TOB_SEATS); no characters are configured, so no panel renders"
+            // The same ASCII rule the panel and the roster lines follow (REQ-core-27,
+            // cited at the panel branch): under a terminal that is not UTF-8, or with
+            // --ascii, this pointer must degrade too. It used to print its em dash raw,
+            // which was invisible while a roster leaked into the section — with honest
+            // per-test isolation the empty roster makes this pointer the whole output of
+            // `tob agent status` under LC_ALL=C (q14).
+            let emptyRosterAscii = ascii || !Self.localeIsUTF8(resolvedEnv)
+            return emptyRosterAscii ? CharacterPanelRenderer.asciiify(emptyRoster) : emptyRoster
         }
         let rosterAscii = ascii || !Self.localeIsUTF8(ProcessInfo.processInfo.environment)
         var entries: [(character: Character, state: CharacterState, party: CharacterPartyLine)] = []

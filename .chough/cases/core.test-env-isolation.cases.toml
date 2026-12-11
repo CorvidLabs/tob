@@ -1,0 +1,35 @@
+# .chough/cases/core.test-env-isolation.cases.toml — the test suite's env sandbox restores
+# exactly what it changed (q14: a previously-unset key came back set and leaked into
+# every later test in the process), and the empty-roster pointer it exposed degrades to
+# ASCII under a non-UTF-8 locale. Module core.
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-test-env-isolation-restore"
+title = "withEnv removes the keys it set that were unset before, so no test leaks into the next"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-9"]
+requirements = ["REQ-core-27"]
+paths = ["Tests/TobKitTests/CharacterTests.swift", "Sources/tob/Commands/AgentStatus.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["The TobKitTests target as it stands on this branch"]
+steps = [
+  "swift test --filter 'testWithEnv|testAgentStatusNonUTF8LocaleFallsBackToAscii|testAgentStatusEmptyRosterMessage'",
+  "The two leak pins were also run against the pre-fix helper (helper reverted, pins kept) to prove them red",
+]
+expected = [
+  "a key the process did not carry is unset when withEnv returns",
+  "one section's TOB_SEATS never reaches a later section that does not set it",
+  "a key that held a value comes back with exactly that value, even when the body cleared it",
+  "the empty-roster pointer prints no non-ASCII byte under LC_ALL=C",
+  "the empty-roster pins still name the resolved seats path",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testWithEnv|testAgentStatusNonUTF8LocaleFallsBackToAscii|testAgentStatusEmptyRosterMessage"]
+expect_output = ["0 failures"]
