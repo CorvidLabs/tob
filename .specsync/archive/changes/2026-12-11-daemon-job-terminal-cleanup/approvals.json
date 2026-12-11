@@ -211,6 +211,13 @@
         "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 244, 2026-12-11T15:20:33.977Z",
         "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-daemon-job-terminal-cleanup)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797002562,
+      "digest": "e92f9ecfbfc750369abb859a4d1d6469434785762db4fb6200e4cb55eeeeb61c",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

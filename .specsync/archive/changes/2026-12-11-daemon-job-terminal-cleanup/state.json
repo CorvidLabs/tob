@@ -7,11 +7,11 @@
   "title": "Daemon-job-terminal-cleanup",
   "description": "daemon-job-terminal-cleanup",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "07b7db377983351c01289eeb7ee26f28147d467d",
   "created_at": 1796973464,
-  "updated_at": 1797002548,
+  "updated_at": 1797002564,
   "affected_specs": [
     "daemon"
   ],
