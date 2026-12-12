@@ -167,7 +167,7 @@ struct Tob: AsyncParsableCommand {
         dashboard (status/doctor), local image and voice, and an environment
         snapshot. `tob hc` forwards to Herdr Core (`hc`) unchanged. chough,
         specsync, and hi are not forwarded — run those binaries directly.
-        TobKit links AppState, Scribe and Plugin (local Swift packages).
+        TobKit links Scribe and Plugin on macOS.
         """,
         version: TobKit.version,
         subcommands: [
@@ -176,7 +176,6 @@ struct Tob: AsyncParsableCommand {
             Status.self,
             Doctor.self,
             VaultCommand.self,
-            State.self,
             Log.self,
             Context.self,
             QuestCommand.self,
@@ -336,25 +335,6 @@ struct Doctor: AsyncParsableCommand {
         }
         print()
         print("═══ doctor complete ═══")
-    }
-}
-
-// MARK: - state
-
-struct State: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "state",
-        abstract: "Confirm AppState is wired into the `tob` toolkit."
-    )
-
-    func run() throws {
-        // AppState is imported as a dependency; referencing it confirms the link.
-#if os(macOS)
-        print("AppState dependency is linked in TobKit.")
-#else
-        print("AppState is a macOS dependency. This Linux build does not link it.")
-#endif
-        print("Use AppState's property wrappers (AppState, Slice, Dependency, …) from your Swift code.")
     }
 }
 

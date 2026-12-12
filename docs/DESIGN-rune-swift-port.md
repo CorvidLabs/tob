@@ -48,10 +48,8 @@ organises the Ruby modules, plus two structural additions the task names:
     `Renderer`, `Help`, version command) and `watch` (`PTYWatcher`, `WatchCommand`, NDJSON
     events, raw passthrough) stay Ruby-only; the trait consumes the session core through its Swift
     API, not through a ported CLI or watcher.
-- **`AppState`** — where session/process/agent state lives. In the Ruby port this is the supervisor's
-  in-memory state plus the on-disk store; in Swift it is modelled as an actor (or a set of actors) so
-  the event-loop single-threadedness of the Ruby design can be expressed without threads. The
-  conductor-facing state (transcript cursor, pending send, settle facts, liveness) lives here.
+- **Session state** lives in the quest store, the ledger, and the daemon's files, not in an
+  in-process state library. AppState was linked and never called, and it is not a dependency.
 - **`ProcessKit`** — where process handling needs it. Process spawn/kill/reap logic (the PTY master, the
   process group, the bounded waits) is a distinct concern from session state, so it gets its own type
   rather than being spread through the state actor. Named `ProcessKit`, not `Fork` — the

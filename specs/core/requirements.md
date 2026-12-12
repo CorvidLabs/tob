@@ -264,17 +264,17 @@ Acceptance criteria:
 - All synthesis is local; no network calls. Satisfies TOB-5, TOB-7 (shell-out to the
   Python venv is the permitted ecosystem exception).
 
-### REQ-core-13 — `tob state` and `tob log`
+### REQ-core-13 — `tob log`
 
-`tob state` SHALL print the two fixed lines confirming that the AppState dependency is
-linked into TobKit. `tob log <message>… [-l <level>]` SHALL emit the message through
+`tob log <message>… [-l <level>]` SHALL emit the message through
 `TobLogger` (Scribe + swift-log, console plugin) at the requested level —
 `info` (default), `warning`, `error`, or `debug` — and flush the logger before exiting.
+There is no `tob state` command. AppState is not linked.
 
 Acceptance criteria:
 - `tob log "hello"` prints a console line in the form `[INFO] hello`.
 - `tob log -l bogus "x"` exits non-zero with `unknown level: bogus (use info | warning | error | debug)`.
-- `tob state` output mentions AppState by name. Satisfies TOB-1, TOB-6.
+- Satisfies TOB-1, TOB-6.
 
 ### REQ-core-14 — Shell-out clients (`Shell`, `ChoughClient`, `SpecSyncClient`, `HcClient`)
 

@@ -16,7 +16,7 @@ There is no dedicated test file for the package manifest itself; its contract is
 Automated coverage of the module's REQ ids (`REQ-pkg-1`, `REQ-package-2`, `REQ-package-3`, `REQ-pkg-4`, `REQ-package-5`):
 
 - REQ-pkg-1 — covered by the `swift build` task (Swift 6 / StrictConcurrency / macOS 15).
-- REQ-package-2 — the build proves the graph resolves; the dependency-list criterion (exactly the five external products plus the in-repo RuneCore path package) is evidenced by manifest review of `Package.swift`.
+- REQ-package-2 — the build proves the graph resolves; the dependency-list criterion (Scribe, Plugin, Logging, ArgumentParser, Crypto, plus the in-repo RuneCore path package) is evidenced by manifest review of `Package.swift`.
 - REQ-package-3 — covered by the `swift build` task plus the CI HTTPS checkout/build steps (REQ-package-3).
 - REQ-pkg-4 — covered by `swift package resolve` and the CI build.
 - REQ-package-5 — covered by the CI "Run `tob env`" smoke.
@@ -25,9 +25,9 @@ Automated coverage of the module's REQ ids (`REQ-pkg-1`, `REQ-package-2`, `REQ-p
 
 Short concrete flows, tied to the REQ ids:
 
-- [ ] `rg -n '\.package\(' Package.swift` → only the six external `https://github.com/…` URLs, each with an `exact:` tag, plus the one in-repo `.package(path: "Packages/RuneCore")`, nothing else (REQ-package-3).
+- [ ] `rg -n '\.package\(' Package.swift` → only the five external `https://github.com/…` URLs, each with an `exact:` tag, plus the one in-repo `.package(path: "Packages/RuneCore")`, nothing else (REQ-package-3).
 - [ ] `rg -n 'from:|\.\.\.|path:' Package.swift` → no version-range dependency survives; the only path entry is the in-repo RuneCore package (REQ-package-3).
-- [ ] Diff the six external pins in `Package.swift` against `Package.resolved` (REQ-pkg-4).
+- [ ] Diff the five external pins in `Package.swift` against `Package.resolved` (REQ-pkg-4).
 - [ ] `rm -rf .build && swift build` → resolution reproducible over HTTPS for external deps, no GitHub SSH key needed (REQ-package-3).
 - [ ] `swift build -c release && .build/release/tob --version` → `0.6.0` (REQ-package-5).
 

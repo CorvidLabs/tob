@@ -8,7 +8,7 @@ import Foundation
 /**
  * TobKit — foundational kit for the `tob` CLI on Tob's Mac.
  *
- * Dogfoods the Swift packages already on this machine (AppState, Scribe, Plugin)
+ * Dogfoods the Swift packages already on this machine (Scribe, Plugin)
  * and drives the native CorvidLabs binaries (chough, specsync) plus direct
  * read/write of Human Intent (HI) files and Obsidian vault notes.
  */
