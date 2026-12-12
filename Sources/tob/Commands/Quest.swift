@@ -125,12 +125,12 @@ struct QuestList: AsyncParsableCommand {
             for quest in quests {
                 let subs = try Quest.subs(of: quest.id, root: root)
                 rows.append(BoardRow(
-                    label: "\(quest.id)  \(quest.kind.rawValue)  \(quest.goal)",
+                    label: "\(quest.id)  \(quest.kind.rawValue)  \(quest.status.rawValue)  \(quest.goal)",
                     status: Self.boardStatus(for: quest.status),
                     note: Self.blockedNote(quest.blockedReason),
                     children: subs.map { sub -> BoardRow in
                         BoardRow(
-                            label: "\(sub.id)  worker: \(sub.worker)  \(sub.goal)",
+                            label: "\(sub.id)  \(sub.status.rawValue)  worker: \(sub.worker)  \(sub.goal)",
                             status: Self.boardStatus(for: sub.status),
                             note: Self.blockedNote(sub.blockedReason)
                         )
@@ -181,16 +181,20 @@ struct QuestList: AsyncParsableCommand {
         #else
         let terminal = false
         #endif
-        return Self.boardColor(isTerminal: terminal, noColor: ProcessInfo.processInfo.environment["NO_COLOR"])
+        return Self.colorDecision(isTerminal: terminal, environment: ProcessInfo.processInfo.environment)
     }
 
-    /// The pure half of that decision, pinned without a terminal — the same seam
-    /// shape as `Onboard.isInteractive`: color needs a terminal, and `NO_COLOR`
-    /// present and non-empty means no color (no-color.org). An unset or empty
-    /// `NO_COLOR` is not a request, so a terminal still gets color.
-    static func boardColor(isTerminal: Bool, noColor: String?) -> Bool {
+    /// The command's whole color decision minus the two things only the process
+    /// can answer — the terminal probe and the environment read — so the wiring
+    /// is pinned without a terminal (the seam shape of `Onboard.isInteractive`).
+    /// Its result is exactly the `color:` argument `BoardRenderer.render` takes.
+    ///
+    /// Color needs a terminal, and `NO_COLOR` present and non-empty turns it off
+    /// (no-color.org). An unset or empty `NO_COLOR` is not a request, so a real
+    /// terminal still gets color.
+    static func colorDecision(isTerminal: Bool, environment: [String: String]) -> Bool {
         guard isTerminal else { return false }
-        if let noColor, !noColor.isEmpty { return false }
+        if let noColor = environment["NO_COLOR"], !noColor.isEmpty { return false }
         return true
     }
 }

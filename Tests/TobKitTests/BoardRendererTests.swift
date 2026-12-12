@@ -39,6 +39,18 @@ final class BoardRendererTests: XCTestCase {
     └── ✅ q-2-1  worker: none  Prepare the notes
     """
 
+    /// The byte-exact golden of the fixture's color render: every escape, the
+    /// column it sits in, and the reset after each label. Written as explicit
+    /// escapes so the bytes are the pin rather than a description of them.
+    private let expectedColor = [
+        "⛔ \u{1B}[31mq-1  quest  Fix the login bug\u{1B}[0m",
+        "    blocked: Waiting on Flint",
+        "├── ⬜ \u{1B}[2mq-1-1  worker: qwen4  Verify the fix\u{1B}[0m",
+        "└── 🟢 \u{1B}[36mq-1-2  worker: bonsai  Write the report\u{1B}[0m",
+        "⬜ \u{1B}[2mq-2  side  Ship the release\u{1B}[0m",
+        "└── ✅ \u{1B}[32mq-2-1  worker: none  Prepare the notes\u{1B}[0m"
+    ]
+
     /// Remove the ANSI escape sequences the renderer emits (the four status
     /// colors plus the reset) so the structural text can be compared.
     private func stripANSI(_ text: String) -> String {
@@ -143,26 +155,26 @@ final class BoardRendererTests: XCTestCase {
     }
 
     /// The color flag adds the status color to the label: blocked is red (31),
-    /// done is green (32), active is cyan (36), waiting is dim (2).
+    /// done is green (32), active is cyan (36), waiting is dim (2). The whole
+    /// render is pinned byte-exactly against the golden above — the escapes, their
+    /// positions and the reset after every label — not counted against themselves.
     func testColorFlagAddsStatusColorsToLabels() {
         let rendered = BoardRenderer.render(rows: fixture, color: true)
         XCTAssertTrue(rendered.contains("\u{1B}[31m"), "blocked label must be red, got \(rendered)")
         XCTAssertTrue(rendered.contains("\u{1B}[32m"), "done label must be green, got \(rendered)")
         XCTAssertTrue(rendered.contains("\u{1B}[36m"), "active label must be cyan, got \(rendered)")
         XCTAssertTrue(rendered.contains("\u{1B}[2m"), "waiting label must be dim, got \(rendered)")
-        // Every color code is reset the same number of times it is opened.
-        let colorCodes = rendered.components(separatedBy: "\u{1B}[31m").count +
-            rendered.components(separatedBy: "\u{1B}[32m").count +
-            rendered.components(separatedBy: "\u{1B}[36m").count +
-            rendered.components(separatedBy: "\u{1B}[2m").count - 4
-        let resets = rendered.components(separatedBy: "\u{1B}[0m").count - 1
-        XCTAssertEqual(resets, colorCodes, "every color code must be reset")
+        let golden = expectedColor.joined(separator: "\n")
+        XCTAssertEqual(rendered, golden, "the color render must match the golden exactly, got \(rendered)")
+        XCTAssertEqual([UInt8](rendered.utf8), [UInt8](golden.utf8), "the color render must be byte-identical to the golden")
     }
 
     // MARK: - the note line
 
-    /// A blocked row carries its reason on the line beneath, aligned under the
-    /// label; a row without a reason has no note line.
+    /// A blocked row carries its reason on the line beneath it, indented four
+    /// spaces past that row's own tree prefix — which puts a child row's note
+    /// under its label and a top-level row's note two columns right of its label.
+    /// A row without a reason has no note line.
     func testBlockedNoteRendersBeneathTheRow() {
         let rendered = BoardRenderer.render(rows: fixture, color: false)
         XCTAssertTrue(rendered.contains("    blocked: Waiting on Flint"), "the note must sit beneath the row, got \(rendered)")
