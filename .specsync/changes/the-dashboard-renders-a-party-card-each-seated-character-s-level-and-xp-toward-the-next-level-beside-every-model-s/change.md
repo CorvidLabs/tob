@@ -1,6 +1,6 @@
 ---
 id: the-dashboard-renders-a-party-card-each-seated-character-s-level-and-xp-toward-the-next-level-beside-every-model-s
-state: draft
+state: verifying
 type: feature
 base_commit: 3d48254be58faad9d50627f577f61922dff067ca
 ---
