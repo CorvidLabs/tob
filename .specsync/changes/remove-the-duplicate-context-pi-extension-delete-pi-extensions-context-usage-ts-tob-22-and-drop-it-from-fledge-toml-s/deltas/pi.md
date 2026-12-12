@@ -14,17 +14,25 @@ unchanged from base; no parallel change touched this module).
 The `/context` and `/usage` requirement is removed together with its
 implementation, `pi-extensions/context-usage.ts`. Two extensions registered
 the same `/context` command in Pi; Leif chose to keep the third-party
-`pi-context-view` package and remove the in-repo duplicate (TOB-22; Leif,
-pi chat 2026-12-12, "yes let's remove mine"). The `/usage` alias dies with
-the file and is not replaced.
+`pi-context-view` package and remove the in-repo duplicate. The `/usage`
+alias dies with the file and is not replaced.
 
-Acceptance Criteria:
+### Acceptance Criteria
 
-- `pi-extensions/context-usage.ts` does not exist in the repository.
-- `fledge.toml`'s install task copies only `tob.ts` and `omlx-status.ts`
-  into the Pi extensions directory.
-- `specs/pi` contains no REQ-pi-7 and no reference to `context-usage.ts`
+- AC1: `pi-extensions/context-usage.ts` does not exist in the repository, and
+  `fledge.toml`'s install task copies only `tob.ts` and `omlx-status.ts` into
+  the Pi extensions directory.
+- AC2: `specs/pi` contains no REQ-pi-7 and no reference to `context-usage.ts`
   (including the `pi.spec.md` files list and the testing coverage rows).
+- AC3: the only `/context` in Pi comes from the `pi-context-view` package,
+  which this repo neither ships nor specs.
+
+### Source
+
+TOB-22 (`hi/tob.md`): Leif, pi chat
+01a26b24-6dd6-7127-b93d-44bd585ad0a8 message 28, 2026-12-12, "yes let's
+remove mine" — recorded through `chough change approve` with his words and
+citation.
 
 ## Modified
 

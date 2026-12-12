@@ -34,16 +34,16 @@ Removed from `specs/pi/testing.md`: the REQ-pi-7 coverage rows and the
 
 After the change: pi-extensions/context-usage.ts no longer exists in the repo; fledge.toml's install task copies only tob.ts and omlx-status.ts into the Pi extensions directory; specs/pi no longer contains REQ-pi-7 or references context-usage.ts (frontmatter files list included); the only /context in Pi comes from the pi-context-view package. — proven by:
 
-- `git rm pi-extensions/context-usage.ts` (staged deletion); `ls pi-extensions/`
-  shows only `omlx-status.ts`, `tob.test.ts`, `tob.ts`.
-- the `fledge.toml` install-task `cp` line now names `tob.ts` and
-  `omlx-status.ts` only; `rg context-usage fledge.toml` is empty.
-- the delta materialized the REQ-pi-7 removal into
+- AC1: `git rm pi-extensions/context-usage.ts` (staged deletion); `ls pi-extensions/`
+  shows only `omlx-status.ts`, `tob.test.ts`, `tob.ts`. The `fledge.toml`
+  install-task `cp` line now names `tob.ts` and `omlx-status.ts` only;
+  `rg context-usage fledge.toml` is empty.
+- AC2: the delta materialized the REQ-pi-7 removal into
   `specs/pi/requirements.md`; `rg -n "context-usage|REQ-pi-7"
   specs/pi/requirements.md specs/pi/testing.md specs/pi/pi.spec.md` is empty
   (only this change's own history file under `specs/pi/history/` names it);
   the `pi.spec.md` `files:` list no longer includes it.
-- the installed duplicate `~/.pi/agent/extensions/context-usage.ts` was
+- AC3: the installed duplicate `~/.pi/agent/extensions/context-usage.ts` was
   deleted 2026-12-12; `pi-context-view` v0.10.0 remains the only `/context`
   provider in the user's Pi packages (settings.json), registering the command
   at its `src/index.ts:163`.
