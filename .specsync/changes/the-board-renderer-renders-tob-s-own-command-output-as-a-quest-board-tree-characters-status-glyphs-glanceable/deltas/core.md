@@ -10,7 +10,7 @@ glyph per quest status (done ✅, active 🟢, waiting ⬜, blocked ⛔); the te
 always accompany the glyph so meaning never depends on color.
 
 
-### Acceptance Criteria
+#### Acceptance Criteria
 
 - AC1: a quest-list fixture with nested subquests renders `├──` for every row except the
   last child of its parent, which renders `└──`; continuation lines use `│   `.
@@ -32,7 +32,7 @@ The renderer SHALL emit ANSI color only when the caller requests it; the no-colo
 SHALL keep the same glyphs and tree structure with no escape sequences.
 
 
-### Acceptance Criteria
+#### Acceptance Criteria
 
 - AC1: the no-color render of any fixture contains zero ANSI escape bytes and the color render of the same fixture differs only by escape codes.
 - AC2: each status renders exactly its glyph (done ✅, active 🟢, waiting ⬜, blocked ⛔)
@@ -52,7 +52,7 @@ The board renderer SHALL be a pure function over structured rows: identical inpu
 produce identical output bytes, and it SHALL perform no file, environment, or terminal
 I/O.
 
-### Acceptance Criteria
+#### Acceptance Criteria
 
 - AC1: rendering the same rows twice yields byte-identical output.
 - AC2: the renderer module references no file handles, environment lookups, or terminal

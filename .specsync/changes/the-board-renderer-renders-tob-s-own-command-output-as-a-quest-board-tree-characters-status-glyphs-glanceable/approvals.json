@@ -177,6 +177,54 @@
         "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~17:36Z — his review-gate yes covers the send-back re-scope (affected_paths narrowed to the four touched files, checker-named mechanical repair); no new decision taken",
         "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-board-ui)"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797098451,
+      "digest": "2e6c78c18befeee3b8916efd1efe09ec84f112b907ec24a5efd039bc6da4573f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable",
+        "title": "The board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
+        "description": "the board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/BoardRenderer.swift",
+          "Sources/tob/Commands/Quest.swift",
+          "Tests/TobKitTests/BoardRendererTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob quest list, tob agent status and tob agents view render through one shared board renderer: tree characters (├──/└──), status glyphs (done ✅ / active 🟢 / waiting ⬜ / blocked ⛔), ANSI color only when the terminal supports it and never color-only; every existing output test still passes and the renderer has red-first pins for glyph choice, tree shape, and the no-color path"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "c8d44d7a397303915f71cd65e0b5eea5b2d2a49eaa3d88700a56b89c6b3c214e"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-board-1": "599fde7282987ae82f4506c607b6bb113e782c7e2f15940c80053944256cacbe",
+        "core: REQUIREMENT REQ-core-board-2": "9f7a184bc3197d8911705a6c5d4d639c9336ee8dc9b929c4db96acc8379c9a0d",
+        "core: REQUIREMENT REQ-core-board-3": "28bec9f23d246c26edeaee080567ffad2a645a0a2078623bf49da9b41eb919aa"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~17:36Z (review-gate yes) extended by his 2026-12-12 instruction 'I need spec-sync to be perfect going out' authorizing the root-cause repair: the requirement wording (SHALL statements, all AC lines, Source) is byte-identical to what he approved; the only change is AC sub-heading level ### → ####, matching the repo's own archived-delta convention, which fixes the block-matching loop",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-board-ui)"
+      }
     }
   ],
   "reopenings": [],
