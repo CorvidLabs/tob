@@ -1,9 +1,13 @@
 # 🐦 tob — the local-first agent toolkit
 
-`tob` is one Swift binary for your Mac: seated local-model agents with witnessed
+`tob` is one Swift binary: seated local-model agents with witnessed
 XP, quests, durable per-domain memory, local image generation and
 text-to-speech, and provider profiles for any OpenAI-compatible endpoint —
 oMLX, Ollama, llama.cpp, or one explicitly configured cloud host.
+
+The published release is macOS 15 on Apple Silicon. Linux builds from source,
+and CI runs the suite on Ubuntu. Speaking aloud and the launchd agents stay
+on macOS.
 
 Built for people who run AI agents locally and want one tool that keeps the
 notes, the tasks, and the media generation on their own machine. tob does not
@@ -47,7 +51,7 @@ dashboard wants a local oMLX server.
 
 ## Install
 
-Requirements: Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it) and `git`. macOS 15 or later (Apple Silicon) is the release build. Linux builds from source with `swift build` and `swift test`, and CI runs that suite on `ubuntu-24.04`. Speaking aloud and the launchd agents stay on macOS.
+Requirements: Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it) and `git`. The release binary is Apple Silicon macOS 15. Intel Macs and Linux build from source. CI runs the suite on `macos-15` and on `ubuntu-24.04`. Voice uses macOS `say`, and the dashboard service is a launchd agent.
 
 ```sh
 git clone https://github.com/CorvidLabs/tob.git
@@ -66,15 +70,14 @@ install -m 755 .build/release/tob ~/.local/bin/tob
 
 ### One-line install (releases)
 
-Release tags attach a ready-made binary; once a release is published:
+Each release tag attaches a ready-made Apple Silicon binary:
 
 ```sh
 curl -fLSs https://raw.githubusercontent.com/CorvidLabs/tob/main/scripts/install.sh | bash
 ```
 
-> The raw.githubusercontent curl line works once the repo is public; while it
-> is private, use an authenticated fetch or build from source: `fledge run
-> install` or the build-by-hand steps above.
+> The installer downloads the Apple Silicon release. It refuses Intel Macs and
+> Linux. Both build from source with `swift build -c release`.
 
 Make sure `~/.local/bin` is on your `PATH`. Then:
 
