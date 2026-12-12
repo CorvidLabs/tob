@@ -30,6 +30,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-15**  TOB first always: tob talks to agents through its own verbs — the raw herdr passthrough command is removed from tob entirely, never a fallback.
 - **TOB-16**  The dashboard is the party's mission control: quests, party, characters, and what tob's commands see are readable from one page — the bakeoff-era sections step back.
 - **TOB-17**  The orchestrator never idles: while a worker runs it fans out, dispatches the next quest, or works the records — no sleep beyond about fifteen seconds; polling is a glance, not a wait.
+- **TOB-18**  Tob's terminal output should look like the quest board: tree-shaped, status-glyphed, scannable at a glance — the way the orchestrator renders tob quest list in chat is the bar for tob's own UI.
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
@@ -37,6 +38,10 @@ On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a
 ## Source 2026-12-12 — the orchestrator never idles (Leif, pi chat)
 
 On 2026-12-12, Leif in this pi chat said: "I want to make sure that you as an orchestrator, you're you're not ever running sleep for more than like a very short amount, like 15 seconds or something like that. I would much rather you have a small subagent uh to deal with it or do it or anything like that or you fan out or you just, you know, do something else where you can stay and continue working on stuff like maybe you should be working on a um a Tob side quest or something or you should be having an agent work on that and managing that or something like that. I just don't like when you're sleeping for 200 for 90 seconds." TOB-17 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above).
+
+## Source 2026-12-12 — the quest board is the bar for tob's UI (Leif, pi chat)
+
+"That this is what I want for Tob. I really would like this kind of experience and this kind of terminal UI experience and that stuff because this is this looks amazing. So that is the stuff that I want to add to Tob." — said about the orchestrator's hand-rendered quest board (tree characters, status glyphs, worker/status per line, rebuilt fresh from `tob quest list` each reply). TOB-18 is a plain-sentence capture (paraphrase by the agent, not Leif's words; the exact wording is above). Scope: tob's own commands — quest list, agent status, agents view — render in that shape natively; the dashboard quests card (q-16-1) is the same rendering in HTML.
 
 ## Source 2026-12-11 — dashboard mission control (Leif, pi chat)
 
