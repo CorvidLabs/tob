@@ -7,10 +7,11 @@
   "title": "The board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
   "description": "the board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
   "kind": "feature",
-  "state": "approved",
+  "state": "implementing",
+  "canonical_applied": true,
   "base_commit": "f7efb459d7772343d3f715f9c16e600713844063",
   "created_at": 1797059700,
-  "updated_at": 1797059867,
+  "updated_at": 1797093679,
   "affected_specs": [
     "core"
   ],
