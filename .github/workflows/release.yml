@@ -17,9 +17,10 @@ jobs:
     # hosted Actions budget is exhausted and hosted release builds on a
     # private repo burn paid minutes for nothing). The visibility switch
     # (REQ-ci-1 two-phase) moves this back to a hosted runner.
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: macos-15
     timeout-minutes: 30
-    # The CI Mac's installed Xcode, same as the build job. No DEVELOPER_DIR pin.
+    # Same Xcode pin as CI. Hosted macos-15's default toolchain cannot
+    # resolve swift-log's tools 6.2 floor.
     permissions:
       contents: write
     steps:
@@ -27,6 +28,11 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+
+      - name: Select Xcode 26.3
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/swift --version
 
       - name: Build (release)
         run: swift build -c release

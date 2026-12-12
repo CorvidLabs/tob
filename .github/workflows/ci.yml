@@ -31,7 +31,7 @@ jobs:
     # fleet takes CI, labels, and release jobs. The day-one gate
     # for fork PRs is "Require approval for all external contributors" (repo
     # settings). At the visibility switch every workflow returns to hosted.
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: macos-15
     timeout-minutes: 5
     steps:
       - name: Check out the pull request head
@@ -83,7 +83,7 @@ jobs:
   # land the hosted-label flip PR immediately.
   guard:
     name: Runner policy guard
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: macos-15
     timeout-minutes: 5
     steps:
       - name: Checkout tob
@@ -177,11 +177,15 @@ jobs:
     needs: archive
     # CorvidLabs CI Mac while private; returns to a hosted ephemeral runner
     # at the visibility switch (REQ-ci-1 two-phase).
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: macos-15
     timeout-minutes: 30
-    # The CI Mac's default toolchain must provide Swift 6.1+ (swift-log needs
-    # tools 6.2). No DEVELOPER_DIR pin: the runner uses its installed Xcode.
+    # Hosted macos-15's default Xcode is too old for swift-log's tools 6.2
+    # floor. Pin Xcode 26.3, which is what the earlier hosted runs used.
     steps:
+      - name: Select Xcode 26.3
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/swift --version
       - name: Checkout tob
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
