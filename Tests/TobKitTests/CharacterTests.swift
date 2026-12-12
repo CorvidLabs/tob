@@ -1444,9 +1444,10 @@ final class CharacterTests: XCTestCase {
     }
 
     /// Run `body` with stdout redirected into a pipe and return what it printed.
-    /// Restores stdout and closes the pipe fds on every path, including throws.
-    /// The read starts only after `body` returns, so output beyond the pipe
-    /// buffer (~64 KB) would block; fine for these small panels.
+    /// The pipe is drained on another thread while `body` runs. Reading only
+    /// after `body` returns deadlocks when the panel is larger than the pipe
+    /// buffer: `print` blocks, `body` never returns, and the read never starts.
+    /// That is the CI hang in `testAgentStatusPanelMarkerReflectsLedgerVerifyResult`.
     private func captureStdout(_ body: () async throws -> Void) async throws -> String {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
@@ -1454,28 +1455,36 @@ final class CharacterTests: XCTestCase {
         fflush(stdout)
         let savedStdout = dup(STDOUT_FILENO)
         precondition(savedStdout >= 0, "could not save stdout")
-        defer {
-            dup2(savedStdout, STDOUT_FILENO)
-            close(savedStdout)
-            if fds[1] != -1 { close(fds[1]) }
-            if fds[0] != -1 { close(fds[0]) }
-        }
         let dupResult = dup2(fds[1], STDOUT_FILENO)
         precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
+        close(fds[1])
+        let readFD = fds[0]
+        let captured = CapturedPipe()
+        let finished = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            captured.bytes = (try? FileHandle(fileDescriptor: readFD, closeOnDealloc: false).readDataToEndOfFile()) ?? Data()
+            finished.signal()
+        }
+        func restore() -> String {
+            fflush(stdout)
+            _ = dup2(savedStdout, STDOUT_FILENO)
+            close(savedStdout)
+            close(readFD)
+            finished.wait()
+            return String(data: captured.bytes, encoding: .utf8) ?? ""
+        }
         do {
             try await body()
-            fflush(stdout)
-            // readDataToEndOfFile only reaches EOF when every writer of the pipe
-            // is closed — and both fd 1 (dup2'd above) and fds[1] are writers in
-            // this very process. Restore the real stdout and close the write
-            // ends before reading, or the read blocks forever.
-            dup2(savedStdout, STDOUT_FILENO)
-            close(fds[1])
-            fds[1] = -1 // already closed: the defer must not close it a second time
-            let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
-            return String(data: data, encoding: .utf8) ?? ""
+            return restore()
         } catch {
+            _ = restore()
             throw error
         }
     }
+}
+
+/// Bytes read from the capture pipe. The reader thread writes them once, then
+/// the test reads them after `finished` is signaled.
+private final class CapturedPipe: @unchecked Sendable {
+    var bytes = Data()
 }
