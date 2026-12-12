@@ -127,7 +127,12 @@ public enum RawHTTP {
     private static func connectSocket(host: String, port: Int, timeout: TimeInterval) throws -> Int32 {
         var hints = addrinfo()
         hints.ai_family = AF_UNSPEC
+        // On Linux SOCK_STREAM is a __socket_type enum value; on Darwin it is an Int32.
+        #if os(Linux)
+        hints.ai_socktype = Int32(SOCK_STREAM.rawValue)
+        #else
         hints.ai_socktype = SOCK_STREAM
+        #endif
         var result: UnsafeMutablePointer<addrinfo>? = nil
         let rv = getaddrinfo(host, String(port), &hints, &result)
         guard rv == 0, let first = result else {
