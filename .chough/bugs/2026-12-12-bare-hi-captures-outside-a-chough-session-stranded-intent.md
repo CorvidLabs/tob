@@ -20,7 +20,7 @@ actor:
   - terminal: t1t7
 related: []
 created: 2026-12-12T00:57:11Z
-updated: 2026-12-12T00:57:11Z
+updated: 2026-12-12T15:13:13Z
 ---
 # Bare hi captures outside a chough session stranded intent criteria on a diverged branch
 
@@ -39,3 +39,4 @@ Actual: Bare hi captures + stale lineage; #133 dead-ended
 ## Log
 
 - 2026-12-12T00:57:11Z · Reported (manual report) · by unknown agent (hc t1t7)
+- 2026-12-12T15:13:13Z · Orchestrator triage (pi, 2026-12-12): the stranded criteria (TOB-16/17) were already rescued — #133 closed, re-PR'd as #134 from fresh main and merged. The prevention rule (capture inside a chough session) already exists as house rule 5; a tool-side guard would live in hi or chough, not tob. Deferred: leaving open until a decision on an upstream guard, but no stranded intent remains. · by unknown agent (hc t1t7)

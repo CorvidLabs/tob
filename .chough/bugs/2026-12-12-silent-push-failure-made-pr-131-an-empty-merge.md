@@ -20,7 +20,7 @@ actor:
   - terminal: t1t7
 related: []
 created: 2026-12-12T00:57:50Z
-updated: 2026-12-12T00:57:50Z
+updated: 2026-12-12T15:13:13Z
 ---
 # Silent push failure made PR 131 an empty merge
 
@@ -39,3 +39,4 @@ Actual: Push failed silently; PR diff empty; CI passed trivially; merge was a no
 ## Log
 
 - 2026-12-12T00:57:50Z · Reported (manual report) · by unknown agent (hc t1t7)
+- 2026-12-12T15:13:13Z · Orchestrator triage (pi, 2026-12-12): the guard (ls-remote sha match + PR files > 0 before merge) belongs in Chough's ship/lifecycle path or a tob helper command, not in already-merged tob code. No tob product change can retroactively have caught it; the failure was an agent-run git push with stderr piped. Deferred pending a decision on where the guard lives (chough lifecycle vs a tob ship command). Incident itself already corrected: the feature shipped in a later PR. · by unknown agent (hc t1t7)
