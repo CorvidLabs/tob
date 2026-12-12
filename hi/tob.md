@@ -31,10 +31,15 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-16**  The dashboard is the party's mission control: quests, party, characters, and what tob's commands see are readable from one page — the bakeoff-era sections step back.
 - **TOB-17**  The orchestrator never idles: while a worker runs it fans out, dispatches the next quest, or works the records — no sleep beyond about fifteen seconds; polling is a glance, not a wait.
 - **TOB-18**  Tob's terminal output should look like the quest board: tree-shaped, status-glyphed, scannable at a glance — the way the orchestrator renders tob quest list in chat is the bar for tob's own UI.
+- **TOB-19**  tob is a CLI first: the experience (guide, onboard, the chough-first workflow) ships in the binary and works on a machine that only installed tob, and tob tells the user when a newer release exists and can update itself.
 - **TOB-20**  The morning sweep turns recorded failure into standing instruction: open process bugs and the week's learned journal posts appear as a 'process lessons in force' block in the morning facts, read by every agent that day.
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
+
+## Source 2026-12-11 — the CLI is the whole product; self-update awareness (Leif, pi chat)
+
+On 2026-12-11, Leif in this pi chat said: "But they're not gonna have the repo. They're only gonna have the CLI, the TOB CLI — they'll just like install it and then they'll just have the CLI there. And they'll… we'll need a TOB update and, you know, to see the latest version and like to, you know, auto update and stuff like that." TOB-19 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). Build shape (tob update with SHA-256 verify, cached never-blocking update hint, guide/onboard carrying the session-first rule) is quest q-19, not criteria. First captured 2026-12-11 inside chough session 2026-12-12-tob19-cli-selfupdate; the capture was orphaned by an orchestrator checkout reset (bug 2026-12-12-silent-push-failure family) and re-added under the same permanent ID on 2026-12-12.
 
 ## Source 2026-12-12 — the orchestrator never idles (Leif, pi chat)
 
