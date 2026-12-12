@@ -18,6 +18,24 @@
       "requirement_ids": [
         "REQ-dashboard-5"
       ]
+    },
+    {
+      "timestamp": 1797039344,
+      "commit": "ecf844e26a6a9269374a13bfab559ad0d4e5efe8",
+      "contract_digest": "5aea6a73c444bf68986f38fd629fcfd8925602bd44ccf9805a46255a06cdb241",
+      "execution_digest": "4d4b9b32c5e85fbd6121fead6300cb30e0660e6429622f89e86410eff1c2822b",
+      "workspace_digest": "32ee4a7af291956e47ca294f0609931063fc769787b2cce3c298745df756fe49",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-dashboard-5"
+      ]
     }
   ]
 }
