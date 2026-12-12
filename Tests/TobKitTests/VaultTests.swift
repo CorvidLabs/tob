@@ -362,9 +362,15 @@ final class VaultTests: XCTestCase {
             Vault.findArgs(regex: "flint", paths: ["/tmp/Vault/agents"], all: false, useRipgrep: false),
             ["-rniE", "-C", "1", "--include", "*.md", "--", "flint", "/tmp/Vault/agents"]
         )
+        // BSD grep follows symlinks with -r -S. GNU grep follows them with -R.
+#if os(Linux)
+        let grepAll = ["-RniE", "-C", "1", "--include", "*.md", "--", "flint", "/tmp/Vault/agents"]
+#else
+        let grepAll = ["-rniE", "-C", "1", "--include", "*.md", "-S", "--", "flint", "/tmp/Vault/agents"]
+#endif
         XCTAssertEqual(
             Vault.findArgs(regex: "flint", paths: ["/tmp/Vault/agents"], all: true, useRipgrep: false),
-            ["-rniE", "-C", "1", "--include", "*.md", "-S", "--", "flint", "/tmp/Vault/agents"]
+            grepAll
         )
     }
 

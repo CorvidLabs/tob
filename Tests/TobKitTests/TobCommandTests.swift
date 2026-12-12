@@ -1004,7 +1004,7 @@ final class TobCommandTests: XCTestCase {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
         precondition(pipeResult == 0, "could not create the capture pipe")
-        fflush(stdout)
+        flushStandardOut()
         let savedStdout = dup(STDOUT_FILENO)
         precondition(savedStdout >= 0, "could not save stdout")
         defer {
@@ -1017,7 +1017,7 @@ final class TobCommandTests: XCTestCase {
         precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
         do {
             try body()
-            fflush(stdout)
+            flushStandardOut()
             // readDataToEndOfFile only reaches EOF when every writer of the pipe
             // is closed — and both fd 1 (dup2'd above) and fds[1] are writers in
             // this very process. Restore the real stdout and close the write
@@ -1046,8 +1046,8 @@ final class TobCommandTests: XCTestCase {
         var errPipe = [Int32](arrayLiteral: -1, -1)
         precondition(outPipe.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) } == 0, "could not create the stdout capture pipe")
         precondition(errPipe.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) } == 0, "could not create the stderr capture pipe")
-        fflush(stdout)
-        fflush(stderr)
+        flushStandardOut()
+        flushStandardError()
         let savedOut = dup(STDOUT_FILENO)
         let savedErr = dup(STDERR_FILENO)
         precondition(savedOut >= 0 && savedErr >= 0, "could not save the stdout/stderr fds")
@@ -1067,8 +1067,8 @@ final class TobCommandTests: XCTestCase {
         } catch {
             captured.error = error
         }
-        fflush(stdout)
-        fflush(stderr)
+        flushStandardOut()
+        flushStandardError()
         // Both the dup2'd fds and the pipe write ends are writers of the pipes
         // in this process; restore the real fds and close the write ends
         // before reading, or readDataToEndOfFile blocks forever.
@@ -1130,10 +1130,7 @@ final class TobCommandTests: XCTestCase {
     /// xctest harness is the runner, so the lookup starts from the test
     /// class's own bundle.)
     private var tobBinaryURL: URL? {
-        var url = Bundle(for: TobCommandTests.self).bundleURL
-        url.deleteLastPathComponent()
-        let binary = url.appendingPathComponent("tob")
-        return FileManager.default.isExecutableFile(atPath: binary.path) ? binary : nil
+        builtTobExecutable(anchor: TobCommandTests.self)
     }
 
     /// Run the real `tob image generate` against a fake `tools/image-gen.py`

@@ -359,6 +359,9 @@ struct Speak: AsyncParsableCommand {
     var voice: String?
 
     mutating func run() throws {
+#if !os(macOS)
+        throw ValidationError("tob voice speak needs macOS (it uses /usr/bin/say). On Linux, tob voice generate writes an audio file when Kokoro is installed.")
+#endif
         let textValue = text.joined(separator: " ")
         var args: [String] = []
         if let voice { args += ["-v", voice] }
@@ -383,6 +386,9 @@ struct ListVoices: AsyncParsableCommand {
     )
 
     mutating func run() throws {
+#if !os(macOS)
+        throw ValidationError("tob voice list-voices needs macOS (it uses /usr/bin/say).")
+#endif
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/say")
         task.arguments = ["-v", "?"]
@@ -403,6 +409,9 @@ struct DownloadVoices: AsyncParsableCommand {
     )
 
     mutating func run() throws {
+#if !os(macOS)
+        throw ValidationError("tob voice download needs macOS System Settings.")
+#endif
         print("🔊 voice download — opening System Settings → Accessibility → Spoken Content → Voices")
         print("   Look for voices marked 'Enhanced' or 'High Quality' (e.g. Samantha, Daniel, Alex).")
         print("   Download them, then use: tob voice speak \"hello\" --voice Samantha")

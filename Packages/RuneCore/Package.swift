@@ -15,6 +15,12 @@ let package = Package(
         .library(name: "RuneCore", targets: ["RuneCore"])
     ],
     targets: [
-        .target(name: "RuneCore")
+        .target(
+            name: "RuneCore",
+            linkerSettings: [
+                // forkpty lives in libutil on Linux and in libc on Darwin.
+                .linkedLibrary("util", .when(platforms: [.linux]))
+            ]
+        )
     ]
 )

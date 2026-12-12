@@ -1,6 +1,13 @@
 import XCTest
 @testable import TobKit
 
+/// The forwarded-run result is written on a background queue and read on the
+/// test thread. A class box keeps that capture out of a Swift 6 sending error
+/// on Linux, where the same capture is only a warning on Apple toolchains.
+private final class ForwardedRunBox: @unchecked Sendable {
+    var run: Shell.ForwardedRun?
+}
+
 final class ShellStreamingTests: XCTestCase {
     /// REQ-core-14: a child producing 200 KB must complete (the measured 64 KB
     /// pipe-buffer hang). The child writes 200 KB to stdout, then 100 KB to stderr.
@@ -71,16 +78,16 @@ final class ShellStreamingTests: XCTestCase {
         signal(SIGTERM, { _ in })
         defer { sigaction(SIGTERM, &savedTerm, nil) }
 
-        var run: Shell.ForwardedRun?
+        let runBox = ForwardedRunBox()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global().async {
-            run = try? Shell.runForwardingSignals(executable: "/bin/sh", arguments: ["-c", script])
+            runBox.run = try? Shell.runForwardingSignals(executable: "/bin/sh", arguments: ["-c", script])
             done.signal()
         }
         XCTAssertTrue(try fileContains(ready, text: "ok"), "the fake child must start and record its ready marker")
         kill(getpid(), SIGTERM) // a real signal to this process; the handler forwards it
         XCTAssertEqual(done.wait(timeout: .now() + 30), .success, "the helper must return once the child dies from the forwarded signal")
-        let result = try XCTUnwrap(run)
+        let result = try XCTUnwrap(runBox.run)
         // The child's trap turns the signal into a normal exit 128+signum;
         // the recorded signum and the marker are the forwarding evidence.
         XCTAssertEqual(result.process.terminationStatus, 143, "the child's trap exits 128+SIGTERM")
@@ -103,16 +110,16 @@ final class ShellStreamingTests: XCTestCase {
         signal(SIGINT, { _ in })
         defer { sigaction(SIGINT, &savedInt, nil) }
 
-        var run: Shell.ForwardedRun?
+        let runBox = ForwardedRunBox()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global().async {
-            run = try? Shell.runForwardingSignals(executable: "/bin/sh", arguments: ["-c", script])
+            runBox.run = try? Shell.runForwardingSignals(executable: "/bin/sh", arguments: ["-c", script])
             done.signal()
         }
         XCTAssertTrue(try fileContains(ready, text: "ok"), "the fake child must start and record its ready marker")
         kill(getpid(), SIGINT)
         XCTAssertEqual(done.wait(timeout: .now() + 30), .success, "the helper must return once the child dies from the forwarded signal")
-        let result = try XCTUnwrap(run)
+        let result = try XCTUnwrap(runBox.run)
         XCTAssertEqual(result.process.terminationStatus, 130, "the child's trap exits 128+SIGINT")
         XCTAssertEqual(result.forwardedSignum, SIGINT)
         let recorded = (try? String(contentsOf: got, encoding: .utf8)) ?? ""

@@ -12,7 +12,7 @@ if [ "$(uname -s)" != "Darwin" ] || [ "$(uname -m)" != "arm64" ]; then
   if [ "$(uname -s)" = "Darwin" ]; then
     echo "On an Intel Mac with macOS 15 or later, build from source: git clone https://github.com/${repo}.git && cd tob && swift build -c release" >&2
   else
-    echo "Other operating systems are not supported yet (Package.swift declares macOS 15)." >&2
+    echo "On Linux, build from source: git clone https://github.com/${repo}.git && cd tob && swift build -c release" >&2
   fi
   exit 1
 fi

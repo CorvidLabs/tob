@@ -1,5 +1,8 @@
 import ArgumentParser
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import XCTest
 #if canImport(Darwin)
 import Darwin
@@ -29,10 +32,7 @@ final class ProviderKeysTests: XCTestCase {
     /// The built `tob` binary sits next to the xctest bundle in SwiftPM's build
     /// directory (the same lookup TobCommandTests uses).
     private var tobBinaryURL: URL? {
-        var url = Bundle(for: ProviderKeysTests.self).bundleURL
-        url.deleteLastPathComponent()
-        let binary = url.appendingPathComponent("tob")
-        return FileManager.default.isExecutableFile(atPath: binary.path) ? binary : nil
+        builtTobExecutable(anchor: ProviderKeysTests.self)
     }
 
     /// A fake `security` executable plus its argv log and Keychain state directory.

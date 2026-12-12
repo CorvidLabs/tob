@@ -12,14 +12,19 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The token only reads the repo. Nothing in this workflow pushes or releases.
+permissions:
+  contents: read
+
 # REQ-ci-1: no stranger-authored code ever executes on a runner we trust.
-# Post-switch (public): every job — pull_request, push and tags — returns to
-# an ephemeral GitHub-hosted runner (macos-15 or later). A fork PR supplies its
-# own workflow file (runs-on included), so the guarantee is enforced by the
-# runner labels and the repo setting "Require approval for all external
-# contributors" (enabled at the visibility switch), plus the rule: never
-# approve a workflow-diff PR without reading the diff. Third-party actions are
-# pinned to full commit SHAs everywhere. Dependencies resolve over HTTPS
+# The repository is public: every job is an ephemeral GitHub-hosted runner.
+# Mac jobs use macos-15 (the release binary is Apple Silicon, and voice and
+# launchd stay on macOS). The Linux job uses ubuntu-24.04 and runs the suite
+# there. A fork PR supplies its own workflow file (runs-on included), so the
+# guarantee is enforced by the runner labels and the repo setting "Require
+# approval for all external contributors", plus the rule: never approve a
+# workflow-diff PR without reading the diff. Third-party actions are pinned
+# to full commit SHAs everywhere. Dependencies resolve over HTTPS
 # (Package.swift, Leif's 2026-11-27 decision), so hosted runners need no SSH
 # key.
 jobs:
@@ -27,10 +32,8 @@ jobs:
   # change or an open Chough session does not build until both are archived.
   archive:
     name: Archive
-    # Self-hosted while private (REQ-ci-1 two-phase): the CorvidLabs CI Mac
-    # fleet takes CI, labels, and release jobs. The day-one gate
-    # for fork PRs is "Require approval for all external contributors" (repo
-    # settings). At the visibility switch every workflow returns to hosted.
+    # The repository is public, so this job is hosted. Fork PRs need
+    # maintainer approval before any workflow runs.
     runs-on: macos-15
     timeout-minutes: 5
     steps:
@@ -73,14 +76,8 @@ jobs:
   # run self-hosted (paid minutes for nothing otherwise — the 2026-12-09
   # budget exhaustion); public = every job must be a GitHub-hosted label set
   # (custom labels can route to a self-hosted fleet without the literal
-  # token). The guard itself runs self-hosted: an exhausted budget refuses
-  # to start hosted jobs at all.
-  # Visibility-switch sequence (REQ-ci-1 two-phase): the flip PR must set
-  # THIS job's runs-on to a hosted label in the SAME commit that flips
-  # IS_PRIVATE — a flip that leaves the guard self-hosted fails the public
-  # phase (the guard names itself), and one done early fails the private
-  # phase while the repo is still private. Switch visibility first, then
-  # land the hosted-label flip PR immediately.
+  # token). The repository is public, so this guard runs on macos-15 and
+  # the public phase rejects any self-hosted runs-on.
   guard:
     name: Runner policy guard
     runs-on: macos-15
@@ -177,8 +174,8 @@ jobs:
 
   build:
     needs: archive
-    # CorvidLabs CI Mac while private; returns to a hosted ephemeral runner
-    # at the visibility switch (REQ-ci-1 two-phase).
+    # macOS build and suite. Voice and launchd are covered here.
+    # The Linux job below runs the same suite on Ubuntu.
     runs-on: macos-15
     timeout-minutes: 30
     # Hosted macos-15's default Xcode is too old for swift-log's tools 6.2
@@ -248,3 +245,52 @@ jobs:
       - name: Run doctor (local project only)
         working-directory: tob
         run: swift run tob doctor || true
+
+  linux:
+    name: Linux
+    needs: archive
+    # Same suite as the macOS job, on a hosted Ubuntu runner. Voice (`say`)
+    # and launchd are macOS-only and fail or skip in this suite; the package
+    # still has to build and the rest of the tests have to pass here.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout tob
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: tob
+          persist-credentials: false
+
+      - name: Install Swift 6.3.3
+        run: |
+          set -euo pipefail
+          # setup-swift 2.4.0 does not know 6.3.3. Install that release, the
+          # toolchain this suite was run with, from swift.org.
+          sudo apt-get update
+          sudo apt-get install -y binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev libncurses-dev libz3-dev pkg-config tzdata unzip zlib1g-dev
+          curl -fLSs "https://download.swift.org/swift-6.3.3-release/ubuntu2404/swift-6.3.3-RELEASE/swift-6.3.3-RELEASE-ubuntu24.04.tar.gz" -o /tmp/swift.tar.gz
+          echo "da8272a5fddccd65b1529ed0e52e04526e2eadd4237d58d6220efeb973c6cd19  /tmp/swift.tar.gz" | sha256sum -c -
+          sudo mkdir -p /opt/swift
+          sudo tar -xzf /tmp/swift.tar.gz -C /opt/swift --strip-components=1
+          echo "/opt/swift/usr/bin" >> "$GITHUB_PATH"
+          /opt/swift/usr/bin/swift --version
+
+      - name: Build
+        working-directory: tob
+        run: swift build
+
+      - name: Lint (size/complexity limits)
+        working-directory: tob
+        run: python3 tools/lint_limits.py
+
+      - name: Test
+        working-directory: tob
+        run: |
+          set -euo pipefail
+          # GNU timeout. sample(1) is macOS-only, so a wedge is a kill.
+          # timeout exits 124 when the suite is still running at 15 minutes.
+          timeout --signal=KILL 15m swift test
+
+      - name: Run `tob env`
+        working-directory: tob
+        run: swift run tob env

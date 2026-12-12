@@ -259,12 +259,12 @@ final class UsageXPTests: XCTestCase {
             var fds = [Int32](arrayLiteral: -1, -1)
             let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
             precondition(pipeResult == 0)
-            fflush(stdout)
+            flushStandardOut()
             let savedStdout = dup(STDOUT_FILENO)
             precondition(savedStdout >= 0)
             defer { dup2(savedStdout, STDOUT_FILENO); close(savedStdout); close(fds[1]); close(fds[0]) }
             precondition(dup2(fds[1], STDOUT_FILENO) >= 0)
-            do { try await list.run(); fflush(stdout) } catch { fflush(stdout); captured = error }
+            do { try await list.run(); flushStandardOut() } catch { flushStandardOut(); captured = error }
             dup2(savedStdout, STDOUT_FILENO)
             close(fds[1])
             let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()

@@ -33,6 +33,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-18**  Tob's terminal output should look like the quest board: tree-shaped, status-glyphed, scannable at a glance — the way the orchestrator renders tob quest list in chat is the bar for tob's own UI.
 - **TOB-19**  tob is a CLI first: the experience (guide, onboard, the chough-first workflow) ships in the binary and works on a machine that only installed tob, and tob tells the user when a newer release exists and can update itself.
 - **TOB-20**  The morning sweep turns recorded failure into standing instruction: open process bugs and the week's learned journal posts appear as a 'process lessons in force' block in the morning facts, read by every agent that day.
+- **TOB-21**  tob builds and its tests run on Linux. Features that need macOS, such as speaking aloud and the launchd agents, stay on macOS and say so; everything else runs.
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
@@ -52,6 +53,10 @@ On 2026-12-12, Leif in this pi chat said: "I want to make sure that you as an or
 ## Source 2026-12-12 — morning lessons (Leif, pi chat)
 
 Leif, 2026-12-12, asked for compounding knowledge in tob ("do we have any mechanism to compound knowledge and learn through tob?") and approved the morning-lessons fix with "Yes, I want you to do that." TOB-20 is a plain-sentence capture (paraphrase by the agent, not Leif's words; the ask and approval are in pi chat session 01a26571, lines ~1180-1230). Captured inside chough session 2026-12-12-tob20-morning-lessons (house rule 5).
+
+## Source 2026-12-11 — Linux (Leif, this chat)
+
+On 2026-12-11, Leif in this chat said: "I need all of the unit tests and all the tests and the entire thing, well not the entirety, because some features will need uh Mac OS or whatever, but I need it all to run on Linux and be able to run on Linux." TOB-21 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). Main had already used TOB-19 for the CLI.
 
 ## Source 2026-12-11 — dashboard mission control (Leif, pi chat)
 

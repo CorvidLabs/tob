@@ -133,20 +133,22 @@ docs/                   (these docs, images/, research notes)
 
 ## CI
 
-`.github/workflows/ci.yml` has two jobs:
+`.github/workflows/ci.yml` has three jobs:
 
 1. **Archive** — the Chough session gate (`.chough/sessions/*/session.md`
    must not exist) and the SpecSync archive gate (nothing open under
    `.specsync/changes/`). An unarchived change or an open session does not
    build.
-2. **build** — `swift build` + `swift test`.
+2. **build** — `swift build` + `swift test` on `macos-15`.
+3. **Linux** — the same build, lint, and `swift test` on `ubuntu-24.04`
+   with Swift 6.3.3. Voice and launchd stay on the Mac job.
 
-CI, labels, and release run on an ephemeral GitHub-hosted macOS runner
+Labels and release run on an ephemeral GitHub-hosted macOS runner
 (`macos-15`). Stranger-authored code does not execute on a self-hosted
 machine. Fork pull requests require maintainer approval before any workflow
 runs. `.github/workflows/release.yml` runs on `v*` tags: release build, packaged as
 `tob-<arch>-apple-darwin.tar.gz`, and attached to the GitHub release for
-`scripts/install.sh`.
+`scripts/install.sh`. Linux is tested in CI and is not a release asset.
 
 ## House rules
 

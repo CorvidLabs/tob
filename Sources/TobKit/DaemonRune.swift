@@ -1,5 +1,42 @@
+#if canImport(Darwin)
 import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 import Foundation
+
+/// `socket()` wants an Int32. Darwin's `SOCK_STREAM` already is one. Glibc's is an enum.
+private let posixStreamSocket: Int32 = {
+#if canImport(Darwin)
+    SOCK_STREAM
+#else
+    Int32(SOCK_STREAM.rawValue)
+#endif
+}()
+
+/// The uid and gid on the other end of a unix socket. Darwin has
+/// `getpeereid`. Linux reports the same fact through `SO_PEERCRED`.
+func peerCredentials(_ fd: Int32) -> (uid_t, gid_t)? {
+#if canImport(Darwin)
+    var uid: uid_t = 0
+    var gid: gid_t = 0
+    guard getpeereid(fd, &uid, &gid) == 0 else { return nil }
+    return (uid, gid)
+#elseif canImport(Glibc)
+    // Glibc's Swift overlay does not import `struct ucred`. The layout is
+    // pid, uid, gid, which is what SO_PEERCRED writes.
+    struct LinuxPeerCred { var pid: pid_t; var uid: uid_t; var gid: gid_t }
+    var cred = LinuxPeerCred(pid: 0, uid: 0, gid: 0)
+    var len = socklen_t(MemoryLayout<LinuxPeerCred>.size)
+    let rc = withUnsafeMutablePointer(to: &cred) { pointer in
+        getsockopt(fd, SOL_SOCKET, SO_PEERCRED, pointer, &len)
+    }
+    guard rc == 0 else { return nil }
+    return (cred.uid, cred.gid)
+#else
+    return nil
+#endif
+}
 
 // Daemon-owned rune sessions (REQ-daemon-1, REQ-core-52), split out of
 // Daemon.swift at the 800-line file ceiling (fledge lint). Same module:
@@ -206,7 +243,7 @@ public enum DaemonRuneTransport {
     /// so a stale socket or a wedged listener fails plainly instead of
     /// hanging the caller.
     static func connect(socketURL: URL, timeout: TimeInterval) throws -> Int32 {
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        let fd = socket(AF_UNIX, posixStreamSocket, 0)
         guard fd >= 0 else {
             throw DaemonRuneError.requestFailed("socket() failed: \(String(cString: strerror(errno)))")
         }
@@ -221,7 +258,11 @@ public enum DaemonRuneTransport {
         _ = fcntl(fd, F_SETFL, blockingFlags | O_NONBLOCK)
         let rv = withUnsafePointer(to: &addr) { addrPtr in
             addrPtr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockaddrPtr in
+#if canImport(Darwin)
                 Darwin.connect(fd, sockaddrPtr, socklen_t(MemoryLayout<sockaddr_un>.size))
+#else
+                Glibc.connect(fd, sockaddrPtr, socklen_t(MemoryLayout<sockaddr_un>.size))
+#endif
             }
         }
         if rv < 0 {
@@ -380,11 +421,7 @@ where Backend.SessionID == String, Backend.TurnHandle == HarnessTurn, Backend.Tr
     /// Seam for the hardening tests (REQ-core-54 acceptance: "unit test"):
     /// the peer-credential read. Default is the real `getpeereid`; a test
     /// injects nil to stand in for an unverifiable peer.
-    var peerIdentity: (Int32) -> (uid_t, gid_t)? = { fd in
-        var uid: uid_t = 0, gid: gid_t = 0
-        guard getpeereid(fd, &uid, &gid) == 0 else { return nil }
-        return (uid, gid)
-    }
+    var peerIdentity: (Int32) -> (uid_t, gid_t)? = peerCredentials
 
     /// Seam for the hardening tests: the socket-file permission restrict.
     /// Default is the real `chmod`; a test injects failure to prove the bind
@@ -409,7 +446,7 @@ let dirURL = socketURL.deletingLastPathComponent()
                 throw DaemonRuneError.requestFailed("daemon state directory \(dirURL.path) is group- or world-writable (mode \(String(perms, radix: 8))) — refusing to bind the rune socket there")
             }
             unlink(socketURL.path)
-            let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+            let fd = socket(AF_UNIX, posixStreamSocket, 0)
             guard fd >= 0 else {
                 throw DaemonRuneError.requestFailed("socket() failed: \(String(cString: strerror(errno)))")
             }

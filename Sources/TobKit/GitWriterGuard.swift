@@ -57,6 +57,7 @@ public enum GitWriterGuard {
     /// scoped by pid AND boot id (REQ-core-56), so a live pid that is a
     /// reuse from a previous boot never stands in for a recorded holder.
     static func currentBootID() -> String {
+#if canImport(Darwin)
         var boottime = timeval()
         var size = MemoryLayout<timeval>.size
         var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
@@ -64,6 +65,14 @@ public enum GitWriterGuard {
             return "\(boottime.tv_sec).\(boottime.tv_usec)"
         }
         return "unknown"
+#else
+        // Linux publishes the boot time as `btime` in /proc/stat.
+        guard let text = try? String(contentsOfFile: "/proc/stat", encoding: .utf8) else { return "unknown" }
+        for line in text.split(separator: "\n") where line.hasPrefix("btime ") {
+            return String(line.dropFirst("btime ".count))
+        }
+        return "unknown"
+#endif
     }
 
     /// Record one holder per live agent: pid + cwd + timestamp. A record whose

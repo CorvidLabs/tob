@@ -126,7 +126,15 @@ taggedPids() {
   # uses "selftest") so the teardown sweep can never reap a real leaked seat;
   # no argument scans the whole run's tag for the all-gone assertion.
   local pat="${LIVE_SESSION_TAG_PREFIX}${1:-}"
-  ps -Eww -e -o pid=,command= | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 && index($0, "TOB_SCAN_PAT=") == 0 { print $1 }' || true
+  # BSD ps prints the environment with -E. GNU ps rejects that flag and
+  # prints the environment with a bare e.
+  local ps_env
+  if ps -E -o pid= -p $$ >/dev/null 2>&1; then
+    ps_env=(ps -Eww -e -o pid=,command=)
+  else
+    ps_env=(ps eww -e -o pid=,command=)
+  fi
+  "${ps_env[@]}" | TOB_SCAN_PAT="$pat" awk 'index($0, ENVIRON["TOB_SCAN_PAT"]) > 0 && index($0, "TOB_SCAN_PAT=") == 0 { print $1 }' || true
 }
 
 do_stop() {

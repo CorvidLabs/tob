@@ -49,8 +49,9 @@ For doc typos and test-only fixes, skip the lifecycle and just open the PR.
 ## Pull requests
 
 - One concern per PR; keep the diff readable.
-- CI: every job runs on an ephemeral GitHub-hosted macOS runner (`macos-15`).
-  Stranger-authored code never executes on a self-hosted machine
+- CI: Mac jobs run on an ephemeral GitHub-hosted macOS runner (`macos-15`).
+  The same suite also runs on a hosted Ubuntu runner (`ubuntu-24.04`, Swift 6.3.3).
+  Voice and launchd stay on the Mac job. Stranger-authored code never executes on a self-hosted machine
   (REQ-ci-1), and fork PRs additionally require maintainer approval before
   any workflow runs ("Require approval for all external contributors").
 - Reviews are done by both the maintainer and automated reviewers. Automated

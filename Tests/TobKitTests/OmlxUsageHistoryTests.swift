@@ -1,5 +1,8 @@
 import ArgumentParser
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import XCTest
 #if canImport(Darwin)
 import Darwin
@@ -320,7 +323,7 @@ final class OmlxUsageHistoryTests: XCTestCase {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
         precondition(pipeResult == 0, "could not create the capture pipe")
-        fflush(stdout)
+        flushStandardOut()
         let savedStdout = dup(STDOUT_FILENO)
         precondition(savedStdout >= 0, "could not save stdout")
         defer {
@@ -332,7 +335,7 @@ final class OmlxUsageHistoryTests: XCTestCase {
         let dupResult = dup2(fds[1], STDOUT_FILENO)
         precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
         try await body()
-        fflush(stdout)
+        flushStandardOut()
         // Restore stdout and close the write end before reading, or the read
         // blocks forever on a pipe this process still holds open.
         dup2(savedStdout, STDOUT_FILENO)

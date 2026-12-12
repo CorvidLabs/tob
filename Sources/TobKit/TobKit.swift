@@ -1,4 +1,8 @@
+#if canImport(Darwin)
 import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 import Foundation
 
 /**
@@ -24,7 +28,13 @@ public struct TobKit {
 
     /// One-line summary of this machine's local tooling environment.
     public var environmentSummary: String {
+#if os(macOS)
         "macOS \(ProcessInfo.processInfo.operatingSystemVersionString) on \(hostName)"
+#elseif os(Linux)
+        "Linux \(ProcessInfo.processInfo.operatingSystemVersionString) on \(hostName)"
+#else
+        "\(ProcessInfo.processInfo.operatingSystemVersionString) on \(hostName)"
+#endif
     }
 
     /// Seated local oMLX models — the current model team, rendered from the
@@ -190,7 +200,12 @@ public struct TobKit {
     }
 
     private var hostName: String {
-        var buffer = [CChar](repeating: 0, count: Int(MAXHOSTNAMELEN))
+#if canImport(Darwin)
+        let hostCap = Int(MAXHOSTNAMELEN)
+#else
+        let hostCap = 256
+#endif
+        var buffer = [CChar](repeating: 0, count: hostCap)
         gethostname(&buffer, buffer.count)
         let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
         return String(decoding: bytes, as: UTF8.self)

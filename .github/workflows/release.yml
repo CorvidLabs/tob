@@ -1,10 +1,8 @@
 # Release: build tob in release mode and attach a tar.gz + SHA-256 checksum.
-# Runner policy is two-phase (REQ-ci-1): while the repository is private the
-# release runs on the self-hosted CI Mac (the hosted Actions budget is
-# exhausted); at the visibility switch this moves back to a hosted runner —
-# a trojanized tag must not publish compromised binaries from a trusted
-# machine once strangers can open pull requests. The guard job in ci.yml
-# enforces both phases.
+# The repository is public, so this job runs on a hosted macos-15 runner.
+# The published asset is Apple Silicon. Linux is tested in ci.yml and is not
+# a release asset. A trojanized tag must not publish from a self-hosted
+# machine. The guard job in ci.yml enforces that.
 name: Release
 
 on:
@@ -13,10 +11,8 @@ on:
 
 jobs:
   release:
-    # Self-hosted while the repository is private (Leif, 2026-12-09: the
-    # hosted Actions budget is exhausted and hosted release builds on a
-    # private repo burn paid minutes for nothing). The visibility switch
-    # (REQ-ci-1 two-phase) moves this back to a hosted runner.
+    # The repository is public, so this job is a hosted macos-15 runner.
+    # The published asset stays Apple Silicon. Linux is tested in ci.yml.
     runs-on: macos-15
     timeout-minutes: 30
     # Same Xcode pin as CI. Hosted macos-15's default toolchain cannot

@@ -5,8 +5,9 @@ XP, quests, durable per-domain memory, local image generation and
 text-to-speech, and provider profiles for any OpenAI-compatible endpoint —
 oMLX, Ollama, llama.cpp, or one explicitly configured cloud host.
 
-The published release is macOS 15 on Apple Silicon. Linux is not supported
-on `main`.
+The published release is macOS 15 on Apple Silicon. Linux builds from source,
+and CI runs the suite on Ubuntu. Speaking aloud and the launchd agents stay
+on macOS.
 
 Built for people who run AI agents locally and want one tool that keeps the
 notes, the tasks, and the media generation on their own machine. tob does not
@@ -50,9 +51,7 @@ dashboard wants a local oMLX server.
 
 ## Install
 
-Requirements: macOS 15 or later, Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it), and `git`. The release binary is Apple Silicon only; Intel Macs build from source.
-
-`main` does not build on Linux. `Package.swift` declares macOS 15, CI runs on a hosted `macos-15` runner, and the release asset is an Apple Silicon binary. Voice uses macOS `say`, and the dashboard service is a launchd agent. An unmerged port compiles on Linux; its tests have not passed, so a clone of `main` is not a Linux build. Intel Macs are not in the release asset; build this branch from source.
+Requirements: Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it) and `git`. The release binary is Apple Silicon macOS 15. Intel Macs and Linux build from source. CI runs the suite on `macos-15` and on `ubuntu-24.04`. Voice uses macOS `say`, and the dashboard service is a launchd agent.
 
 ```sh
 git clone https://github.com/CorvidLabs/tob.git
@@ -78,8 +77,7 @@ curl -fLSs https://raw.githubusercontent.com/CorvidLabs/tob/main/scripts/install
 ```
 
 > The installer downloads the Apple Silicon release. It refuses Intel Macs and
-> other operating systems. Intel Macs can build this branch from source. Linux
-> cannot: this branch's package is macOS 15.
+> Linux. Both build from source with `swift build -c release`.
 
 Make sure `~/.local/bin` is on your `PATH`. Then:
 

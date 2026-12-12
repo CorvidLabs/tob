@@ -12,10 +12,9 @@ permissions:
 
 jobs:
   label:
-    # REQ-ci-1 two-phase: self-hosted while private (no stranger-authored code
-    # can reach this runner while the repo blocks external contributors; fork
-    # PRs have a read-only token and cannot set labels anyway). Returns to a
-    # hosted runner at the visibility switch.
+    # REQ-ci-1: hosted macos-15. Fork PRs have a read-only token and cannot
+    # set labels. The job still skips a fork so a stranger workflow cannot
+    # relabel the upstream pull request.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: macos-15
     steps:

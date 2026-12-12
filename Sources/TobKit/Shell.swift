@@ -1,4 +1,7 @@
 import Foundation
+#if os(Linux)
+import Glibc
+#endif
 
 /**
  * Runs a command and captures its combined output and exit status.
@@ -7,6 +10,12 @@ import Foundation
  * (`chough`, `specsync`) and read their output without taking a dependency on
  * them as Swift packages.
  */
+/// Bytes captured from one pipe. A class so the reader thread can store them
+/// without capturing a mutable local, which Linux's Swift 6 mode rejects.
+final class ShellPipeBytes: @unchecked Sendable {
+    var bytes = Data()
+}
+
 public enum Shell {
     /// The result of running a command.
     public struct Result {
@@ -60,20 +69,20 @@ public enum Shell {
         // blocks on a full pipe buffer.
         let stdoutGroup = DispatchGroup()
         let stderrGroup = DispatchGroup()
-        var stdoutData = Data()
-        var stderrData = Data()
+        let stdoutBox = ShellPipeBytes()
+        let stderrBox = ShellPipeBytes()
         let dataQueue = DispatchQueue(label: "tob.shell.output")
 
         stdoutGroup.enter()
         DispatchQueue.global().async {
             let data = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
-            dataQueue.sync { stdoutData = data }
+            dataQueue.sync { stdoutBox.bytes = data }
             stdoutGroup.leave()
         }
         stderrGroup.enter()
         DispatchQueue.global().async {
             let data = stderrPipe.fileHandleForReading.readDataToEndOfFile()
-            dataQueue.sync { stderrData = data }
+            dataQueue.sync { stderrBox.bytes = data }
             stderrGroup.leave()
         }
 
@@ -99,8 +108,8 @@ public enum Shell {
         stdoutGroup.wait()
         stderrGroup.wait()
 
-        let output = String(data: stdoutData, encoding: .utf8) ?? ""
-        let error = String(data: stderrData, encoding: .utf8) ?? ""
+        let output = String(data: stdoutBox.bytes, encoding: .utf8) ?? ""
+        let error = String(data: stderrBox.bytes, encoding: .utf8) ?? ""
 
         return Result(
             exitCode: process.terminationStatus,
@@ -189,6 +198,19 @@ extension Shell {
         signal(SIGTERM, shellSignalForwardHandler)
         signal(SIGINT, shellSignalForwardHandler)
         do {
+#if os(Linux)
+            // Dispatch worker threads block most signals, and Foundation's
+            // posix_spawn hands that mask to the child, so a forwarded
+            // SIGTERM or SIGINT stays pending. Unblock both for the spawn,
+            // then put the old mask back. The child keeps the unblocked mask.
+            var unblock = sigset_t()
+            var savedMask = sigset_t()
+            sigemptyset(&unblock)
+            sigaddset(&unblock, SIGTERM)
+            sigaddset(&unblock, SIGINT)
+            pthread_sigmask(SIG_UNBLOCK, &unblock, &savedMask)
+            defer { pthread_sigmask(SIG_SETMASK, &savedMask, nil) }
+#endif
             try process.run()
             // The pid only exists after run(); a signal in that gap has no
             // target and is dropped (the caller can send it again).

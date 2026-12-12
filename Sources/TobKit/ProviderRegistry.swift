@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// The provider-registry slice 1 (REQ-core-50): read + validate
 /// `~/.config/tob/providers.toml`, resolve profiles by explicit name, and

@@ -278,8 +278,14 @@ public enum Vault {
             argv = ["-n", "-i", "--color=never", "-C", "1", "--glob", "*.md"]
             if all { argv.append("-L") }
         } else {
+            // BSD grep follows symlinks with -r -S. GNU grep rejects -S and
+            // follows them with -R.
+#if os(Linux)
+            argv = [all ? "-RniE" : "-rniE", "-C", "1", "--include", "*.md"]
+#else
             argv = ["-rniE", "-C", "1", "--include", "*.md"]
             if all { argv.append("-S") }
+#endif
         }
         argv.append(contentsOf: options)
         argv.append("--")

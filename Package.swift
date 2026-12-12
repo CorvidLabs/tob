@@ -1,6 +1,8 @@
 // swift-tools-version: 6.0
 //
-// tob — CorvidLabs/tob, a local-first agent CLI for macOS.
+// tob — CorvidLabs/tob, a local-first agent CLI.
+// macOS 15 is the release platform. Linux builds the same package; Scribe,
+// Plugin and AppState stay macOS-only because they use OSAllocatedUnfairLock.
 //
 // Dependencies are the public Swift packages AppState, Scribe, Plugin, and Cache,
 // plus Apple's swift-log. Fetched over HTTPS so a stranger without a
@@ -40,6 +42,9 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-log.git", exact: "1.17.2"),
         .package(url: "https://github.com/0xLeif/Cache.git", exact: "2.1.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
+        // Linux has no CryptoKit module. swift-crypto supplies the same SHA256
+        // API under `import Crypto`. macOS keeps the system CryptoKit.
+        .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2"),
         // The rune session engine lives in-repo as a local package (Leif,
         // 2026-12-05: "separate out into reusable packages internally"). This
         // is not a fetched path dependency — it ships inside this repo, so the
@@ -52,10 +57,13 @@ let package = Package(
             name: "TobKit",
             dependencies: [
                 .product(name: "RuneCore", package: "RuneCore"),
-                .product(name: "AppState", package: "AppState"),
-                .product(name: "Scribe", package: "Scribe"),
-                .product(name: "Plugin", package: "Plugin"),
+                // Scribe, Plugin and AppState call OSAllocatedUnfairLock, which
+                // is Apple-only. Linux builds the rest of the suite without them.
+                .product(name: "AppState", package: "AppState", condition: .when(platforms: [.macOS])),
+                .product(name: "Scribe", package: "Scribe", condition: .when(platforms: [.macOS])),
+                .product(name: "Plugin", package: "Plugin", condition: .when(platforms: [.macOS])),
                 .product(name: "Logging", package: "swift-log"),
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux])),
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ],
             swiftSettings: [

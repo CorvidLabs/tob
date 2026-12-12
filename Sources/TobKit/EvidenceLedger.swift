@@ -1,5 +1,9 @@
 import Foundation
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 #if canImport(Darwin)
 import Darwin
 #elseif canImport(Glibc)
@@ -7,16 +11,9 @@ import Glibc
 #endif
 
 /**
- * The evidence ledger — tob's append-only, hash-chained record of the
- * award/evidence events behind the character layer (design §6; the ledger
- * first slice of party-cast-1's XP kinds from real records).
- *
- * One rule (design §1): every stat is computed from evidence, nothing is
- * hand-set. The ledger is the harness-boundary evidence store the design
- * named; this slice gives it the specified row shape, the chain and the
- * tob-only writer. The writer refuses to append when the chain is missing or
- * broken (fail loudly, never truncate); the panel reads the same file to
- * compute XP per actor from the award values.
+ * Append-only, hash-chained award and evidence events for the character
+ * layer. Every stat is computed from evidence. The writer refuses to append
+ * when the chain is missing or broken. The panel reads this file for XP.
  */
 
 public enum EvidenceLedgerError: Error, Equatable, CustomStringConvertible {

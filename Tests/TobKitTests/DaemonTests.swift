@@ -675,7 +675,7 @@ final class DaemonTests: XCTestCase {
         let new = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
         dup2(new, fd)
         defer {
-            fflush(stderr)
+            flushStandardError()
             dup2(saved, fd)
             close(saved)
             close(new)
@@ -1036,10 +1036,7 @@ final class DaemonTests: XCTestCase {
     // MARK: - real command entry (REQ-daemon-4)
 
     private var realTobBinary: URL? {
-        var url = Bundle(for: DaemonTests.self).bundleURL
-        url.deleteLastPathComponent()
-        let binary = url.appendingPathComponent("tob")
-        return FileManager.default.isExecutableFile(atPath: binary.path) ? binary : nil
+        builtTobExecutable(anchor: DaemonTests.self)
     }
 
     private func runRealCommand(_ arguments: [String], environment: [String: String]) throws -> (status: Int32, stdout: String, stderr: String) {
