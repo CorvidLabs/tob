@@ -1,0 +1,58 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif (relayed)",
+      "timestamp": 1797118234,
+      "digest": "9027f18ecea60b2824f3ebc91458c93ba1fb39f39a517dc6a2f5c2b5d543221f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
+        "title": "Tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
+        "description": "tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/BoardRenderer.swift",
+          "Sources/tob/Commands/AgentStatus.swift",
+          "Sources/tob/Commands/AgentsCommand.swift",
+          "Tests/TobKitTests/BoardRendererTests.swift",
+          "Tests/tobTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: tob agent status renders each agent's state with the shared BoardStatus glyph AND its text label (glyph never alone); done/active/waiting/blocked map to the shared vocabulary. AC2: tob agents renders the party table with the same status vocabulary and glyph+label pairs. AC3: with color disabled the output contains no ANSI escape bytes; with color enabled the same render plus color codes — glyphs, labels and alignment identical. AC4: rendering the same input twice yields byte-identical output; the renderer stays pure (no file/env/terminal I/O). AC5: behavior beyond the status vocabulary is unchanged: same JSON keys and fields, same exit codes, same error messages; the full suite passes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "812395ca2e1c0c08edfd46b45f472eae3a3d672dc3fd207fa054ee94d6f2cfbe"
+      },
+      "approved_delta_bases": {}
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
+      "actor": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-agent-vocabulary)",
+      "reason": "Self-correction: the definition approval was recorded with actor '0xLeif (relayed)' without his cited decision — his 'ok' authorized dispatching q-18-3, not approving this delta's wording. Returned to draft; the definition approval will be recorded with his exact words and citation when he gives it.",
+      "timestamp": 1797118251,
+      "from_state": "approved",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": false
+    }
+  ]
+}
