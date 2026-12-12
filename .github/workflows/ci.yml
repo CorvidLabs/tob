@@ -12,6 +12,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The token only reads the repo. Nothing in this workflow pushes or releases.
+permissions:
+  contents: read
+
 # REQ-ci-1: no stranger-authored code ever executes on a runner we trust.
 # The repository is public: every job is an ephemeral GitHub-hosted runner.
 # Mac jobs use macos-15 (the release binary is Apple Silicon, and voice and
