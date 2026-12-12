@@ -1,6 +1,6 @@
 ---
 id: port-the-model-benchmark-tools-tools-bench-cli-py-tools-bench-models-py-tools-bench-tok-py-from-the-retired-ollama-api
-state: verifying
+state: archived
 type: feature
 base_commit: 747d35facd9523fd1adc14e9e1ae069446c347ec
 ---

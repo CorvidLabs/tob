@@ -44,6 +44,13 @@
         "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 1580, 2026-12-12T03:08:56.796Z — the batched two-gate ask: gate 2 = q-17 bench-port scope approval",
         "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-12-q19-bench-omlx)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797050768,
+      "digest": "13a5395a5dfc57898ef04a7030135038214913e28d8aef8137349a68f0b3bf24",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
