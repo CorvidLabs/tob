@@ -90,6 +90,36 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095327,
+      "commit": "caa3e524aea5c38252c902d171b76fe78d68a203",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095383,
+      "commit": "caa3e524aea5c38252c902d171b76fe78d68a203",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095398,
+      "commit": "caa3e524aea5c38252c902d171b76fe78d68a203",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
     }
   ]
 }
