@@ -1,4 +1,50 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797045043,
+      "digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "note": "Approved by 0xLeif at the Chough gate \"Approve the scope of port-the-model-benchmark-tools-tools-bench-cli-py-tools-bench-models-py-tools-bench-tok-py-from-the-retired-ollama-api (q-17 bench port, gate 2 of Leif's batched 'approved' line 1580)\": \"approved\" (pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 1580, 2026-12-12T03:08:56.796Z — the batched two-gate ask: gate 2 = q-17 bench-port scope approval). Relayed and recorded by pi agent (GLM orchestrator seat, session 2026-12-12-q19-bench-omlx) at 2026-12-12T03:10:42Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "port-the-model-benchmark-tools-tools-bench-cli-py-tools-bench-models-py-tools-bench-tok-py-from-the-retired-ollama-api",
+        "title": "Port the model-benchmark tools (tools/bench_cli.py, tools/bench_models.py, tools/bench_tok.py) from the retired Ollama API to oMLX's OpenAI-compatible API at http://127.0.0.1:8000/v1: model list from GET /v1/models, generation via POST /v1/chat/completions, token counts from usage fields, tok/s from completion_tokens over actual elapsed generation time, plus --base-url and --api-key-env overrides and repointed fledge bench lanes (issue #18, q-17)",
+        "description": "Port the model-benchmark tools (tools/bench_cli.py, tools/bench_models.py, tools/bench_tok.py) from the retired Ollama API to oMLX's OpenAI-compatible API at http://127.0.0.1:8000/v1: model list from GET /v1/models, generation via POST /v1/chat/completions, token counts from usage fields, tok/s from completion_tokens over actual elapsed generation time, plus --base-url and --api-key-env overrides and repointed fledge bench lanes (issue #18, q-17)",
+        "kind": "feature",
+        "affected_specs": [
+          "omlx"
+        ],
+        "affected_paths": [
+          "fledge.toml",
+          "tools/bench_cli.py",
+          "tools/bench_models.py",
+          "tools/bench_tok.py",
+          "tools/tests/test_bench_omlx.py"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "The three tools talk to oMLX's OpenAI-compatible API (GET /v1/models, POST /v1/chat/completions) instead of Ollama, report char counts, real token counts from usage fields (prompt_tokens/completion_tokens) and tok/s as completion_tokens over actual elapsed generation time; --base-url and --api-key-env work and the default sends no auth header; the fledge bench-models, bench-models-full and bench lanes run against the live server and produce numbers; new unit tests fail before the change and pass after; swift test stays green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "omlx": "c19140d74c47876bdd5f0ccdb77d74dde9d3387d0b9ca00406b5f0c5c7401cd8"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "approved",
+        "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 1580, 2026-12-12T03:08:56.796Z — the batched two-gate ask: gate 2 = q-17 bench-port scope approval",
+        "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-12-q19-bench-omlx)"
+      }
+    }
+  ],
   "reopenings": []
 }

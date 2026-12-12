@@ -52,6 +52,12 @@ directly).
   (or the `fledge run bench-models` lane with the env var set): must print the
   per-model sections with char and token numbers, not errors.
 
+## Requirement evidence
+
+| REQ | Evidence |
+|---|---|
+| REQ-omlx-11 | tools/tests/test_bench_omlx.py 29 unit tests green (swift test 767/1skip/0, exit 0, 2026-12-12); live: python3 tools/bench_tok.py GLM-5.3-Flash-oQ4e-mtp → '58 chars in 1.2s ~49 chars/s (67 tokens / 57 tok/s)' against http://127.0.0.1:8000/v1 with the omlx-agents key |
+
 ## Repo checks
 
 - `swift test` — must stay green (no Swift touched).
