@@ -1,0 +1,127 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797026848,
+      "digest": "f7c48d7b8f61f37d85df0170fa10f15c52f48b1b3e58856431739766e8343c77",
+      "note": "Approved by 0xLeif at the Chough gate \"Leif's scope approval of the change definition (native change the-dashboard-renders-a-throughput-card…, 'chough change ready' clean) covering: the new REQ-dashboard-4, the weighted-average rule, the all-models counting, the 14-day window, and the tob-side files\": \"Yes\" (pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 778, 2026-12-11T22:07:15.058Z). Relayed and recorded by pi agent (GLM orchestrator seat, session 2026-12-11-q17-dashboard-tokps) at 2026-12-11T22:07:27Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s",
+        "title": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
+        "description": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Sources/TobKit/DashboardUsageTrend.swift",
+          "Tests/TobKitTests/DashboardTests.swift",
+          "changelog.d/2026-12-11-dashboard-throughput-card.md",
+          "specs/dashboard/dashboard.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Two recorded days render two points, oldest first, the token point equal to that day's summed completion_tokens across every recorded model; the speed point equals that day's summed completion_tokens divided by its summed generation_seconds (never the mean of the models' generation_tps), and a day whose seconds sum to zero renders 0 tok/s with no nan or inf anywhere on the page; only the newest 14 recorded days render; a missing, empty or wholly unreadable usage history renders no card at all and the page still builds from <!doctype html>; a row for a model that is not on the roster still counts toward its day; the existing empty-snapshot render pin passes unchanged."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "8df6044230c188fb653687efc4718611df8b83f569493e025469e5c53be2720e"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes",
+        "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 778, 2026-12-11T22:07:15.058Z",
+        "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-q17-dashboard-tokps)"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif (relayed by pi agent GLM orchestrator seat, chough passthrough; words 'Yes', pi chat 01a26571, line 840, 2026-12-11T23:24:13.264Z)",
+      "timestamp": 1797031492,
+      "digest": "380c435753746028d6af2570ebbb4963aefc6c69d4e925f720c3cc1186c9984d",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s",
+        "title": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
+        "description": "The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          ".chough/cases/dashboard.usage-trend.cases.toml",
+          ".specsync/changes/ (this change's records)",
+          "Sources/TobKit/Dashboard.swift",
+          "Sources/TobKit/DashboardUsageTrend.swift",
+          "Tests/TobKitTests/DashboardTests.swift",
+          "changelog.d/2026-12-11-dashboard-throughput-card.md",
+          "specs/dashboard/dashboard.spec.md",
+          "specs/dashboard/history/",
+          "specs/dashboard/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Two recorded days render two points, oldest first, the token point equal to that day's summed completion_tokens across every recorded model; the speed point equals that day's summed completion_tokens divided by its summed generation_seconds (never the mean of the models' generation_tps), and a day whose seconds sum to zero renders 0 tok/s with no nan or inf anywhere on the page; only the newest 14 recorded days render; a missing, empty or wholly unreadable usage history renders no card at all and the page still builds from <!doctype html>; a row for a model that is not on the roster still counts toward its day; the existing empty-snapshot render pin passes unchanged."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "constraints": "Constraint amendment per Leif's 'Yes' (pi chat 01a26571, line 840, 2026-12-11T23:24:13.264Z): REQ-dashboard-4's card clause reads 'the axis carries the first, middle, and last day's short date labels; interior days' dates live in the hover titles' — the product code already implements this exactly. The acceptance criteria are the delta's seven bullets. The strict-check duplicate ownership of Sources/tob/Commands/Omlx.swift is pre-existing (PR #130) and is not this change's to carry; its fix is queued separately.",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "8df6044230c188fb653687efc4718611df8b83f569493e025469e5c53be2720e"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797031531,
+      "digest": "d0daeb70f1115ab836b78007f94a1478064582b99e90a8dc7b8b513e782c73e0",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s",
+      "actor": "0xLeif",
+      "reason": "Affected paths did not match reality: the cases file lives at .chough/cases/dashboard.usage-trend.cases.toml (the repo-wide cases location, moved during build because chough cases run resolves it there), and the SpecSync materialization outputs (specs/dashboard/requirements.md + module history) are outputs of approval, not declared inputs. Path correction only — no product-code change. Authorized by Leif's 'Yes' (pi chat 01a26571, line 840, 2026-12-11T23:24:13.264Z) covering send-back + path correction + amended REQ-dashboard-4 axis-label wording + re-approval + ship.",
+      "timestamp": 1797031471,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "dashboard",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-dashboard-4",
+          "content": "**The dashboard SHALL render a \"Throughput\" card from the daily usage history\n(`tob omlx usage`, REQ-omlx-10): one point per recorded day, carrying the day's\ntotal completion tokens and the day's weighted average generation speed.** This\nrequirement extends the page's collected sources (REQ-dash-2) and the page's\ncard list (REQ-dash-4); it changes no clause of either.\n\n**Collection.** The collect pass SHALL read the usage history file\n`daily.jsonl` under the tob data directory — the file `tob omlx usage` writes,\nwith `$TOB_USAGE` overriding the directory the same way it overrides the\nrecorder's — through the recorder's own tolerant read\n(`OmlxUsageHistory.read(at:)`, which counts unreadable lines instead of dropping\nthem), and SHALL collapse the rows into one point per recorded day. The read\nhappens in the same collect pass and adds no network call. A missing file, an\nempty file, or a file with no readable row SHALL be no days: never an error,\nnever a failed build, and never an invented number (REQ-dash-2's\noptional-everything rule).\n\n**The day's numbers.** A day's total completion tokens SHALL be the sum of that\nday's rows' `completion_tokens`. The day's weighted average generation speed\nSHALL be that day's summed `completion_tokens` divided by that day's summed\n`generation_seconds`, over every recorded model of that day — never the mean of\nthe models' own `generation_tps` values, which would weight a 20-second intern\nrow the same as a 70-minute orchestrator row. A day whose generation seconds sum\nto zero SHALL render `0` tok/s, never `nan` or `inf` (REQ-dash-4). Every\nrecorded model on the machine SHALL count toward the day; the card is the\nmachine's throughput, not the roster's, and a row whose model is not seated\nSHALL still count.\n\n**The card.** The card SHALL show the newest 14 recorded days, oldest dropped\nand oldest first, with each day's short date label, both series' numbers as\ntext, and a hover title per point carrying the full date, both numbers and the\nnumber of models that made the day. A single recorded day SHALL render as the\ncard's last-value line rather than a graph. With no recorded day the card SHALL\nbe absent from the page — not empty, and not an error. The card SHALL add no new\npage asset or script: it reuses the page's existing inline CSS and SVG\nvocabulary, states its weighting rule in a caption, and conveys nothing by color\nalone (REQ-dash-4).\n\nAcceptance Criteria:\n- Two days of rows render two points, oldest first, and the token point equals that day's summed `completion_tokens` across its models.\n- The speed point equals summed `completion_tokens` / summed `generation_seconds` for the day, pinned against a fixture where the mean of the models' `generation_tps` would give a different number.\n- A day whose generation seconds sum to 0 renders `0` tok/s, and no rendered page contains `nan` or `inf`.\n- More days than the window renders only the newest 14, oldest dropped.\n- A missing file, an empty file and a file of unreadable lines each yield no card and a page that still renders from `<!doctype html>`; the collector's lenient read is pinned directly, not only through the pure helper.\n- A row whose model is not on the roster still counts toward its day.\n- The empty-snapshot pin (`testFullPageRendersFromAnEmptySnapshot`) passes unchanged, and a page built from a snapshot that carries days contains the throughput card."
+        }
+      ],
+      "applied_modules": [
+        "dashboard"
+      ]
+    }
+  ]
+}

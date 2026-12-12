@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796949013,
+      "commit": "0a32d917fd7f36b5ebaad0f9f89a9e51ef278007",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-dashboard-3; add a row for it to the `## Requirement evidence` table in .specsync/changes/dashboard-coordinator-node-renders-the-roster-orchestrator/testing.md"
+    },
+    {
+      "timestamp": 1796949019,
+      "commit": "0a32d917fd7f36b5ebaad0f9f89a9e51ef278007",
+      "contract_digest": "cbc1bf1cf576f0c94b45f4507f910338bfdeecc5b1046bcfe0a25b95c002032d",
+      "execution_digest": "b2e02f9efb428b6dd74afc25b42fd1b53447302e0c32ebc99db57cde3b3b34b6",
+      "workspace_digest": "7f1b35125a81c9aec101e5bbbb1248399d3e60503b459aa578606348441a5559",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-dashboard-3"
+      ]
+    },
+    {
+      "timestamp": 1796949027,
+      "commit": "db2d3b7c7e9b974c4ca9971b9beb8d29adabc7f6",
+      "contract_digest": "cbc1bf1cf576f0c94b45f4507f910338bfdeecc5b1046bcfe0a25b95c002032d",
+      "execution_digest": "b2e02f9efb428b6dd74afc25b42fd1b53447302e0c32ebc99db57cde3b3b34b6",
+      "workspace_digest": "98395a15c95e51ee136b84c26e1a0a0c46dae265f7b280c4e402c2ea2d8641c0",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-dashboard-3"
+      ]
+    },
+    {
+      "timestamp": 1796949029,
+      "commit": "b35eebe603cea31d30274b4532088497307a7943",
+      "contract_digest": "cbc1bf1cf576f0c94b45f4507f910338bfdeecc5b1046bcfe0a25b95c002032d",
+      "execution_digest": "b2e02f9efb428b6dd74afc25b42fd1b53447302e0c32ebc99db57cde3b3b34b6",
+      "workspace_digest": "98395a15c95e51ee136b84c26e1a0a0c46dae265f7b280c4e402c2ea2d8641c0",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-dashboard-3"
+      ]
+    },
+    {
+      "timestamp": 1796949029,
+      "commit": "29a5fbb3f59a6de190363b946a315496b5f697c6",
+      "contract_digest": "cbc1bf1cf576f0c94b45f4507f910338bfdeecc5b1046bcfe0a25b95c002032d",
+      "execution_digest": "b2e02f9efb428b6dd74afc25b42fd1b53447302e0c32ebc99db57cde3b3b34b6",
+      "workspace_digest": "98395a15c95e51ee136b84c26e1a0a0c46dae265f7b280c4e402c2ea2d8641c0",
+      "acceptance_input_digest": "d9ae6a64f9b78f7ea09b55debc94066f8d65a0bec7255604f0157f8080a1503e",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "Sources/TobKit/Dashboard.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "944ce64f3de5f9daa9f2a506296db8eb45891eb90f5aa306a7cea5d95c0c21f3",
+            "entry_digest": "16832ae9462ca71a6c49cecbb482e1e21f69dbf4077bab641725dffb6b432c2b",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "Tests/TobKitTests/DashboardTests.swift",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "424b1e81d0a650fcb7fa099b23e391d61ce65140b29bb4f21f984a2851c859ed",
+            "entry_digest": "7f1c5e258e128f83d0dcf11dd678fc1868be3b73418f90b8641d2175944b727c",
+            "owners": [
+              "@exact:test"
+            ]
+          },
+          {
+            "path": "specs/dashboard/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8779da6c878d51f61d101b031a3c8b023ef00fb761cc63080cb76dd8ce47bb53",
+            "entry_digest": "63bfd30e2ff56f0176789cfd614ce44ef51e7f2863b7a49ef5cae9229e662279",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/dashboard.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "17e242dc2fb0d21989e2df668bfa168f9ac354b159a0399e6d6f6474657fcbbf",
+            "entry_digest": "8132a74ca6fab36f9d38aac5d41d61106ca50e75448d2305326555af86b04926",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/history/daemon-runs-card-review-fixes-error-chip-newest-first.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "75b11b5c9943ac358c598ae20d911beb7d37cbbeff4ba2fee7d6feea0425bb8e",
+            "entry_digest": "50c89afa42cd7d94448100dc3dc0f0b47ce497b70e4a091ac6d87655d9a4113d",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/history/dashboard-coordinator-node-renders-the-roster-orchestrator.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "dd57b5275fb65ed3025cdec06975342a2f6d463a3229a180f084c846e9882850",
+            "entry_digest": "6bb9a4f07a190e5746cd26914cceac3aac0afb89fafe974b80f6355d6b0e921f",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/history/dashboard-daemon-runs-panel.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "66dc93af657fced84490ebd6c1f093fed14928ebbf43a9ed9a340b06a1aa69e6",
+            "entry_digest": "936410af86d84692203dda127f778cde280578cdbe606b9ef2546a4869585f19",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/history/fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ad199f458fb95aae7d8602dc4116c92eea6d2028f208469274d7645782d11f58",
+            "entry_digest": "18f2880f40045c11f6ec68401938e893aff726cb6f95f9c79bb80aca36491ff1",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/history/move-the-model-team-roster-into-a-config-file-the-tob-config-directory-s-team-toml-shipped-default-glm-5-3-flash-oq4e.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "43e305b05b765e9ad700bf70dbd4df6910da9478a512f706528348508e22bcc1",
+            "entry_digest": "0aa045242ee3be86af147479e8b8cc4aaee29424eae6d2ed10426288877cf6b4",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/history/persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "fa19fadda1b43877433b1e6a9c9506262da8c9ad4908210e2d72df3083f66653",
+            "entry_digest": "ce15cef0d5ada402a52088ff5332ca04fe895dcceeaa7bb7ec82389e1c726e41",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/history/re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "2488b1eee720186b6ecb2d363e4f3bc143300e8672347541d1dd5df54c3eec9d",
+            "entry_digest": "c785009ee8c910451787c8b09c646a92ef0dfb07bbaf286558fc1dc625f12fd8",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "279ab6d6f34db86cf11c15e63f00be68265c83dc3279b7b0959427d605421be9",
+            "entry_digest": "544d1fe180652a7d4df3222ce2b53cce86cb07122cdb763e0702ad69e7eeead9",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0104cf1ee5de95dab79b86114790dd2c7944108288554948e12e7ce401e6cec7",
+            "entry_digest": "c8eda1148c6508dffa754bb54d71a3978ea449c95668d8683070d2c0464da3ef",
+            "owners": [
+              "dashboard"
+            ]
+          },
+          {
+            "path": "specs/dashboard/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "ac4bb13c1105db06a2482bd543bcea726b5e603b680c16443cd322146a2b0c0a",
+            "entry_digest": "7655ed842c22336a1291ebf37cacaae6398269bb022dc7d4f54bd23412c6161c",
+            "owners": [
+              "dashboard"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec dashboard",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-dashboard-3"
+      ]
+    }
+  ]
+}

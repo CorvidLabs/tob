@@ -92,8 +92,9 @@ no external assets) that:
   requests in flight + waiting, agents working + terminals open, output tokens today +
   requests, downloads % + GiB, the tracked task (or "add task.json"), and disk free + SSD
   cache;
-- draws the team/server node diagram (Leif → Claude → oMLX :8000 → the three team models
-  → their agents; downloads; ComfyUI :8188 box);
+- draws the team/server node diagram (Leif → the team roster's orchestrator member as
+  the coordinator node → oMLX :8000 → the three team models → their agents; downloads;
+  ComfyUI :8188 box);
 - shows per-model bar charts (output tokens today, generation tok/s, top 5) and two
   sparklines (model memory, requests in flight) from the trimmed history;
 - shows the downloads list with percent bars, the agent-task card (commits, uncommitted
@@ -194,4 +195,89 @@ renders its rows, and its agents group only under this default vocabulary.
 3. `testModelKeyFromAgentName` pins the mapping: `orch-starling-55` to
    glm, `chk2-starling-55` to qwen, `w-pi-bonsai` to bonsai, `w-pi-tob` to
    qwen, `sh` agent to nil.
+
+### REQ-dashboard-2
+
+**The dashboard SHALL render a "Daemon runs" card from the daemon's bounded run
+history** (the `DaemonState.history` PR #120 added): one row per run with the job
+name (HTML-escaped), the outcome as a chip (icon + label, never color alone — an
+`error` run is a crit `✕ error` chip, an `interrupted` run a warn `▲ interrupted`
+chip, never a muted circle), and the run's real finish time in local time,
+newest first. The card shows at most the 8 newest runs and is absent when the
+daemon has no history. The collector reads `daemon-state.json` leniently: a
+missing or pre-history state file is no runs, never an error. (Known limit: the
+collector reads the default state directory; a configured `[daemon]
+state_directory` is not consulted — record it in the spec, not silently.)
+
+Acceptance Criteria:
+- A snapshot with runs renders the "Daemon runs" card; job, outcome chip, real
+  finish time; newest first (pinned by position in the rendered HTML).
+- No runs renders no card; job names are escaped.
+- The collector reads a pre-history state file AND a missing file as no runs.
+- `chip("error")` is `✕ error` (crit) and `chip("interrupted")` is
+  `▲ interrupted` (warn), pinned beside `testRendererPiecesNeverRelyOnColorAlone`.
+
+### REQ-dashboard-3
+
+The team/server node diagram's coordinator node between Leif and oMLX :8000
+SHALL render the team roster's orchestrator member — its label as the node
+title, its ROLE as the visible subtitle (never a doubled seat line — the
+seat lives in the member row and the hover tooltip) —
+and SHALL NEVER hard-code a model name for that node (Leif, 2026-12-10: GLM
+orchestrates; no Herdr template runs Claude). All other REQ-dash-4 diagram
+requirements are unchanged. Satisfies the dashboard roster-render rule.
+
+Acceptance Criteria:
+- The shipped-default diagram carries the orchestrator member's label and role in the
+  coordinator node, and never `>Claude<`.
+- The page still starts `<!doctype html>` with the refresh meta (existing pins hold).
+
+### REQ-dashboard-4
+
+**The dashboard SHALL render a "Throughput" card from the daily usage history
+(`tob omlx usage`, REQ-omlx-10): one point per recorded day, carrying the day's
+total completion tokens and the day's weighted average generation speed.** This
+requirement extends the page's collected sources (REQ-dash-2) and the page's
+card list (REQ-dash-4); it changes no clause of either.
+
+**Collection.** The collect pass SHALL read the usage history file
+`daily.jsonl` under the tob data directory — the file `tob omlx usage` writes,
+with `$TOB_USAGE` overriding the directory the same way it overrides the
+recorder's — through the recorder's own tolerant read
+(`OmlxUsageHistory.read(at:)`, which counts unreadable lines instead of dropping
+them), and SHALL collapse the rows into one point per recorded day. The read
+happens in the same collect pass and adds no network call. A missing file, an
+empty file, or a file with no readable row SHALL be no days: never an error,
+never a failed build, and never an invented number (REQ-dash-2's
+optional-everything rule).
+
+**The day's numbers.** A day's total completion tokens SHALL be the sum of that
+day's rows' `completion_tokens`. The day's weighted average generation speed
+SHALL be that day's summed `completion_tokens` divided by that day's summed
+`generation_seconds`, over every recorded model of that day — never the mean of
+the models' own `generation_tps` values, which would weight a 20-second intern
+row the same as a 70-minute orchestrator row. A day whose generation seconds sum
+to zero SHALL render `0` tok/s, never `nan` or `inf` (REQ-dash-4). Every
+recorded model on the machine SHALL count toward the day; the card is the
+machine's throughput, not the roster's, and a row whose model is not seated
+SHALL still count.
+
+**The card.** The card SHALL show the newest 14 recorded days, oldest dropped
+and oldest first, with each day's short date label, both series' numbers as
+text, and a hover title per point carrying the full date, both numbers and the
+number of models that made the day. A single recorded day SHALL render as the
+card's last-value line rather than a graph. With no recorded day the card SHALL
+be absent from the page — not empty, and not an error. The card SHALL add no new
+page asset or script: it reuses the page's existing inline CSS and SVG
+vocabulary, states its weighting rule in a caption, and conveys nothing by color
+alone (REQ-dash-4).
+
+Acceptance Criteria:
+- Two days of rows render two points, oldest first, and the token point equals that day's summed `completion_tokens` across its models.
+- The speed point equals summed `completion_tokens` / summed `generation_seconds` for the day, pinned against a fixture where the mean of the models' `generation_tps` would give a different number.
+- A day whose generation seconds sum to 0 renders `0` tok/s, and no rendered page contains `nan` or `inf`.
+- More days than the window renders only the newest 14, oldest dropped.
+- A missing file, an empty file and a file of unreadable lines each yield no card and a page that still renders from `<!doctype html>`; the collector's lenient read is pinned directly, not only through the pure helper.
+- A row whose model is not on the roster still counts toward its day.
+- The empty-snapshot pin (`testFullPageRendersFromAnEmptySnapshot`) passes unchanged, and a page built from a snapshot that carries days contains the throughput card.
 

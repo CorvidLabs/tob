@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1796881260,
+      "commit": "a02ca1cd360d0aecf29005cbe6f0626667b3197a",
+      "contract_digest": "6d3b4cfea7bd13606bff57d82cc20d154f218b8f6ea2e5a1eee6fa431a8fe7a5",
+      "execution_digest": "7963d63573d105298f2f541909a6cb16ee90cb5103666b6e1a8f80fb7f947107",
+      "workspace_digest": "4d3fed135c63602e80704adbc7835e722e4d65c4c32fa211f3b333f891543460",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    },
+    {
+      "timestamp": 1796881264,
+      "commit": "122971e7077bd5319e041f860c040f6b07e5d46d",
+      "contract_digest": "6d3b4cfea7bd13606bff57d82cc20d154f218b8f6ea2e5a1eee6fa431a8fe7a5",
+      "execution_digest": "7963d63573d105298f2f541909a6cb16ee90cb5103666b6e1a8f80fb7f947107",
+      "workspace_digest": "f4e8caec195466f1ce061a0c425b1fe512eedc6651bf70aea15e3a4f7b43a3c2",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    },
+    {
+      "timestamp": 1796881342,
+      "commit": "ee3a3b10bc7bc5ee95fe4aea4806bdea30780695",
+      "contract_digest": "6d3b4cfea7bd13606bff57d82cc20d154f218b8f6ea2e5a1eee6fa431a8fe7a5",
+      "execution_digest": "7963d63573d105298f2f541909a6cb16ee90cb5103666b6e1a8f80fb7f947107",
+      "workspace_digest": "11ad5d19a2512faa7b64bc365642a360e046356761ddadd30fca94e507b37fd9",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    },
+    {
+      "timestamp": 1796881346,
+      "commit": "4079efc80123005cda3e8200c4efca0204f1aa7d",
+      "contract_digest": "6d3b4cfea7bd13606bff57d82cc20d154f218b8f6ea2e5a1eee6fa431a8fe7a5",
+      "execution_digest": "7963d63573d105298f2f541909a6cb16ee90cb5103666b6e1a8f80fb7f947107",
+      "workspace_digest": "11ad5d19a2512faa7b64bc365642a360e046356761ddadd30fca94e507b37fd9",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    },
+    {
+      "timestamp": 1796881346,
+      "commit": "b08d3487b0a4713854fcf9a541ba412de3dece99",
+      "contract_digest": "6d3b4cfea7bd13606bff57d82cc20d154f218b8f6ea2e5a1eee6fa431a8fe7a5",
+      "execution_digest": "7963d63573d105298f2f541909a6cb16ee90cb5103666b6e1a8f80fb7f947107",
+      "workspace_digest": "11ad5d19a2512faa7b64bc365642a360e046356761ddadd30fca94e507b37fd9",
+      "acceptance_input_digest": "b81e3b2f504a2f9b56ebd977a0616e9dbeb770ee32648e63b7565d75f9ec58f3",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "scripts/runner-policy.py,scripts/runner-policy-fixtures,.github/workflows/ci.yml",
+            "kind": "missing",
+            "mode": 0,
+            "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "entry_digest": "7b09741c9d8053a716d0af4a8bc1ab806cd5660a8ed10ceef7bddd60dd90bda0",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/ci/ci.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "76260358c8f484436fde83a06ae9878904ce707c31645fcc563cdfbdc9581b77",
+            "entry_digest": "3e1f1c26227eca98da93e0b0329fc05a85ccafe656a46eb95e0d72e6c46fd04a",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/ci-runner-flip-to-self-hosted-ci-yml-and-chough-labels-yml-runs-on-lines-move-to-self-hosted-macos-arm64-now-that-the.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "d3f78888f2193e256ea00551ab3e28a4589cd8e96dbfbc91c2d5a210f08f1982",
+            "entry_digest": "5a10d14d6c5b7d3a3306d13a7379ec073db1555e5b3a62e20a18738b7d5b868a",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/ci-two-phase-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "95fe7e02aa3e5cfd4e87a10f96624e514fa01189062325051c83317700f38ef4",
+            "entry_digest": "fa3723203983c9f8526f3f0c516d12b40c411039a43507f081ad22e422188e36",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/create-the-release-object-in-the-release-workflow-when-missing-then-upload-the-assets.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "2321e1cafa1914376c16f35d474c18234b98872f0e2d4c2dd5f672a1431081e2",
+            "entry_digest": "f61792f12518a9493cbc6395ecc467447d73b3079b5c143b55a4d7f55e04d7fd",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/fix-ci-req-canonical-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "b60015448b49484fa7d0da78a4841650db29372f1c4bfca7d80383b177ecd943",
+            "entry_digest": "f4a3d6cc328237126171fa2109d9a198af62d409d1b24c35c4c88d8f1b14959b",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/grok-external-audit-fixes-1-release-yml-on-party-harness-driving-is-self-hosted-from-merge-941bf1ab-a-security.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7c67a9ea792efa597174f2f9f14b354e4f5d5ff92a768b223183e0cc1cb7e782",
+            "entry_digest": "e0cd2f2e38bad34027ff128860e0e9947e0ad8855b2aaef7c0dc6dd24dc2fc6f",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/grok-round4-fixes-remote-uses-fail-closed-and-trust-nested-blocked.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "dc6238472b9739a214fe6a80befff3bc4bbc058c3396f761707afb77ef0c5b3a",
+            "entry_digest": "9f7081a53ae781bb4ff0b14943979694fd272d54e9cc2c48fe280d19eba751e3",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/public-readiness-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "67ff7fb93da082c7eb2cbe044522f176e034fd44d2bc453309c6c1d3032d07a7",
+            "entry_digest": "84092f49e93ed52ba65c6f3462fca637613ba32a7223f0d036e62614ecefe44e",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/retire-the-stale-pre-switch-acceptance-criteria-and-wording-so-req-ci-1-and-the-workflow-comments-ship-true-at-the.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "4e5c19dbd3d7a2a00cb810f0459d526a0e6678841fbf6000ea09f14ff50aa73e",
+            "entry_digest": "e55d3a89ddc88e6f07c5a9087c6ea986397ddf5b7db518772d0b626b5af184e5",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/runner-policy-guard-parses-workflow-yaml-the-substring-grep-bypasses-are-real-grok-round-3-major-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "4691fc3a49e0cf707e87babee6599bcda451f9af3aaceab29d20298d89236d00",
+            "entry_digest": "44c8a2802a28ad8daab53436835467dc6793a5743f893d8d5a8a89d3fea80cd2",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/size-and-complexity-lint-gate-fail-ci-on-file-ceilings-past-800-lines-or-cyclomatic-complexity-past-15-with-the-five.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "faed708821c04142cc724ea070380ecaf7d04cab500f77c439bfa0f43555e2db",
+            "entry_digest": "49da3e6953848c5d9db7aceb9d0cf9a5c0c8d80a803a0b6105b953d8722c7de6",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/switch-tob-ci-to-self-hosted-while-private-the-actions-budget-is-exhausted-and-hosted-jobs-refuse.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "f45b9f053036ba06ad27ac9b14eae1330c85723893db19fc97bec0de8f52b0b5",
+            "entry_digest": "6b0f21e30c002790090bc62a49b4b9bee0f85040299f54c530e3a1ef619adf4d",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/history/tracka-leftovers-1.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "8b6be2886e24d1375f5d7e2d3edd12094549e7262e9667a770ec16325801874c",
+            "entry_digest": "994d6eccf0ba73dd6036008b2a7baf54baa48659e384b55fea05a6a63f2c4ec8",
+            "owners": [
+              "ci"
+            ]
+          },
+          {
+            "path": "specs/ci/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0f9045b04facd461cb903c1908fcb8db0150760f73ebb19b1072f2d7c6bb5371",
+            "entry_digest": "f2d9ef18959f1269899e922f7d96c4058d669e2e172692af50b34ffaa89894fb",
+            "owners": [
+              "ci"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-ci-1"
+      ]
+    }
+  ]
+}

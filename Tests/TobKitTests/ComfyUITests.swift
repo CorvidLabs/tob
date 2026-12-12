@@ -388,10 +388,10 @@ final class ComfyUITests: XCTestCase {
     // MARK: - Status report
 
     func testComfyUIStatusReportEncodesStableSortedCompactJSON() throws {
-        let report = ComfyUIStatusReport(server: "http://127.0.0.1:8188", up: true, version: "0.46.0", device: "MPS: Apple M5 Ultra")
+        let report = ComfyUIStatusReport(server: "http://127.0.0.1:8188", up: true, version: "0.46.0", device: "MPS: Apple GPU")
         let data = try ComfyUIStatusReport.encode(report)
         let printed = String(data: data, encoding: .utf8) ?? ""
-        XCTAssertEqual(printed, "{\"device\":\"MPS: Apple M5 Ultra\",\"server\":\"http:\\/\\/127.0.0.1:8188\",\"up\":true,\"version\":\"0.46.0\"}")
+        XCTAssertEqual(printed, "{\"device\":\"MPS: Apple GPU\",\"server\":\"http:\\/\\/127.0.0.1:8188\",\"up\":true,\"version\":\"0.46.0\"}")
         XCTAssertEqual(try ComfyUIStatusReport.encode(report), data)
         let decoded = try JSONDecoder().decode(ComfyUIStatusReport.self, from: data)
         XCTAssertEqual(decoded, report)

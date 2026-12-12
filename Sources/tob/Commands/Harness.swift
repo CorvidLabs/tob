@@ -107,6 +107,32 @@ struct HarnessRun: AsyncParsableCommand {
             throw ExitCode(1)
         }
 
+        // The live-agent concurrency cap (control-plane FR-2, REQ-core-62):
+        // when [agents] max_live is set and the live count is at or over it,
+        // refuse with a plain message naming the cap and the live holders —
+        // before claiming the checkout's writer guard. No cap set means the
+        // current behavior: never refused on concurrency.
+        do {
+            let cap = try SeatsConfig.agentsMaxLive(inHome: SeatConfig.homeDirectory, env: env["TOB_SEATS"])
+            if let cap {
+                let live = AgentsLive.gather(daemonSocket: DaemonCore.runeSocketURL(env: env, config: nil), environment: env)
+                // Fail closed (corvid-agent, PR #122): a cap against an
+                // UNKNOWN count enforces nothing — a down source would zero
+                // the count and every run would slip past the cap.
+                guard live.countKnown else {
+                    FileHandle.standardError.write(Data("harness run refused: \(AgentsLive.capUnknownRefusal(cap: cap, live: live))\n".utf8))
+                    throw ExitCode(1)
+                }
+                if live.count >= cap {
+                    FileHandle.standardError.write(Data("harness run refused: \(AgentsLive.capRefusal(cap: cap, live: live))\n".utf8))
+                    throw ExitCode(1)
+                }
+            }
+        } catch let error as SeatsError {
+            FileHandle.standardError.write(Data("harness run refused: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+
         let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         // One writer per checkout (REQ-core-56): refuse a checkout another
         // live agent already holds — checked from the git directory, not a

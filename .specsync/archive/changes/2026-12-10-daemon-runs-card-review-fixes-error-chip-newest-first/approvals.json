@@ -1,0 +1,51 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "t14z",
+      "timestamp": 1796941266,
+      "digest": "3cb05f964a79eaa3a59c56c4d7d4d917fb61734fb982a4d0225103c8c0dc030b",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "daemon-runs-card-review-fixes-error-chip-newest-first",
+        "title": "Daemon-runs-card-review-fixes-error-chip-newest-first",
+        "description": "daemon-runs-card-review-fixes-error-chip-newest-first",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Tests/TobKitTests/DashboardTests.swift",
+          "specs/dashboard/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "An error run renders a crit x-error chip and an interrupted run a warn triangle-interrupted chip, never a muted circle; the card reads newest first (pinned by position); the 8-row cap is in the spec; the collector reads a missing state file as no runs; REQ-dashboard-2 covers only the Daemon runs card"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "83e17856c45c89d9da31ba097b30533c3e71ce992fa4bc75bf2eb00496b84e62"
+      },
+      "approved_delta_bases": {
+        "dashboard: REQUIREMENT REQ-dashboard-2": "80f0bbada730e67017b5321b42c2f90842cdef98b45d3d7f9f65606fdac0e9d7"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796941449,
+      "digest": "802f1fa765f36cc4f9cbd635c6eba5c5021d3e3329ac364de83e3f8d19dd045f",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

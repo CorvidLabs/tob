@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "agent-status-provenance-and-xp-honesty",
+  "slug": "agent-status-provenance-and-xp-honesty",
+  "title": "Agent-status provenance and XP honesty",
+  "description": "agent-status provenance and XP honesty",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "54cdefb6d297f5a9a995a3b51145f36d3074e442",
+  "created_at": 1796917020,
+  "updated_at": 1796925027,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/tob/Commands/AgentStatus.swift",
+    "Tests/TobKitTests/AgentDefaultScorecardTests.swift",
+    "Tests/TobKitTests/CharacterTests.swift",
+    "docs/DESIGN-character-layer.md",
+    "changelog.d/2026-12-10-agent-status-provenance.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob agent status names a seated character that really has a scorecard (scorecard: <seat> <path> (<n> rows)) or says scorecard: none and the directory it looked in; the scorecard and ledger are separate clauses; the line counts ledger rows whose actor is off the roster (e.g. 30 of 37 rows name an actor off the roster (none 20, flint 7, qwen38 3)); the default scorecard is one file per seated character and the legacy qwen4-scores.jsonl is still read; the string \"computed from\" and any blank scorecard path are gone from the output; swift test 0 failures; tools/lint_limits.py clean."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

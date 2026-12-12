@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "control-plane-cap-fails-closed-command-path-pin",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "d798882c2c027e8baa6d73d0dfd8473f872f3785",
+      "contract_digest": "158700661d611f4e05b5b573383d7b51f4c0968c22e5e187df14c49de7e6406b",
+      "execution_digest": "5abdf6b12e28fdf852ee94eaa93e35e6e433a251e638c68563e46e35b5aef607",
+      "workspace_digest": "0d83e7280199296120c206e0a6470cde606d6ca03ca732985524267517290484",
+      "timestamp": 1796946809
+    }
+  ]
+}

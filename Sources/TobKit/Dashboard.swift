@@ -195,7 +195,28 @@ public struct DashboardSnapshot: @unchecked Sendable {
     public var comfyUp = false
     public var diskFreeBytes: Double = 0
     public var history: [DashboardHistoryPoint] = []
+    /// The daemon's bounded run history (q-9; the data `tob daemon status`
+    /// renders): newest last in the state file, rendered newest-first.
+    public var daemonRuns: [DashboardDaemonRun] = []
+    /// The daily usage history collapsed per day (REQ-dashboard-4, q-13-2):
+    /// oldest first, empty when the history file holds no day.
+    public var usageTrend: [DashboardUsageDay] = []
     public init() {}
+}
+
+/// One daemon job run for the dashboard panel (q-9). Dates travel as epoch
+/// seconds; zero means unknown (a lenient decode never invents a time).
+public struct DashboardDaemonRun: Sendable, Equatable {
+    public var job: String
+    public var outcome: String
+    public var at: Date
+    public var slot: Date?
+    public init(job: String, outcome: String, at: Date, slot: Date? = nil) {
+        self.job = job
+        self.outcome = outcome
+        self.at = at
+        self.slot = slot
+    }
 }
 
 // MARK: - Pure helpers (tested)
@@ -317,6 +338,8 @@ public enum DashboardCollector {
         if let data = try? Data(contentsOf: paths.dataDirectory.appendingPathComponent("notes.json")),
            let notes = try? JSONDecoder().decode(DashboardNotes.self, from: data) { s.notes = notes }
         s.github = github(repo: paths.repo, state: &state, now: now)
+        s.daemonRuns = daemonRuns(stateDirectory: DaemonCore.stateDirectoryURL(config: nil))
+        s.usageTrend = usageTrend(at: OmlxUsageHistory.fileURL(env: ProcessInfo.processInfo.environment["TOB_USAGE"], home: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)))
         s.comfyUp = await comfyUp()
         if let attrs = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory()),
            let free = attrs[.systemFreeSize] as? NSNumber { s.diskFreeBytes = free.doubleValue }
@@ -324,6 +347,32 @@ public enum DashboardCollector {
         state.history = dashboardTrimHistory(state.history, now: now)
         s.history = state.history
         return s
+    }
+
+    /// The daemon's bounded run history, read leniently from
+    /// `daemon-state.json` (q-9): a file with no `history` key, or no file at
+    /// all, is NO runs — never an error, never a guess. Newest last in the
+    /// file; the renderer shows newest-first.
+    static func daemonRuns(stateDirectory: URL) -> [DashboardDaemonRun] {
+        let url = stateDirectory.appendingPathComponent("daemon-state.json", isDirectory: false)
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let history = obj["history"] as? [[String: Any]] else { return [] }
+        let stamp = ISO8601DateFormatter()
+        stamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        return history.compactMap { entry in
+            guard let job = entry["job"] as? String,
+                  let outcome = entry["outcome"] as? String else { return nil }
+            func date(_ key: String) -> Date? {
+                guard let raw = entry[key] as? String else { return nil }
+                return stamp.date(from: raw) ?? plain.date(from: raw)
+            }
+            // A record with no parseable finish time is still a run: epoch 0
+            // renders as an unknown-time dash rather than dropping the row.
+            let at = date("at") ?? Date(timeIntervalSince1970: 0)
+            return DashboardDaemonRun(job: job, outcome: outcome, at: at, slot: date("slot"))
+        }
     }
 
     static func agents() -> [DashboardAgent] {
@@ -451,6 +500,7 @@ public enum DashboardRenderer {
             "working": ("good", "●", "working"), "idle": ("muted", "○", "idle"), "blocked": ("warn", "▲", "blocked"),
             "done": ("good", "✓", "done"), "downloading": ("good", "↓", "downloading"), "failed": ("crit", "✕", "failed"),
             "stopped": ("warn", "▲", "stopped"), "up": ("good", "●", "up"), "down": ("crit", "✕", "down"), "not running": ("muted", "○", "not running"),
+            "error": ("crit", "✕", "error"), "interrupted": ("warn", "▲", "interrupted"),
         ]
         let (cls, icon, label) = map[state] ?? ("muted", "○", state)
         return "<span class='chip \(cls)'>\(icon) \(esc(label))</span>"
@@ -512,9 +562,15 @@ public enum DashboardRenderer {
         func edge(_ x1: Int, _ y1: Int, _ x2: Int, _ y2: Int, dashed: Bool = false) -> String {
             "<path d='M\(x1),\(y1) C\((x1 + x2) / 2),\(y1) \((x1 + x2) / 2),\(y2) \(x2),\(y2)' class='edge\(dashed ? " dashed" : "")' marker-end='url(#arr)' />"
         }
-        let claude = s.agents.first { $0.agent == "claude-code" }
+        // The coordinator node renders the roster's orchestrator member —
+        // never a hardcoded model name. Leif's team table (2026-12-07): GLM
+        // orchestrates; no Herdr template runs Claude (the retired line says
+        // so), and the old hardcoded "Claude · coordinator" box named a
+        // coordinator the team no longer has (Leif, 2026-12-10 evening).
+        let coordinator = roster.members.first { $0.role == "orchestrator" } ?? roster.members.first
         o += box(6, 112, 100, 44, "Leif", "decides gates", "you") + edge(106, 134, 124, 134)
-        o += box(124, 112, 116, 44, "Claude", "coordinator · \(claude?.address ?? "—")", "coord") + edge(240, 134, 258, 134)
+        o += box(124, 112, 116, 44, coordinator?.label ?? "—", coordinator?.role ?? "orchestrator", "coord",
+                 coordinator.map { "\($0.label) · \($0.seat)" }) + edge(240, 134, 258, 134)
         let up = s.server != nil
         o += box(258, 104, 112, 60, "oMLX :8000", "\(s.server?.activeRequests ?? 0) active · \(f(gib(s.server?.modelMemoryUsed))) GiB", "server\(up ? "" : " down")")
         o += "<text x='268' y='158' class=ns>\(up ? "● up" : "✕ down")</text>"
@@ -652,10 +708,30 @@ public enum DashboardRenderer {
         }
         rat += "</table>"
 
+        func daemonRunsPanel(_ s: DashboardSnapshot) -> String {
+            guard !s.daemonRuns.isEmpty else { return "<div class=muted>no runs recorded</div>" }
+            let time: (Date) -> String = { d in
+                guard d.timeIntervalSince1970 > 0 else { return "—" }
+                let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm"; f.timeZone = .current
+                return f.string(from: d)
+            }
+            return "<ul>" + s.daemonRuns.reversed().prefix(8).map { r in
+                "<li title='\(esc(r.job)) · slot \(esc(time(r.slot ?? Date(timeIntervalSince1970: 0))))'>\(chip(r.outcome)) <span class=cap>\(esc(r.job))</span> <span class=muted>\(esc(time(r.at)))</span></li>"
+            }.joined() + "</ul>"
+        }
         func list(_ title: String, _ items: [String], _ n: Int) -> String {
             items.isEmpty ? "" : "<h3>\(title)</h3><ul>" + items.prefix(n).map { "<li title='\(esc($0))'>\(esc($0))</li>" }.joined() + "</ul>"
         }
         let notes = list("Now", s.notes.now, 4) + list("Next", s.notes.next, 5) + list("Done today", s.notes.done, 4)
+        // The throughput card is a fourth track only when it exists: an empty
+        // history leaves the page's original three-track first row, never a hole.
+        let trend = dashboardUsageTrendCard(s.usageTrend)
+        // A class, never an inline style: an inline grid-template-columns beats
+        // the @media (max-width:900px) stacking rule below it whatever the
+        // selector, so the row would stop stacking on a narrow window exactly
+        // when history exists. The stylesheet carries .r4 and the media rule
+        // names .r1.r4, whose two-class specificity matches.
+        let r1 = trend.isEmpty ? "" : " r4"
         var gh = "<h3>Open PRs</h3>" + (s.github.prs.isEmpty ? "<div class=muted>none</div>"
             : "<ul>" + s.github.prs.prefix(4).map { "<li>#\($0.number) \(esc($0.title))\($0.isDraft == true ? " · draft" : "")</li>" }.joined() + "</ul>")
         gh += "<h3>CI</h3>" + s.github.runs.prefix(2).map { r in
@@ -670,14 +746,16 @@ public enum DashboardRenderer {
         <meta http-equiv=refresh content=60><title>\(esc(tabTitle(s, health: health(s))))</title><link rel=icon type='image/svg+xml' href=\"\(favicon(health: health(s)))\"><style>\(css)</style></head><body>
         <header><h1>Local AI · \(esc(Host.current().localizedName ?? "this Mac"))</h1><span class=muted>updated \(stamp.string(from: now)) · refreshes every minute · hover anything for detail · <code>tob dashboard</code></span></header>
         <section class=kpis>\(kpiHTML)</section>
-        <section class='row r1'>
+        <section class='row r1\(r1)'>
          <div class=card><h2>Team and server <span>live</span></h2>\(nodeDiagram(s, roster: roster))</div>
          <div class=card><h2>oMLX today <span>by model</span></h2>\(charts)<div style='margin-top:auto'>\(trends)</div></div>
+         \(trend)
          <div class=card><h2>Model downloads</h2>\(dl)<h2 style='margin-top:6px'>\(esc(s.pi.configured ? s.pi.title : "Agent task")) <span>\(esc(s.pi.issue ?? ""))</span></h2>\(pi)</div>
         </section>
         <section class='row r2'>
          <div class=card><h2>Context recall <span>needle at 40% depth · minutes to answer</span></h2>\(rec)<h2 style='margin-top:10px'>Ratings <span>scorecard %, darker = higher</span></h2>\(rat)</div>
          <div class='card list'><h2>Now and next</h2>\(notes)</div>
+         \(s.daemonRuns.isEmpty ? "" : "<div class='card list'><h2>Daemon runs <span>the daily jobs, newest first</span></h2>\(daemonRunsPanel(s))</div>")
          <div class='card list'><h2>GitHub · 0xLeif/tob</h2>\(gh)</div>
         </section></body></html>
         """
@@ -693,7 +771,7 @@ public enum DashboardRenderer {
     .muted{color:var(--muted)}i{font-style:normal}code{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2)}.cap{color:var(--muted);font-size:11px}.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .kpis{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}.kpi{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:8px 12px;min-width:0}
     .kpi .k{color:var(--ink2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi .v{font-size:22px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}.kpi .s{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .row{display:grid;gap:10px;min-height:0}.r1{grid-template-columns:1.45fr 1fr 1fr}.r2{grid-template-columns:1.1fr 1.25fr .95fr}
+    .row{display:grid;gap:10px;min-height:0}.r1{grid-template-columns:1.45fr 1fr 1fr}.r4{grid-template-columns:1.3fr .95fr .8fr .95fr}.r2{grid-template-columns:1.1fr 1.25fr .95fr}
     .card{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:10px 12px;min-height:0;overflow:hidden;display:flex;flex-direction:column}
     .card h2{font-size:12.5px;margin:0 0 6px;font-weight:650;display:flex;justify-content:space-between;gap:8px}.card h2 span{font-weight:400;color:var(--muted)}
     .chart{width:100%;height:auto;display:block}.nodes{flex:1;min-height:0;height:100%}
@@ -712,6 +790,6 @@ public enum DashboardRenderer {
     table{border-collapse:separate;border-spacing:2px;width:100%;font-size:11.5px}th{color:var(--muted);font-weight:600;text-align:left;padding:2px 4px;white-space:nowrap}td{padding:3px 5px;border-radius:4px;white-space:nowrap}td.name{color:var(--ink2)}
     .bars{margin:2px 0 4px}.brow{display:grid;grid-template-columns:88px 1fr 46px;align-items:center;gap:6px;font-size:12px;margin:3px 0}.bl{color:var(--ink2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt{display:block}.bf{display:block;height:10px;background:var(--s1);border-radius:3px}.bv{font-weight:600;font-variant-numeric:tabular-nums}.spk{width:100%;height:44px;display:block}
     .spark{margin-bottom:6px}.sparkhead{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2)}.sparkhead b{color:var(--ink)}
-    @media (max-width:900px){body{height:auto;overflow:auto;grid-template-rows:none}.kpis{grid-template-columns:repeat(2,1fr)}.r1,.r2{grid-template-columns:1fr}}
+    @media (max-width:900px){body{height:auto;overflow:auto;grid-template-rows:none}.kpis{grid-template-columns:repeat(2,1fr)}.r1,.r2,.r1.r4{grid-template-columns:1fr}}
     """#
 }

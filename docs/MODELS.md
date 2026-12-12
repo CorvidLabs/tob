@@ -14,8 +14,7 @@ human_review: pending
 
 # oMLX Models — tob model inventory & capability map
 
-This document catalogs the oMLX models on Tob's Mac Studio (M5 Ultra, 512 GB RAM,
-macOS 27.2) and the seats `tob` actually uses. The current team is all on oMLX at
+This document catalogs the oMLX models on an Apple Silicon Mac and the seats `tob` actually uses. The current team is all on oMLX at
 http://127.0.0.1:8000/v1 (Pi provider `omlx`). The seated team changed on
 2026-12-04 (Qwen3.8 → Qwen4-35B-A3B), 2026-12-06 (Flint removed, Ternary-Bonsai
 seated) and 2026-12-07 (Qwen3-Coder-Next removed); sections marked
@@ -139,11 +138,13 @@ removed).
 ## 8. Herdr templates
 
 Live templates are `~/.config/herdr-core/templates/` — that directory is
-authoritative. The repo copies are `herdr-templates/` and still carry retired
-`flint-*`, `qwen38-*` and `deepseek-*` files; do not launch those. Seated team
-templates: `glm53-orchestrator`, `glm53-planner`, `glm53-reviewer`,
-`qwen4-worker`, `qwen4-reviewer`, `qwen4-checker`, `qwen4-writer`,
-`bonsai-worker`, `bonsai-reviewer`.
+authoritative. The repo copies are `herdr-templates/` and carry the current
+set: `glm53-*`, `qwen4-*`, `bonsai-*`, `grok-advisor`, `qwen-coder-worker`,
+`tob-live-smoke` and `vault-*`; the retired `flint-*`, `qwen38-*`,
+`deepseek-*` and `nemotron-*` files are gone. Seated team templates:
+`glm53-orchestrator`, `glm53-planner`, `glm53-reviewer`, `qwen4-worker`,
+`qwen4-reviewer`, `qwen4-checker`, `qwen4-writer`, `bonsai-worker`,
+`bonsai-reviewer`.
 
 ```sh
 tob hc run --bg --name w-issue --cwd . bonsai-worker "add the feature"

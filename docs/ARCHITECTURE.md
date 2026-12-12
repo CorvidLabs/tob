@@ -164,7 +164,7 @@ flowchart TB
         PA1["party (3 agents)"]
         PR1["profiles / character panels"]
     end
-    subgraph tobB["tob on Kia's studio"]
+    subgraph tobB["tob on a second machine"]
         PB1["party (3 agents)"]
         PR2["profiles"]
     end

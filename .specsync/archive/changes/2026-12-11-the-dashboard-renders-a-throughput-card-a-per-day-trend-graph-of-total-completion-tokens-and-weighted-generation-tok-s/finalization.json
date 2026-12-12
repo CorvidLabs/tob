@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s",
+  "implementation_commit": "e530b3359ecafdd04a6386e5e44b6697b152ea1c",
+  "implementation_tree": "b4ef76f28cfcf5bfeb14adce3fb388be8b69d5a3",
+  "contract_digest": "380c435753746028d6af2570ebbb4963aefc6c69d4e925f720c3cc1186c9984d",
+  "workspace_digest": "f11fdd865ad877a83574fab7e29f7f90f27cd45c195c4dd40eee5633c610c431",
+  "closing_digest": "d0daeb70f1115ab836b78007f94a1478064582b99e90a8dc7b8b513e782c73e0",
+  "review_digest": "3e54d0f4f9825bb10d7a972a7d0f0f6af2a88811082019c233a298afb1841568",
+  "finalization_digest": "2445464d499d81eacd4ae50686a5ea05b3948d18f15101190c24178a393eec37",
+  "timestamp": 1797031532
+}

@@ -60,6 +60,16 @@ public struct AgentSample: Codable, Sendable, Equatable {
     /// session JSONL the session drives).
     public let cwd: String?
 
+    /// The terminal's creation time (`hc ls` `created_ms`, milliseconds since
+    /// epoch): the per-terminal session selector's anchor — the pi session a
+    /// terminal drives starts nearest the terminal's creation (±5s skew) or,
+    /// beyond +5s, is the earliest later one.
+    public let createdMs: Int?
+    /// The program the terminal runs (`hc ls` `agent`): only a `pi` terminal
+    /// drives a pi session JSONL — a zsh or grok terminal has none, and
+    /// sampling it would borrow another terminal's rate (q-3 finding 3).
+    public let agentKind: String?
+
     public init(
         terminal: String,
         name: String,
@@ -69,7 +79,9 @@ public struct AgentSample: Codable, Sendable, Equatable {
         tokens: Int? = nil,
         gpuPercent: Double? = nil,
         status: String? = nil,
-        cwd: String? = nil
+        cwd: String? = nil,
+        createdMs: Int? = nil,
+        agentKind: String? = nil
     ) {
         self.terminal = terminal
         self.name = name
@@ -80,6 +92,8 @@ public struct AgentSample: Codable, Sendable, Equatable {
         self.gpuPercent = gpuPercent
         self.status = status
         self.cwd = cwd
+        self.createdMs = createdMs
+        self.agentKind = agentKind
     }
 }
 
@@ -356,6 +370,33 @@ public struct AgentSampler {
             guard ["working", "idle", "blocked"].contains(state) else { continue }
             let terminal = entry["address"] as? String ?? entry["terminal"] as? String ?? "?"
             let name = (entry["name"] as? String) ?? (entry["agent"] as? String) ?? "?"
+            let agentKind = entry["agent"] as? String
+            // Only a pi terminal drives a pi session JSONL; sampling anything
+            // else borrows another terminal's rate (q-3 finding 3). The row
+            // still renders — its tok/s is the missing marker.
+            var createdMs: Int? = nil
+            if agentKind == "pi" {
+                // `hc ls` does not carry created_ms; `hc get` does. The
+                // per-terminal session selector needs that anchor.
+                if let fetched = try? take(["get", terminal, "--json"]),
+                   fetched.exitCode == 0,
+                   let object = try? JSONSerialization.jsonObject(with: Data(fetched.standardOutput.utf8)) as? [String: Any] {
+                    createdMs = (object["created_ms"] as? NSNumber)?.intValue
+                }
+            }
+            guard agentKind == "pi" else {
+                samples.append(
+                    AgentSample(
+                        terminal: terminal, name: name,
+                        template: entry["template"] as? String,
+                        model: entry["model"] as? String,
+                        tokPerSecond: nil, tokens: nil, gpuPercent: nil,
+                        status: state, cwd: entry["cwd"] as? String,
+                        createdMs: createdMs, agentKind: agentKind
+                    )
+                )
+                continue
+            }
             let read: Shell.Result
             do {
                 read = try take(["read", terminal])
@@ -373,7 +414,9 @@ public struct AgentSampler {
                     tokens: nil,
                     gpuPercent: nil,
                     status: state,
-                    cwd: entry["cwd"] as? String
+                    cwd: entry["cwd"] as? String,
+                    createdMs: createdMs,
+                    agentKind: agentKind
                 )
             )
         }
@@ -401,7 +444,18 @@ public func partySeats(
 ) -> [PartySeat] {
     var seats: [PartySeat] = []
     for sample in herdr {
-        let tps = sessionTps(cwd: sample.cwd, startedAt: nil, env: env)
+        // The honest skip (q-3 finding 3): a terminal that runs no pi process
+        // (zsh, grok, …) has no pi session — sampling its cwd would borrow
+        // another terminal's rate, so its tok/s is the missing marker. Only
+        // rows with no agent kind (synthetic/rune-derived rows) still sample.
+        if let kind = sample.agentKind, kind != "pi" {
+            seats.append(
+                PartySeat(name: sample.name, backend: "herdr", state: sample.status ?? "unknown", tokPerSecond: nil)
+            )
+            continue
+        }
+        let anchor = sample.createdMs.map { Date(timeIntervalSince1970: Double($0) / 1000) }
+        let tps = sessionTps(cwd: sample.cwd, startedAt: anchor, env: env, anchor: anchor)
         seats.append(
             PartySeat(name: sample.name, backend: "herdr", state: sample.status ?? "unknown", tokPerSecond: tps)
         )
@@ -420,15 +474,35 @@ public func partySeats(
 /// the session's cwd slug directory (a live session is the newest writer in
 /// its cwd). A missing session file, an unreadable record, or a record with no
 /// generation time is nil — the missing marker, never a guess.
-private func sessionTps(cwd: String?, startedAt: Date?, env: [String: String]) -> Double? {
+private func sessionTps(cwd: String?, startedAt: Date?, env: [String: String], anchor: Date? = nil) -> Double? {
     guard let cwd, !cwd.isEmpty else { return nil }
     let cwdURL = URL(fileURLWithPath: cwd, isDirectory: true)
     let since = startedAt ?? Date(timeIntervalSince1970: 0)
-    guard let sessionFile = PiSessionUsageSampler.newestSessionFile(
-        cwd: cwdURL,
-        after: since,
-        sessionsRoot: PiSessionUsageSampler.sessionsRoot(environment: env)
-    ) else { return nil }
+    // Per-terminal selection (q-3 finding 3): terminals that SHARE a cwd
+    // share the slug directory, and "newest file" gave every one of them the
+    // same borrowed rate. When the terminal's creation time is known, the
+    // session it drives is the one whose header start is nearest the anchor
+    // within ±5s, else the earliest later one; newest-writer stays the
+    // fallback (rune rows, old captures).
+    let sessionFile: URL?
+    if let anchor {
+        sessionFile = PiSessionUsageSampler.sessionStartingClosestAfter(
+            cwd: cwdURL,
+            anchor: anchor,
+            sessionsRoot: PiSessionUsageSampler.sessionsRoot(environment: env)
+        ) ?? PiSessionUsageSampler.newestSessionFile(
+            cwd: cwdURL,
+            after: since,
+            sessionsRoot: PiSessionUsageSampler.sessionsRoot(environment: env)
+        )
+    } else {
+        sessionFile = PiSessionUsageSampler.newestSessionFile(
+            cwd: cwdURL,
+            after: since,
+            sessionsRoot: PiSessionUsageSampler.sessionsRoot(environment: env)
+        )
+    }
+    guard let sessionFile else { return nil }
     guard let usage = try? PiSessionUsageSampler.sample(sessionFile: sessionFile, since: since) else { return nil }
     return usage.generationTps
 }

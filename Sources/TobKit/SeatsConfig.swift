@@ -23,6 +23,7 @@ public enum SeatsError: Error, Equatable, CustomStringConvertible {
     case unknownHarness(String)
     case unknownProvider(String)
     case movedSeatsFile(String)
+    case invalidAgentsCap(String)
 
     public var description: String {
         switch self {
@@ -42,6 +43,8 @@ public enum SeatsError: Error, Equatable, CustomStringConvertible {
             return "unknown provider: \(name) (no [providers/\(name)] entry in the providers config)"
         case .movedSeatsFile(let path):
             return "the seats file moved from seats.toml to tob.toml: \(path) (rename or move it, then re-run)"
+        case .invalidAgentsCap(let raw):
+            return "[agents] max_live is not a whole number: \(raw) (the cap is a count of live agents; remove the line for no cap)"
         }
     }
 }
@@ -260,6 +263,13 @@ public enum SeatsConfig {
             if !currentKey.isEmpty { tables[currentKey] = fields }
         }
         return tables
+    }
+
+    /// The `[agents] max_live` concurrency cap from the tob config (control
+    /// plane FR-2): nil when the table or key is absent — no cap, the current
+    /// behavior. An unparseable value is refused plainly.
+    public static func agentsMaxLive(inHome home: URL = homeDirectory, env: String? = nil) throws -> Int? {
+        try AgentsLive.maxLive(tables: parseTables(inHome: home, env: env))
     }
 
     /// The flat `path -> fields` view of the seats config (`tob.toml` tables).

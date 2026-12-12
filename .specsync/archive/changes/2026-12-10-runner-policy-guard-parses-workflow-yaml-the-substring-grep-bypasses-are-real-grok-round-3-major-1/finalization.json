@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "runner-policy-guard-parses-workflow-yaml-the-substring-grep-bypasses-are-real-grok-round-3-major-1",
+  "implementation_commit": "4c28ef6325d135afddc90808c46dea6e43095e70",
+  "implementation_tree": "857cf945041cf1e60864e5dd944ceda7a536989e",
+  "contract_digest": "04d828791bfea51bfbb7b1989e0468ff79614ec9459dc3cc373dbe73c60cbfc2",
+  "workspace_digest": "f9b56056c683eeb23d014fb0e5a936e90a80fa89d6011dd4357684d528194915",
+  "closing_digest": "5ff2ed7952a407c219f6b187a7a321d00f629649c962e43c736273eaf03d6d89",
+  "review_digest": "fdd91ddfc04c5cadb727f54201178b4e57d6928b330b358e03ae60df68085149",
+  "finalization_digest": "215a188d042bda060f0cb7437a8dc6e7bef070740f09c8713fedd7aef8df85cb",
+  "timestamp": 1796870247
+}

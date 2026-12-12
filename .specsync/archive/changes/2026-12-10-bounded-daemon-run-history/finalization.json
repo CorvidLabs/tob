@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "bounded-daemon-run-history",
+  "implementation_commit": "8f6f8fd243450d3a0f157291e1e2248f0e42a80b",
+  "implementation_tree": "4197ed51236843317f3be454aded98ee6201c85e",
+  "contract_digest": "8457ca2c31ecd34adaac2f549e7ff57dae0dea4c99c26b108651fd57b5ef36be",
+  "workspace_digest": "ff212720a09e452ff51d8366539411b8e43adbd5904ea353c14becd4f9d98cc3",
+  "closing_digest": "088b5619e162fa3c1fdfae81e07aa5501df69d772c1818314f92c3da5eec5b4d",
+  "review_digest": "51708aca86bb24aa2dfb6bf0f39b496f9260934d94d4d938e822ae5f8036707d",
+  "finalization_digest": "5041477b90a388ce524c6df1a79dba9c4fcde925b0c0828215574a46a9f0070e",
+  "timestamp": 1796938039
+}

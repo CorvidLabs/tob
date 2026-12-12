@@ -491,6 +491,23 @@ public enum CharacterPanelRenderer {
         if !state.tasksCompletedProvenance.isEmpty {
             lines.append("│          tasks_completed: \(state.tasksCompletedProvenance.joined(separator: ", "))")
         }
+        // The four XP source bars (Leif's XP change, REQ-core-38): requests,
+        // tokens-per-second, confidence and tob-use — each bar still names
+        // where its number came from. Rendered in the same order the config
+        // names the sources; an empty list renders nothing (stored blocks from
+        // before the change keep their shape).
+        for source in state.xpSources {
+            let label: String
+            switch source.name {
+            case "requests": label = "requests"
+            case "tokens_per_second": label = "tok/s"
+            case "confidence": label = "confidence"
+            case "tob_use": label = "tob-use"
+            default: label = source.name
+            }
+            let line = "xp source  \(label): \(source.xp) xp · \(source.detail)"
+            lines.append(ascii ? "+- \(line)" : "├─ \(line)")
+        }
         lines.append(ascii ? "+- party    party: \(party.questId ?? "none")" : "├─ party    party: \(party.questId ?? "none")")
         lines.append(ascii ? "+- log      \(log ?? "no recorded activity")" : "└─ log      \(log ?? "no recorded activity")")
         return ascii ? lines.map { CharacterPanelRenderer.asciiify($0) } : lines

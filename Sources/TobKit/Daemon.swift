@@ -233,7 +233,8 @@ public enum DaemonScheduler {
         now: Date,
         calendar: Calendar = .current,
         jobs: [DaemonJob],
-        lastRuns: [String: Date]
+        lastRuns: [String: Date],
+        lastSlots: [String: Date] = [:]
     ) -> [DaemonJob] {
         var due: [DaemonJob] = []
         for job in jobs {
@@ -242,7 +243,15 @@ public enum DaemonScheduler {
             let last = lastRuns[job.name]
             if last == nil && now < todayFire { continue }
             let fire = now >= todayFire ? todayFire : calendar.date(byAdding: .day, value: -1, to: todayFire)!
-            if let last, last >= fire { continue }
+            // The SLOT a run was for decides "already done", not when the run
+            // happened: a catch-up that starts before today's slot is stamped
+            // with its real finish time, which can land before the slot and
+            // would double-fire at the next tick (live finding: q-3, the
+            // 21:30 tick ran morning-facts for the 08:00 slot and a stamp at
+            // the tick start hid it). The recorded slot wins; a state file
+            // from before slots existed falls back to the run time.
+            let stamp = lastSlots[job.name] ?? last
+            if let stamp, stamp >= fire { continue }
             due.append(job)
         }
         return due
@@ -255,6 +264,23 @@ public enum DaemonScheduler {
 public struct DaemonRunRecord: Codable, Sendable, Equatable {
     public var at: Date
     public var outcome: String
+    /// The schedule slot this run was FOR (q-3 finding 1): a catch-up run can
+    /// finish at any wall-clock time; the slot, not the finish time, decides
+    /// whether the job is due again. Nil in state files from before slots
+    /// existed — decoding falls back to the run time.
+    public var slot: Date?
+    /// The job this run belongs to (q-10): the run history is one flat list, so a
+    /// record has to name its own job. Nil in `lastOutcomes`, where the
+    /// dictionary key already names it, and in state files written before the
+    /// field existed.
+    public var job: String?
+
+    public init(at: Date, outcome: String, slot: Date? = nil, job: String? = nil) {
+        self.at = at
+        self.outcome = outcome
+        self.slot = slot
+        self.job = job
+    }
 }
 
 /// The durable per-job run state (`daemon-state.json`). Dates travel as
@@ -262,10 +288,52 @@ public struct DaemonRunRecord: Codable, Sendable, Equatable {
 public struct DaemonState: Codable, Sendable, Equatable {
     public var lastRuns: [String: Date]
     public var lastOutcomes: [String: DaemonRunRecord]
+    /// Jobs currently in flight (q-3 finding 1): written before the spawn and
+    /// cleared after the record, so a reader during a long job sees "running
+    /// since …", never a false "never". The facts roll-up read exactly that
+    /// false "never" while morning-facts was in flight.
+    public var running: [String: Date]
+    /// The bounded run history (q-10): one record per job run, oldest first.
+    /// `lastRuns`/`lastOutcomes` keep only the newest run per job, so a timeline
+    /// of the last few runs — the shape a blank morning needs — had nowhere to
+    /// live. Bounded by `historyCap` so a long-lived daemon cannot grow the state
+    /// file without limit.
+    public var history: [DaemonRunRecord]
 
-    public init(lastRuns: [String: Date] = [:], lastOutcomes: [String: DaemonRunRecord] = [:]) {
+    /// How many run records the history keeps; the oldest are dropped past it.
+    public static let historyCap = 50
+
+    /// How many of the newest history records the status table renders.
+    public static let historyDisplayCount = 5
+
+    public init(lastRuns: [String: Date] = [:], lastOutcomes: [String: DaemonRunRecord] = [:], running: [String: Date] = [:], history: [DaemonRunRecord] = []) {
         self.lastRuns = lastRuns
         self.lastOutcomes = lastOutcomes
+        self.running = running
+        self.history = history
+    }
+
+    /// Append one run record to the bounded history, oldest first, dropping the
+    /// oldest entries past `historyCap`.
+    public mutating func record(_ record: DaemonRunRecord) {
+        history.append(record)
+        if history.count > Self.historyCap {
+            history.removeFirst(history.count - Self.historyCap)
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey { case lastRuns, lastOutcomes, running, history }
+
+    /// Lenient decode: state files written before in-flight markers existed
+    /// have no `running` key, and a strict decode would classify the whole
+    /// state corrupt and re-fire every daily job (corvid-agent PR-#114
+    /// review, blocker 1). The same rule covers the q-10 `history` key.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lastRuns = try c.decode([String: Date].self, forKey: .lastRuns)
+        lastOutcomes = try c.decode([String: DaemonRunRecord].self, forKey: .lastOutcomes)
+        running = try c.decodeIfPresent([String: Date].self, forKey: .running) ?? [:]
+        history = try c.decodeIfPresent([DaemonRunRecord].self, forKey: .history) ?? []
     }
 
     public enum Load: Sendable, Equatable {
@@ -388,183 +456,6 @@ public struct DaemonLock {
     }
 }
 
-// MARK: - runner
-
-/// The outcome of driving one job, for logging and state.
-public struct DaemonJobResult: Sendable, Equatable {
-    public let job: String
-    public let seat: String
-    public let schedule: String
-    public let outcome: String
-    /// Fixed reason class for the log line (REQ-daemon-6): seat-unresolved,
-    /// spawn-failed, wait-failed, daemon-error, unknown — never seat output.
-    public let reason: String?
-    /// Bounded, single-line detail for `daemon-state.json` only; never logged.
-    public let detail: String?
-
-    public init(job: String, seat: String, schedule: String, outcome: String, reason: String? = nil, detail: String? = nil) {
-        self.job = job
-        self.seat = seat
-        self.schedule = schedule
-        self.outcome = outcome
-        self.reason = reason
-        self.detail = DaemonJobResult.sanitize(detail)
-    }
-
-    /// Single-line, bounded: the state file must stay parseable and the
-    /// detail must never carry a seat's multi-line output.
-    static func sanitize(_ text: String?) -> String? {
-        guard var t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
-        t = t.replacingOccurrences(of: "\r\n", with: " ")
-            .replacingOccurrences(of: "\n", with: " ")
-            .replacingOccurrences(of: "\r", with: " ")
-        if t.count > 200 { t = String(t.prefix(200)) + "…" }
-        return t
-    }
-
-    /// The one log line for this run (REQ-daemon-6: timestamp, job, seat,
-    /// schedule, outcome, fixed reason class — never task text, cwd, seat
-    /// output, or environment).
-    public func logLine(now: Date = Date()) -> String {
-        let formatter = ISO8601DateFormatter()
-        var line = "\(formatter.string(from: now)) job=\(job) seat=\(seat) schedule=\(schedule) outcome=\(outcome)"
-        if let reason, !reason.isEmpty { line += " reason=\(reason)" }
-        return line
-    }
-}
-
-/// Drives due jobs through the harness trait: resolve the seat, spawn it with
-/// the job's task, wait, record, log. Generic over the harness so tests drive
-/// the real runner with a stub (REQ-daemon-7).
-public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptions == HarnessSpawnOptions {
-    public let config: DaemonConfig
-    public let harness: H
-    public let stateURL: URL
-    public let logURL: URL?
-    /// Per-job wait bound; a hung seat fails the run instead of blocking the
-    /// loop forever (plan: risks).
-    public let jobTimeout: TimeInterval
-    public let env: [String: String]
-
-    public init(
-        config: DaemonConfig,
-        harness: H,
-        stateURL: URL,
-        logURL: URL? = nil,
-        jobTimeout: TimeInterval = 3600,
-        env: [String: String] = ProcessInfo.processInfo.environment
-    ) {
-        self.config = config
-        self.harness = harness
-        self.stateURL = stateURL
-        self.logURL = logURL
-        self.jobTimeout = jobTimeout
-        self.env = env
-    }
-
-    /// Evaluate due jobs once and run them sequentially. Returns one result
-    /// per job actually run (empty when nothing is due). A job that fails
-    /// (unknown seat, spawn error, timeout, blocked/error outcome) is
-    /// recorded and logged; the remaining jobs still run (REQ-daemon-1).
-    @discardableResult
-    public func runOnce(now: Date = Date(), calendar: Calendar = .current) throws -> [DaemonJobResult] {
-        var state: DaemonState
-        switch DaemonState.loadClassified(url: stateURL) {
-        case .loaded(let loaded): state = loaded
-        case .missing: state = DaemonState()
-        case .corrupt:
-            // TOB-6: say so plainly, then start fresh — a silently-empty state
-            // would re-fire every job whose time had passed.
-            appendLog(DaemonJobResult(job: "-", seat: "-", schedule: "-", outcome: "state-corrupt", reason: "starting-fresh").logLine(now: now))
-            state = DaemonState()
-        }
-        let due = DaemonScheduler.dueJobs(now: now, calendar: calendar, jobs: config.jobs, lastRuns: state.lastRuns)
-        var results: [DaemonJobResult] = []
-        for job in due {
-            let result = runJob(job, now: now)
-            state.lastRuns[job.name] = now
-            state.lastOutcomes[job.name] = DaemonRunRecord(at: now, outcome: result.outcome)
-            results.append(result)
-            appendLog(result.logLine(now: now))
-            // Save after every job: a crash mid-run keeps finished jobs recorded.
-            try state.save(url: stateURL)
-        }
-        return results
-    }
-
-    private func appendLog(_ line: String) {
-        guard let logURL, let data = (line + "\n").data(using: .utf8) else { return }
-        if let handle = try? FileHandle(forWritingTo: logURL) {
-            try? handle.seekToEnd()
-            try? handle.write(contentsOf: data)
-            try? handle.close()
-        } else {
-            try? data.write(to: logURL)
-        }
-    }
-
-    private func runJob(_ job: DaemonJob, now: Date) -> DaemonJobResult {
-        let seat: SeatsSeat
-        do {
-            seat = try SeatsConfig.resolve(
-                name: job.seat,
-                inHome: SeatsConfig.configHome(in: env),
-                env: env["TOB_SEATS"]
-            )
-        } catch {
-            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "seat-unresolved", detail: plainReason(error))
-        }
-        let options = HarnessSpawnOptions(
-            background: true,
-            timeout: jobTimeout,
-            labels: ["tob-daemon-job": job.name],
-            template: seat.template,
-            sessionTag: "tob-daemon-\(job.name)"
-        )
-        let cwdURL = job.cwd.isEmpty ? nil : URL(fileURLWithPath: (job.cwd as NSString).expandingTildeInPath, isDirectory: true)
-        let turn: H.TurnHandle
-        do {
-            (_, turn) = try harness.spawn(
-                name: AgentCommandHarness.spawnName(for: seat),
-                task: job.task,
-                cwd: cwdURL,
-                options: options
-            )
-        } catch {
-            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "spawn-failed", detail: plainReason(error))
-        }
-        do {
-            let outcome = try harness.wait(turn, timeout: jobTimeout)
-            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: outcomeWord(outcome), detail: outcomeDetail(outcome))
-        } catch {
-            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "wait-failed", detail: plainReason(error))
-        }
-    }
-
-    private func outcomeWord(_ outcome: Outcome) -> String {
-        switch outcome {
-        case .done: return "done"
-        case .blocked: return "blocked"
-        case .error: return "error"
-        case .message: return "message"
-        case .noTurn: return "no-turn"
-        case .unobserved: return "unobserved"
-        }
-    }
-
-    private func outcomeDetail(_ outcome: Outcome) -> String? {
-        switch outcome {
-        case .error(let reason), .message(let reason): return reason
-        default: return nil
-        }
-    }
-
-    private func plainReason(_ error: Error) -> String {
-        if let daemonError = error as? DaemonError { return daemonError.description }
-        if let seatsError = error as? SeatsError { return seatsError.description }
-        return String(describing: error)
-    }
-}
 // MARK: - core (the command's testable heart)
 
 /// The pieces `tob daemon` is made of, separated so tests drive the real
@@ -649,9 +540,29 @@ public enum DaemonCore {
         }
         var lines = [column("JOB", 20) + column("SEAT", 18) + column("SCHEDULE", 14) + column("LAST RUN", 22) + "OUTCOME"]
         for job in config.jobs.sorted(by: { $0.name < $1.name }) {
-            let last = state.lastRuns[job.name].map { formatter.string(from: $0) } ?? "never"
-            let outcome = state.lastOutcomes[job.name]?.outcome ?? "-"
+            // A job in flight reads "running since …", never a false "never"
+            // (q-3 finding 1: the facts roll-up read "never" for a job that
+            // was mid-run).
+            let last: String
+            if let started = state.running[job.name] {
+                last = "running since " + formatter.string(from: started)
+            } else {
+                last = state.lastRuns[job.name].map { formatter.string(from: $0) } ?? "never"
+            }
+            let outcome = state.running[job.name] != nil ? "running" : (state.lastOutcomes[job.name]?.outcome ?? "-")
             lines.append(column(job.name, 20) + column(job.seat, 18) + column(job.schedule, 14) + column(last, 22) + outcome)
+        }
+        // q-10 (b): the recent runs, oldest first, with their real finish times,
+        // jobs and outcomes. An empty history adds nothing, so a state file from
+        // before the history keeps the table it always had.
+        let recent = Array(state.history.suffix(DaemonState.historyDisplayCount))
+        if !recent.isEmpty {
+            lines.append("")
+            lines.append("recent runs (last \(recent.count) of \(state.history.count)):")
+            for record in recent {
+                let slot = record.slot.map { " slot " + formatter.string(from: $0) } ?? ""
+                lines.append("  \(formatter.string(from: record.at))  \(record.job ?? "-")  \(record.outcome)\(slot)")
+            }
         }
         return lines.joined(separator: "\n")
     }

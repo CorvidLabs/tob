@@ -6,8 +6,10 @@ text-to-speech, and provider profiles for any OpenAI-compatible endpoint —
 oMLX, Ollama, llama.cpp, or one explicitly configured cloud host.
 
 Built for people who run AI agents locally and want one tool that keeps the
-notes, the tasks, and the media generation on their own machine — nothing
-phones home, and nothing here needs a paid API.
+notes, the tasks, and the media generation on their own machine. tob does not
+send those notes anywhere you did not configure. Image and voice models are
+downloaded on first use. A cloud model is used only when a seat is explicitly
+pointed at one.
 
 ## Why tob exists (kaizen)
 
@@ -29,8 +31,10 @@ compound. tob is that philosophy made executable:
   resumable. A stranger can pick up any piece of work from the records alone.
 
 The stranger test is the bar: someone who has never seen this machine should
-be able to install tob, seat a party of local models, and verify every claim
-in this README from the repository's own records.
+be able to install tob, use the standalone verbs below, and check those
+claims against the repository's own records. Seating a party needs a local
+model server and Herdr (`hc`). Herdr is a private tool and is not in this
+repository, so a clone alone cannot seat a party.
 
 **Works standalone:** `tob quest`, `tob vault`, `tob context`, `tob voice
 speak`, `tob env`, `tob projects`, `tob log`. **Needs the rest of the stack**
@@ -48,7 +52,7 @@ Requirements: macOS 15 or later (Apple Silicon) with Swift 6.2 or newer (the pin
 ```sh
 git clone https://github.com/CorvidLabs/tob.git
 cd tob
-fledge run install        # builds in release mode and installs to ~/.local/bin/tob
+fledge run install        # release build, install to ~/.local/bin, copy the Pi extensions; restarts the macOS dashboard agent if it is already installed
 tob --version
 ```
 
@@ -78,16 +82,19 @@ Make sure `~/.local/bin` is on your `PATH`. Then:
 tob env                   # print this machine's tooling summary
 ```
 
-## Quickstart: `tob onboard` in five minutes
+## Quickstart
 
-**Prerequisites:** an [oMLX](docs/OMLX.md) server reachable at
+**Standalone, no model server:** `tob quest`, `tob vault`, `tob context`,
+`tob env`, `tob projects`, and `tob log`.
+
+**A seated party** needs an [oMLX](docs/OMLX.md) server reachable at
 `http://127.0.0.1:8000` (any OpenAI-compatible local server works for the
-provider check; the seated defaults assume oMLX model ids), and a local agent
-CLI installed as `hc` (herdr-core — a private CorvidLabs repo, not distributed
-with tob; not needed for the standalone verbs below). The seats `tob onboard` writes reference oMLX model
+provider check; the seat defaults assume oMLX model ids) and a local agent
+CLI installed as `hc` (herdr-core, a private CorvidLabs repo, not distributed
+with tob). The seats `tob onboard` writes reference oMLX model
 ids (`GLM-5.3-Flash-oQ4e-mtp`, `Qwen4-35B-A3B-oQ6e-mtp`, `Ternary-Bonsai-2.5-27B-mlx-2bit`) with
-harness `herdr` — edit `~/.config/tob/tob.toml` to match your own models and
-harness. `tob quest` and `tob vault` work without any of this.
+harness `herdr`. Edit `~/.config/tob/tob.toml` to match your own models and
+harness. Without `hc` and a running server, `tob onboard` cannot finish.
 
 With nothing but the binary, try the standalone verbs first — no oMLX, no hc:
 
@@ -98,9 +105,11 @@ tob vault find 'first note'        # regex search over agents/
 tob quest new "learn tob"          # open a quest — one goal, subquests beside it
 ```
 
-One command then takes that Mac to a working seated party in under five
-minutes: the doctor checks, the seats template write, the first real quest
-through the real backend, the witnessed XP row, and the ledger verify.
+When those two prerequisites are already installed, `tob onboard` runs the
+doctor, writes the seat template, drives one real quest through the real
+backend, records the witnessed XP row, and verifies the ledger. The command
+prints the elapsed time against a five-minute budget. It does not install
+oMLX or Herdr for you.
 
 ```sh
 tob onboard            # doctor → seats write → first quest → witnessed XP row → ledger verify
@@ -195,7 +204,7 @@ tob projects              # list known local projects
 
 tob vault find 'raven'    # full-text search of the agent vault
 tob vault new inbox "…"   # write a new note
-tob vault sync            # rebuild the index and commit inside agents/ (never pushes; push is the separate `tob vault push`, Leif's call)
+tob vault sync            # rebuild the index and commit inside agents/ (never pushes; `tob vault push` is a separate command)
 
 tob context               # today's cross-project briefing
 tob context remember "… " # remember a fact (per-domain .md memory)
@@ -203,7 +212,7 @@ tob context remember "… " # remember a fact (per-domain .md memory)
 tob quest new "Ship X"    # one goal per quest; subquests for worker resets
 tob quest handoff q-1     # print goal, status, open subquests, handoff note
 
-tob image generate "a raven on a Mac Studio" --model flux-schnell
+tob image generate "a raven on a branch" --model flux-schnell
 tob image 3d input.png --restyle "a shaded 3D-toy render of a baby bird"
 tob voice speak "hello world"
 
@@ -227,7 +236,8 @@ tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 | `tob context [show\|remember\|recall\|list-domains]` | Durable per-domain memory + briefing |
 | `tob quest <new\|side\|sub\|list\|handoff\|loop\|log\|done\|sub-done\|block>` | Tob quests — see [docs/QUEST.md](docs/QUEST.md) |
 | `tob agent status` (roster, text) and `tob agent <seat> status [--json] [--ascii] [--scorecard <path>] [--profile <path>]` (per-seat panel; flags bind to the name-first form — bare `tob agent status --json` refuses: the token is taken as a seat name) | Character panels from the user seats roster (`~/.config/tob/tob.toml`, `TOB_SEATS`; missing/empty → honest empty roster), scorecard + quest evidence, live agent seats, and the party DPS (combined generation tok/s of live seats + per-character averages; read-only, XP display-only; `--profile` reads the `character_config:` level-curve config from a profile's front matter (award sizes are fixed in the binary); when the ledger is the award source the panel says unverified until evidence is cross-checked against artifacts) |
-| `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr or the Swift rune backend) |
+| `tob harness run <seat> "<task>"` | Run one task on a configured seat through a harness backend (herdr or the Swift rune backend); refused with a plain message when the `[agents] max_live` concurrency cap is set and the live count is at or over it |
+| `tob agents` | List the live agents from the daemon's rune sessions and herdr terminals (each source degrades honestly and independently), plus the `[agents] max_live` cap and headroom when set |
 | `tob agent <name> send "<text>"` | Send one turn to a seated agent through the harness trait (spawn-if-needed, text sent once, `--timeout` default 600s; unknown names refuse naming the seats file) |
 | `tob agent <name> stop` | Stop only that seat's live session (other seats' sessions survive) |
 | `tob agent <name> do quest <id>` | Drive the quest's assigned worker seat through the quest goal (unknown quests print why; spawn-if-needed) |
@@ -239,6 +249,7 @@ tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
 | `tob hc …` | Forward to Herdr Core (agent terminals); `tob hc -- --help` for its flags |
 | `tob omlx status [--range <r>] [--json]` | Local oMLX server report (no secrets) |
+| `tob omlx usage [--range <r>] [--json]` | Record one idempotent JSON row per (day, model) into the daily usage history (`$TOB_USAGE` overrides the directory) |
 | `tob dashboard <install\|open\|run\|uninstall>` | The live one-screen HTML status page |
 | `tob guide [topic]` | Copy-pasteable reference (hi, specsync, chough, models) |
 | `tob state` | Confirm AppState is wired in |
@@ -247,9 +258,10 @@ tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 
 `tob agent status` computes XP from evidence: scorecard rows and the
 append-only ledger at `~/.local/share/tob/ledger/events.jsonl` (`tob ledger
-list`, `tob ledger verify`). Award sizes are fixed in the binary (completion
-40xp, review verdict 15xp, scorecard sample 0, usage 2xp) and are never read
-from a profile. The panel itself runs the same hash-chain verify `tob ledger
+list`, `tob ledger verify`). Award sizes ship as binary defaults (completion
+40xp, review verdict 15xp, scorecard sample 0, usage 2xp) and the
+operator-tweakable weights live in `~/.config/tob/xp.toml` (see below). The
+panel itself runs the same hash-chain verify `tob ledger
 verify` runs and shows whether the chain held (`hash chain verified` /
 `unverified`); a verify pass proves the rows were not tampered with since tob
 wrote them — it is a tripwire beside the ledger, not an anchor an agent
@@ -257,6 +269,44 @@ cannot rewrite. The stored head hash sits in the same directory as the ledger
 with the same access; `tob ledger verify` re-walks the hash chain against it
 and catches last-row edits, truncation, forged appends and whole-file
 replacement.
+
+### Agent XP: the classic curve and the four weighted sources
+
+Leif, 2026-12-10: the XP becomes "a mixture of requests, tokens per second,
+and confidence of the change, and also using Tob itself", tweakable, with
+big leveling curves so hard-working agents level up. The level curve
+defaults to the **classic** big curve (RPG-style exponential thresholds, cap
+99, level 1 at 0 xp); `curve: sqrt` (v0's `floor(sqrt(xp/100))`) stays valid
+via a profile's `character_config:`. The four weights live in
+`~/.config/tob/xp.toml` — a missing file means these shipped defaults:
+
+```toml
+[sources.requests]        # oMLX requests attributed through the roster's
+xp_per = 1                # unique model ids; a model shared by two seats
+daily_cap = 200           # (e.g. bonsai + bonsai-review) pays nobody
+
+[sources.tokens_per_second]  # the seat's OWN session rate only; a borrowed
+xp_per_10 = 1             # rate pays nothing; a null rate is null, not zero
+cap_per_turn = 20
+
+[sources.confidence]      # scales a witnessed change award from the floor
+floor = 0.25              # (a real attempt) to the full award (40/15),
+full_at = 0.90            # reaching full at confidence 0.90; an event with
+                          # no recorded confidence keeps the full award
+
+[sources.tob_use]         # the usage award and its UTC-day cap
+xp_per_command = 2
+daily_cap = 0   # 0 = no daily cap (Leif, 2026-12-11: "unlock it")
+
+[names]                   # aliases old evidence names to current seats;
+qwen38 = "qwen4"          # an explicit [names] table replaces this map
+flint = "bonsai"
+```
+
+An unknown `[sources.<name>]` table is a plain error naming the name. The
+panel shows the four source bars (requests, tok/s, confidence, tob-use),
+each still naming where its number came from. XP stays display-only: a level
+never changes what a command does.
 
 ### Usage XP (source 5): agents earn by correct tob usage
 
@@ -278,8 +328,10 @@ TOB_AS=bonsai tob quest done q-3-1    # same via the environment variable
   character (`~/.config/tob/tob.toml` roster); a mistyped seat earns nothing.
 - **One award per (seat, verb, target)** — repeating the same write pays
   once; a distinct target pays again.
-- **20 paid rows per UTC day** — row 21 records the honest 0-XP row, marked
-  **capped** in `tob ledger list` and the panel; XP stays display-only.
+- **No daily cap by default** (Leif, 2026-12-11: "unlock it" — a 24/7 agent
+  is not to be discouraged); a positive `daily_cap` in xp.toml still records
+  the honest 0-XP row past it, marked **capped** in `tob ledger list`
+  and the panel; XP stays display-only.
 | `tob log [--level <level>] <message>` | Emit a Scribe log line |
 
 > `chough`, `specsync` and `hi` are separate binaries and are **not** forwarded
@@ -324,8 +376,8 @@ changes.
 ## Image generation
 
 Seven local models: sd15, sdxl, sdxl-turbo, flux-schnell, flux-dev,
-qwen-image, qwen-image-2.1 (about 178 GB in the Hugging Face cache on this
-Mac). Outputs go to `~/Pictures/TOB/image/`. Two backends: `--backend
+qwen-image, qwen-image-2.1. The larger checkpoints are multi-gigabyte
+downloads. Outputs go to `~/Pictures/TOB/image/`. Two backends: `--backend
 diffusers` (default) and `--backend comfyui` for sd15/sdxl/sdxl-turbo through
 a local ComfyUI server.
 
@@ -336,9 +388,9 @@ Sample outputs (committed under `docs/images/`):
 | sd15 | "a cat" | ![sd15 cat](docs/images/sd15-cat.png) |
 | sdxl | "a cat" | ![sdxl cat](docs/images/sdxl-cat.png) |
 | sdxl-turbo | "a cat" | ![sdxl-turbo cat](docs/images/sdxl-turbo-cat.png) |
-| flux-schnell | "a raven on a Mac Studio" | ![flux-schnell raven](docs/images/flux-schnell-raven.png) |
-| flux-dev | "a raven on a Mac Studio" | ![flux-dev raven](docs/images/flux-dev-raven.png) |
-| qwen-image | "a raven on a Mac Studio" | ![qwen-image raven](docs/images/qwen-image-raven.png) |
+| flux-schnell | "a raven on a branch" | ![flux-schnell raven](docs/images/flux-schnell-raven.png) |
+| flux-dev | "a raven on a branch" | ![flux-dev raven](docs/images/flux-dev-raven.png) |
+| qwen-image | "a raven on a branch" | ![qwen-image raven](docs/images/qwen-image-raven.png) |
 
 > qwen-image loads in `float32` on Apple Silicon (MPS) — `float16` produced
 > corrupt output. Use `float16` only on non-MPS hardware.
@@ -351,10 +403,10 @@ to 53–77%. See [docs/COMFYUI.md](docs/COMFYUI.md).
 
 ## The model orchestra
 
-Locally-hosted oMLX models on this Mac at `http://127.0.0.1:8000/v1`: three
-models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B),
-each with a 256K window, running as orchestrator, reviewers, checker and worker
-seats. The roster is the config file `team.toml` in the tob config directory —
+A local oMLX server, by default `http://127.0.0.1:8000/v1`. The example roster
+is three model families (GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B)
+used as orchestrator, reviewers, checker, and worker. The roster is the config
+file `team.toml` in the tob config directory —
 seat swaps are config edits; `tob guide models` and `tob omlx status` print the
 current team, the inventory and measured context windows are in
 [docs/MODELS.md](docs/MODELS.md), and the oMLX service itself (keys, SSD cache,

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "dashboard-coordinator-node-renders-the-roster-orchestrator",
+  "implementation_commit": "29a5fbb3f59a6de190363b946a315496b5f697c6",
+  "implementation_tree": "3a4aa7817fca9791a56ec8fb7df1519035703dfa",
+  "contract_digest": "cbc1bf1cf576f0c94b45f4507f910338bfdeecc5b1046bcfe0a25b95c002032d",
+  "workspace_digest": "98395a15c95e51ee136b84c26e1a0a0c46dae265f7b280c4e402c2ea2d8641c0",
+  "closing_digest": "abe6b9920336b03b1138569702ce461eca0fd7caf5b6d3890a4c31aced89b05a",
+  "review_digest": "c8c9168c81e8efaca1bece14d62302c7c7946ac9a3b8c588c8e6b0551f7cb34d",
+  "finalization_digest": "bb000ca195e0b6099c7129c91aedf54fd979123db3286066161e62ea5071eb86",
+  "timestamp": 1796949040
+}

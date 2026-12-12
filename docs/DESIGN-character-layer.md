@@ -36,7 +36,7 @@ Characters are the **agent identities tob already knows**:
 
 `~/.config/tob/characters.toml` maps character → evidence sources (agent id,
 herdr template, provider model id, vault folder). Default characters are the
-seated models (glm53, qwen38, flint) + any agent a user names.
+seated models (glm, qwen, bonsai) + any agent a user names.
 
 ## 3. The `character:` front-matter block (computed, cached)
 
@@ -175,7 +175,7 @@ number appears here.)
   box-drawing and emoji glyphs; a strict-ASCII fallback is a Leif decision
   for the implementation slice.
 - **Parties** are quests with 2+ assigned workers (from `tob quest` state).
-- **Guilds** are repos/orgs (CorvidLabs = a guild; Kia's studio = allied).
+- **Guilds** are repos/orgs (CorvidLabs = a guild; a second studio = allied).
 - The dashboard's scorecard heatmap becomes the guild roster page.
 
 For **installed users**, the panel reads computed character state from a
@@ -403,16 +403,27 @@ the writer) prints exactly these citations.
 v0 (q-18, merged) ships the sheet layout this section pins; the depth slice
 adds the per-stat provenance lines, the `tests` stat, and `--profile`, and
 changes nothing else about the layout. `tob agent status` prints one line per
-seated character, then `computed from <scorecard path> (<n> rows)`;
-`--panel <name>` renders the full sheet; `--ascii` swaps the box-drawing and
+seated character, then one provenance line whose clauses stay separate
+(q-5 finding 4): `scorecard: <seat> <scorecard path> (<n> rows)` naming a
+seated character that really has a scorecard — or `scorecard: none (no seated
+character has <tob workspace>/docs/evidence/<seat>-scores.jsonl)` when none
+does — then, when the ledger carried rows, `ledger: <ledger path> (<m> rows) ·
+witnessed <w> · unwitnessed <u>` plus a count of the ledger rows whose actor is
+not on the roster (`<k> of <m> rows name an actor off the roster (<actor> <n>, …)`),
+because XP is awarded only where a row's actor equals a roster id and those
+rows otherwise pay nobody in silence; `--panel <name>` renders the full sheet;
+`--ascii` swaps the box-drawing and
 block glyphs for strict ASCII (the §5 fallback flag; default keeps the
 box-drawing form); `--json` prints one sorted-key JSON object per command
-(TOB-8). Scorecards come from `--scorecard <path>` (repeatable; default
-`<tob workspace>/docs/evidence/flint-scores.jsonl`); stored blocks, when
+(TOB-8). Scorecards come from `--scorecard <path>` (repeatable; default one
+file per seated character, `<tob workspace>/docs/evidence/<seat>-scores.jsonl`
+— q-5 finding 4 replaced the single hard-coded `qwen4-scores.jsonl`, which left
+every other seat's evidence unread and made the provenance line print the first
+roster character's empty source); stored blocks, when
 present, live flat at `$TOB_CHARACTERS/<id>.json` (default
 `~/.local/share/tob/characters/`, §6 A8) and drive the stale `⚠` marker only.
-Seated characters are the hard-coded local team (`glm53`, `qwen38`,
-`flint`); `--profile <path>` (depth) reads the `character_config:` block from
+Seated characters are the local team from the seats config (`glm`, `qwen`,
+`bonsai`); `--profile <path>` (depth) reads the `character_config:` block from
 that profile's front matter (per §11.1) and drives the computation — it does
 not change who is seated.
 

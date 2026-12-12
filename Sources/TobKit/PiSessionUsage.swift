@@ -186,3 +186,76 @@ public enum PiSessionUsageSampler {
         return String(line.prefix(200))
     }
 }
+
+extension PiSessionUsageSampler {
+    /// The session a terminal created at `anchor` drives (per-terminal
+    /// tok/s for terminals that share a cwd; q-3 finding 3): the header
+    /// start nearest the anchor within ±5s (clock skew); otherwise the
+    /// earliest start after anchor + 5s. Nil when no session started at or
+    /// after anchor - 5s (the caller then falls back to newest-writer).
+    public static func sessionStartingClosestAfter(
+        cwd: URL,
+        anchor: Date,
+        sessionsRoot: URL? = nil
+    ) -> URL? {
+        let root = sessionsRoot ?? Self.sessionsRoot()
+        let dir = root.appendingPathComponent(slug(forCwdPath: cwd.standardizedFileURL.path), isDirectory: true)
+        guard let entries = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return nil }
+        // pi writes headers with `new Date().toISOString()` — always
+        // fractional seconds (`2026-12-10T17:00:00.123Z`). A default
+        // ISO8601DateFormatter returns nil for those, so try the fractional
+        // shape first and the plain shape second (corvid-agent, PR #115).
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let plain = ISO8601DateFormatter()
+        // Closest start wins (Grok round 5, q-8): the session whose header
+        // timestamp is nearest the terminal's anchor, within the 5-second
+        // skew window. The merged #115 predicate kept the EARLIEST header
+        // with started >= anchor - 5s, so a session begun up to 5s BEFORE
+        // the terminal beat the terminal's own later session — a borrowed
+        // rate with the old shape. Nearest-start keeps the skew tolerance
+        // (a session starting 1s before its terminal is still its own) while
+        // beyond +5s the earliest later start wins (no upper bound: pi may
+        // launch long after hc made the terminal).
+        var best: (URL, Date)?
+        var later: (URL, Date)?
+        for entry in entries where entry.pathExtension == "jsonl" {
+            // Read only the first line: sessions run to many MB and this
+            // runs per pi terminal per party sample (corvid-agent, PR #115).
+            guard let line = Self.firstLine(of: entry),
+                  let data = line.data(using: .utf8),
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  object["type"] as? String == "session",
+                  let stamp = object["timestamp"] as? String else { continue }
+            guard let started = fractional.date(from: stamp) ?? plain.date(from: stamp) else { continue }
+            let delta = started.timeIntervalSince(anchor)
+            if abs(delta) <= 5 {
+                // Inside the skew window the NEAREST start wins.
+                if best == nil || abs(delta) < abs(best!.1.timeIntervalSince(anchor)) {
+                    best = (entry, started)
+                }
+            } else if delta > 5 {
+                // Beyond +5s the earliest still matches (no upper bound): pi
+                // may launch long after hc created the terminal, and that
+                // session is the terminal's own — dropping it here would fall
+                // back to newest-writer in a shared cwd, the borrowed rate
+                // #115 removed (corvid-agent, PR #123 round 2).
+                if later == nil || started < later!.1 { later = (entry, started) }
+            }
+        }
+        return best?.0 ?? later?.0
+    }
+
+    /// The file's first line, bounded: at most one 4 KB chunk, cut at the
+    /// first newline (a session header is ~200 bytes). The cut happens on
+    /// the newline BYTE before decoding — a message line's multi-byte
+    /// character straddling the 4 KB edge must not make the whole chunk
+    /// invalid UTF-8 and drop the header (corvid-agent, PR #115).
+    private static func firstLine(of url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let chunk = try? handle.read(upToCount: 4096), !chunk.isEmpty else { return nil }
+        let end = chunk.firstIndex(of: UInt8(ascii: "\n")) ?? chunk.endIndex
+        return String(data: chunk[chunk.startIndex..<end], encoding: .utf8)
+    }
+}

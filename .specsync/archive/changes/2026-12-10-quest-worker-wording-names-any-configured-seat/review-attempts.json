@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "quest-worker-wording-names-any-configured-seat",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "c3e712d25ec498e21214fd648ccc74c19a48561a",
+      "contract_digest": "f4384defa779dd4ac283af482d29ca759462b3bc7be47c819cec44fe8161c997",
+      "execution_digest": "6260db16ad4b47679d4af9dac4d66ab47b7d7adcb21a006a112838ec3d4cf572",
+      "workspace_digest": "7cb24f19f056f84d663335b60e86655bdab56b5a59d7fd89f03a7ed0a060d9bb",
+      "timestamp": 1796925065
+    }
+  ]
+}

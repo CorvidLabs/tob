@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "dashboard-daemon-runs-panel",
+  "implementation_commit": "b69d544d47711c0002b9b639ec15a2c029371ebc",
+  "implementation_tree": "b4ef9fe889c515efc9e7482cc2221937b9778a61",
+  "contract_digest": "6197399895eccfabd5cda043f2f3230b953d3f3b9ee7472e799ac2f2cce4bf23",
+  "workspace_digest": "59ab74c3c2f36b23ced1c640a8adc0df228407a08dc11335e19f9b690e34e980",
+  "closing_digest": "af0031446030be175e7861531cbcdcb2bc1e172c89e29ecce124387b161da893",
+  "review_digest": "ee86d7613eb88c1653cdebbd147e5492c2509c4a1cb57f227abca6f00c1db42f",
+  "finalization_digest": "1faef61116ec6685140a97857b7ee12a1b1de70b148d97c28a01f6714cc53416",
+  "timestamp": 1796940235
+}

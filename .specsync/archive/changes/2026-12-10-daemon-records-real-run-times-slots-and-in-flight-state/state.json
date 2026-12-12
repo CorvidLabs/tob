@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 2,
+  "workflow_origin_version": 2,
+  "id": "daemon-records-real-run-times-slots-and-in-flight-state",
+  "slug": "daemon-records-real-run-times-slots-and-in-flight-state",
+  "title": "Daemon-records-real-run-times-slots-and-in-flight-state",
+  "description": "daemon-records-real-run-times-slots-and-in-flight-state",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "4fe3837b3874a7dfcff45742eab61949887192a8",
+  "created_at": 1796887661,
+  "updated_at": 1796912428,
+  "affected_specs": [
+    "daemon"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Daemon.swift",
+    "Tests/TobKitTests/DaemonTests.swift",
+    "specs/daemon/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "lastRuns stamps the real finish time (two jobs in one tick read apart, not identical); each run records its schedule slot and the already-done check compares slots (a catch-up finishing before its slot does not double-fire); an in-flight job renders 'running since <time>' + outcome 'running' in the status table, never a false 'never'; old state files without slots keep working"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

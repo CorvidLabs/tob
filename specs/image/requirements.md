@@ -19,8 +19,8 @@ the fixed table order `sd15`, `sdxl`, `sdxl-turbo`, `flux-schnell`, `flux-dev`,
 `qwen-image`, `qwen-image-2.1`. For each it SHALL show: the CLI name, label, size, notes,
 the Hugging Face repo, the `gated` flag, and the `installed` flag (whether the model is
 already in the Hugging Face cache). The table is headed by a pointer to
-`research/image-gen.md` and closed by the note that the 512 GB of RAM makes all models
-feasible and disk/download size is the binding constraint.
+`research/image-gen.md` and closed by the note that on a unified-memory Mac all models
+are feasible and disk/download size is the binding constraint.
 
 Acceptance criteria:
 - Text form: two lines per model (name/label/size/notes, then `repo: … · gated: yes|no ·

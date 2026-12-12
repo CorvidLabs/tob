@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "daemon-job-terminal-cleanup",
+  "slug": "daemon-job-terminal-cleanup",
+  "title": "Daemon-job-terminal-cleanup",
+  "description": "daemon-job-terminal-cleanup",
+  "kind": "feature",
+  "state": "archived",
+  "canonical_applied": true,
+  "base_commit": "07b7db377983351c01289eeb7ee26f28147d467d",
+  "created_at": 1796973464,
+  "updated_at": 1797002564,
+  "affected_specs": [
+    "daemon"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Daemon.swift",
+    "Sources/TobKit/DaemonJobResult.swift",
+    "Tests/TobKitTests/DaemonTests.swift",
+    "specs/daemon/requirements.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "After a settled daemon job run (any wait outcome) the harness records a kill of the spawned session; a wait failure also kills; a kill failure never changes the recorded outcome; a spawn failure kills nothing and writes one sanitized stderr line naming the job and the error, with no task text; swift test pins all of these (DaemonTests, stub harness)"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

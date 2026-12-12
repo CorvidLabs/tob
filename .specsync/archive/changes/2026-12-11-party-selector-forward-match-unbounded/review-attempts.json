@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "party-selector-forward-match-unbounded",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "7d3584147c6cb2df4f37347533ffab1ac3c98736",
+      "contract_digest": "2dfdb663a37a1a035b8f213ba5bc41e09fc43faf7009a141c29b0f671ec9abeb",
+      "execution_digest": "4b6e53592699db688d5af856233226ccd69289549f3b1b67ff772249ecb7248d",
+      "workspace_digest": "fa8bcdc2c642fddf9833af4ffe7b53ea2e129c1871af8811e5559f367daabf3e",
+      "timestamp": 1796947661
+    }
+  ]
+}

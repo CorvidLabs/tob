@@ -1,0 +1,86 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796880123,
+      "digest": "01b842664f3b0a49621118221074f08b7c52c340a2f7c70da8c246060075260f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "up-command-boots-the-self-driving-mac-daemon-launchd-keepalive-dashboard-launchagent-readiness-summary-tob-11-tob-13",
+        "title": "Up-command-boots-the-self-driving-mac-daemon-launchd-keepalive-dashboard-launchagent-readiness-summary-tob-11-tob-13",
+        "description": "up-command-boots-the-self-driving-mac-daemon-launchd-keepalive-dashboard-launchagent-readiness-summary-tob-11-tob-13",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/tob/Commands/Daemon.swift,specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": "tob up boots the self-driving Mac: daemon with launchd keepalive, dashboard agent, readiness summary (interview Q10, TOB-11/TOB-13)",
+        "acceptance_criteria": [
+          "Running tob up twice leaves one daemon, one dashboard agent, no duplicates; the readiness summary names daemon/dashboard/seats/jobs and exits non-zero naming failures"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes",
+          "spec_change": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "7619c04581518eca535b3462a085263f4555f0ef8b910e129ee55e305c9f1c3b"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-60": "d02b82ee82ad4a32af8cea29fc7c5a0a2a431c8738de1bf6f150dcf698347e96"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796883924,
+      "digest": "01b842664f3b0a49621118221074f08b7c52c340a2f7c70da8c246060075260f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "up-command-boots-the-self-driving-mac-daemon-launchd-keepalive-dashboard-launchagent-readiness-summary-tob-11-tob-13",
+        "title": "Up-command-boots-the-self-driving-mac-daemon-launchd-keepalive-dashboard-launchagent-readiness-summary-tob-11-tob-13",
+        "description": "up-command-boots-the-self-driving-mac-daemon-launchd-keepalive-dashboard-launchagent-readiness-summary-tob-11-tob-13",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/tob/Commands/Daemon.swift,specs/core/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": "tob up boots the self-driving Mac: daemon with launchd keepalive, dashboard agent, readiness summary (interview Q10, TOB-11/TOB-13)",
+        "acceptance_criteria": [
+          "Running tob up twice leaves one daemon, one dashboard agent, no duplicates; the readiness summary names daemon/dashboard/seats/jobs and exits non-zero naming failures"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes",
+          "spec_change": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "2d577392da567fc90592697a6fe0eb8d38aab7cfd4d0a98880f45ca55f993837"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796884554,
+      "digest": "024615919794ce9eb260563f99e503f1bf6aca443ab20e0d4d35e01fbc1fde32",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

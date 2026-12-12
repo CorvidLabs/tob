@@ -1,0 +1,50 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "tob",
+      "timestamp": 1796870189,
+      "digest": "04d828791bfea51bfbb7b1989e0468ff79614ec9459dc3cc373dbe73c60cbfc2",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "runner-policy-guard-parses-workflow-yaml-the-substring-grep-bypasses-are-real-grok-round-3-major-1",
+        "title": "Runner-policy-guard-parses-workflow-yaml-the-substring-grep-bypasses-are-real-grok-round-3-major-1",
+        "description": "runner-policy-guard-parses-workflow-yaml-the-substring-grep-bypasses-are-real-grok-round-3-major-1",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "ci"
+        ],
+        "affected_paths": [
+          ".github/workflows/ci.yml,.github/workflows/release.yml,scripts/runner-policy.py,specs/ci/ci.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": "Grok round-3 MAJOR 1: the guard's substring greps pass trees that violate both phases (quoted block lists, labels strings, folded scalars, matrix flows, .yaml glob, if:false decoys, comments); replace with a real YAML parse of jobs.*.runs-on that fails closed",
+        "acceptance_criteria": [
+          "All round-3 bypass shapes (quoted block list, folded scalar, matrix flow, .yaml, hosted job while private) fail the guard; current tree passes private / fails public with jobs named; unresolvable runs-on and missing parser fail closed"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no",
+          "spec_change": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "ci": "bad4084b3e4f04d0c1cfc7f8f8404723c0ddcc01daa70007a6412506ffc46ae1"
+      },
+      "approved_delta_bases": {
+        "ci: REQUIREMENT REQ-ci-1": "8ee515fa65788638f32d971061fcd56de782e53143b7165fc7cb716d4ffde99d"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1796870247,
+      "digest": "5ff2ed7952a407c219f6b187a7a321d00f629649c962e43c736273eaf03d6d89",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

@@ -32,6 +32,8 @@ files:
   - Sources/tob/Commands/ImageVoice.swift
   - Sources/tob/Commands/Omlx.swift
   - Sources/tob/Commands/Harness.swift
+  - Sources/tob/Commands/AgentsCommand.swift
+  - Sources/TobKit/AgentsLive.swift
   - Sources/tob/Commands/Dashboard.swift
   - Sources/tob/Commands/Show.swift
   - Sources/tob/Onboard.swift
@@ -58,6 +60,8 @@ files:
   - Sources/TobKit/Party.swift
   - Sources/TobKit/Council.swift
   - Sources/TobKit/EvidenceLedger.swift
+  - Sources/TobKit/EvidenceLedgerUsage.swift
+  - Sources/TobKit/XpSources.swift
   - Sources/TobKit/HarnessSessionStore.swift
   - Sources/TobKit/SeatsConfig.swift
 

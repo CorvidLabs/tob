@@ -1,0 +1,6 @@
+jobs:
+  x:
+    strategy:
+      matrix:
+        runner: ["self-hosted"]
+    runs-on: ${{ matrix.runner }}

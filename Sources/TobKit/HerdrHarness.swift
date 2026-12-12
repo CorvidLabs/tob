@@ -97,7 +97,17 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         }
 
         let plan = Self.launchPlan(from: decoded)
-        let outcome = plan.outcome
+        var outcome = plan.outcome
+        // Review of the round-4 fix: the run payload itself may not carry any
+        // blocked shape (the live evidence was an `hc get` capture). On a
+        // refused launch with no blocked shape, ask the terminal directly
+        // before settling an error — a trust-blocked terminal must settle
+        // `.blocked` (exit 9), never exit 1.
+        if case .error = outcome, decoded.firstMessage?.sent == false {
+            if Self.terminalIsBlocked(client: client, session: sessionID, environment: environment) {
+                outcome = .blocked
+            }
+        }
 
         try sessionStore.saveLaunch(session: sessionID, outcome: outcome, turn: plan.turn)
 
@@ -351,10 +361,8 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
 
     /// Map a decoded `hc run --json` onto the launch handle and the outcome to
     /// record for it (design §2.1): a refused launch (`first_message.sent == false`)
-    /// settles the launch handle as an error outcome carrying the refusal reason —
-    /// unless the terminal is already `blocked` (pi's trust dialog; hc refuses
-    /// to type into it), which settles `.blocked` and reaches the exit-9 branch
-    /// (Grok round-3 MAJOR 2); a launched turn comes back with its turn number and no recorded launch
+    /// settles the launch handle as an error outcome carrying the refusal reason;
+    /// a launched turn comes back with its turn number and no recorded launch
     /// outcome (the first send that starts work settles that turn); a plain
     /// command run has no launch turn and settles `.noTurn`.
     static func launchPlan(from decoded: HarnessRunResult) -> (turn: Int?, outcome: Outcome?) {
@@ -367,10 +375,13 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
                 // permission dialog — never auto-answered), the honest outcome
                 // is `.blocked`, not an error: `tob harness run` maps it to
                 // exit 9 with the seat, session id and cwd named (Grok
-                // dogfood round 3 MAJOR 2 — the live shape is sent:false with
-                // the terminal already blocked; the old mapping reported
-                // exit 1 and never reached the exit-9 branch).
-                if decoded.state == "blocked" {
+                // dogfood round 3 MAJOR 2 + round 4 MAJOR B — the live
+                // shape is sent:false with the terminal already blocked,
+                // under EITHER shape: top-level state "blocked", or the
+                // nested status.state "blocked" inside a top-level state
+                // "live". The old mappings reported exit 1 (error) and
+                // never reached the exit-9 branch.
+                if decoded.isBlocked {
                     outcome = .blocked
                 } else {
                     outcome = .error(firstMessage.reason ?? "the launch was refused")
@@ -383,6 +394,18 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             outcome = .noTurn
         }
         return (turn, outcome)
+    }
+
+    /// Ask the terminal itself whether it is blocked on a permission dialog
+    /// (`hc get <session> --json`): top-level state or nested status.state.
+    /// Any failure (hc down, unparsable) is a plain "not blocked" — the
+    /// caller keeps the refusal error it already has.
+    static func terminalIsBlocked(client: HcClient, session: String, environment: [String: String]) -> Bool {
+        guard let result = try? client.run(["get", session, "--json"], environment: environment),
+              result.exitCode == 0,
+              let terminal = try? JSONDecoder().decode(HarnessTerminal.self, from: Data(result.standardOutput.utf8))
+        else { return false }
+        return terminal.state == "blocked" || terminal.status?.state == "blocked"
     }
 
     private static func status(from raw: String?) -> HarnessStatus? {
@@ -463,12 +486,46 @@ struct HarnessRunResult: Codable {
     let state: String?
     let exitCode: Int?
     let firstMessage: FirstMessage?
+    /// The live capture's nested program status (Grok round-4 MAJOR B):
+    /// `hc get` on a trust-blocked terminal reports top-level state "live"
+    /// while `status.state` carries "blocked". Optional and decoded
+    /// leniently: older shapes have no status object at all.
+    let status: NestedStatus?
+
+    struct NestedStatus: Codable {
+        let state: String?
+    }
+
+    /// True when the terminal is blocked by a permission dialog under either
+    /// shape: the top-level state, or the nested program status.
+    var isBlocked: Bool {
+        state == "blocked" || status?.state == "blocked"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        address = try c.decodeIfPresent(String.self, forKey: .address)
+        state = try c.decodeIfPresent(String.self, forKey: .state)
+        exitCode = try c.decodeIfPresent(Int.self, forKey: .exitCode)
+        firstMessage = try c.decodeIfPresent(FirstMessage.self, forKey: .firstMessage)
+        // hc payloads disagree on the status type: `hc get` nests an object,
+        // `hc send`/`wait` carry a plain string ("working"). Decode both;
+        // anything else is "no status" (caught in PR-#112 review).
+        if let nested = try? c.decodeIfPresent(NestedStatus.self, forKey: .status) {
+            status = nested
+        } else if let flat = try? c.decodeIfPresent(String.self, forKey: .status) {
+            status = NestedStatus(state: flat)
+        } else {
+            status = nil
+        }
+    }
 
     enum CodingKeys: String, CodingKey {
         case address
         case state
         case exitCode = "exit_code"
         case firstMessage = "first_message"
+        case status
     }
 }
 

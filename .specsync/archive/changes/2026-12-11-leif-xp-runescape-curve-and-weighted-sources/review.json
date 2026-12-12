@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "leif-xp-runescape-curve-and-weighted-sources",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "f9018ec135349c76c6bf28d961f351bba0337cb9",
+  "contract_digest": "b9225ac474ff95304e8eb436bdcb9f873f8dc8d655639ded7dbfcd5c09ff8f54",
+  "execution_digest": "b1c034ebbf9e8be349e4968ba0f766ec5bab76c27d819a31ce854aba80c143e6",
+  "workspace_digest": "510bc8a7f9074b52f320140afa3e26b974aba1b5013777c8000a71b9f0a743c5",
+  "timestamp": 1796960918,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "yes",
+    "where": "pi chat session 01a250fe-f803-74fe-9aa6-9dfbae9a973b, message 9443, 2026-12-11T03:37:58.494Z (2026-12-10 20:37 MST) — Leif's typed yes in his own chat, recorded by the qwen4 orchestrator",
+    "recorded_by": "qwen4 orchestrator (pi session)"
+  }
+}

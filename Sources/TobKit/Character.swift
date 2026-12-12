@@ -135,12 +135,13 @@ public struct CharacterConfig: Sendable, Equatable, Codable {
     public let reviewVerdictAward: Int
     public let completionMinChough: Int
 
-    /// The v0 defaults: sqrt curve, base 100, 40 completion, 15 review verdict,
-    /// completion threshold 50. Valid by construction (the literals satisfy
-    /// every check); a throw here would be a build-time-constant bug.
+    /// The v1 defaults (Leif's XP change, 2026-12-10): the classic curve as
+    /// the default, base 100, 40 completion, 15 review verdict, completion
+    /// threshold 50. Valid by construction (the literals satisfy every
+    /// check); a throw here would be a build-time-constant bug.
     public static var `default`: CharacterConfig {
         try! CharacterConfig(
-            curve: "sqrt", base: 100,
+            curve: "classic", base: 100,
             completionAward: 40, reviewVerdictAward: 15,
             completionMinChough: 50)
     }
@@ -154,8 +155,8 @@ public struct CharacterConfig: Sendable, Equatable, Codable {
         reviewVerdictAward: Int = CharacterConfig.default.reviewVerdictAward,
         completionMinChough: Int = CharacterConfig.default.completionMinChough
     ) throws {
-        guard curve == "sqrt" else {
-            throw CharacterError.badConfig(key: "level_curve.curve", value: curve, hint: "1.0 accepts only \"sqrt\"")
+        guard curve == "sqrt" || curve == "classic" else {
+            throw CharacterError.badConfig(key: "level_curve.curve", value: curve, hint: "accepts \"sqrt\" or \"classic\" (the default)")
         }
         guard base > 0 else {
             throw CharacterError.badConfig(key: "level_curve.base", value: "\(base)", hint: "must be a positive integer")
@@ -213,6 +214,10 @@ public struct CharacterState: Sendable, Equatable {
     public let tasksCompletedProvenance: [String]
     public let sources: CharacterSource
     public let computedAt: String?
+    /// The four XP source bars (Leif's XP change, REQ-core-38): requests,
+    /// tokens-per-second, confidence and tob-use, each with the provenance
+    /// naming where its number came from. Empty before the panel fills them.
+    public let xpSources: [XpSourceBar]
 
     public init(
         name: String,
@@ -224,7 +229,8 @@ public struct CharacterState: Sendable, Equatable {
         tasksCompleted: Int,
         tasksCompletedProvenance: [String] = [],
         sources: CharacterSource,
-        computedAt: String? = nil
+        computedAt: String? = nil,
+        xpSources: [XpSourceBar] = []
     ) {
         self.name = name
         self.level = level
@@ -236,6 +242,7 @@ public struct CharacterState: Sendable, Equatable {
         self.tasksCompletedProvenance = tasksCompletedProvenance
         self.sources = sources
         self.computedAt = computedAt
+        self.xpSources = xpSources
     }
 }
 
@@ -272,6 +279,8 @@ public struct CharacterPanelJSONEntry: Sendable, Equatable, Codable {
     public let party: String
     public let sources: CharacterSource
     public let computedAt: String?
+    /// The four XP source bars with provenance (Leif's XP change, REQ-core-38).
+    public let xpSources: [XpSourceBar]
 
     public init(
         name: String,
@@ -285,7 +294,8 @@ public struct CharacterPanelJSONEntry: Sendable, Equatable, Codable {
         tasksCompletedProvenance: [String],
         party: String,
         sources: CharacterSource,
-        computedAt: String? = nil
+        computedAt: String? = nil,
+        xpSources: [XpSourceBar] = []
     ) {
         self.name = name
         self.modelId = modelId
@@ -299,6 +309,7 @@ public struct CharacterPanelJSONEntry: Sendable, Equatable, Codable {
         self.party = party
         self.sources = sources
         self.computedAt = computedAt
+        self.xpSources = xpSources
     }
 }
 

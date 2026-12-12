@@ -2,6 +2,10 @@
 
 Redacted evidence backing the worked examples in the design docs.
 
+- `qwen4-scores.jsonl` — the CURRENT default scorecard (AgentStatus's
+  default path); empty until real graded rows land for the seated team. The
+  filename stem before `-scores` names the character (`qwen4-scores.jsonl` →
+  `qwen4`), so rows attach to the seat they graded.
 - `flint-scores.jsonl` — the 9 Flint rows from the 2026-11-20/21 local-model
   bake-off scorecard (`scores.jsonl`), with private `evidence` paths redacted.
   Source: `~/local-ai-bakeoff/onboarding-2026-11-21/scores.jsonl` on the

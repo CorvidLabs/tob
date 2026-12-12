@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model",
+  "slug": "tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model",
+  "title": "Tob omlx usage records one idempotent daily usage row per model",
+  "description": "tob omlx usage records one idempotent daily usage row per model",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "f378425e16e74dbf754866de1fb2cb23d8db2d32",
+  "created_at": 1797016602,
+  "updated_at": 1797025039,
+  "affected_specs": [
+    "omlx"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/OmlxUsageHistory.swift",
+    "Sources/TobKit/Omlx.swift",
+    "Sources/tob/Commands/OmlxUsage.swift",
+    "Sources/tob/Commands/Omlx.swift",
+    "Tests/TobKitTests/OmlxUsageHistoryTests.swift",
+    "specs/omlx/omlx.spec.md",
+    "specs/omlx/requirements.md",
+    "docs/OMLX.md",
+    "README.md",
+    "changelog.d/2026-12-11-omlx-usage-history.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob omlx usage fetches the same oMLX usage report tob omlx status fetches and records one JSON row per (day, model) in the tob usage history file daily.jsonl under the user data directory; running it twice on the same day leaves exactly one row per model holding the later values, with every other day's rows untouched; --json prints the rows it wrote; an unreachable server exits non-zero with a plain message and writes no file; and no API key or secret reaches the file, stdout or stderr."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design",
+    "research"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

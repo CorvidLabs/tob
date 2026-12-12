@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "change_id": "agent-status-provenance-and-xp-honesty",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "ea508382f07ab3b5436f08dc6c416a7dcfdad1c2",
+  "contract_digest": "3c26d70ae52f7938d7caf03c4bf457bdaa7523652bf25001fac48b1b63ece650",
+  "execution_digest": "c4a249ff192d5558ce4c8825790a6de726f3098b5e8e73b769e4b270e6e5c089",
+  "workspace_digest": "c639d8940d8cf75119a46f4e7f7e4f7eb8c1053e0a743f52ae0016af7590e26b",
+  "timestamp": 1796925017
+}

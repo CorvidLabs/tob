@@ -316,8 +316,10 @@ NOT change any other quest. A quest or subquest SHALL carry status
 `blocked` with a reason, set by `tob quest block <id> <reason>`, rendered
 by `handoff`, `loop`, and `list`, and cleared by `done`/`sub-done`. `loop`
 SHALL print the goal and the open subquests until the quest is done, and
-SHALL NOT start an agent. A subquest records its worker as `qwen`, `flint`,
-or `none`. `new` SHALL reject an empty goal — empty or whitespace-only —
+SHALL NOT start an agent. A subquest records its worker as any configured
+seats-config seat name (for example `qwen4`, `bonsai`) or `none` — the
+same seat vocabulary the quest commands resolve against; retired seats
+are never named. `new` SHALL reject an empty goal — empty or whitespace-only —
 as a plain usage error with a non-zero exit and SHALL NOT create a quest
 record; a non-empty goal is stored exactly as given. `loop`'s
 `--max-ticks` SHALL accept 0 or more: a value of 0 runs zero ticks (no tick
@@ -438,15 +440,17 @@ Acceptance Criteria:
 
 ### REQ-core-26
 
-tob SHALL compute character state purely from evidence in `Sources/TobKit/Character.swift`, recomputed on every render and never accumulated by hand (design §1, §6): a character's level SHALL be `floor(sqrt(max(0, xp) / base))`, with `curve` and `base` read from the profile's `character_config:` front-matter block (defaults `curve: sqrt`, `base: 100`; 1.0 accepts only `curve: sqrt` — any other curve is a plain validation error; `base` SHALL be a positive integer — and the configured base SHALL drive both level and xp-to-next), and XP SHALL be awarded per (beneficiary, evidence-kind, work-item) from scorecard rows with configurable award values (default completion 40, review-verdict 15, `completion_min_chough` 50) — a `worker` row whose `scores.chough` is non-null and at least `completion_min_chough` (a run that reached done; v0's stand-in for the ledger's chough-session-record tie, under which the design appendix's chough-10 LEFT UNCOMMITTED row earns nothing) earns the completion award, and each `reviewer` row (a delivered verdict, pass or block) earns the review-verdict award. Skills `code`, `review`, `process`, `writing`, `testing` SHALL be 0–5 from the **unrounded** windowed evidence mean over the scorecard fields (`code`; `review_accuracy`; pooled non-null `chough` + `specsync` + `gates_safety`; `writing_accuracy`; `test_pass_rate` when such rows exist), using the bands 0 = no rows, 1 = <50, 2 = 50–65, 3 = 65–75, 4 = 75–90, 5 = ≥90 — a mean of exactly 65, 75 or 90 belongs to bands 3, 4, 5, and the band SHALL be computed from the unrounded mean, never a rounded display value, and a skill with fewer than 3 scored rows SHALL cap at level 2 with a `capped, n=<rows>` annotation. Stats `review_accuracy` (mean of `review_accuracy` rows, 0–1), `test_pass_rate` (mean of `test_pass_rate` rows / 100, 0–1, when such rows exist; null otherwise), `gate_discipline` and `throughput_tok_s` (null without a cited decision/ledger record — absence of evidence is null, never an invented number, design §1), and `tasks_completed` (count of rows awarded as completions) SHALL each carry a provenance list of row-level citations — `scorecard:<file>:<row>:<ts>` (row is 1-based; `chough:<session-id>`, `review:<session-id>`, `decision:<gate-id>` once the ledger feeds them) — and an empty list SHALL mean unknown. The profile front matter SHALL support the `character_config:` block (level curve and award configuration) and the computed `character:` block (design §3 shape, citations included), both parseable and re-emittable with byte-stable idempotency (a canonical text re-emits byte-identical; `emit(parse(emit(parse(text)))) == emit(parse(text))` for every parseable text). Satisfies TOB-9.
+tob SHALL compute character state purely from evidence in `Sources/TobKit/Character.swift`, recomputed on every render and never accumulated by hand (design §1, §6): a character's level SHALL come from the configured level curve — `curve` and `base` read from the profile's `character_config:` front-matter block (default `curve: classic`, `base: 100`) — and the curve SHALL accept `sqrt` and `classic` (Leif, 2026-12-10: "Make the levels like RuneScape levels, with a big curve."); any other curve is a plain validation error, and `base` SHALL be a positive integer. On the `sqrt` curve the level SHALL be `floor(sqrt(max(0, xp) / base))` and xp-to-next `base * (level + 1)^2`. On the `classic` curve (the default) the level SHALL be the highest level L ≤ 99 whose threshold `floor(sum_{n=1}^{L-1} floor(n + 300 * 2^(n/7)) / 4)` is at most the character's xp (level 1 begins at 0 xp), xp-to-next SHALL be the next level's threshold (13,034,431 at the level-99 cap), and the thresholds L1=0, L2=83, L3=174, L10=1154, L50=101333, L92=6517253, L99=13034431 SHALL be pinned by tests. XP SHALL be the evidence total (scorecard proxy rows with configurable award values, default completion 40, review-verdict 15, `completion_min_chough` 50 — a `worker` row whose `scores.chough` is non-null and at least `completion_min_chough` earns the completion award, and each `reviewer` row earns the review-verdict award — plus the ledger awards of REQ-core-38/41) plus the runtime source XP of REQ-core-38's `xp.toml` weights (requests and tokens-per-second pay through the panel; they never write the ledger); a level SHALL never change what a command does — XP stays display-only (REQ-core-38). Skills `code`, `review`, `process`, `writing`, `testing` SHALL be 0–5 from the **unrounded** windowed evidence mean over the scorecard fields (`code`; `review_accuracy`; pooled non-null `chough` + `specsync` + `gates_safety`; `writing_accuracy`; `test_pass_rate` when such rows exist), using the bands 0 = no rows, 1 = <50, 2 = 50–65, 3 = 65–75, 4 = 75–90, 5 = ≥90 — a mean of exactly 65, 75 or 90 belongs to bands 3, 4, 5, and the band SHALL be computed from the unrounded mean, never a rounded display value, and a skill with fewer than 3 scored rows SHALL cap at level 2 with a `capped, n=<rows>` annotation. Stats `review_accuracy` (mean of `review_accuracy` rows, 0–1), `test_pass_rate` (mean of `test_pass_rate` rows / 100, 0–1, when such rows exist; null otherwise), `gate_discipline` and `throughput_tok_s` (null without a cited decision/ledger record — absence of evidence is null, never an invented number, design §1), and `tasks_completed` (count of rows awarded as completions) SHALL each carry a provenance list of row-level citations — `scorecard:<file>:<row>:<ts>` (row is 1-based; `chough:<session-id>`, `review:<session-id>`, `decision:<gate-id>` once the ledger feeds them) — and an empty list SHALL mean unknown. The profile front matter SHALL support the `character_config:` block (level curve and award configuration) and the computed `character:` block (design §3 shape, citations included), both parseable and re-emittable with byte-stable idempotency (a canonical text re-emits byte-identical; `emit(parse(emit(parse(text)))) == emit(parse(text))` for every parseable text). Satisfies TOB-9.
 
 Acceptance Criteria:
-- The real-path test on the real scorecard file (v0 criterion, unchanged) still holds on the committed extract `docs/evidence/flint-scores.jsonl`: Flint level 0, xp 85, xp_next 100, skills 4 (code), 2 (review), 4 (process), 2 (writing, capped n=2), 0 (testing), review_accuracy 0.60, tasks_completed 1, test_pass_rate/gate_discipline/throughput null with empty provenance.
+- The classic-curve thresholds are pinned: `CharacterMath` computes thresholds 0, 83, 174, 1154, 101333, 6517253 and 13034431 for levels 1, 2, 3, 10, 50, 92 and 99; xp 0 computes level 1 (next 83); xp 82 is level 1 and xp 83 is level 2 (next 174); xp at or beyond 13,034,431 caps at level 99 with xp-to-next 13,034,431; the cap never yields a level above 99.
+- The real-path test on the real scorecard file (v0 criterion) still holds on the committed extract `docs/evidence/flint-scores.jsonl` at `curve: sqrt`: Flint level 0, xp 85, xp_next 100, skills 4 (code), 2 (review), 4 (process), 2 (writing, capped n=2), 0 (testing), review_accuracy 0.60, tasks_completed 1, test_pass_rate/gate_discipline/throughput null with empty provenance; on the default `classic` curve the same extract computes level 2 with xp_next 174.
 - Band pinning on the unrounded mean: `band(forMean:)` returns 1/2/3/4/5 at 49.9/50.0/65.0/75.0/90.0 and 2/3/4 at 64.9/74.9/89.9; a row set whose unrounded code mean is 74.9 computes skill level 3 even though its 1-decimal display rounds to 75.0; a mean of 64.5 computes 2 (a rounded 65 would be 3); a single 95 caps at 2; the flint extract's pooled process mean (76.4 over 14 values) computes 4.
-- Level-curve boundaries (default base 100): xp 0 → level 0 (next 100), 99 → 0 (100), 100 → 1 (400), 399 → 1 (400), 400 → 2 (900), 899 → 2 (900), 900 → 3 (1600), 10000 → 10 (12100); a negative xp (−100) clamps to level 0 with plain text, no crash; configured `base: 25` gives xp 25 → level 1 with next 100; `curve: linear` and `base: 0` are plain validation errors, not silent fallbacks.
+- Level-curve boundaries on the `sqrt` curve (default base 100): xp 0 → level 0 (next 100), 99 → 0 (100), 100 → 1 (400), 399 → 1 (400), 400 → 2 (900), 899 → 2 (900), 900 → 3 (1600), 10000 → 10 (12100); a negative xp (−100) clamps to level 0 with plain text, no crash; configured `base: 25` gives xp 25 → level 1 with next 100; `curve: linear` and `base: 0` are plain validation errors, not silent fallbacks; `curve: classic` is accepted.
 - Award configuration drives the economy: the flint rows with `review_verdict: 30` compute xp 130 (40 + 3×30); with `completion_min_chough: 10` the chough-10 row also completes and xp is 125 (2×40 + 3×15).
 - Provenance: `review_accuracy` cites exactly the three reviewer rows as `scorecard:<file>:1:2026-11-20 20:30`, `…:2:2026-11-20 21:10`, `…:7:2026-11-21 01:25`; `tasks_completed` cites exactly `scorecard:<file>:8:2026-11-21 10:05`; a synthetic store whose rows carry `test_pass_rate` computes the 0–1 mean (two decimals) and cites those rows; the committed extract still computes test_pass_rate null with `[]`; every null stat carries `[]`.
 - Front matter: a profile front matter with hand-written keys (including unstructured values) plus full `character:` and `character_config:` blocks parses; re-emit is byte-stable idempotent (canonical text re-emits byte-identical); a malformed block (duplicate or typo'd key) is a plain error; stored v0 JSON blocks without the new fields still decode (lenient defaults).
+
 
 ### REQ-core-27
 
@@ -455,13 +459,19 @@ change removes `seats.toml`, SeatsConfig's second parser and the duplicate seat
 type; seats SHALL accept an optional `role` field; `tob seat`, `tob harness run`,
 `tob agent` and `tob party` SHALL read the same seats. A leftover `seats.toml`
 SHALL be refused with a plain migration hint, never silently ignored. All tob path
-resolution SHALL honour `$HOME`. The roster SHALL contain no built-in names:
-`seatFillsRole`, `preferredCharacter`, `isValidWorker`, the glyph table, the panel
-party line and `Character.seated` SHALL be removed; a subquest worker SHALL be any
-configured seat; a role SHALL come from the config and SHALL NOT be guessed from a
-name; cast SHALL respect the shape and SHALL refuse duplicate and unknown roles.
+resolution SHALL honour `$HOME`. The empty-roster status pointer SHALL name the
+seats path actually resolved — the `TOB_SEATS` override, else `tob.toml` under
+the `TOB_CONFIG_HOME` config home, else the conventional default — the same
+resolution the roster load itself uses, never a hardcoded default while an
+override is in effect (dogfood Finding 1, 2026-12-11). The roster SHALL contain
+no built-in names: `seatFillsRole`, `preferredCharacter`, `isValidWorker`, the
+glyph table, the panel party line and `Character.seated` SHALL be removed; a
+subquest worker SHALL be any configured seat; a role SHALL come from the config
+and SHALL NOT be guessed from a name; cast SHALL respect the shape and SHALL
+refuse duplicate and unknown roles.
 
 Acceptance Criteria:
+
 - The seats config is `~/.config/tob/tob.toml` (`TOB_SEATS` override); `seats.toml`
   is removed with SeatsConfig's second parser and the duplicate seat type; seats gain
   an optional `role` field; `tob seat`, `tob harness run`, `tob agent` and `tob party`
@@ -469,6 +479,11 @@ Acceptance Criteria:
 - A leftover `seats.toml` is refused with a plain migration hint, never silently
   ignored; all path resolution honours `$HOME` (empty-HOME run renders an empty
   roster, prints the pointer, exits 0).
+- The empty-roster pointer names the seats path actually resolved: with `TOB_SEATS`
+  set to an empty or missing roster file, `tob agent status` exits 0 and its message
+  names the override path, not the default; `TOB_CONFIG_HOME` moves the named
+  directory the same way; with no override the message names the conventional
+  default as before (real-path test through the command handler).
 - The roster has zero built-in names: `seatFillsRole`, `preferredCharacter`,
   `isValidWorker`, the glyph table, the panel party line and `Character.seated` are
   removed; a subquest worker is any configured seat; a role comes from the config and
@@ -699,29 +714,19 @@ Acceptance Criteria:
 
 ### REQ-core-38
 
-The ledger SHALL be written by tob alone: `tob ledger add` SHALL be removed and
-`tob ledger verify` SHALL check the stored head hash against last-row edits,
-truncation, forged appends and file replacement. Events SHALL carry an explicit
-work-item field with dedup on (beneficiary, kind, work item); lines SHALL be
-hashed as written; a torn final line SHALL be reported and repaired without silent
-rewrite. Award sizes SHALL be fixed in the binary; the panel and README SHALL say
-"unverified" until evidence is cross-checked against artifacts. Binding digests
-(including `template`) SHALL be compared before every spawn with both bindings
-named on refusal. XP SHALL stay display-only, and a test SHALL fail if casting
-ever reads character state.
+The ledger SHALL be written by tob alone: `tob ledger add` SHALL be removed and `tob ledger verify` SHALL check the stored head hash against last-row edits, truncation, forged appends and file replacement. Events SHALL carry an explicit work-item field with dedup on (beneficiary, kind, work item); lines SHALL be hashed as written; a torn final line SHALL be reported and repaired without silent rewrite. Award sizes SHALL ship as binary defaults (completion 40, review-verdict 15) and the panel SHALL use them as the full-confidence award values; the operator-tweakable weights live in `~/.config/tob/xp.toml` (`TOB_CONFIG_HOME` honored; a missing file means the shipped defaults; an unknown `[sources.<name>]` table is a plain error naming the name): `[sources.requests]` (`xp_per` 1, `daily_cap` 200), `[sources.tokens_per_second]` (`xp_per_10` 1, `cap_per_turn` 20), `[sources.confidence]` (`floor` 0.25, `full_at` 0.90), `[sources.tob_use]` (`xp_per_command` 2, `daily_cap` 0 = no daily cap — Leif, 2026-12-11), and `[names]` (an alias → seat map applied when reading the ledger and the scorecard files — the shipped defaults alias `qwen38 → qwen4` and `flint → bonsai`; an explicit `[names]` table replaces the map, an empty one means today's names only; history files are read through the map, never rewritten). Requests SHALL count only when the session or the ledger names that seat — a model total shared by several seats (for example bonsai and bonsai-review on one model) pays none of them — and SHALL pay at most `daily_cap` paid requests per UTC day at `xp_per` each. Tokens-per-second SHALL pay only the seat's own session rate (the panel's own-session sampler); a rate borrowed from another terminal pays nothing, and a rate that is null is null, not a zero invented. A ledger event MAY record the change's confidence (0–1); an event without one keeps the full award — history is never repriced — and a witnessed change award (completion, review_verdict) with a recorded confidence SHALL scale by the multiplier `clamp(floor + (1 − floor) * min(confidence / full_at, 1), 0, 1)` of the full award: confidence 0 on a witnessed real attempt pays the floor, confidence at `full_at` pays the full award, and a bare done with no work (unwitnessed) pays 0 regardless. The panel SHALL show, per character, the level, the XP into the next threshold, and four source bars (requests, tokens-per-second, confidence, tob-use) still naming where each number came from. Binding digests (including `template`) SHALL be compared before every spawn with both bindings named on refusal. XP SHALL stay display-only, and a test SHALL fail if casting ever reads character state.
 
 Acceptance Criteria:
-- `tob ledger add` is removed; only tob writes ledger rows for events it witnesses;
-  `tob ledger verify` checks the stored head hash and catches last-row edits,
-  truncation, forged appends and file replacement.
-- Events carry an explicit work-item field; dedup keys on (beneficiary, kind, work
-  item); lines are hashed as written; a torn final line is reported and repaired
-  without silent rewrite and must not brick `tob agent status`.
-- Award sizes are fixed in the binary, never read from `--profile`; until evidence is
-  cross-checked against artifacts the panel and README say "unverified".
-- Binding digests (including `template`) are compared before every spawn; refusal
-  names the cast-time and current bindings.
+- `tob ledger add` is removed; only tob writes ledger rows for events it witnesses; `tob ledger verify` checks the stored head hash and catches last-row edits, truncation, forged appends and file replacement.
+- Events carry an explicit work-item field; dedup keys on (beneficiary, kind, work item); lines are hashed as written; a torn final line is reported and repaired without silent rewrite and must not brick `tob agent status`.
+- `xp.toml` is optional: without the file the shipped defaults load; every table's values drive the weights; an unknown source name refuses with a plain error naming the name; the `[names]` map resolves ledger actors and scorecard filenames to their target seats (a `qwen38` ledger row and a `flint-scores.jsonl` file pay qwen4 and bonsai respectively through the shipped aliases; an explicit `[names]` table replaces the map, it never merges).
+- Requests: a usage report whose model id maps to exactly one roster seat pays that seat `min(requests, daily_cap) * xp_per`; the same model id claimed by two roster seats pays neither; oMLX unreachable degrades honestly (the source bar says so), never a fabricated zero.
+- Tokens-per-second: a party seat whose own session rate is 30 tok/s pays `floor(30/10) * xp_per_10` capped at `cap_per_turn`; a seat whose rate was borrowed from another terminal pays nothing; a null rate pays nothing.
+- Confidence: an event with confidence 0.0 that is unwitnessed pays 0; a witnessed completion with recorded confidence 0.0 pays the floor (`floor * 40`); a witnessed completion with recorded confidence 0.90 (`full_at`) pays the full 40; an event with no recorded confidence keeps 40 (history never repriced), and a legacy row's stored line and hash are byte-identical to today's.
+- The panel shows the four source bars with provenance and XP into the next threshold; award sizes for completion and review stay the binary defaults the confidence multiplier scales.
+- Binding digests (including `template`) are compared before every spawn; refusal names the cast-time and current bindings.
 - XP stays display-only; a test fails if casting ever reads character state.
+
 
 ### REQ-core-40
 
@@ -780,40 +785,18 @@ Acceptance Criteria:
 
 ### REQ-core-41
 
-Tob SHALL pay agent characters for correct tob usage (XP source 5, Leif's
-2026-11-28 interview): a tob command that WRITES and exits 0 SHALL record one
-witnessed usage ledger row for the character named by the `--as <seat>` root
-flag or the `TOB_AS` environment variable, valued 2 XP; read-only commands
-(status, list, help, verify and their kin) SHALL never pay; an invocation
-without `--as`/`TOB_AS` (a human, or an unnamed agent) SHALL earn nothing and
-record nothing; a name that does not match a configured character SHALL run
-the command normally and refuse the XP honestly. Tob SHALL award one usage row
-per (beneficiary, kind=usage, work item) where the work item keys the verb and
-its target (`usage:<verb>:<target>`); the verb and target SHALL be derived
-from the parsed ArgumentParser command structure at the paying entry point —
-never from re-scanning argv or string heuristics — so boolean and value-taking
-flags in any position cannot change the keyed work item; and repeating the
-same write pays once. Tob SHALL record usage beyond 20 paid rows per
-character per UTC day as honest 0-XP capped rows plainly marked in the panel
-and `tob ledger list`. XP SHALL stay display-only.
+Tob SHALL pay agent characters for correct tob usage (XP source 5, Leif's 2026-11-28 interview): a tob command that WRITES and exits 0 SHALL record one witnessed usage ledger row for the character named by the `--as <seat>` root flag or the `TOB_AS` environment variable, valued the configured `xp_per_command` (default 2); read-only commands (status, list, help, verify and their kin) SHALL never pay; an invocation without `--as`/`TOB_AS` (a human, or an unnamed agent) SHALL earn nothing and record nothing; a name that does not match a configured character SHALL run the command normally and refuse the XP honestly. Tob SHALL award one usage row per (beneficiary, kind=usage, work item) where the work item keys the verb and its target (`usage:<verb>:<target>`); the verb and target SHALL be derived from the parsed ArgumentParser command structure at the paying entry point — never from re-scanning argv or string heuristics — so boolean and value-taking flags in any position cannot change the keyed work item; and repeating the same write pays once. Tob SHALL record usage beyond the configured `daily_cap` paid rows per character per UTC day (default 0 = NO daily cap — Leif, 2026-12-11: "unlock it… why would we lock it at a certain amount to discourage its use?" — an operator may still set one) as honest 0-XP capped rows plainly marked in the panel and `tob ledger list`. XP SHALL stay display-only.
 
 Acceptance Criteria:
-- `tob --as flint quest log q-20 "line"` records one witnessed usage row for
-  flint, work item `usage:quest-log:q-20`, award 2.
-- A read (`tob --as flint agent status`, `tob --as flint quest list`) records
-  nothing.
+- `tob --as flint quest log q-20 "line"` records one witnessed usage row for flint, work item `usage:quest-log:q-20`, award 2 (the default `xp_per_command`).
+- A read (`tob --as flint agent status`, `tob --as flint quest list`) records nothing.
 - No `--as`/`TOB_AS` records nothing (human invocations stay invisible).
-- `TOB_AS=qwen38 tob quest done q-3-1` pays qwen38 once; a second identical
-  paid write is deduped (same work item), a distinct target pays again.
-- Flag position cannot change the key: with `--as` set, boolean flags before
-  or after the target (e.g. `agent --json status` vs `agent status --json`)
-  key the SAME work item; unit tests cover flag-before-target,
-  flag-after-target and boolean positions across agent/image/omlx verbs.
-- Row 21 in a UTC day records 0 XP, marked capped; the panel and
-  `tob ledger list` distinguish capped rows.
-- `--as nobody` (unconfigured name) runs the command and refuses the XP with
-  an honest stderr line.
-- The award stays fixed in the binary; XP never affects command behavior.
+- `TOB_AS=qwen38 tob quest done q-3-1` pays qwen38 once; a second identical paid write is deduped (same work item), a distinct target pays again.
+- Flag position cannot change the key: with `--as` set, boolean flags before or after the target (e.g. `agent --json status` vs `agent status --json`) key the SAME work item; unit tests cover flag-before-target, flag-after-target and boolean positions across agent/image/omlx verbs.
+- With the shipped default there is NO cap: every distinct write in a UTC day pays. A configured positive `daily_cap` (e.g. 3) moves the cap and row cap+1 records 0 XP, marked capped; the panel and `tob ledger list` distinguish capped rows.
+- `--as nobody` (unconfigured name) runs the command and refuses the XP with an honest stderr line.
+- The award and cap come from `xp.toml` (binary defaults 2 and 0 = no cap — Leif, 2026-12-11: "unlock it"); XP never affects command behavior.
+
 
 ### REQ-core-45
 
@@ -1145,6 +1128,27 @@ the exit-9 branch is the honest one, and the fake-client test SHALL replay
 the live shape (`sent: false` + `state: blocked`), not an invented
 `sent: true` + later blocked wait.
 
+Clarified by live finding (Grok dogfood round 4, MAJOR B): the trust-blocked
+terminal's live capture carries the nested program status, not the top-level
+state - `hc get` reports top-level `state: "live"` while `status.state`
+carries `"blocked"` with `first_message.sent: false`. The blocked mapping
+SHALL key off either shape (top-level state `blocked`, or nested
+`status.state` `blocked`), so the live capture settles as `.blocked` (exit
+9); a refusal with NO blocked shape anywhere stays an error.
+
+Clarified by live finding (party table, q-3 finding 3): a terminal that
+runs no pi process (zsh, grok) has no pi session - its party row's tok/s is
+the missing marker, never a rate borrowed from another terminal's session.
+Among pi terminals sharing one cwd, each terminal's own `hc get` `created_ms`
+anchor selects the session it drives: the session whose header start is
+nearest the anchor within the 5-second clock-skew window wins, so a session
+begun up to 5s before its terminal can still be its own (Grok dogfood round
+5, q-8); the forward match has NO upper bound — beyond +5s the earliest
+at-or-after session wins, because pi may launch long after the terminal was
+created (corvid-agent, PR #123 round 2: a two-sided window dropped it back
+to the borrowed newest-writer rate #115 removed). Newest-writer stays the
+fallback (rune rows, old captures, no anchor).
+
 Hardened by the Grok external audit (2026-12-07): the daemon rune socket
 serves commands as the daemon's user, so a connection whose peer identity
 CANNOT be determined (`getpeereid` fails) SHALL be closed unread, not served;
@@ -1175,6 +1179,9 @@ Acceptance Criteria:
 - Each row's tok/s comes from that session itself (PiSessionUsageSampler over
   the driven pi session JSONL), never from oMLX machine-wide counters; a
   session with no rate yet prints a missing marker, not a guess.
+- A terminal whose agent kind is not `pi` (zsh, grok) prints the missing
+  marker even when its cwd holds a live session (test pin); two pi terminals
+  sharing one cwd each print their own session's rate (test pin).
 - A rune launch with a template delivers the template body as the agent's
   first message, matching herdr's dispatch behavior; a test pins it.
 - The daemon socket peer-check: a connection whose peer identity cannot be
@@ -1248,4 +1255,90 @@ Acceptance Criteria:
   inspection of this change's own testing.md).
 - The suite-level evidence line in this change's testing.md comes from a full
   unfiltered `swift test` run at the recorded SHA.
+
+### REQ-core-60
+
+(NEW) `tob up` SHALL be the one-command boot for the self-driving Mac: it
+SHALL start the resident daemon under a launchd keepalive (so a blank day
+cannot recur — the daemon must survive reboot and crash), install or refresh
+the dashboard LaunchAgent, and print a one-screen readiness summary naming
+the daemon state, the dashboard URL, the live seats and the scheduled jobs.
+
+Acceptance Criteria:
+
+- `tob up` is idempotent: running it twice does not duplicate agents,
+  LaunchAgents or daemon instances (the daemon lock still holds).
+- The daemon runs under a LaunchAgent with KeepAlive, starting at login;
+  `tob up` installs it when missing and reports already-installed when
+  present.
+- The dashboard LaunchAgent is installed or refreshed by `tob up`.
+- The readiness summary exits 0 when everything is up and non-zero with a
+  plain message (TOB-6) naming what failed to start.
+- `tob up` never prints a secret (TOB-4).
+- The command is one tob command per TOB-8; a test exercises the real
+  handler (TOB-9), pinning idempotence and the readiness output.
+
+### REQ-core-61
+
+The `tob agent status` roster provenance line SHALL name a seated character that
+really has a scorecard, with that file's path and row count, or SHALL say
+`scorecard: none` and name the directory the per-seat defaults were looked for;
+it SHALL never print an empty scorecard path or a row count for a source it did
+not read. The scorecard and the ledger SHALL be separate clauses on that line.
+The line SHALL count the ledger rows whose actor is not on the roster and name
+those actors with their counts, because XP is awarded only where a row's actor
+equals a roster id and such rows otherwise pay nothing in silence. The default
+scorecard SHALL be one file per seated character,
+`<tob workspace>/docs/evidence/<seat>-scores.jsonl`; the legacy single default
+`docs/evidence/qwen4-scores.jsonl` SHALL remain one of those paths. A default
+scorecard that names no file SHALL be skipped silently, and an explicitly passed
+`--scorecard` that is unreadable SHALL still fail the command. The `--json`
+payload's `sources` shape SHALL be unchanged. (q-3 finding 4, from the
+2026-12-08 facts roll-up: the line printed `computed from  (0 rows)` beside a
+33-row ledger because it was built from the first roster character's empty
+source.)
+
+Acceptance Criteria:
+- `swift test`: 0 failures (654-test baseline or better).
+- `python3 tools/lint_limits.py` exits 0.
+- The real command, run with the clone as its workspace, names a seated character
+  with a real scorecard row count, keeps the ledger clause separate, and reports
+  the off-roster rows; no blank path and no `computed from` remain.
+- `AgentDefaultScorecardTests` pins the blank-source defect, the clause split,
+  the off-roster count and the legacy default's continued readability.
+
+### REQ-core-62
+
+The control plane's operational view SHALL be `tob agents`: it SHALL list the
+live agents from the two independent sources — the daemon's rune sessions
+(the daemon seam's `status` op) and herdr terminals (`hc ls --json`) — one
+row per agent naming its state and source. Each source SHALL degrade
+independently and honestly: a source that cannot be asked SHALL render a
+plain reason line and SHALL never silently disappear the other source's rows
+or hang. The global concurrency cap SHALL live in the tob config's `[agents]
+max_live`; unset or absent SHALL mean no cap (the current behavior), and an
+unparseable value SHALL be refused with a plain message, never guessed. When
+a cap is set, the report SHALL name the cap, the live count and the headroom;
+when none is set it SHALL say so. `tob harness run` SHALL refuse when the
+live count is at or over the cap, with a plain message naming the cap, the
+live count and the live holders, and the refusal SHALL happen before the
+checkout writer guard is claimed. The cap SHALL fail closed: when a cap is
+set and either source cannot be asked, the live count is UNKNOWN and the
+harness run SHALL refuse naming the cap and each unavailable source's reason
+(a down source must never zero the count and let every run slip past the
+cap). A quoted `max_live = "N"` SHALL be accepted as the number N. The
+refusal SHALL be pinned at the real command level — the binary exits
+non-zero and claims no writer-guard record (the #119 reachable lesson). (Control-plane FRD FR-1 + FR-2; the queue
+and daemon drain are FR-3 + FR-4, a later slice. Satisfies TOB-12.)
+
+Acceptance Criteria:
+- `tob agents` renders one row per live agent with state and source, plus a
+  reason line per unavailable source, plus the cap/headroom line (or the
+  no-cap line).
+- `AgentsLive.maxLive` reads `max_live` from the `[agents]` table: set, empty,
+  absent and garbage-covered by pins; garbage refuses as
+  `SeatsError.invalidAgentsCap`.
+- `tob harness run` at the cap exits non-zero naming `N of M`, every live
+  holder with its source, and `max_live`.
+- The `agents` command is pinned on the registered surface.
 

@@ -13,7 +13,10 @@ import Glibc
 /// scorecard decoder, the panel renderer and the `tob agent status` handler.
 final class CharacterTests: XCTestCase {
 
-    /// The scorecard file tracked in this repo (`docs/evidence/flint-scores.jsonl`),
+    /// The historical Flint scorecard tracked in this repo
+    /// (`docs/evidence/flint-scores.jsonl` — the 9 bake-off rows the design
+    /// appendix reproduces; the DEFAULT scorecards are one per seated character,
+    /// `<workspace>/docs/evidence/<seat>-scores.jsonl`),
     /// resolved from the repo root via `#filePath` (test file → TobKitTests →
     /// Tests → root), not from a machine-specific home directory.
     private static let realScorecard = URL(fileURLWithPath: #filePath)
@@ -23,7 +26,7 @@ final class CharacterTests: XCTestCase {
         .appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false)
 
     /// The repo root that `realScorecard` resolves under: the default scorecard
-    /// path (`kit.tobWorkspace/docs/evidence/flint-scores.jsonl`) points here via
+    /// directory (`kit.tobWorkspace/docs/evidence/<seat>-scores.jsonl`) differs; this file points here via
     /// `TOB_WORKSPACE` so roster runs don't depend on a machine-specific home.
     private static let repoRoot = realScorecard
         .deletingLastPathComponent()
@@ -94,8 +97,8 @@ final class CharacterTests: XCTestCase {
             source: CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: rows.count)
         )
         XCTAssertEqual(state.xp, 85, "1 completion x 40 + 3 reviewer verdicts x 15 = 85 (the chough-10 row earns nothing)")
-        XCTAssertEqual(state.level, 0)
-        XCTAssertEqual(state.xpNext, 100)
+        XCTAssertEqual(state.level, 2, "85 xp on the default classic curve is level 2 (threshold 83)")
+        XCTAssertEqual(state.xpNext, 174)
         XCTAssertEqual(state.tasksCompleted, 1)
     }
 
@@ -108,7 +111,7 @@ final class CharacterTests: XCTestCase {
         let state = CharacterCompute.state(character: flint, rows: rows, source: CharacterSource(scorecardPath: "/tmp/flint-scores.jsonl", rowCount: rows.count))
         XCTAssertEqual(state.xp, 0)
         XCTAssertEqual(state.tasksCompleted, 0)
-        XCTAssertEqual(state.level, 0)
+        XCTAssertEqual(state.level, 1, "0 xp on the classic curve is still level 1 (level 1 begins at 0)")
     }
 
     func testSkillBandsAtEveryBoundary() {
@@ -178,9 +181,9 @@ final class CharacterTests: XCTestCase {
     func testNoEvidenceCharacterRendersUnknownStatsAndZeroXp() {
         let qwen = Character(id: "qwen38", displayName: "Qwen3.8 27B", glyph: "🌙", modelId: "omlx/Qwen3.8-27B-oQ6e-mtp", seat: "qwen")
         let state = CharacterCompute.state(character: qwen, rows: [], source: CharacterSource(scorecardPath: "/tmp/qwen38-scores.jsonl", rowCount: 0))
-        XCTAssertEqual(state.level, 0)
+        XCTAssertEqual(state.level, 1, "0 xp on the default classic curve is level 1")
         XCTAssertEqual(state.xp, 0)
-        XCTAssertEqual(state.xpNext, 100)
+        XCTAssertEqual(state.xpNext, 83)
         XCTAssertTrue(state.skills.isEmpty || state.skills.allSatisfy { $0.level == 0 })
         XCTAssertTrue(state.stats.allSatisfy { $0.value == nil })
     }
@@ -195,9 +198,9 @@ final class CharacterTests: XCTestCase {
         let state = CharacterCompute.state(character: flint, rows: rows, source: CharacterSource(scorecardPath: url.path, rowCount: rows.count))
 
         XCTAssertEqual(state.name, "flint")
-        XCTAssertEqual(state.level, 0)
+        XCTAssertEqual(state.level, 2, "85 xp on the default classic curve is level 2")
         XCTAssertEqual(state.xp, 85, "1 completion x 40 + 3 reviewer verdicts x 15")
-        XCTAssertEqual(state.xpNext, 100)
+        XCTAssertEqual(state.xpNext, 174)
         XCTAssertEqual(state.tasksCompleted, 1)
 
         let code = state.skills.first { $0.name == "code" }
@@ -287,10 +290,10 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusPanelRendersRosterSkillStatsPartyLogFromRealScorecard() async throws {
         let url = Self.realScorecard
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
-        XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "roster line: \(output)")
+        XCTAssertTrue(output.contains("FLINT Lv 2 · 85/174 xp"), "roster line: \(output)")
         XCTAssertTrue(output.contains("├─ skills"))
         XCTAssertTrue(output.contains("review_accuracy: scorecard:\(url.path):1:2026-11-20 20:30, scorecard:\(url.path):2:2026-11-20 21:10, scorecard:\(url.path):7:2026-11-21 01:25"), "row-level citations under stats: \(output)")
         XCTAssertTrue(output.contains("tasks_completed: scorecard:\(url.path):8:2026-11-21 10:05"), "tasks_completed cites the completion row: \(output)")
@@ -304,10 +307,10 @@ final class CharacterTests: XCTestCase {
         // status` with no seat), and the driving commands take the seat the same
         // name-first way.
         let url = Self.realScorecard
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["flint", "--scorecard", url.path])
         }
-        XCTAssertTrue(output.contains("FLINT Lv 0 · 85/100 xp"), "the seat name selects the flint panel: \(output)")
+        XCTAssertTrue(output.contains("FLINT Lv 2 · 85/174 xp"), "the seat name selects the flint panel: \(output)")
         XCTAssertTrue(output.contains("├─ skills"))
         XCTAssertTrue(output.contains("└─ log"))
     }
@@ -322,6 +325,7 @@ final class CharacterTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: emptyHome) }
         let output = try await withEnv([
             "HOME": emptyHome.path,
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
             "TOB_SEATS": try flintSeatsConfig(),
             "TOB_LEDGER": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("missing-ledger").path,
             "TOB_CHARACTERS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("characters").path,
@@ -363,6 +367,7 @@ final class CharacterTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: emptyHome) }
         let output = try await withEnv([
             "HOME": emptyHome.path,
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
             "TOB_SEATS": try flintSeatsConfig(),
             "TOB_LEDGER": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("missing-ledger").path,
             "TOB_CHARACTERS": URL(fileURLWithPath: emptyHome.path).appendingPathComponent("characters").path,
@@ -371,6 +376,59 @@ final class CharacterTests: XCTestCase {
             try await runAgentStatusCaptureNoNormalize(["status"])
         }
         XCTAssertTrue(output.contains("FLINT"), "bare tob agent status renders the roster: \(output)")
+    }
+
+    /// Dogfood Finding 1 (2026-12-11, MINOR): with the roster empty and
+    /// TOB_SEATS overriding the seats path, the empty-roster message must name
+    /// the OVERRIDE path actually consulted — the pre-fix code printed the
+    /// hardcoded default config-home path while the roster load read the
+    /// override (REQ-core-27; 'tob daemon status' already got this right).
+    func testAgentStatusEmptyRosterMessageNamesTheSeatsOverridePath() async throws {
+        let seatsURL = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("tob-q13-missing-seats-\(UUID().uuidString)", isDirectory: false)
+        // The override file does not exist: an honest empty roster (REQ-core-27).
+        let output = try await withEnv([
+            "TOB_SEATS": seatsURL.path,
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
+        ]) {
+            try await runAgentStatusCapture([])
+        }
+        XCTAssertTrue(
+            output.contains("no seats configured at \(seatsURL.path)"),
+            "the empty-roster pointer names the resolved TOB_SEATS path: \(output)"
+        )
+        XCTAssertFalse(
+            output.contains(".config/tob/tob.toml"),
+            "the pointer never names the hardcoded default while TOB_SEATS is set: \(output)"
+        )
+    }
+
+    /// Dogfood Finding 1 (2026-12-11, MINOR), the TOB_CONFIG_HOME half:
+    /// without TOB_SEATS the pointer must name the config home actually
+    /// consulted, so an overridden config home moves the named path with it
+    /// (REQ-core-27).
+    func testAgentStatusEmptyRosterMessageNamesTheConfigHomeOverridePath() async throws {
+        let configHome = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-q13-config-home-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: configHome, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: configHome) }
+        try "[names]\n".write(to: configHome.appendingPathComponent("xp.toml", isDirectory: false), atomically: true, encoding: .utf8)
+        let expectedSeatsPath = configHome.appendingPathComponent("tob.toml", isDirectory: false).path
+        // TOB_SEATS explicitly unset: the config home is the only override.
+        let output = try await withEnv([
+            "TOB_CONFIG_HOME": configHome.path,
+            "TOB_SEATS": nil,
+        ]) {
+            try await runAgentStatusCapture([])
+        }
+        XCTAssertTrue(
+            output.contains("no seats configured at \(expectedSeatsPath)"),
+            "the empty-roster pointer names the resolved TOB_CONFIG_HOME path: \(output)"
+        )
+        XCTAssertFalse(
+            output.contains(".config/tob/tob.toml"),
+            "the pointer never names the hardcoded default while TOB_CONFIG_HOME is set: \(output)"
+        )
     }
 
     private func runAgentStatusCaptureNoNormalize(_ arguments: [String]) async throws -> String {
@@ -394,6 +452,7 @@ final class CharacterTests: XCTestCase {
         let ledger = EvidenceLedger(env: nil, home: ledgerDir)
         _ = try ledger.append(actor: "flint", kind: "completion", claim: "test", evidence: "test", workItem: "test-1")
         let output = try await withEnv([
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
             "TOB_SEATS": try flintSeatsConfig(),
             "TOB_LEDGER": ledgerDir.appendingPathComponent(".local/share/tob/ledger").path,
         ]) {
@@ -421,6 +480,7 @@ final class CharacterTests: XCTestCase {
             .replacingOccurrences(of: "honest row", with: "tampered row")
         try raw.write(to: eventsURL, atomically: true, encoding: .utf8)
         let output = try await withEnv([
+            "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
             "TOB_SEATS": try flintSeatsConfig(),
             "TOB_LEDGER": ledgerDir.appendingPathComponent(".local/share/tob/ledger").path,
         ]) {
@@ -433,7 +493,7 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusJSONDecodesToCharacterPanelJSON() async throws {
         let url = Self.realScorecard
-        let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
         }
         let data = output.data(using: .utf8) ?? Data()
@@ -441,9 +501,9 @@ final class CharacterTests: XCTestCase {
         XCTAssertEqual(payload.characters.count, 1)
         let entry = payload.characters[0]
         XCTAssertEqual(entry.name, "flint")
-        XCTAssertEqual(entry.level, 0)
+        XCTAssertEqual(entry.level, 2, "85 xp on the default classic curve is level 2")
         XCTAssertEqual(entry.xp, 85)
-        XCTAssertEqual(entry.xpNext, 100)
+        XCTAssertEqual(entry.xpNext, 174)
         XCTAssertEqual(entry.sources.rowCount, 9)
         XCTAssertTrue(entry.sources.scorecardPath.contains("flint-scores.jsonl"))
         XCTAssertEqual(entry.skills.first { $0.name == "code" }?.level, 4)
@@ -486,12 +546,12 @@ final class CharacterTests: XCTestCase {
         let url = Self.realScorecard
         // TOB_QUESTS is restored to its previous value afterwards (unset when it
         // was unset), never left behind as an empty string.
-        let output = try await withEnv(["TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
         XCTAssertTrue(output.contains("party: \(quest.id)"), "flint joins the two-worker party: \(output)")
 
-        let glmOutput = try await withEnv(["TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        let glmOutput = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "glm53", "--scorecard", url.path])
         }
         XCTAssertTrue(glmOutput.contains("party: none"), "glm53 (seat none) never joins a party: \(glmOutput)")
@@ -500,13 +560,13 @@ final class CharacterTests: XCTestCase {
     // MARK: - locale fallback, read-only store, stale markers
 
     func testAgentStatusNonUTF8LocaleFallsBackToAscii() async throws {
-        let panel = try await withEnv(["LC_ALL": "C", "TOB_SEATS": try flintSeatsConfig()]) {
+        let panel = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "C", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(panel.utf8.allSatisfy { $0 < 128 }, "panel under LC_ALL=C must contain no non-ASCII bytes: \(panel)")
         XCTAssertTrue(panel.contains("FLINT Lv"), "the roster line still renders: \(panel)")
 
-        let roster = try await withEnv(["LC_ALL": "C", "TOB_WORKSPACE": Self.repoRoot.path]) {
+        let roster = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "C", "TOB_WORKSPACE": Self.repoRoot.path]) {
             try await runAgentStatusCapture([])
         }
         XCTAssertTrue(roster.utf8.allSatisfy { $0 < 128 }, "roster under LC_ALL=C must contain no non-ASCII bytes: \(roster)")
@@ -532,7 +592,7 @@ final class CharacterTests: XCTestCase {
         }
 
         let before = try snapshot()
-        _ = try await withEnv(["TOB_CHARACTERS": storeRoot.path, "TOB_WORKSPACE": Self.repoRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        _ = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_CHARACTERS": storeRoot.path, "TOB_WORKSPACE": Self.repoRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
             return try await runAgentStatusCapture([])
         }
@@ -551,7 +611,7 @@ final class CharacterTests: XCTestCase {
         let stored = CharacterStoredBlock(computed: nil, level: 9, xp: 500, xpNext: 3600, skills: nil, stats: nil, tasksCompleted: 7)
         try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(output.contains("⚠"), "a drifting stored block must mark the panel stale: \(output)")
@@ -581,7 +641,7 @@ final class CharacterTests: XCTestCase {
         XCTAssertFalse(stored.differsFrom(state), "the block matches the fresh computation; only its timestamp is stale")
         try JSONEncoder().encode(stored).write(to: storeRoot.appendingPathComponent("flint.json", isDirectory: false))
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_CHARACTERS": storeRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", Self.realScorecard.path])
         }
         XCTAssertTrue(output.contains("⚠"), "a computed-older-than-newest-row block must mark the panel stale: \(output)")
@@ -642,8 +702,8 @@ final class CharacterTests: XCTestCase {
 
     func testLevelCurveConfiguredBase() throws {
         let config = try CharacterConfig(base: 25)
-        XCTAssertEqual(config.curve, "sqrt", "the curve defaults to sqrt")
-        XCTAssertEqual(CharacterMath.level(forXp: 25, base: config.base), 1, "xp 25 on a base-25 curve is level 1")
+        XCTAssertEqual(config.curve, "classic", "the curve defaults to the classic big curve (Leif's XP change)")
+        XCTAssertEqual(CharacterMath.level(forXp: 25, base: config.base), 1, "xp 25 on a base-25 sqrt curve is level 1")
         XCTAssertEqual(CharacterMath.xpNext(forLevel: 1, base: config.base), 100)
     }
 
@@ -680,8 +740,8 @@ final class CharacterTests: XCTestCase {
         let raised = try CharacterConfig(reviewVerdictAward: 30)
         let state30 = CharacterCompute.state(character: flint, rows: rows, source: source, config: raised)
         XCTAssertEqual(state30.xp, 130, "40 + 3×30")
-        XCTAssertEqual(state30.level, 1, "130 xp is level 1 on the default curve")
-        XCTAssertEqual(state30.xpNext, 400)
+        XCTAssertEqual(state30.level, 2, "130 xp is level 2 on the default classic curve (threshold 83)")
+        XCTAssertEqual(state30.xpNext, 174)
 
         let lowered = try CharacterConfig(completionMinChough: 10)
         let stateLow = CharacterCompute.state(character: flint, rows: rows, source: source, config: lowered)
@@ -900,16 +960,22 @@ final class CharacterTests: XCTestCase {
         try FileManager.default.createDirectory(at: questRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: questRoot) }
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
-            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
+        var ledger = ""
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+            ledger = ProcessInfo.processInfo.environment["TOB_LEDGER"] ?? ""
+            return try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path])
         }
         let path = url.path
         let expected = """
-        FLINT Lv 0 · 85/100 xp
+        FLINT Lv 2 · 85/174 xp
         ├─ skills   code ████░ 4 · review ██░░░ 2 · process ████░ 4 · writing ██░░░ 2 (capped, n=2) · testing ░░░░░ 0
         ├─ stats    review-accuracy 60% · tests n/a · gate-discipline n/a · throughput n/a
         │          review_accuracy: scorecard:\(path):1:2026-11-20 20:30, scorecard:\(path):2:2026-11-20 21:10, scorecard:\(path):7:2026-11-21 01:25
         │          tasks_completed: scorecard:\(path):8:2026-11-21 10:05
+        ├─ xp source  requests: 0 xp · oMLX usage unavailable — requests unknown, 0 paid
+        ├─ xp source  tok/s: 0 xp · no own-session terminal — a borrowed rate pays nothing, nil is nil
+        ├─ xp source  confidence: 0 xp · no recorded confidence — change awards keep the full value (history never repriced)
+        ├─ xp source  tob-use: 0 xp · 0 distinct commands paid · 0 rows today (no daily cap (Leif, 2026-12-11: use is not discouraged)) (ledger: \(ledger)/events.jsonl) — already in the evidence total
         ├─ party    party: none
         └─ log      #55 review fixes (7 findings across 6 files)
         """
@@ -923,16 +989,22 @@ final class CharacterTests: XCTestCase {
         try FileManager.default.createDirectory(at: questRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: questRoot) }
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
-            try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--ascii"])
+        var ledger = ""
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_QUESTS": questRoot.path, "TOB_SEATS": try flintSeatsConfig()]) {
+            ledger = ProcessInfo.processInfo.environment["TOB_LEDGER"] ?? ""
+            return try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--ascii"])
         }
         let path = url.path
         let expected = """
-        FLINT Lv 0 - 85/100 xp
+        FLINT Lv 2 - 85/174 xp
         +- skills   code ####. 4 - review ##... 2 - process ####. 4 - writing ##... 2 (capped, n=2) - testing ..... 0
         +- stats    review-accuracy 60% - tests n/a - gate-discipline n/a - throughput n/a
         |          review_accuracy: scorecard:\(path):1:2026-11-20 20:30, scorecard:\(path):2:2026-11-20 21:10, scorecard:\(path):7:2026-11-21 01:25
         |          tasks_completed: scorecard:\(path):8:2026-11-21 10:05
+        +- xp source  requests: 0 xp - oMLX usage unavailable - requests unknown, 0 paid
+        +- xp source  tok/s: 0 xp - no own-session terminal - a borrowed rate pays nothing, nil is nil
+        +- xp source  confidence: 0 xp - no recorded confidence - change awards keep the full value (history never repriced)
+        +- xp source  tob-use: 0 xp - 0 distinct commands paid - 0 rows today (no daily cap (Leif, 2026-12-11: use is not discouraged)) (ledger: \(ledger)/events.jsonl) - already in the evidence total
         +- party    party: none
         +- log      #55 review fixes (7 findings across 6 files)
         """
@@ -968,7 +1040,7 @@ final class CharacterTests: XCTestCase {
         # Flint
         """.write(to: raised, atomically: true, encoding: .utf8)
 
-        let output = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", raised.path])
         }
         // Awards are fixed in the binary: the raised review_verdict is ignored and
@@ -985,10 +1057,10 @@ final class CharacterTests: XCTestCase {
 
         # Flint
         """.write(to: bare, atomically: true, encoding: .utf8)
-        let defaultOutput = try await withEnv(["LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
+        let defaultOutput = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "LC_ALL": "en_US.UTF-8", "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", bare.path])
         }
-        XCTAssertTrue(defaultOutput.contains("FLINT Lv 0 · 85/100 xp"), "no character_config keeps the v0 numbers: \(defaultOutput)")
+        XCTAssertTrue(defaultOutput.contains("FLINT Lv 2 · 85/174 xp"), "no character_config keeps the default classic curve: \(defaultOutput)")
 
         do {
             _ = try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--profile", "/nope/missing-profile.md"])
@@ -1023,7 +1095,7 @@ final class CharacterTests: XCTestCase {
 
     func testAgentStatusJSONCarriesTasksCompletedAndRowCitations() async throws {
         let url = Self.realScorecard
-        let output = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
+        let output = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome(), "TOB_SEATS": try flintSeatsConfig()]) {
             try await runAgentStatusCapture(["--panel", "flint", "--scorecard", url.path, "--json"])
         }
         let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: output.data(using: .utf8) ?? Data())
@@ -1119,10 +1191,10 @@ final class CharacterTests: XCTestCase {
         expectBadJSON("{\"reviewVerdictAward\": -1}", key: "xp_awards.review_verdict", value: "-1")
         expectBadJSON("{\"completionMinChough\": 101}", key: "xp_awards.completion_min_chough", value: "101")
 
-        // A valid partial JSON decodes with the v0 defaults for the missing keys.
+        // A valid partial JSON decodes with the v1 defaults for the missing keys.
         let config = try JSONDecoder().decode(CharacterConfig.self, from: "{\"base\": 25}".data(using: .utf8) ?? Data())
         XCTAssertEqual(config.base, 25)
-        XCTAssertEqual(config.curve, "sqrt")
+        XCTAssertEqual(config.curve, "classic")
         XCTAssertEqual(config.completionAward, 40)
         XCTAssertEqual(config.reviewVerdictAward, 15)
         XCTAssertEqual(config.completionMinChough, 50)
@@ -1208,6 +1280,19 @@ final class CharacterTests: XCTestCase {
     /// `TOB_SEATS`).
     /// The caller owns the temp directory's lifetime (withEnv restores env in its
     /// defer, which runs only after the returned path has been consumed).
+
+    /// A config home whose xp.toml declares an explicit empty `[names]`
+    /// table: the shipped map (flint → bonsai) is replaced, so a test passing
+    /// the flint extract keeps attributing it to the flint panel. (The
+    /// alias path itself is pinned in XpSourcesTests.)
+    private func xpNoNamesConfigHome() throws -> String {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-characters-xp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try "[names]\n".write(to: dir.appendingPathComponent("xp.toml", isDirectory: false), atomically: true, encoding: .utf8)
+        return dir.path
+    }
+
     private func flintSeatsConfig() throws -> String {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-characters-seats-\(UUID().uuidString)", isDirectory: true)
@@ -1230,9 +1315,16 @@ final class CharacterTests: XCTestCase {
         return url.path
     }
 
-    /// Run `body` with each env var set to its value (or unset when nil),
-    /// restoring every previous value afterwards — an unset variable comes back
-    /// unset, not empty.
+    /// Run `body` with each env var set to its value (or unset when nil), then
+    /// put the environment back EXACTLY as it was: a variable that had a value
+    /// comes back with that value, and one that was UNSET before the call is
+    /// `unsetenv`'d again, never left holding this test's value.
+    ///
+    /// The pre-q14 version kept the prior values in a `[String: String?]`
+    /// dictionary, whose subscript DROPS a nil: a previously-unset variable was
+    /// never remembered, so it was never removed afterwards and leaked into
+    /// every later test in the process (the q13 change reported this; the suite
+    /// only passed because tests overwrite the same keys in a lucky order).
     private func withEnv(_ vars: [String: String?], _ body: () async throws -> String) async throws -> String {
         // Isolate the evidence ledger by default: these tests pin exact award
         // math from scorecard fixtures, so unless a test overrides TOB_LEDGER
@@ -1252,17 +1344,79 @@ final class CharacterTests: XCTestCase {
             effective["TOB_OMLX_URL"] = "http://127.0.0.1:9"
         }
         let vars = effective
-        var saved: [String: String?] = [:]
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
         for (name, value) in vars {
-            saved[name] = getenv(name).map { String(cString: $0) }
+            if let prior = getenv(name).map({ String(cString: $0) }) {
+                previouslySet[name] = prior
+            } else {
+                previouslyUnset.append(name)
+            }
             if let value { setenv(name, value, 1) } else { unsetenv(name) }
         }
         defer {
-            for (name, value) in saved {
-                if let value { setenv(name, value, 1) } else { unsetenv(name) }
-            }
+            for (name, value) in previouslySet { setenv(name, value, 1) }
+            for name in previouslyUnset { unsetenv(name) }
         }
         return try await body()
+    }
+
+    // MARK: - test hygiene: withEnv restores the exact prior environment
+
+    /// q14, the test-infrastructure bug the q13 change reported instead of
+    /// fixing: `withEnv` restored only the variables that already had a value, so
+    /// a key that was UNSET before the call stayed set afterwards and leaked into
+    /// every later test in the xctest process. This pin fails against that
+    /// helper — the key still holds the test's value when `withEnv` returns.
+    func testWithEnvRemovesAKeyThatWasUnsetBeforeTheCall() async throws {
+        let name = "TOB_Q14_ENV_LEAK_PIN"
+        XCTAssertNil(getenv(name), "the pin needs a key the test process does not carry")
+        var seenInside: String?
+        _ = try await withEnv([name: "/tmp/tob-q14-leak"]) {
+            seenInside = getenv(name).map { String(cString: $0) }
+            return ""
+        }
+        XCTAssertEqual(seenInside, "/tmp/tob-q14-leak", "the body sees the value withEnv set")
+        XCTAssertNil(
+            getenv(name),
+            "a key that was unset before withEnv must be unset after it, or it leaks into every later test in the process")
+    }
+
+    /// The exact mechanism behind `testAgentStatusNonUTF8LocaleFallsBackToAscii`
+    /// passing by accident: one section's TOB_SEATS reaching the next section that
+    /// never sets it, so a "genuinely empty roster" section was never empty.
+    func testWithEnvDoesNotLeakOneSectionsValueIntoASectionThatNeverSetsIt() async throws {
+        let priorSeats = getenv("TOB_SEATS").map { String(cString: $0) }
+        _ = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
+            // The panel section: it sets TOB_SEATS and nothing restores it.
+            return "panel"
+        }
+        var secondSectionSawSeats: String?
+        _ = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome()]) {
+            secondSectionSawSeats = getenv("TOB_SEATS").map { String(cString: $0) }
+            return "roster"
+        }
+        XCTAssertEqual(
+            secondSectionSawSeats, priorSeats,
+            "a section that never sets TOB_SEATS sees the process's prior value, not the previous section's")
+    }
+
+    /// The guard half of the restore contract (green before and after the fix):
+    /// restoring is exact, so a key that held a value comes back with exactly
+    /// that value — including when the body overwrote it or cleared it for the
+    /// duration of the call.
+    func testWithEnvRestoresThePriorValueOfAKeyTheBodyOverwroteOrCleared() async throws {
+        let name = "TOB_Q14_ENV_RESTORE_PIN"
+        setenv(name, "prior-value", 1)
+        defer { unsetenv(name) }
+        _ = try await withEnv([name: "test-value"]) { "set" }
+        XCTAssertEqual(
+            getenv(name).map { String(cString: $0) }, "prior-value",
+            "a key that had a value comes back with exactly that value")
+        _ = try await withEnv([name: nil]) { "cleared" }
+        XCTAssertEqual(
+            getenv(name).map { String(cString: $0) }, "prior-value",
+            "clearing a key inside the body does not delete the value the process had before the call")
     }
 
     private func decodeLine(_ line: String) throws -> ScorecardRow {
@@ -1290,9 +1444,10 @@ final class CharacterTests: XCTestCase {
     }
 
     /// Run `body` with stdout redirected into a pipe and return what it printed.
-    /// Restores stdout and closes the pipe fds on every path, including throws.
-    /// The read starts only after `body` returns, so output beyond the pipe
-    /// buffer (~64 KB) would block; fine for these small panels.
+    /// The pipe is drained on another thread while `body` runs. Reading only
+    /// after `body` returns deadlocks when the panel is larger than the pipe
+    /// buffer: `print` blocks, `body` never returns, and the read never starts.
+    /// That is the CI hang in `testAgentStatusPanelMarkerReflectsLedgerVerifyResult`.
     private func captureStdout(_ body: () async throws -> Void) async throws -> String {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
@@ -1300,28 +1455,40 @@ final class CharacterTests: XCTestCase {
         fflush(stdout)
         let savedStdout = dup(STDOUT_FILENO)
         precondition(savedStdout >= 0, "could not save stdout")
-        defer {
-            dup2(savedStdout, STDOUT_FILENO)
-            close(savedStdout)
-            if fds[1] != -1 { close(fds[1]) }
-            if fds[0] != -1 { close(fds[0]) }
-        }
         let dupResult = dup2(fds[1], STDOUT_FILENO)
         precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
+        close(fds[1])
+        let readFD = fds[0]
+        let captured = CapturedPipe()
+        let finished = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            captured.bytes = (try? FileHandle(fileDescriptor: readFD, closeOnDealloc: false).readDataToEndOfFile()) ?? Data()
+            finished.signal()
+        }
+        func restore() -> String {
+            fflush(stdout)
+            // Restoring stdout closes the pipe's last write end, so the reader
+            // reaches EOF. Close the read end only after that read returns.
+            // Closing it first raises NSFileHandleOperationException and aborts
+            // xctest (the read is an Objective-C exception, not a Swift error).
+            _ = dup2(savedStdout, STDOUT_FILENO)
+            close(savedStdout)
+            finished.wait()
+            close(readFD)
+            return String(data: captured.bytes, encoding: .utf8) ?? ""
+        }
         do {
             try await body()
-            fflush(stdout)
-            // readDataToEndOfFile only reaches EOF when every writer of the pipe
-            // is closed — and both fd 1 (dup2'd above) and fds[1] are writers in
-            // this very process. Restore the real stdout and close the write
-            // ends before reading, or the read blocks forever.
-            dup2(savedStdout, STDOUT_FILENO)
-            close(fds[1])
-            fds[1] = -1 // already closed: the defer must not close it a second time
-            let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
-            return String(data: data, encoding: .utf8) ?? ""
+            return restore()
         } catch {
+            _ = restore()
             throw error
         }
     }
+}
+
+/// Bytes read from the capture pipe. The reader thread writes them once, then
+/// the test reads them after `finished` is signaled.
+private final class CapturedPipe: @unchecked Sendable {
+    var bytes = Data()
 }

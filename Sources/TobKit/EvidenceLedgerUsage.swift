@@ -13,15 +13,16 @@ extension EvidenceLedger {
     /// SOURCE 5 (usage-xp-1, review finding 4): one atomic usage pay — dedup,
     /// the cap count and the append all run under the ledger's serial lock (the
     /// flock around load→compute→append), so two concurrent tob processes with
-    /// the same claim/verb/target cannot double-pay and a day cannot pass 20
-    /// paid rows through a race. Returns what happened: `.paid` (2 XP row),
+    /// the same claim/verb/target cannot double-pay and a day cannot pass the
+    /// day's cap (xp.toml `daily_cap`; the shipped default is 0 = no cap) through
+    /// a race. Returns what happened: `.paid` (2 XP row),
     /// `.duplicate` (this exact write already paid), or `.capped` (0-XP row
     /// appended).
     public enum UsagePayOutcome: Sendable, Equatable {
         case paid, duplicate, capped
     }
 
-    public func recordUsageOnce(actor: String, workItem: String, day: String) throws -> UsagePayOutcome {
+    public func recordUsageOnce(actor: String, workItem: String, day: String, dailyCap: Int = EvidenceLedger.usageDailyCap) throws -> UsagePayOutcome {
         // Cheap pre-checks outside the lock keep the common no-pay paths
         // lock-free; the decision itself is remade inside the locked section.
         return try lockQueue.sync {
@@ -54,7 +55,11 @@ extension EvidenceLedger {
             let paidToday = events.filter { $0.actor == actor && $0.kind == "usage" && $0.witnessed && EvidenceLedger.utcDay(of: $0.ts) == day }.count
             let seq = (events.last?.seq ?? 0) + 1
             let prevHash = read.lastLine.map { EvidenceLedger.hash(ofLine: $0) } ?? EvidenceLedger.genesisHash()
-            if paidToday >= EvidenceLedger.usageDailyCap {
+            // dailyCap <= 0 = no daily cap (Leif, 2026-12-11: an agent
+            // working 24/7 should not be capped — "why would we lock it at a
+            // certain amount to discourage its use?"). A positive cap still
+            // produces the honest capped rows.
+            if dailyCap > 0 && paidToday >= dailyCap {
                 let event = EvidenceLedgerEvent(seq: seq, ts: EvidenceLedger.iso8601Now(), actor: actor, kind: "usage", workItem: workItem, claim: "capped", evidence: workItem, witness: EvidenceLedger.witness(), prevHash: prevHash, witnessed: false)
                 try self.appendLine(Self.line(of: event) + "\n", to: url)
                 try self.writeHead(EvidenceLedger.hash(of: event))
@@ -67,9 +72,9 @@ extension EvidenceLedger {
         }
     }
 
-    /// SOURCE 5 (usage-xp-1): the capped row — usage past the 20-row UTC-day
-    /// cap records the honest 0-XP row, plainly marked capped, under the
-    /// ledger's flock.
+    /// SOURCE 5 (usage-xp-1): the capped row — usage past the configured UTC-day
+    /// cap (default the binary's 20) records the honest 0-XP row, plainly marked
+    /// capped, under the ledger's flock.
     @discardableResult
     public func recordCappedUsage(actor: String, workItem: String) throws -> EvidenceLedgerEvent {
         try self.append(actor: actor, kind: "usage", claim: "capped", evidence: workItem, workItem: workItem, witnessed: false)

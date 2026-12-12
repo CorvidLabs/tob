@@ -17,7 +17,7 @@ struct Tob: AsyncParsableCommand {
     /// The usage-XP pay site: called after the dispatched subcommand exits 0.
     /// Resolves the claim against the configured character roster, computes
     /// `usage:<verb>:<target>` from the parsed verb and target the paying entry
-    /// point handed in, dedups against the ledger, applies the 20-row UTC-day
+    /// point handed in, dedups against the ledger, applies the configured UTC-day
     /// cap, and appends the witnessed 2-XP row or the honest capped row. Every
     /// refusal is silent-for-the-command but honest: an unclaimed (human)
     /// invocation records nothing at all; an unknown claim prints one stderr
@@ -33,15 +33,19 @@ struct Tob: AsyncParsableCommand {
         let workItem = usageWorkItemKey(verb: verb, target: target)
         do {
             let kit = TobKit()
+            // The usage award and daily cap come from xp.toml (Leif's XP change,
+            // REQ-core-41); a malformed file refuses the XP honestly on stderr —
+            // the command itself already ran and must not fail for it.
+            let xpConfig = try XpSourcesConfig.load(env: environment)
             let roster = try AgentStatus.characterRoster(env: environment)
-            guard roster.contains(where: { $0.id == claim }) else {
+            guard roster.contains(where: { $0.id == xpConfig.resolveName(claim) || $0.id == claim }) else {
                 FileHandle.standardError.write(Data("usage xp: no character '\(claim)' — xp refused\n".utf8))
                 return
             }
             let ledger = EvidenceLedger(env: environment["TOB_LEDGER"], home: kit.homeDirectory)
             // One locked decision (review finding 4): dedup, cap and append
             // under the ledger's flock, so a race cannot double-pay.
-            _ = try ledger.recordUsageOnce(actor: claim, workItem: workItem, day: EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now()))
+            _ = try ledger.recordUsageOnce(actor: claim, workItem: workItem, day: EvidenceLedger.utcDay(of: EvidenceLedger.iso8601Now()), dailyCap: xpConfig.tobUse.dailyCap)
         } catch {
             // A ledger refusal must never fail the user's command after it
             // already succeeded; the honest line rides stderr.
@@ -181,6 +185,7 @@ struct Tob: AsyncParsableCommand {
             Voice.self,
             Hc.self,
             Harness.self,
+            AgentsCommand.self,
             SeatCommand.self,
             Providers.self,
             Omlx.self,
@@ -190,7 +195,8 @@ struct Tob: AsyncParsableCommand {
             Party.self,
             Ledger.self,
             Onboard.self,
-            DaemonCommand.self
+            DaemonCommand.self,
+            UpCommand.self
         ]
     )
 }

@@ -1,0 +1,62 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797024990,
+      "digest": "a45a786fd0ff7e6182ebf47fded26f78a6ae09ed938637817aa46752b9237b48",
+      "note": "Approved by 0xLeif at the Chough gate \"Scope approval of the change definition tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model (REQ-omlx-10), including the open question of whether reading /admin/api/usage — the endpoint tob omlx status already calls — is inside the dispatch's 'never admin endpoints' rule\": \"Yes\" (pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 710, 2026-12-11T21:36:07.510Z). Relayed and recorded by pi agent (GLM orchestrator seat, session 2026-12-11-q16-omlx-usage-history) at 2026-12-11T21:36:30Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model",
+        "title": "Tob omlx usage records one idempotent daily usage row per model",
+        "description": "tob omlx usage records one idempotent daily usage row per model",
+        "kind": "feature",
+        "affected_specs": [
+          "omlx"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/Omlx.swift",
+          "Sources/TobKit/OmlxUsageHistory.swift",
+          "Sources/tob/Commands/Omlx.swift",
+          "Sources/tob/Commands/OmlxUsage.swift",
+          "Tests/TobKitTests/OmlxUsageHistoryTests.swift",
+          "changelog.d/2026-12-11-omlx-usage-history.md",
+          "docs/OMLX.md",
+          "specs/omlx/omlx.spec.md",
+          "specs/omlx/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob omlx usage fetches the same oMLX usage report tob omlx status fetches and records one JSON row per (day, model) in the tob usage history file daily.jsonl under the user data directory; running it twice on the same day leaves exactly one row per model holding the later values, with every other day's rows untouched; --json prints the rows it wrote; an unreachable server exits non-zero with a plain message and writes no file; and no API key or secret reaches the file, stdout or stderr."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "omlx": "0e1a618f0af3d3651748d2551daea3146494f2f06cecd1f8e0b320a5b332b770"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes",
+        "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 710, 2026-12-11T21:36:07.510Z",
+        "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-q16-omlx-usage-history)"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797025039,
+      "digest": "875308d270e7980c91dc4bff5a32e8c6990d4adb40ce1cc4452f13128e500951",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

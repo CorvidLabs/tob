@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tobkittests-withenv-restores-the-full-prior-environment-a-previously-unset-key-comes-back-unset-and-the-empty-roster",
+  "implementation_commit": "2f73213499b8e29cf205e34fce8d73bb4c5ab41c",
+  "implementation_tree": "fd107efe506a97f226c10c38864698753b75f5d9",
+  "contract_digest": "d2e4d8659cdec9ced5739da8255a6b28d1aad7790a352915274c2df7cddea7d5",
+  "workspace_digest": "541818f522a1dbb3bc904b916cf58edd5b8319632130d0b37e2c5b1ab9bd1acf",
+  "closing_digest": "75d3b49f30152d156b6c324ee045f85757cfd965dc59ccee847004fd7656435d",
+  "review_digest": "917f5574fecae43b75c87e20bfc059e571a3f84b0038068eeebad6fe3ec274a7",
+  "finalization_digest": "2ce5c01e3193cc8a0061b7e56399532a0460e2a250d3115f24d6772aa7df14b7",
+  "timestamp": 1797016031
+}

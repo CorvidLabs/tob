@@ -310,20 +310,25 @@ final class OnboardTests: XCTestCase {
     return (configHome, ledger, quests)
   }
 
-  /// Run `body` with each sandboxed env var set (or unset when nil), restoring
-  /// every previous value afterwards — the CharacterTests `withEnv` discipline,
-  /// so the stranger pass cannot leak into the live user environment.
+  /// Run `body` with each sandboxed env var set (or unset when nil), then put the
+  /// environment back exactly as it was — the CharacterTests `withEnv` discipline,
+  /// so the stranger pass cannot leak into the live user environment. A variable
+  /// that was UNSET before the call is `unsetenv`'d again, not left behind (q14).
   private func withEnv(_ vars: [String: String?], _ body: () async throws -> Void) async throws {
     var effective = vars
-    var saved: [String: String?] = [:]
+    var previouslySet: [String: String] = [:]
+    var previouslyUnset: [String] = []
     for (name, value) in effective {
-      saved[name] = getenv(name).map { String(cString: $0) }
+      if let prior = getenv(name).map({ String(cString: $0) }) {
+        previouslySet[name] = prior
+      } else {
+        previouslyUnset.append(name)
+      }
       if let value { setenv(name, value, 1) } else { unsetenv(name) }
     }
     defer {
-      for (name, value) in saved {
-        if let value { setenv(name, value, 1) } else { unsetenv(name) }
-      }
+      for (name, value) in previouslySet { setenv(name, value, 1) }
+      for name in previouslyUnset { unsetenv(name) }
     }
     try await body()
   }

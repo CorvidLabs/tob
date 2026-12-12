@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "daemon-job-terminal-cleanup",
+  "implementation_commit": "83200cd8b908f11e89b57c466ce8ae8d9d6d56c8",
+  "implementation_tree": "3f7ab8271aa080b98c433b4f6c0c48b34b72fbdc",
+  "contract_digest": "1513f41e08379daa1d331f3784969aec4cb9f7fa72ba389ac809948f761f9879",
+  "workspace_digest": "4309583d97d9c4adadbbba69882f965548e73f9207e541be96a8128768e635d5",
+  "closing_digest": "e92f9ecfbfc750369abb859a4d1d6469434785762db4fb6200e4cb55eeeeb61c",
+  "review_digest": "50362a77aba44cf0e2c8c2d67a0608c2b69833af93d725aa9759167f69274291",
+  "finalization_digest": "b3ab1cc5c101ded499dfdbb6a30897108d4597792b55dd36a47dc821b6676d21",
+  "timestamp": 1797002562
+}

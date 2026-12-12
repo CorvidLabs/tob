@@ -6,7 +6,7 @@ family: Thinking Machines
 role: second reviewer
 kind: doc
 tags: [model:inkling2, family:thinking-machines, role:second-reviewer, needs-review]
-sources: [~/local-ai-bakeoff/onboarding-2026-11-21/MODEL-FACTS-2026-11-21.md, ~/Agents/vault/inbox/2026-11-20-omlx-migration-and-glm-5-3-flash-on-the-m5-ultra.md, ~/Agents/vault/inbox/2026-11-20-decision-2026-11-20-omlx-only-ollama-and-nemotron-retired.md, ~/local-ai-bakeoff/onboarding-2026-11-21/ROUND-1-PLAN.md, commands run 2026-11-21: curl -s http://127.0.0.1:8000/health, brew services list, du -sh ~/.omlx/cache, ls -la ~/.omlx/ready/, ls ~/.omlx/models]
+sources: local setup notes from 2026-11-21, commands run 2026-11-21: curl -s http://127.0.0.1:8000/health, brew services list, du -sh ~/.omlx/cache, ls -la ~/.omlx/ready/, ls ~/.omlx/models]
 agent_review: {by: omlx/flint-oQ4e (flint-reviewer), date: 2026-11-21, verdict: pass, notes: changes on first review (GPU-cap wording), fixed in 6297039; pass on re-check; specsync finding discounted, no specs/ expected here}
 updates: [{by: claude-code (Claude Opus 5.5, coordinator), date: 2026-11-21, what: rewrote the API key, SSD cache and Reload sections from measurements and oMLX 0.8.2 source, agent_review: pending}, {by: pi worker (hc t14z), date: 2026-12-08, what: re-seated the opening and the seated-models table to the current three-model team (GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit) per the team.toml roster, dropped the DeepSeek ready-dir entry, made the four-model memory line historical, marked the retired effort-table rows historical; agent_review: pending}]
 human_review: pending
@@ -18,7 +18,8 @@ oMLX is the local OpenAI-compatible server on this Mac. The whole orchestra —
 GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp and
 Ternary-Bonsai-2.5-27B-mlx-2bit — runs on it. This doc covers the service,
 logs, the `~/.omlx/ready` links, adding a model, the API key, the SSD cache,
-the Reload button warning, the thinking-and-effort table, and `tob omlx status`.
+the Reload button warning, the thinking-and-effort table, `tob omlx status` and
+`tob omlx usage`.
 
 ## The service
 
@@ -26,14 +27,12 @@ the Reload button warning, the thinking-and-effort table, and `tob omlx status`.
   `omlx start`, `omlx stop`, `omlx restart`, and `brew services info jundot/omlx/omlx`.
 - It listens at `http://127.0.0.1:8000/v1` — localhost only.
 - It needs an API key, kept in the Keychain as service `omlx`.
-- 2026-11-21, `brew services list` shows `omlx   started   tob  ~/Library/LaunchAgents/sh.brew.omlx.plist`.
+- 2026-11-21, `brew services list` shows `omlx   started   <user>  ~/Library/LaunchAgents/sh.brew.omlx.plist`.
 - It serves the model folders linked in `~/.omlx/ready/`; the downloads live in
   `~/.omlx/models/`.
-- The 2026-11-21 four-model team together used about 307 GiB of the 467 GiB
-  oMLX ceiling. That ceiling sits below Apple's default GPU cap on this Mac
-  (480 GiB). The oMLX
-  log at 2026-11-13 (with `iogpu.wired_limit_mb` unset) shows 481280 MiB = 470 GiB —
-  a value that would lower the default cap further.
+- A multi-model team can use a large share of the oMLX memory ceiling. That
+  ceiling sits below Apple's default GPU wired limit on a large Apple Silicon
+  Mac. Leave `iogpu.wired_limit_mb` unset unless you mean to lower that cap.
 
 Health check, no key needed:
 
@@ -93,7 +92,7 @@ Since 2026-11-21 there are two keys. Both live only on this Mac. Never print, co
 
 | Key | Where it lives | Who uses it | What it can reach |
 |---|---|---|---|
-| **Main key** | Leif's password manager; `auth.api_key` in `~/.omlx/settings.json` (plain text, mode 0600); Keychain item `omlx` | Leif: the dashboard login; `tob omlx status` for usage | everything, including `/admin/api/*` |
+| **Main key** | the operator's password manager; `auth.api_key` in `~/.omlx/settings.json` (plain text, mode 0600); Keychain item `omlx` | the operator: the dashboard login; `tob omlx status` for usage | everything, including `/admin/api/*` |
 | **Sub key `agents`** | Keychain item `omlx-agents` | Pi (`"apiKey": "!security find-generic-password -s omlx-agents -w"` in `~/.pi/agent/models.json`), so every agent | `/v1/*`, `/api/status`, `/v1/models/status` |
 
 **Measured 2026-11-21, status codes only.** The sub key gets 200 on `/v1/models`, `/api/status` and `/v1/models/status`, and **401** on `/admin/api/usage` and `/admin/api/stats`. Sub keys cannot log in to the dashboard. So **an agent's key can never read the main key**: `/admin/api/stats` returns it, and only the main key reaches that endpoint.
@@ -141,7 +140,7 @@ History: on 2026-11-20/21 the old main key reached three local logs. Its two rou
 
   Earlier the same day, before a restart, it was 350 GiB. Gemma's orphaned blocks were deleted by hand; the trim would have removed them later.
 - **Leif's decision (2026-11-21):** let it grow until the three-model consolidation (#23), then set a per-model cap (about 50 GB each).
-- The hot-cache write-through and the idle timeout are settings in `~/.omlx/settings.json`. Don't change them without Leif's OK.
+- The hot-cache write-through and the idle timeout are settings in `~/.omlx/settings.json`. Don't change them without the operator's OK.
 
 ## The Reload button warning
 
@@ -202,6 +201,41 @@ shipped behavior:
 - **`--json`:** prints one combined JSON object, without secrets.
 - **When the server is down:** prints
   `oMLX is not reachable at <url> (start it with: omlx start)` and exits 1.
+
+## `tob omlx usage` — the daily usage snapshot (quest q-13-1)
+
+`tob omlx status` prints the usage report and drops it. `tob omlx usage` keeps it:
+one JSON row per (day, model) in `~/.local/share/tob/usage/daily.jsonl`, so a day's
+numbers survive the server's window moving on.
+
+```
+tob omlx usage                      # today, the default range
+tob omlx usage --range 7d --json    # print the rows it wrote
+tob omlx usage --url http://127.0.0.1:8000
+```
+
+- **Reads** the same report `tob omlx status` reads, through the same client, base URL
+  resolution, key and `--range` vocabulary (`today`, `yesterday`, `7d`, `30d`, `90d`,
+  `month`). It never calls `/admin/api/stats` — that endpoint returns the key — and no
+  key or token reaches the file, stdout or stderr.
+- **Row keys, exactly these nine:** `date` (the local calendar day the snapshot ran,
+  `yyyy-MM-dd`), `model`, `requests`, `completion_tokens`, `prompt_tokens`,
+  `total_tokens`, `generation_tps`, `generation_seconds`, `cache_efficiency`. Counts
+  are integers; a field the server omits is recorded as `0`, never invented.
+- **Idempotent:** running it again the same day updates that day's rows with the newer
+  numbers instead of appending a copy, and leaves other days alone. The merge key is
+  `(date, model)`. A line on file that is not a row is counted and reported on stderr,
+  never dropped in silence.
+- **`$TOB_USAGE`** overrides the data directory, the way `$TOB_LEDGER` does for the
+  ledger — tests point it at a temp directory.
+- **The day is the run's local day, not the server's.** `--range` picks the server's
+  window; the row is filed under today's local date. A snapshot run just after
+  midnight files the previous night's `today` numbers under the new day.
+- **Key:** the usage endpoint is admin-scoped, so it needs the main key — the agents'
+  sub key gets 401 there (measured 2026-11-21, above). Run it as Leif, or with
+  `OMLX_API_KEY` set to a key that may read usage.
+- **When the server is down:** the same plain not-reachable line as `tob omlx status`,
+  exit 1, and no file written.
 
 ## The seated models
 
