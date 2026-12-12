@@ -1,0 +1,190 @@
+import Foundation
+import XCTest
+@testable import TobKit
+
+/// Red-first pins for the shared board renderer (REQ-core-board-1/2/3, TOB-18):
+/// one status glyph per status, tree characters for nested rows, no ANSI escapes
+/// in the no-color render, color only when requested, and byte-identical output
+/// for identical rows.
+final class BoardRendererTests: XCTestCase {
+
+    /// A quest board with two quests: the first is blocked and carries two
+    /// subquests (one waiting, one active), the second is waiting with one done
+    /// subquest.
+    private let fixture: [BoardRow] = [
+        BoardRow(
+            label: "q-1  quest  Fix the login bug",
+            status: .blocked,
+            note: "blocked: Waiting on Flint",
+            children: [
+                BoardRow(label: "q-1-1  worker: qwen4  Verify the fix", status: .waiting),
+                BoardRow(label: "q-1-2  worker: bonsai  Write the report", status: .active)
+            ]
+        ),
+        BoardRow(
+            label: "q-2  side  Ship the release",
+            status: .waiting,
+            children: [
+                BoardRow(label: "q-2-1  worker: none  Prepare the notes", status: .done)
+            ]
+        )
+    ]
+
+    private let expectedNoColor = """
+    ⛔ q-1  quest  Fix the login bug
+        blocked: Waiting on Flint
+    ├── ⬜ q-1-1  worker: qwen4  Verify the fix
+    └── 🟢 q-1-2  worker: bonsai  Write the report
+    ⬜ q-2  side  Ship the release
+    └── ✅ q-2-1  worker: none  Prepare the notes
+    """
+
+    /// Remove the ANSI escape sequences the renderer emits (the four status
+    /// colors plus the reset) so the structural text can be compared.
+    private func stripANSI(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{1B}[31m", with: "")
+            .replacingOccurrences(of: "\u{1B}[32m", with: "")
+            .replacingOccurrences(of: "\u{1B}[36m", with: "")
+            .replacingOccurrences(of: "\u{1B}[2m", with: "")
+            .replacingOccurrences(of: "\u{1B}[0m", with: "")
+    }
+
+    private func hasANSI(_ text: String) -> Bool {
+        text.contains("\u{1B}")
+    }
+
+    // MARK: - status glyphs
+
+    /// Each of the four statuses renders exactly its glyph beside the label
+    /// (AC2): done ✅, active 🟢, waiting ⬜, blocked ⛔.
+    func testEachStatusRendersExactlyItsGlyphBesideTheLabel() {
+        let rows: [BoardRow] = [
+            BoardRow(label: "q-1", status: .done),
+            BoardRow(label: "q-2", status: .active),
+            BoardRow(label: "q-3", status: .waiting),
+            BoardRow(label: "q-4", status: .blocked)
+        ]
+        let rendered = BoardRenderer.render(rows: rows, color: false)
+        XCTAssertEqual(rendered, """
+        ✅ q-1
+        🟢 q-2
+        ⬜ q-3
+        ⛔ q-4
+        """)
+        // The label always sits right beside the glyph, in every status.
+        XCTAssertTrue(rendered.contains("✅ q-1"), "done: label beside the glyph, got \(rendered)")
+        XCTAssertTrue(rendered.contains("🟢 q-2"), "active: label beside the glyph, got \(rendered)")
+        XCTAssertTrue(rendered.contains("⬜ q-3"), "waiting: label beside the glyph, got \(rendered)")
+        XCTAssertTrue(rendered.contains("⛔ q-4"), "blocked: label beside the glyph, got \(rendered)")
+    }
+
+    // MARK: - tree characters
+
+    /// The tree: `├──` for every row but the last child of its parent, `└──` for
+    /// the last, and `│   ` continuation for the children of a non-last row
+    /// (AC1).
+    func testTreeCharactersForNestedAndLastChildRows() {
+        let rendered = BoardRenderer.render(rows: fixture, color: false)
+        XCTAssertEqual(rendered, expectedNoColor)
+        // Non-last children use `├──`.
+        XCTAssertTrue(rendered.contains("├── ⬜ q-1-1"), "non-last child must use ├──, got \(rendered)")
+        // The last child of each parent uses `└──`.
+        XCTAssertTrue(rendered.contains("└── 🟢 q-1-2"), "last child must use └──, got \(rendered)")
+        XCTAssertTrue(rendered.contains("└── ✅ q-2-1"), "last child must use └──, got \(rendered)")
+        // Top-level rows carry no branch character.
+        XCTAssertTrue(rendered.contains("⛔ q-1  quest  Fix the login bug"))
+        XCTAssertTrue(rendered.contains("⬜ q-2  side  Ship the release"))
+    }
+
+    /// Deeper nesting: the continuation `│   ` marks the children of a non-last
+    /// row, and `    ` (blank) continues under the last row.
+    func testContinuationUnderNonLastRowUsesVerticalBar() {
+        let deep: [BoardRow] = [
+            BoardRow(
+                label: "root",
+                status: .waiting,
+                children: [
+                    BoardRow(
+                        label: "a",
+                        status: .waiting,
+                        children: [
+                            BoardRow(label: "a-1", status: .waiting)
+                        ]
+                    ),
+                    BoardRow(label: "b", status: .waiting)
+                ]
+            )
+        ]
+        let rendered = BoardRenderer.render(rows: deep, color: false)
+        XCTAssertEqual(rendered, """
+        ⬜ root
+        ├── ⬜ a
+        │   └── ⬜ a-1
+        └── ⬜ b
+        """)
+        XCTAssertTrue(rendered.contains("│   └── ⬜ a-1"), "continuation must be │   , got \(rendered)")
+    }
+
+    // MARK: - no-color output
+
+    /// The no-color render has zero ANSI escape bytes (AC1/AC3).
+    func testNoColorRenderHasZeroANSIEscapes() {
+        let rendered = BoardRenderer.render(rows: fixture, color: false)
+        XCTAssertFalse(hasANSI(rendered), "no-color render must carry no escape bytes, got \(rendered)")
+    }
+
+    /// The color render differs from the no-color render only by escape codes:
+    /// the glyphs and tree are identical once the escapes are removed (AC3).
+    func testColorRenderDiffersOnlyByEscapeCodes() {
+        let noColor = BoardRenderer.render(rows: fixture, color: false)
+        let color = BoardRenderer.render(rows: fixture, color: true)
+        XCTAssertTrue(hasANSI(color), "the color render must carry escape codes")
+        XCTAssertEqual(stripANSI(color), noColor, "color and no-color must be structurally identical")
+    }
+
+    /// The color flag adds the status color to the label: blocked is red (31),
+    /// done is green (32), active is cyan (36), waiting is dim (2).
+    func testColorFlagAddsStatusColorsToLabels() {
+        let rendered = BoardRenderer.render(rows: fixture, color: true)
+        XCTAssertTrue(rendered.contains("\u{1B}[31m"), "blocked label must be red, got \(rendered)")
+        XCTAssertTrue(rendered.contains("\u{1B}[32m"), "done label must be green, got \(rendered)")
+        XCTAssertTrue(rendered.contains("\u{1B}[36m"), "active label must be cyan, got \(rendered)")
+        XCTAssertTrue(rendered.contains("\u{1B}[2m"), "waiting label must be dim, got \(rendered)")
+        // Every color code is reset the same number of times it is opened.
+        let colorCodes = rendered.components(separatedBy: "\u{1B}[31m").count +
+            rendered.components(separatedBy: "\u{1B}[32m").count +
+            rendered.components(separatedBy: "\u{1B}[36m").count +
+            rendered.components(separatedBy: "\u{1B}[2m").count - 4
+        let resets = rendered.components(separatedBy: "\u{1B}[0m").count - 1
+        XCTAssertEqual(resets, colorCodes, "every color code must be reset")
+    }
+
+    // MARK: - the note line
+
+    /// A blocked row carries its reason on the line beneath, aligned under the
+    /// label; a row without a reason has no note line.
+    func testBlockedNoteRendersBeneathTheRow() {
+        let rendered = BoardRenderer.render(rows: fixture, color: false)
+        XCTAssertTrue(rendered.contains("    blocked: Waiting on Flint"), "the note must sit beneath the row, got \(rendered)")
+        // Exactly one note line in the fixture.
+        XCTAssertEqual(rendered.components(separatedBy: "\n").filter { $0.contains("blocked: ") }.count, 1)
+    }
+
+    // MARK: - determinism and emptiness
+
+    /// Rendering the same rows twice yields byte-identical output (AC4).
+    func testTwoRendersOfTheSameRowsAreByteIdentical() {
+        let first = BoardRenderer.render(rows: fixture, color: false)
+        let second = BoardRenderer.render(rows: fixture, color: false)
+        XCTAssertEqual(first, second, "the render must be deterministic")
+        // And with color on.
+        XCTAssertEqual(BoardRenderer.render(rows: fixture, color: true), BoardRenderer.render(rows: fixture, color: true))
+    }
+
+    /// Empty rows render to the empty string; a row with no children or note
+    /// renders to one line.
+    func testEmptyRowsRenderEmptyAndLeafRowRendersOneLine() {
+        XCTAssertEqual(BoardRenderer.render(rows: [], color: false), "")
+        XCTAssertEqual(BoardRenderer.render(rows: [BoardRow(label: "q-1", status: .done)], color: false), "✅ q-1")
+    }
+}

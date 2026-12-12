@@ -1,6 +1,11 @@
 import ArgumentParser
 import Foundation
 import TobKit
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 // MARK: - quest
 
@@ -113,19 +118,26 @@ struct QuestList: AsyncParsableCommand {
                 print("no quests yet. Start one with: tob quest new \"<goal>\"")
                 return
             }
+            // The list renders through the shared board renderer (TOB-18):
+            // tree characters, one status glyph per quest, the blocked reason
+            // beneath the blocked row, ANSI color only for a terminal.
+            var rows: [BoardRow] = []
             for quest in quests {
-                print("\(quest.id)  \(quest.kind.rawValue)  \(quest.status.rawValue)  \(quest.goal)")
-                if quest.status == .blocked, let reason = quest.blockedReason, !reason.isEmpty {
-                    print("  blocked: \(reason)")
-                }
                 let subs = try Quest.subs(of: quest.id, root: root)
-                for sub in subs {
-                    print("  \(sub.id)  \(sub.status.rawValue)  worker: \(sub.worker)  \(sub.goal)")
-                    if sub.status == .blocked, let reason = sub.blockedReason, !reason.isEmpty {
-                        print("    blocked: \(reason)")
+                rows.append(BoardRow(
+                    label: "\(quest.id)  \(quest.kind.rawValue)  \(quest.goal)",
+                    status: Self.boardStatus(for: quest.status),
+                    note: Self.blockedNote(quest.blockedReason),
+                    children: subs.map { sub -> BoardRow in
+                        BoardRow(
+                            label: "\(sub.id)  worker: \(sub.worker)  \(sub.goal)",
+                            status: Self.boardStatus(for: sub.status),
+                            note: Self.blockedNote(sub.blockedReason)
+                        )
                     }
-                }
+                ))
             }
+            print(BoardRenderer.render(rows: rows, color: Self.colorForOutput()))
         } catch let error as QuestError {
             FileHandle.standardError.write(Data("quest list: \(error)\n".utf8))
             throw ExitCode(1)
@@ -133,6 +145,53 @@ struct QuestList: AsyncParsableCommand {
             FileHandle.standardError.write(Data("quest list failed: \(error)\n".utf8))
             throw ExitCode(1)
         }
+    }
+
+    /// The board status for a quest status: running is active, the rest map one to one.
+    private static func boardStatus(for status: QuestStatus) -> BoardStatus {
+        switch status {
+        case .waiting: return .waiting
+        case .running: return .active
+        case .done: return .done
+        case .blocked: return .blocked
+        }
+    }
+
+    /// The board status for a subquest status: an open subquest waits.
+    private static func boardStatus(for status: Substatus) -> BoardStatus {
+        switch status {
+        case .open: return .waiting
+        case .done: return .done
+        case .blocked: return .blocked
+        }
+    }
+
+    /// The `blocked: <reason>` note for a non-empty blocked reason.
+    private static func blockedNote(_ reason: String?) -> String? {
+        guard let reason, !reason.isEmpty else { return nil }
+        return "blocked: \(reason)"
+    }
+
+    /// Color when stdout is a terminal and `NO_COLOR` does not turn it off: the
+    /// glyphs and labels carry the meaning, the color is decoration for the
+    /// terminal (REQ-core-board-2).
+    private static func colorForOutput() -> Bool {
+        #if canImport(Darwin) || canImport(Glibc)
+        let terminal = isatty(STDOUT_FILENO) != 0
+        #else
+        let terminal = false
+        #endif
+        return Self.boardColor(isTerminal: terminal, noColor: ProcessInfo.processInfo.environment["NO_COLOR"])
+    }
+
+    /// The pure half of that decision, pinned without a terminal — the same seam
+    /// shape as `Onboard.isInteractive`: color needs a terminal, and `NO_COLOR`
+    /// present and non-empty means no color (no-color.org). An unset or empty
+    /// `NO_COLOR` is not a request, so a terminal still gets color.
+    static func boardColor(isTerminal: Bool, noColor: String?) -> Bool {
+        guard isTerminal else { return false }
+        if let noColor, !noColor.isEmpty { return false }
+        return true
     }
 }
 
