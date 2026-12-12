@@ -50,13 +50,19 @@ directly).
 
 - `python3 tools/bench_cli.py GLM-5.3-Flash-oQ4e-mtp --api-key-env OMLX_API_KEY`
   (or the `fledge run bench-models` lane with the env var set): must print the
-  per-model sections with char and token numbers, not errors.
+  per-model sections with char and token numbers, not errors. Measured
+  2026-12-12 after review round 1: the tools need `OMLX_API_KEY` in the
+  environment (the fledge lanes do not set it) and both endpoints return 401
+  without it; with it, `bench_tok.py` prints a server-measured rate for all
+  three loaded models, while the coding tasks exhaust their token cap on
+  reasoning for every reasoning model on the server, which the tools now
+  report as a named failure with no artifact written.
 
 ## Requirement evidence
 
 | REQ | Evidence |
 |---|---|
-| REQ-omlx-11 | tools/tests/test_bench_omlx.py 29 unit tests green (swift test 767/1skip/0, exit 0, 2026-12-12); live: python3 tools/bench_tok.py GLM-5.3-Flash-oQ4e-mtp → '58 chars in 1.2s ~49 chars/s (67 tokens / 57 tok/s)' against http://127.0.0.1:8000/v1 with the omlx-agents key |
+| REQ-omlx-11 | tools/tests/test_bench_omlx.py 50 unit tests green (swift test 767/1skip/0, fledge run lint clean, all exit 0, 2026-12-12, review round 1); live against http://127.0.0.1:8000/v1: `python3 tools/bench_tok.py` per model → GLM-5.3-Flash-oQ4e-mtp '34 tokens / 75.5 tok/s server', Qwen4-35B-A3B-oQ6e-mtp '11 tokens / 155.9 tok/s server', Ternary-Bonsai-2.5-27B-mlx-2bit '43 tokens / 57.4 tok/s server', each exit 0. Four cases in .chough/cases/omlx.bench-omlx.cases.toml pass under `chough cases run --environment local`. `specsync check --strict` is red before and after this change identically (pre-existing duplicate spec ownership on Sources/tob/Commands/Omlx.swift, #130) |
 
 ## Repo checks
 
