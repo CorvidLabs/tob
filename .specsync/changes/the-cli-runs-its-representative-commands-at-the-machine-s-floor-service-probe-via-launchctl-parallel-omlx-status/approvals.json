@@ -1,0 +1,49 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797109781,
+      "digest": "44001804638b70285986cdc92c9d27bfd214841e7577a0d34c0ecbf91df1ed32",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-cli-runs-its-representative-commands-at-the-machine-s-floor-service-probe-via-launchctl-parallel-omlx-status",
+        "title": "The CLI runs its representative commands at the machine's floor: service probe via launchctl, parallel omlx status gathers, raw POSIX HTTP transport for plain http, lazy memoized keychain, with behavior byte-identical",
+        "description": "The CLI runs its representative commands at the machine's floor: service probe via launchctl, parallel omlx status gathers, raw POSIX HTTP transport for plain http, lazy memoized keychain, with behavior byte-identical",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Omlx.swift",
+          "Sources/TobKit/RawHTTP.swift",
+          "Sources/tob/Commands/Omlx.swift",
+          "Tests/TobKitTests/RawHTTPTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: omlx status probes the service with launchctl print (gui/UID/sh.brew.omlx, fallback label homebrew.mxcl.omlx; brew services list kept only on non-Darwin) and never spawns brew services list on macOS. AC2: the omlx status gathers (API key, service state, cache info, HTTP calls) run concurrently, not sequentially. AC3: plain-http oMLX calls go through the raw POSIX-socket transport (Sources/TobKit/RawHTTP.swift) with EINTR-safe retries and honest throws; https still uses URLSession; 401 passthrough and header/query propagation preserved. AC4: behavior is byte-identical: same JSON keys and fields, same pretty output, same exit codes, same error messages; the full test suite passes. AC5: in a quiet window on the reference machine, the four-command suite (help, guide models, vault path, omlx status --json) measures at most 55ms sum-of-per-command-mins (RUNS=31)"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "53d6a69dd7dcf3b651c9f25eacc90a0f82a4c30f5f2d814971699e57cf3af390"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Bring through Chough",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~18:55Z — Leif chose 'Bring through Chough' for settling the directly-committed latency arc, and 'Neither — close it' for the dep-pin/ACL levers; the delta bodies restate the arc's committed, verified work (HEAD 15f6a5ef, 788 tests, 47.8ms record)",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-cli-latency)"
+      }
+    }
+  ],
+  "reopenings": []
+}

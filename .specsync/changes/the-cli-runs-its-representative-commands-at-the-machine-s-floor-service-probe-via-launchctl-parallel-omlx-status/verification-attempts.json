@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1797111370,
+      "commit": "15f6a5ef2159584f6698e651b4739135eaf7308e",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 2 open tasks in `.specsync/changes/the-cli-runs-its-representative-commands-at-the-machine-s-floor-service-probe-via-launchctl-parallel-omlx-status/tasks.md` (line 22: \"Full-suite verification run + one benchmark run on HEAD as AC5 evidence.\"; line 23: \"'specsync change check --commit'; scoped review; ship/archive.\") and mark each one `[x]`, then re-run `specsync change check the-cli-runs-its-representative-commands-at-the-machine-s-floor-service-probe-via-launchctl-parallel-omlx-status`"
+    },
+    {
+      "timestamp": 1797111377,
+      "commit": "15f6a5ef2159584f6698e651b4739135eaf7308e",
+      "contract_digest": "44001804638b70285986cdc92c9d27bfd214841e7577a0d34c0ecbf91df1ed32",
+      "execution_digest": "a0b4b21fc21e6dd83418124b76093d9478f3831e8bf62f06a78bd03f68b24524",
+      "workspace_digest": "7eb7bd90feb9659cef4dcd846957ab53a6aebfa572f3b151bc9cd4d904972870",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-cli-latency-1"
+      ]
+    },
+    {
+      "timestamp": 1797111383,
+      "commit": "15f6a5ef2159584f6698e651b4739135eaf7308e",
+      "contract_digest": "44001804638b70285986cdc92c9d27bfd214841e7577a0d34c0ecbf91df1ed32",
+      "execution_digest": "a0b4b21fc21e6dd83418124b76093d9478f3831e8bf62f06a78bd03f68b24524",
+      "workspace_digest": "7eb7bd90feb9659cef4dcd846957ab53a6aebfa572f3b151bc9cd4d904972870",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-cli-latency-1"
+      ]
+    }
+  ]
+}

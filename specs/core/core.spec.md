@@ -31,6 +31,9 @@ files:
   - Sources/tob/Commands/VaultLedger.swift
   - Sources/tob/Commands/ImageVoice.swift
   - Sources/tob/Commands/Omlx.swift
+  - Sources/TobKit/RawHTTP.swift
+  - Sources/TobKit/Omlx.swift
+  - Tests/TobKitTests/RawHTTPTests.swift
   - Sources/tob/Commands/Harness.swift
   - Sources/tob/Commands/AgentsCommand.swift
   - Sources/TobKit/AgentsLive.swift

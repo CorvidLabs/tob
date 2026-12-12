@@ -34,6 +34,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-19**  tob is a CLI first: the experience (guide, onboard, the chough-first workflow) ships in the binary and works on a machine that only installed tob, and tob tells the user when a newer release exists and can update itself.
 - **TOB-20**  The morning sweep turns recorded failure into standing instruction: open process bugs and the week's learned journal posts appear as a 'process lessons in force' block in the morning facts, read by every agent that day.
 - **TOB-21**  tob builds and its tests run on Linux. Features that need macOS, such as speaking aloud and the launchd agents, stay on macOS and say so; everything else runs.
+- **TOB-23**  tob's CLI commands run at their floor on this machine: no avoidable subprocess, network, or framework-startup cost in representative invocations; the four-command latency suite (help, guide models, vault path, omlx status --json) measures 47.8ms sum-of-mins, down from 861ms (-94.4%), with behavior byte-identical
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
@@ -75,3 +76,19 @@ too — that is the point of making the repository public. The README speaks to 
 stranger; the criteria below keep their meaning (never print a secret, local only,
 failures are loud, Swift first, one command each, tested real paths), now applied to
 anyone's Mac. Source: Leif, pi chat t14z, 2026-11-27 morning interview.
+
+## Source 2026-12-12 — CLI latency at the floor (autoresearch arc, Leif's decisions)
+
+The latency objective came from Leif's autoresearch mission for the tob CLI (the
+session's .auto/prompt.md objective: reduce end-to-end wall time of representative tob
+invocations on this machine, against the local oMLX server). The arc converged at 47.8ms
+suite_ms (sum of per-command mins, RUNS=31), down from an 861ms first baseline (-94.4%),
+with byte-identical behavior and the full suite green; it was committed directly in the
+autoresearch worktree with no Chough/SpecSync change-gating. On 2026-12-12, in this pi
+chat, Leif decided: "Bring through Chough" (the committed arc must gain a Chough session
+and a SpecSync change with deltas before it is treated as final product) and "Neither —
+close it" (the dep-pin rule stays and the omlx keychain ACL is unchanged; the two
+remaining measured levers — the ~11ms dyld-framework tax and the ~10ms `security`
+subprocess wall — are deferred, not authorized). TOB-23 is a plain-sentence capture of
+the mission's outcome (paraphrase by the agent; Leif's exact decisions are quoted above).
+Captured inside chough session 2026-12-12-cli-latency (house rule 5).
