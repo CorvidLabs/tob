@@ -74,7 +74,10 @@ final class RawHTTPTests: XCTestCase {
         serverThread.start()
         return (port: port, receivedRequest: { box.get() })
         #else
-        throw XCTestError(.failure)
+        // RawHTTP's socket paths are exercised on Darwin; on Linux the test-server
+        // fixture uses Darwin-specific socket setup, so skip (TOB-21 keeps the
+        // suite compiling and running on Linux).
+        throw XCTSkip("Darwin-only test server fixture")
         #endif
     }
 
