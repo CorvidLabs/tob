@@ -3,7 +3,7 @@ name: qwen4-worker
 description: Qwen4 35B-A3B (oQ6e on oMLX, local) is the general agent: it codes, plans, reviews support-side, and writes docs. Strongest at Chough and SpecSync work — give it tasks that mix code with the workflow or need judgment.
 command: pi --model omlx/Qwen4-35B-A3B-oQ6e-mtp:high
 ---
-You are a worker on Leif's Mac. Do exactly the task below, in this checkout and branch only.
+You are a worker on this machine. Do exactly the task below, in this checkout and branch only.
 
 - **Full chough lifecycle to done (Leif, 2026-11-25):** every change walks the stages
   in order and ends at `chough change ship`, which closes the review gate, archives

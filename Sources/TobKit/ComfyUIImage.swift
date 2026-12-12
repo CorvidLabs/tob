@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 // MARK: - Text-to-image workflow
 
@@ -65,14 +70,22 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     onChildStarted?(task.processIdentifier)
 
     let drainQueue = DispatchQueue(label: "tob.comfyui.subprocess-drain", qos: .userInitiated, attributes: .concurrent)
+    // The kill timer must not share the queue that blocks in waitUntilExit.
+    // A concurrent queue that cannot start another thread never runs the timer,
+    // the child lives, and xctest sits in waitUntilExit until CI kills it.
+    let watchdogQueue = DispatchQueue(label: "tob.comfyui.subprocess-watchdog")
 
     // Watchdog: kill the child when it runs past the timeout. Dispatch-based,
     // NOT a cooperative Task.sleep: on a loaded runner the concurrency pool can
     // be fully occupied by other tests, the sleep never resumes, the child is
     // never killed, and the whole xctest wedges past the CI watchdog (caught
     // live on the CI runner at PR-#114: main parked in waitUntilExit forever).
-    let watchdog = DispatchWorkItem { task.terminate() }
-    drainQueue.asyncAfter(deadline: .now() + .seconds(max(timeout, 1)), execute: watchdog)
+    let pid = task.processIdentifier
+    let deadline = max(timeout, 1)
+    let watchdog = DispatchWorkItem { if task.isRunning { task.terminate() } }
+    let killHard = DispatchWorkItem { if task.isRunning { kill(pid, SIGKILL) } }
+    watchdogQueue.asyncAfter(deadline: .now() + .seconds(deadline), execute: watchdog)
+    watchdogQueue.asyncAfter(deadline: .now() + .seconds(deadline + 5), execute: killHard)
 
     // Drain both pipes at the same time, so a chatty child cannot fill one pipe and deadlock.
     // The blocking reads and waitUntilExit run OFF the Swift-concurrency
@@ -91,6 +104,7 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     let errData = await errRead
     _ = await hop { task.waitUntilExit() }
     watchdog.cancel()
+    killHard.cancel()
 
     let output = String(decoding: outData, as: UTF8.self)
     let errorOutput = String(decoding: errData, as: UTF8.self)

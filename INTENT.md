@@ -7,5 +7,5 @@ Captured from Leif's answers in a Claude Code interview on 2026-11-21 (multiple 
 ## Features
 
 <!-- hi:index -->
-- [tob](hi/tob.md): TOB (18 criteria)
+- [tob](hi/tob.md): TOB (20 criteria)
 <!-- /hi:index -->

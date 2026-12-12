@@ -14,8 +14,7 @@ human_review: pending
 
 # oMLX Models — tob model inventory & capability map
 
-This document catalogs the oMLX models on Tob's Mac Studio (M5 Ultra, 512 GB RAM,
-macOS 27.2) and the seats `tob` actually uses. The current team is all on oMLX at
+This document catalogs the oMLX models on an Apple Silicon Mac and the seats `tob` actually uses. The current team is all on oMLX at
 http://127.0.0.1:8000/v1 (Pi provider `omlx`). The seated team changed on
 2026-12-04 (Qwen3.8 → Qwen4-35B-A3B), 2026-12-06 (Flint removed, Ternary-Bonsai
 seated) and 2026-12-07 (Qwen3-Coder-Next removed); sections marked

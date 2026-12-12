@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# tob installer: downloads the latest release asset for this Mac and installs
+# tob installer: downloads the latest Apple Silicon release and installs
 # it to ~/.local/bin, verifying the published SHA-256 checksum before install.
-# Release assets are built for arm64 (Apple Silicon) only; x86_64 users should
-# build from source (`swift build -c release`).
+# Release assets are macOS arm64 only. Package.swift declares macOS 15.
 set -euo pipefail
 
 repo="${TOB_REPO:-CorvidLabs/tob}"
 dest="${TOB_INSTALL_DIR:-$HOME/.local/bin}"
 
-if [ "$(uname -m)" != "arm64" ]; then
-  echo "tob release assets are built for Apple Silicon (arm64) only." >&2
-  echo "On Intel, build from source: git clone https://github.com/${repo}.git && cd tob && swift build -c release" >&2
+if [ "$(uname -s)" != "Darwin" ] || [ "$(uname -m)" != "arm64" ]; then
+  echo "tob release assets are built for Apple Silicon macOS only." >&2
+  if [ "$(uname -s)" = "Darwin" ]; then
+    echo "On an Intel Mac with macOS 15 or later, build from source: git clone https://github.com/${repo}.git && cd tob && swift build -c release" >&2
+  else
+    echo "Other operating systems are not supported yet (Package.swift declares macOS 15)." >&2
+  fi
   exit 1
 fi
 
