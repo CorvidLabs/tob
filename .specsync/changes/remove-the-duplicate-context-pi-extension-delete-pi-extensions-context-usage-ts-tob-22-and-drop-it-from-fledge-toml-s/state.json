@@ -7,11 +7,11 @@
   "title": "Remove the duplicate /context pi extension: delete pi-extensions/context-usage.ts (TOB-22) and drop it from fledge.toml's install task so pi-context-view is the single /context provider",
   "description": "remove the duplicate /context pi extension: delete pi-extensions/context-usage.ts (TOB-22) and drop it from fledge.toml's install task so pi-context-view is the single /context provider",
   "kind": "feature",
-  "state": "implementing",
+  "state": "verifying",
   "canonical_applied": true,
   "base_commit": "8ba5024e95629b310e74fc037b786bf711651621",
   "created_at": 1797094534,
-  "updated_at": 1797095309,
+  "updated_at": 1797095545,
   "affected_specs": [
     "pi"
   ],

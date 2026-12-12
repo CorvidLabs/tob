@@ -1,6 +1,6 @@
 ---
 id: remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s
-state: implementing
+state: verifying
 type: feature
 base_commit: 8ba5024e95629b310e74fc037b786bf711651621
 ---

@@ -120,6 +120,32 @@
       "commands": [],
       "requirement_ids": [],
       "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095400,
+      "commit": "0dfa59337a1748949fa2f233682de5baef223bda",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095543,
+      "commit": "0dfa59337a1748949fa2f233682de5baef223bda",
+      "contract_digest": "920ee5c1e3cf93d140a46afefc5dc9d33afaf01611d006c6a73f94cd16b0d4e9",
+      "execution_digest": "9e65cf1b92a1556409514df32f779822db2b3e2ab443bc48a3cfef80d6af6fe9",
+      "workspace_digest": "b894431c2b1a765359ab2585d8fb3d138e6012e17e0ed445c8f3dffe457f9f8c",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec pi",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": []
     }
   ]
 }

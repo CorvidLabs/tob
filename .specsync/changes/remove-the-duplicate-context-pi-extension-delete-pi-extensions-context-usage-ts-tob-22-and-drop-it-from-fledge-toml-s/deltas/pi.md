@@ -36,10 +36,17 @@ citation.
 
 ## Modified
 
-- None. The `pi.spec.md` sections are scaffold stubs; the prose that names
-  `context-usage.ts` (the requirements intro paragraph and the install-path
-  constraint in `specs/pi/requirements.md`) is updated as declared build work
-  on `specs/pi/`, alongside the frontmatter — deltas cannot reach it.
+### SPEC SECTION Public API
+
+Pi's `/context` command is supplied by the user-installed `pi-context-view`
+package, which this module neither ships nor specs; the module ships no
+`/context` or `/usage` extension and the absence of a `/context` requirement
+is deliberate (TOB-22).
+
+The rest of the prose that names `context-usage.ts` (the requirements intro
+paragraph and the install-path constraint in `specs/pi/requirements.md`) is
+updated as declared build work on `specs/pi/`, alongside the frontmatter —
+deltas cannot reach it.
 
 Build work on `specs/pi/` (declared affected paths, same pattern as the
 2026-11-22 tob-vault change):
