@@ -1,9 +1,12 @@
 # 🐦 tob — the local-first agent toolkit
 
-`tob` is one Swift binary for your Mac: seated local-model agents with witnessed
+`tob` is one Swift binary: seated local-model agents with witnessed
 XP, quests, durable per-domain memory, local image generation and
 text-to-speech, and provider profiles for any OpenAI-compatible endpoint —
 oMLX, Ollama, llama.cpp, or one explicitly configured cloud host.
+
+The published release is macOS 15 on Apple Silicon. Linux is not supported
+on `main`.
 
 Built for people who run AI agents locally and want one tool that keeps the
 notes, the tasks, and the media generation on their own machine. tob does not
@@ -47,7 +50,9 @@ dashboard wants a local oMLX server.
 
 ## Install
 
-Requirements: macOS 15 or later (Apple Silicon) with Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it) and `git`.
+Requirements: macOS 15 or later (Apple Silicon), Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it), and `git`.
+
+`main` does not build on Linux. `Package.swift` declares macOS 15, CI runs on a hosted `macos-15` runner, and the release asset is an Apple Silicon binary. Voice uses macOS `say`, and the dashboard service is a launchd agent. An unmerged port compiles on Linux; its tests have not passed, so a clone of `main` is not a Linux build. Intel Macs are not in the release asset; build this branch from source.
 
 ```sh
 git clone https://github.com/CorvidLabs/tob.git
@@ -72,9 +77,9 @@ Release tags attach a ready-made binary; once a release is published:
 curl -fLSs https://raw.githubusercontent.com/CorvidLabs/tob/main/scripts/install.sh | bash
 ```
 
-> The raw.githubusercontent curl line works once the repo is public; while it
-> is private, use an authenticated fetch or build from source: `fledge run
-> install` or the build-by-hand steps above.
+> The installer downloads the Apple Silicon release. It refuses Intel Macs and
+> other operating systems. Intel Macs can build this branch from source. Linux
+> cannot: this branch's package is macOS 15.
 
 Make sure `~/.local/bin` is on your `PATH`. Then:
 
