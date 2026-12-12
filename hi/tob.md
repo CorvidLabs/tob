@@ -28,6 +28,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-13**  tob keeps a queue of work that I add to with one command and the daemon runs
 - **TOB-14**  the agents do quests and talk and work with their party through tob
 - **TOB-16**  The dashboard is the party's mission control: quests, party, characters, and what tob's commands see are readable from one page — the bakeoff-era sections step back.
+- **TOB-17**  The orchestrator never idles: while a worker runs it fans out, dispatches the next quest, or works the records — no sleep beyond about fifteen seconds; polling is a glance, not a wait.
 
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
