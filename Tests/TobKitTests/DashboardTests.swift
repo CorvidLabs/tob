@@ -649,7 +649,7 @@ final class DashboardTests: XCTestCase {
         let card = dashboardPartyCard(party)
         XCTAssertTrue(card.contains("grok-cli"), "the seat's model still gets a line: \(card)")
         XCTAssertTrue(card.contains(">0.0<"), "the honest zero is printed: \(card)")
-        XCTAssertFalse(card.contains("nan") && card.contains("inf"), "never nan or inf: \(card)")
+        XCTAssertFalse(card.contains("nan") || card.contains("inf"), "never nan or inf: \(card)")
         // A ledger that cannot be read at all: the card says so instead of
         // paying the seat nothing as if the ledger were empty.
         try Data([0xFF, 0xFE, 0xFD, 0x0A]).write(to: ledger.appendingPathComponent("events.jsonl"))
