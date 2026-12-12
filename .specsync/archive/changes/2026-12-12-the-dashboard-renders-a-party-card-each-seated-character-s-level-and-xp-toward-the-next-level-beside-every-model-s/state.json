@@ -7,11 +7,11 @@
   "title": "The dashboard renders a party card: each seated character's level and xp toward the next level beside every model's generation tok/s on the newest recorded day",
   "description": "the dashboard renders a party card: each seated character's level and xp toward the next level beside every model's generation tok/s on the newest recorded day",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "3d48254be58faad9d50627f577f61922dff067ca",
   "created_at": 1797035483,
-  "updated_at": 1797043903,
+  "updated_at": 1797044970,
   "affected_specs": [
     "dashboard"
   ],

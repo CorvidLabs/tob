@@ -48,6 +48,13 @@
         "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 1455, 2026-12-12T01:34:38.297Z — answering the batched ask (Party card scope gate; XP evidence-only approved as recommended; implementation-review chain + ship covered per the presented ask)",
         "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-12-q18-party-card)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797044968,
+      "digest": "5e7af1fdbafd62926a4ade7ff9a4a97b5ada12d74326b9c29153417bec8342ac",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

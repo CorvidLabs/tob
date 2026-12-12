@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-dashboard-renders-a-party-card-each-seated-character-s-level-and-xp-toward-the-next-level-beside-every-model-s",
+  "implementation_commit": "2438b07eb08e9366bf5b6f5a34256f117884e545",
+  "implementation_tree": "0c3a1743e0c6094e291911187c2f568c35f895c0",
+  "contract_digest": "5aea6a73c444bf68986f38fd629fcfd8925602bd44ccf9805a46255a06cdb241",
+  "workspace_digest": "08665b6f67d4237e9af33bd5c8c89ce9bafa8928054f060d4840c01d9510ef46",
+  "closing_digest": "5e7af1fdbafd62926a4ade7ff9a4a97b5ada12d74326b9c29153417bec8342ac",
+  "review_digest": "ad5e27192d801ce44d9fa130e6b50ee9655c74b37c1628ef0c5dac600b1891db",
+  "finalization_digest": "af9bc9fc4a1073c2ebc94dc8d41c32a0f464a87815b15116152b75be28549b59",
+  "timestamp": 1797044969
+}
