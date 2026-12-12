@@ -30,6 +30,12 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-15**  TOB first always: tob talks to agents through its own verbs — the raw herdr passthrough command is removed from tob entirely, never a fallback.
 - **TOB-16**  The dashboard is the party's mission control: quests, party, characters, and what tob's commands see are readable from one page — the bakeoff-era sections step back.
 - **TOB-17**  The orchestrator never idles: while a worker runs it fans out, dispatches the next quest, or works the records — no sleep beyond about fifteen seconds; polling is a glance, not a wait.
+- **TOB-18**  tob builds and its tests run on Linux. Features that need macOS, such as speaking aloud and the launchd agents, stay on macOS and say so; everything else runs.
+
+## Source 2026-12-11 — Linux (Leif, this chat)
+
+On 2026-12-11, Leif in this chat said: "I need all of the unit tests and all the tests and the entire thing, well not the entirety, because some features will need uh Mac OS or whatever, but I need it all to run on Linux and be able to run on Linux." TOB-18 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above).
+
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.

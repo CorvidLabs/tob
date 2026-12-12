@@ -1,5 +1,9 @@
 import Foundation
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 
 /**
  * The party layer's first build slice (party-cast-1 build step 3): the pinned

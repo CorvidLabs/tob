@@ -1,5 +1,30 @@
 import Foundation
+#if canImport(Darwin)
 import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+
+#if os(Linux)
+// libc does not export forkpty; libutil does. The Swift signature matches the
+// call sites, which pass the slave fd slot as the name buffer.
+@_silgen_name("forkpty")
+private func cForkpty(
+    _ amaster: UnsafeMutablePointer<Int32>,
+    _ name: UnsafeMutableRawPointer?,
+    _ termp: UnsafeMutableRawPointer?,
+    _ winp: UnsafeMutableRawPointer?
+) -> Int32
+
+func forkpty(
+    _ amaster: UnsafeMutablePointer<Int32>,
+    _ name: UnsafeMutablePointer<Int32>?,
+    _ termp: UnsafeMutableRawPointer?,
+    _ winp: UnsafeMutableRawPointer?
+) -> Int32 {
+    cForkpty(amaster, name.map { UnsafeMutableRawPointer($0) }, termp, winp)
+}
+#endif
 
 // MARK: - ExecArgv
 

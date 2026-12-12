@@ -8,9 +8,9 @@ set -euo pipefail
 repo="${TOB_REPO:-CorvidLabs/tob}"
 dest="${TOB_INSTALL_DIR:-$HOME/.local/bin}"
 
-if [ "$(uname -m)" != "arm64" ]; then
-  echo "tob release assets are built for Apple Silicon (arm64) only." >&2
-  echo "On Intel, build from source: git clone https://github.com/${repo}.git && cd tob && swift build -c release" >&2
+if [ "$(uname -s)" != "Darwin" ] || [ "$(uname -m)" != "arm64" ]; then
+  echo "tob release assets are built for Apple Silicon only." >&2
+  echo "On Linux or Intel, build from source: git clone https://github.com/${repo}.git && cd tob && swift build -c release" >&2
   exit 1
 fi
 

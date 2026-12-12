@@ -43,7 +43,7 @@ dashboard wants a local oMLX server.
 
 ## Install
 
-Requirements: macOS 15 or later (Apple Silicon) with Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it) and `git`.
+Requirements: Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it) and `git`. macOS 15 or later (Apple Silicon) is the release build. Linux builds from source with `swift build` and `swift test`; speaking aloud and the launchd agents stay on macOS.
 
 ```sh
 git clone https://github.com/CorvidLabs/tob.git

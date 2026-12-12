@@ -1,6 +1,9 @@
 import Foundation
+#if canImport(CryptoKit)
 import CryptoKit
-import CryptoKit
+#else
+import Crypto
+#endif
 
 // MARK: - Usage awarding (split from EvidenceLedger.swift for the size lint;
 // same type, extension file — no behavior change, 2026-12-08)

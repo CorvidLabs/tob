@@ -349,7 +349,11 @@ struct State: AsyncParsableCommand {
 
     func run() throws {
         // AppState is imported as a dependency; referencing it confirms the link.
+#if os(macOS)
         print("AppState dependency is linked in TobKit.")
+#else
+        print("AppState is a macOS dependency. This Linux build does not link it.")
+#endif
         print("Use AppState's property wrappers (AppState, Slice, Dependency, …) from your Swift code.")
     }
 }

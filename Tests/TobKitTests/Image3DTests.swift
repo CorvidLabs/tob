@@ -1,6 +1,11 @@
 import ArgumentParser
 import Foundation
 import XCTest
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 @testable import tob
 
 /// q-6-1: `tob image 3d --restyle` probes ComfyUI before starting the restyle
@@ -96,7 +101,11 @@ final class Image3DTests: XCTestCase {
         addr.sin_addr.s_addr = inet_addr("127.0.0.1")
         let bound = withUnsafePointer(to: &addr) { ptr in
             ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+#if canImport(Darwin)
                 Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+#else
+                Glibc.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+#endif
             }
         }
         guard bound == 0 else { throw NSError(domain: "Image3DTests", code: 2) }
