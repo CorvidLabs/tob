@@ -28,9 +28,9 @@ files:
   - Sources/tob/Commands/Agent.swift
   - Sources/tob/Commands/AgentStatus.swift
   - Sources/tob/Commands/Quest.swift
+  - Sources/TobKit/BoardRenderer.swift
   - Sources/tob/Commands/VaultLedger.swift
   - Sources/tob/Commands/ImageVoice.swift
-  - Sources/tob/Commands/Omlx.swift
   - Sources/tob/Commands/Harness.swift
   - Sources/tob/Commands/AgentsCommand.swift
   - Sources/TobKit/AgentsLive.swift

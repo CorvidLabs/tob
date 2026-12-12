@@ -34,6 +34,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-19**  tob is a CLI first: the experience (guide, onboard, the chough-first workflow) ships in the binary and works on a machine that only installed tob, and tob tells the user when a newer release exists and can update itself.
 - **TOB-20**  The morning sweep turns recorded failure into standing instruction: open process bugs and the week's learned journal posts appear as a 'process lessons in force' block in the morning facts, read by every agent that day.
 - **TOB-21**  tob builds and its tests run on Linux. Features that need macOS, such as speaking aloud and the launchd agents, stay on macOS and say so; everything else runs.
+- **TOB-22**  Inside Pi there is exactly one /context command: the installed pi-context-view extension; the hand-written context-usage.ts duplicate is removed from the repo and from the install task (Leif, pi chat 2026-12-12).
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.

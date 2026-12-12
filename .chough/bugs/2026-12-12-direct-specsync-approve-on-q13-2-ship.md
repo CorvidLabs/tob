@@ -20,7 +20,7 @@ actor:
   - terminal: t1t7
 related: []
 created: 2026-12-12T03:05:11Z
-updated: 2026-12-12T03:05:11Z
+updated: 2026-12-12T15:13:16Z
 ---
 # direct-specsync-approve-on-q13-2-ship
 
@@ -39,3 +39,4 @@ Actual: specsync change approve was invoked directly; the approval itself was re
 ## Log
 
 - 2026-12-12T03:05:11Z · Reported (manual report) · by unknown agent (hc t1t7)
+- 2026-12-12T15:13:16Z · Orchestrator triage (pi, 2026-12-12): the underlying approval was real (Leif's typed yes, session 01a26571) so no decision is void; the defect is the record path, which bypassed Chough's receipt mechanics. The house rule (every human decision through Chough) already exists. Closing the loop needs Leif's word on whether the q13-2 approval should be re-recorded through Chough's passthrough or the bug is closed as a logged process violation with the rule already in force — recorded here, not decided by an agent. · by unknown agent (hc t1t7)

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s",
+  "implementation_commit": "85add551c45a65b3f624db6c974082ae608498cb",
+  "implementation_tree": "e14dc6cdec21fc06f0389099a3ca37a2e83f1cee",
+  "contract_digest": "920ee5c1e3cf93d140a46afefc5dc9d33afaf01611d006c6a73f94cd16b0d4e9",
+  "workspace_digest": "169ec1fa39576147497d30205858b781d8d3e65e97d8004fd477978f9605601e",
+  "closing_digest": "eacc25f4e13a398cae48b7004ded4a2149ce1a913913cc97068cbc04776cb942",
+  "review_digest": "5cce3967804902b09a9a1a60cf801a03c6edc99c932e455d9ade952e16d7f5ff",
+  "finalization_digest": "3f9796ae1c0cd2c6caeea5f6da6a9cd8e5d28eded62df77f1e1a198b70556249",
+  "timestamp": 1797095806
+}

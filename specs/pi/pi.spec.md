@@ -5,7 +5,6 @@ status: draft
 files:
   - pi-extensions/tob.ts
   - pi-extensions/omlx-status.ts
-  - pi-extensions/context-usage.ts
   - pi-extensions/tob.test.ts
 
 db_tables: []
@@ -22,6 +21,11 @@ Document this module's responsibility, inputs, outputs, and ownership boundaries
 
 A provider key SHALL be storable by a command (never only via argv), and a 401 SHALL
 report a masked key so no secret reaches output (TOB-4).
+
+Pi's `/context` command is supplied by the user-installed `pi-context-view`
+package, which this module neither ships nor specs; the module ships no
+`/context` or `/usage` extension and the absence of a `/context` requirement
+is deliberate (TOB-22).
 
 ## Invariants
 

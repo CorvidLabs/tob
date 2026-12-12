@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s",
+  "slug": "remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s",
+  "title": "Remove the duplicate /context pi extension: delete pi-extensions/context-usage.ts (TOB-22) and drop it from fledge.toml's install task so pi-context-view is the single /context provider",
+  "description": "remove the duplicate /context pi extension: delete pi-extensions/context-usage.ts (TOB-22) and drop it from fledge.toml's install task so pi-context-view is the single /context provider",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "8ba5024e95629b310e74fc037b786bf711651621",
+  "created_at": 1797094534,
+  "updated_at": 1797095806,
+  "affected_specs": [
+    "pi"
+  ],
+  "affected_paths": [
+    "pi-extensions/context-usage.ts",
+    "fledge.toml",
+    "specs/pi/requirements.md",
+    "specs/pi/testing.md",
+    "specs/pi/pi.spec.md",
+    "INTENT.md",
+    "hi/tob.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "After the change: pi-extensions/context-usage.ts no longer exists in the repo; fledge.toml's install task copies only tob.ts and omlx-status.ts into the Pi extensions directory; specs/pi no longer contains REQ-pi-7 or references context-usage.ts (frontmatter files list included); the only /context in Pi comes from the pi-context-view package."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

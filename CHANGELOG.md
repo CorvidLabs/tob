@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Removed
+- **duplicate `/context` Pi extension** — `pi-extensions/context-usage.ts` is
+  gone and `fledge run install` now copies only `tob.ts` and `omlx-status.ts`
+  into `~/.pi/agent/extensions/`. Pi's `/context` comes from the user-installed
+  `pi-context-view` package; the repo no longer ships a second one (TOB-22;
+  REQ-pi-7 removed from the `pi` spec).
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

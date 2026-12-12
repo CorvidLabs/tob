@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "8113d2dc95a539ca4aa8b5c97944d02f6d25d771",
+      "contract_digest": "2e6c78c18befeee3b8916efd1efe09ec84f112b907ec24a5efd039bc6da4573f",
+      "execution_digest": "abc740c28bda7b43a1a3c9f57a579d755f75fa4d58dc1645e9cb4bd8c01a377b",
+      "workspace_digest": "d9e0bd73fcfaee8c6bc7199e7e5355ff2f30579355e8c11615d75465bedd9671",
+      "timestamp": 1797098569,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~17:36Z — 'I approve' for the q-18-1 implementation review gate (reviewer record re-filed after the markup repair; requirement wording byte-identical to the reviewed text)",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-board-ui)"
+      }
+    }
+  ]
+}

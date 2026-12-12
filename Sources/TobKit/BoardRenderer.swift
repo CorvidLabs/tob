@@ -1,0 +1,101 @@
+import Foundation
+
+/// One row of the quest board: a text label, a status, an optional note line
+/// (for example the reason a quest is blocked) and its children.
+///
+/// The row is structured data only — the renderer that prints it performs no
+/// file, environment or terminal I/O.
+public struct BoardRow: Equatable, Sendable {
+    public let label: String
+    public let status: BoardStatus
+    public let note: String?
+    public let children: [BoardRow]
+
+    public init(label: String, status: BoardStatus, note: String? = nil, children: [BoardRow] = []) {
+        self.label = label
+        self.status = status
+        self.note = note
+        self.children = children
+    }
+}
+
+/// The status of one board row, with the glyph it prints and the ANSI color its
+/// label gets when color is enabled.
+///
+/// The glyph is the status: the label always sits beside it, so meaning never
+/// depends on color.
+public enum BoardStatus: String, Equatable, Sendable {
+    case waiting
+    case active
+    case done
+    case blocked
+
+    /// The status glyph: one per status.
+    public var glyph: String {
+        switch self {
+        case .waiting: return "⬜"
+        case .active: return "🟢"
+        case .done: return "✅"
+        case .blocked: return "⛔"
+        }
+    }
+
+    /// The ANSI color the label gets when color is enabled; `nil` means the
+    /// label prints in the terminal's default color.
+    public var colorCode: String? {
+        switch self {
+        case .waiting: return "\u{1B}[2m"
+        case .active: return "\u{1B}[36m"
+        case .done: return "\u{1B}[32m"
+        case .blocked: return "\u{1B}[31m"
+        }
+    }
+}
+
+/// The shared quest-board renderer: pure functions over structured rows.
+///
+/// The renderer takes rows (label, status, children) and returns the rendered
+/// text. It performs no file, environment or terminal I/O, and the same rows
+/// always render to the same bytes. ANSI color is emitted only when the
+/// caller passes `color: true`, so a plain terminal keeps the full meaning in
+/// glyphs and text.
+public enum BoardRenderer {
+    /// Render a tree of rows. Top-level rows have no tree prefix; children use
+    /// `├──` for every row but the last, `└──` for the last, and `│   `
+    /// continuation under a non-last row. Each row prints its status glyph
+    /// beside its label; a note, if any, prints on the line beneath.
+    public static func render(rows: [BoardRow], color: Bool = false) -> String {
+        renderRows(rows: rows, prefix: "", useBranch: false, color: color)
+    }
+
+    /// Render the rows of one list: each row gets `prefix` plus its branch
+    /// character, then any note line, then its children at a deeper prefix.
+    private static func renderRows(rows: [BoardRow], prefix: String, useBranch: Bool, color: Bool) -> String {
+        var lines: [String] = []
+        for (index, row) in rows.enumerated() {
+            let last = index == rows.count - 1
+            let branch = useBranch ? (last ? "└── " : "├── ") : ""
+            lines.append(prefix + branch + rowText(row, color: color))
+            if let note = row.note, !note.isEmpty {
+                lines.append(prefix + "    " + note)
+            }
+            if !row.children.isEmpty {
+                // A top-level row's children start at column 0; only children of a
+                // child continue under the parent's branch ("│   " or "    ").
+                let childPrefix = useBranch ? prefix + (last ? "    " : "│   ") : ""
+                lines.append(renderRows(rows: row.children, prefix: childPrefix, useBranch: true, color: color))
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// One row's line: the status glyph beside the label, the label in the
+    /// status color when color is enabled, otherwise plain.
+    private static func rowText(_ row: BoardRow, color: Bool) -> String {
+        let glyph = row.status.glyph
+        if color, let colorCode = row.status.colorCode {
+            return "\(glyph) \(colorCode)\(row.label)\u{1B}[0m"
+        }
+        return "\(glyph) \(row.label)"
+    }
+}
