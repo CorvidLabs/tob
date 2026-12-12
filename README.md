@@ -50,7 +50,7 @@ dashboard wants a local oMLX server.
 
 ## Install
 
-Requirements: macOS 15 or later (Apple Silicon), Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it), and `git`.
+Requirements: macOS 15 or later, Swift 6.2 or newer (the pinned swift-log 1.17.2 dependency requires it), and `git`. The release binary is Apple Silicon only; Intel Macs build from source.
 
 `main` does not build on Linux. `Package.swift` declares macOS 15, CI runs on a hosted `macos-15` runner, and the release asset is an Apple Silicon binary. Voice uses macOS `say`, and the dashboard service is a launchd agent. An unmerged port compiles on Linux; its tests have not passed, so a clone of `main` is not a Linux build. Intel Macs are not in the release asset; build this branch from source.
 
@@ -71,7 +71,7 @@ install -m 755 .build/release/tob ~/.local/bin/tob
 
 ### One-line install (releases)
 
-Release tags attach a ready-made binary; once a release is published:
+Each release tag attaches a ready-made Apple Silicon binary:
 
 ```sh
 curl -fLSs https://raw.githubusercontent.com/CorvidLabs/tob/main/scripts/install.sh | bash
