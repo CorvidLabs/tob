@@ -36,7 +36,7 @@ jobs:
           ls -d /Applications/Xcode*.app
           chosen=""
           for app in /Applications/Xcode_26.3.app /Applications/Xcode_26.2.app /Applications/Xcode_26.1.app /Applications/Xcode_26.app /Applications/Xcode.app; do
-            if [ -x "$app/Contents/Developer/usr/bin/swift" ]; then
+            if [ -d "$app/Contents/Developer" ]; then
               chosen="$app"
               break
             fi
@@ -46,7 +46,8 @@ jobs:
             exit 1
           fi
           echo "DEVELOPER_DIR=$chosen/Contents/Developer" >> "$GITHUB_ENV"
-          "$chosen/Contents/Developer/usr/bin/swift" --version
+          sudo xcode-select -s "$chosen/Contents/Developer"
+          "$chosen/Contents/Developer/usr/bin/swift" --version || swift --version
 
       - name: Build (release)
         run: swift build -c release
