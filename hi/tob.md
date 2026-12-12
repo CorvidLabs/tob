@@ -34,6 +34,10 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
 
+## Source 2026-12-12 — the orchestrator never idles (Leif, pi chat)
+
+On 2026-12-12, Leif in this pi chat said: "I want to make sure that you as an orchestrator, you're you're not ever running sleep for more than like a very short amount, like 15 seconds or something like that. I would much rather you have a small subagent uh to deal with it or do it or anything like that or you fan out or you just, you know, do something else where you can stay and continue working on stuff like maybe you should be working on a um a Tob side quest or something or you should be having an agent work on that and managing that or something like that. I just don't like when you're sleeping for 200 for 90 seconds." TOB-17 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above).
+
 ## Source 2026-12-11 — dashboard mission control (Leif, pi chat)
 
 On 2026-12-11, Leif in this pi chat said: "if we could update the dashboard a lot, I think a lot of it's kind of outdated. If we could just maybe switch it more to like the quests and party and character and and stuff like that and lean into just all the command, like being readable from there, that'd be great." TOB-16 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). Build-out is phased: q-13-4 (party card) in flight; then quests card, then the page restructure.
