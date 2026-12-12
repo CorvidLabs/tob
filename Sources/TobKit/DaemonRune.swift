@@ -5,6 +5,15 @@ import Glibc
 #endif
 import Foundation
 
+/// `socket()` wants an Int32. Darwin's `SOCK_STREAM` already is one. Glibc's is an enum.
+private let posixStreamSocket: Int32 = {
+#if canImport(Darwin)
+    SOCK_STREAM
+#else
+    Int32(SOCK_STREAM.rawValue)
+#endif
+}()
+
 /// The uid and gid on the other end of a unix socket. Darwin has
 /// `getpeereid`. Linux reports the same fact through `SO_PEERCRED`.
 func peerCredentials(_ fd: Int32) -> (uid_t, gid_t)? {
@@ -14,8 +23,11 @@ func peerCredentials(_ fd: Int32) -> (uid_t, gid_t)? {
     guard getpeereid(fd, &uid, &gid) == 0 else { return nil }
     return (uid, gid)
 #elseif canImport(Glibc)
-    var cred = ucred(pid: 0, uid: 0, gid: 0)
-    var len = socklen_t(MemoryLayout<ucred>.size)
+    // Glibc's Swift overlay does not import `struct ucred`. The layout is
+    // pid, uid, gid, which is what SO_PEERCRED writes.
+    struct LinuxPeerCred { var pid: pid_t; var uid: uid_t; var gid: gid_t }
+    var cred = LinuxPeerCred(pid: 0, uid: 0, gid: 0)
+    var len = socklen_t(MemoryLayout<LinuxPeerCred>.size)
     let rc = withUnsafeMutablePointer(to: &cred) { pointer in
         getsockopt(fd, SOL_SOCKET, SO_PEERCRED, pointer, &len)
     }
@@ -231,7 +243,7 @@ public enum DaemonRuneTransport {
     /// so a stale socket or a wedged listener fails plainly instead of
     /// hanging the caller.
     static func connect(socketURL: URL, timeout: TimeInterval) throws -> Int32 {
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        let fd = socket(AF_UNIX, posixStreamSocket, 0)
         guard fd >= 0 else {
             throw DaemonRuneError.requestFailed("socket() failed: \(String(cString: strerror(errno)))")
         }
@@ -434,7 +446,7 @@ let dirURL = socketURL.deletingLastPathComponent()
                 throw DaemonRuneError.requestFailed("daemon state directory \(dirURL.path) is group- or world-writable (mode \(String(perms, radix: 8))) — refusing to bind the rune socket there")
             }
             unlink(socketURL.path)
-            let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+            let fd = socket(AF_UNIX, posixStreamSocket, 0)
             guard fd >= 0 else {
                 throw DaemonRuneError.requestFailed("socket() failed: \(String(cString: strerror(errno)))")
             }
