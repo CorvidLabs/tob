@@ -27,10 +27,15 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-12**  tob shows me which agents are working and lets me cap how many may work at once
 - **TOB-13**  tob keeps a queue of work that I add to with one command and the daemon runs
 - **TOB-14**  the agents do quests and talk and work with their party through tob
+- **TOB-16**  The dashboard is the party's mission control: quests, party, characters, and what tob's commands see are readable from one page — the bakeoff-era sections step back.
 
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
+
+## Source 2026-12-11 — dashboard mission control (Leif, pi chat)
+
+On 2026-12-11, Leif in this pi chat said: "if we could update the dashboard a lot, I think a lot of it's kind of outdated. If we could just maybe switch it more to like the quests and party and character and and stuff like that and lean into just all the command, like being readable from there, that'd be great." TOB-16 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). Build-out is phased: q-13-4 (party card) in flight; then quests card, then the page restructure.
 
 ## Amendment 2026-11-27 — tob serves other people's Macs too (Leif, pi chat t14z)
 
