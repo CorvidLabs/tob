@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "the-cli-runs-its-representative-commands-at-the-machine-s-floor-service-probe-via-launchctl-parallel-omlx-status",
+  "slug": "the-cli-runs-its-representative-commands-at-the-machine-s-floor-service-probe-via-launchctl-parallel-omlx-status",
+  "title": "The CLI runs its representative commands at the machine's floor: service probe via launchctl, parallel omlx status gathers, raw POSIX HTTP transport for plain http, lazy memoized keychain, with behavior byte-identical",
+  "description": "The CLI runs its representative commands at the machine's floor: service probe via launchctl, parallel omlx status gathers, raw POSIX HTTP transport for plain http, lazy memoized keychain, with behavior byte-identical",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "15f6a5ef2159584f6698e651b4739135eaf7308e",
+  "created_at": 1797109621,
+  "updated_at": 1797111524,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/RawHTTP.swift",
+    "Sources/TobKit/Omlx.swift",
+    "Sources/tob/Commands/Omlx.swift",
+    "Tests/TobKitTests/RawHTTPTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "AC1: omlx status probes the service with launchctl print (gui/UID/sh.brew.omlx, fallback label homebrew.mxcl.omlx; brew services list kept only on non-Darwin) and never spawns brew services list on macOS. AC2: the omlx status gathers (API key, service state, cache info, HTTP calls) run concurrently, not sequentially. AC3: plain-http oMLX calls go through the raw POSIX-socket transport (Sources/TobKit/RawHTTP.swift) with EINTR-safe retries and honest throws; https still uses URLSession; 401 passthrough and header/query propagation preserved. AC4: behavior is byte-identical: same JSON keys and fields, same pretty output, same exit codes, same error messages; the full test suite passes. AC5: in a quiet window on the reference machine, the four-command suite (help, guide models, vault path, omlx status --json) measures at most 55ms sum-of-per-command-mins (RUNS=31)"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "no"
+  }
+}

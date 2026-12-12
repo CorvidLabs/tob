@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-cli-runs-its-representative-commands-at-the-machine-s-floor-service-probe-via-launchctl-parallel-omlx-status",
+  "implementation_commit": "bd6fb2f0ee7b3fed8b955706356812e7b3d2ee7c",
+  "implementation_tree": "e123858eda61875fa8e54fb8b2d0a5fb51e54228",
+  "contract_digest": "44001804638b70285986cdc92c9d27bfd214841e7577a0d34c0ecbf91df1ed32",
+  "workspace_digest": "e5fc78ebb5c232915b165f3934ed9bf1ffa2e7ffd8c30535d4bfdc558adc3f1b",
+  "closing_digest": "42689b75e142f4205dd09d40488cb983e05c4f5e8d794a6acad6990f4b3a0c9a",
+  "review_digest": "a0dece940a568293cbd69317eafd919034372614055e6904c8a63f92de6ec61c",
+  "finalization_digest": "c112f4db3e0bc4a80a95de529b092c37982a068fffcad44e6d24a46aab3f2fd3",
+  "timestamp": 1797111524
+}

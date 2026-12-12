@@ -43,6 +43,13 @@
         "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~18:55Z — Leif chose 'Bring through Chough' for settling the directly-committed latency arc, and 'Neither — close it' for the dep-pin/ACL levers; the delta bodies restate the arc's committed, verified work (HEAD 15f6a5ef, 788 tests, 47.8ms record)",
         "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-cli-latency)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797111524,
+      "digest": "42689b75e142f4205dd09d40488cb983e05c4f5e8d794a6acad6990f4b3a0c9a",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

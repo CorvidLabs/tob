@@ -1,6 +1,6 @@
 ---
 id: the-cli-runs-its-representative-commands-at-the-machine-s-floor-service-probe-via-launchctl-parallel-omlx-status
-state: verifying
+state: archived
 type: feature
 base_commit: 15f6a5ef2159584f6698e651b4739135eaf7308e
 ---
