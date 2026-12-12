@@ -15,7 +15,7 @@ jobs:
     # REQ-ci-1 two-phase: self-hosted while private (no stranger-authored code
     # can reach this runner while the repo blocks external contributors; fork
     # PRs have a read-only token and cannot set labels anyway). Returns to a
-    # hosted runner at the visibility switch.
+    # hosted Linux runner (ubuntu-latest) at the visibility switch.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, macOS, ARM64]
     steps:
