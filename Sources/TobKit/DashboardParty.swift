@@ -73,20 +73,25 @@ public struct DashboardPartyMember: Sendable, Equatable {
     public var xpNext: Int
     /// The seat's model, exactly as the seats file writes it.
     public var model: String
-    /// The scorecard and ledger rows behind the XP, for the hover title.
-    public var rows: Int
+    /// The scorecard rows behind the XP, for the hover title.
+    public var scorecardRows: Int
+    /// The ledger events this seat is paid from, for the hover title. Not every
+    /// event pays — an unwitnessed bare completion earns nothing — so the title
+    /// names the source rather than claiming every event is an award.
+    public var ledgerEvents: Int
     public var rate: DashboardPartyModelRate
 
     public init(
         name: String, level: Int, xp: Int, xpNext: Int,
-        model: String, rows: Int, rate: DashboardPartyModelRate
+        model: String, scorecardRows: Int, ledgerEvents: Int, rate: DashboardPartyModelRate
     ) {
         self.name = name
         self.level = level
         self.xp = xp
         self.xpNext = xpNext
         self.model = model
-        self.rows = rows
+        self.scorecardRows = scorecardRows
+        self.ledgerEvents = ledgerEvents
         self.rate = rate
     }
 }
@@ -155,7 +160,10 @@ func dashboardPartyModelRates(_ rows: [OmlxUsageRow]) -> (day: String, rates: [D
 func dashboardPartyRate(
     for model: String, in rates: [DashboardPartyModelRate]
 ) -> DashboardPartyModelRate? {
-    rates.first { $0.model == model || model.hasSuffix("/\($0.model)") }
+    // The exact row first. A suffix match is the fallback for a history that
+    // records the bare model id, and letting `first` decide between the two
+    // would pay a seat from a looser row whenever that row came first.
+    rates.first { $0.model == model } ?? rates.first { model.hasSuffix("/\($0.model)") }
 }
 
 /**
@@ -230,7 +238,8 @@ public func dashboardPartyCard(_ party: DashboardParty) -> String {
     var seats = "<table><tr><th></th><th>Lv</th><th>XP to next</th></tr>"
     for m in party.members {
         let pct = m.xpNext > 0 ? min(100, max(0, Double(m.xp) / Double(m.xpNext) * 100)) : 0
-        let why = "\(m.name) · level \(m.level) · \(m.rows) evidence row\(m.rows == 1 ? "" : "s") · \(m.model)"
+        let why = "\(m.name) · level \(m.level) · \(m.scorecardRows) scorecard row\(m.scorecardRows == 1 ? "" : "s")"
+            + " · \(m.ledgerEvents) ledger event\(m.ledgerEvents == 1 ? "" : "s") · \(m.model)"
         seats += "<tr><td class=name title='\(esc(why))'>\(esc(m.name.uppercased()))</td>"
             + "<td><span class='chip muted'>\(m.level)</span></td>"
             + "<td title='\(esc("\(m.xp)/\(m.xpNext) xp toward level \(m.level + 1)"))'>"
@@ -324,7 +333,12 @@ extension DashboardCollector {
         var members: [DashboardPartyMember] = []
         for character in characters {
             var names = [character.id]
-            names += xp.names.keys.sorted().filter { xp.resolveName($0) == character.id }
+            // The M3 rule the panel enforces (AgentStatus.swift:176-180): the
+            // [names] map pays LEGACY evidence names to their current seats and
+            // must never steal a live seat's own history. When an alias key is
+            // itself a seated character, its scorecard file belongs to that
+            // character, not to the seat the map points at.
+            names += xp.names.keys.sorted().filter { !liveSeats.contains($0) && xp.resolveName($0) == character.id }
             // The events this character is paid from, and only those: the ledger
             // is shared, so its whole row count behind one seat's XP would be a
             // provenance claim the card cannot support. The actor rule is the
@@ -350,7 +364,7 @@ extension DashboardCollector {
             members.append(
                 DashboardPartyMember(
                     name: state.name, level: state.level, xp: state.xp, xpNext: state.xpNext,
-                    model: character.modelId, rows: rows.count + ownLedgerEvents, rate: rate))
+                    model: character.modelId, scorecardRows: rows.count, ledgerEvents: ownLedgerEvents, rate: rate))
         }
         var rates = recorded
         for m in members where !m.rate.recorded && !rates.contains(where: { $0.model == m.rate.model }) {

@@ -38,6 +38,9 @@
   track class and the stylesheet's two tracks (11 lines added, 7 removed), and
   stays under the repository's 800-line file ceiling at 799. Five new pins in
   `DashboardTests` (32 in the suite, up from 27; one pre-existing media-rule pin
-  updated). The review round added three more, taking the suite to 35: one seat's
-  provenance is its own events, an unverified ledger chain is marked, and the
-  row's track names are pinned to the tracks the stylesheet carries.
+  updated). The two review rounds added five more, taking the suite to 37: a
+  seat's provenance is its own events and its own scorecard file (a live seat is
+  never paid from the scorecard the legacy `[names]` map points at), an
+  unverified ledger chain is marked, a seat joins the history's exact model row
+  before a looser suffix match, and the row's track names are pinned to the
+  tracks the stylesheet carries.

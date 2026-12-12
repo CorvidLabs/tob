@@ -726,15 +726,63 @@ final class DashboardTests: XCTestCase {
         let qwen = try XCTUnwrap(party.members.first { $0.name == "qwen4" })
         let bonsai = try XCTUnwrap(party.members.first { $0.name == "bonsai" })
         XCTAssertEqual(
-            qwen.rows, awarded.count + 2,
-            "two of qwen4's own events plus its two scorecard rows, not the ledger's three: \(qwen.rows)")
-        XCTAssertEqual(bonsai.rows, 1, "bonsai is paid from its own one event, not the ledger's three")
-        XCTAssertNotEqual(qwen.rows, bonsai.rows, "the seats no longer share one inflated provenance number")
+            qwen.scorecardRows, awarded.count,
+            "qwen4's own scorecard rows, not the ledger's: \(qwen.scorecardRows)")
+        XCTAssertEqual(qwen.ledgerEvents, 2, "two of qwen4's own events, not the ledger's three")
+        XCTAssertEqual(bonsai.scorecardRows, 0)
+        XCTAssertEqual(bonsai.ledgerEvents, 1, "bonsai is paid from its own one event, not the ledger's three")
+        XCTAssertNotEqual(qwen.ledgerEvents, bonsai.ledgerEvents, "the seats no longer share one inflated number")
         let card = dashboardPartyCard(party)
-        XCTAssertTrue(card.contains("4 evidence rows"), "qwen4's hover title carries its own four: \(card)")
-        XCTAssertTrue(card.contains("1 evidence row ·"), "bonsai's hover title carries its own one: \(card)")
-        XCTAssertFalse(card.contains("5 evidence rows"), "the whole ledger is not behind qwen4's XP: \(card)")
-        XCTAssertFalse(card.contains("3 evidence rows"), "the whole ledger is not behind bonsai's XP: \(card)")
+        XCTAssertTrue(
+            card.contains("2 scorecard rows · 2 ledger events"),
+            "qwen4's hover title names both of its own sources: \(card)")
+        XCTAssertTrue(
+            card.contains("0 scorecard rows · 1 ledger event ·"),
+            "bonsai's hover title names its own one event: \(card)")
+        XCTAssertFalse(card.contains("evidence rows"), "the title no longer collapses the two sources: \(card)")
+    }
+
+    /// Second-family review F1: the shipped `[names]` map aliases the retired
+    /// seats (qwen38 → qwen4, flint → bonsai). When such a name is ALSO a live
+    /// seat, its own scorecard file belongs to it — the map must never pay one
+    /// seat's history to another (the panel's M3 rule).
+    func testALiveSeatIsNeverPaidFromTheScorecardTheLegacyNameMapPointsAt() throws {
+        let legacyRows = (1...2).map { i in
+            "{\"role\":\"worker\",\"task\":\"q-13-4-legacy-\(i)\",\"ts\":\"2026-12-11T11:00:0\(i)Z\",\"scores\":{\"chough\":80}}"
+        }
+        let (root, env, _, _) = try partyFixture(
+            seats: [
+                ("bonsai", "omlx/Ternary-Bonsai-2.5-27B-mlx-2bit"),
+                ("flint", "omlx/Ternary-Bonsai-2.5-27B-mlx-2bit"),
+            ],
+            scorecards: ["flint": legacyRows, "bonsai": []],
+            usage: [usageLine("2026-12-11", "Ternary-Bonsai-2.5-27B-mlx-2bit", completion: 125_390, seconds: 3_824.18, tps: 32.8)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let party = DashboardCollector.party(env: env)
+        let bonsai = try XCTUnwrap(party.members.first { $0.name == "bonsai" })
+        let flint = try XCTUnwrap(party.members.first { $0.name == "flint" })
+        XCTAssertEqual(
+            bonsai.scorecardRows, 0,
+            "flint is a live seat, so the [names] map flint → bonsai pays it nothing: \(bonsai.scorecardRows)")
+        XCTAssertEqual(bonsai.xp, 0, "bonsai's XP excludes the legacy-named seat's rows")
+        XCTAssertEqual(
+            flint.scorecardRows, legacyRows.count,
+            "the legacy name keeps its own file because it is seated: \(flint.scorecardRows)")
+        XCTAssertEqual(flint.xp, legacyRows.count * CharacterConfig.default.completionAward)
+    }
+
+    /// Second-family review F3: the seat's model joins the history exactly
+    /// first. The bare-id suffix match is the fallback, never a rival.
+    func testAPartySeatJoinsTheExactModelRowBeforeALooserSuffixMatch() {
+        let loose = DashboardPartyModelRate(model: "Qwen4-35B-A3B-oQ6e-mtp", completionTokens: 10, generationSeconds: 1)
+        let exact = DashboardPartyModelRate(model: "omlx/vendor/Qwen4-35B-A3B-oQ6e-mtp", completionTokens: 900, generationSeconds: 10)
+        XCTAssertEqual(
+            dashboardPartyRate(for: "omlx/vendor/Qwen4-35B-A3B-oQ6e-mtp", in: [loose, exact])?.completionTokens, 900,
+            "the exact row wins even when a looser one is listed first")
+        XCTAssertEqual(
+            dashboardPartyRate(for: "omlx/Qwen4-35B-A3B-oQ6e-mtp", in: [loose])?.completionTokens, 10,
+            "a history that records the bare id still joins")
+        XCTAssertNil(dashboardPartyRate(for: "omlx/Other", in: [loose]), "and nothing joins when nothing matches")
     }
 
     /// Review F5: the card pays XP from the ledger, so it checks the hash chain
