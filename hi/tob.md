@@ -40,7 +40,11 @@ On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a
 
 On 2026-12-12, Leif in this pi chat said: "I want to make sure that you as an orchestrator, you're you're not ever running sleep for more than like a very short amount, like 15 seconds or something like that. I would much rather you have a small subagent uh to deal with it or do it or anything like that or you fan out or you just, you know, do something else where you can stay and continue working on stuff like maybe you should be working on a um a Tob side quest or something or you should be having an agent work on that and managing that or something like that. I just don't like when you're sleeping for 200 for 90 seconds." TOB-17 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above).
 
-## Source 2026-12-12 — the quest board is the bar for tob's UI (Leif, pi chat)
+## Source 2026-12-12 — quest board is the bar for tob's UI (Leif, pi chat)
+
+## Source 2026-12-12 — morning lessons (Leif, pi chat)
+
+Leif, 2026-12-12, asked for compounding knowledge in tob ("do we have any mechanism to compound knowledge and learn through tob?") and approved the morning-lessons fix with "Yes, I want you to do that." TOB-20 is a plain-sentence capture (paraphrase by the agent, not Leif's words; the ask and approval are in pi chat session 01a26571, lines ~1180-1230). Captured inside chough session 2026-12-12-tob20-morning-lessons (house rule 5).
 
 "That this is what I want for Tob. I really would like this kind of experience and this kind of terminal UI experience and that stuff because this is this looks amazing. So that is the stuff that I want to add to Tob." — said about the orchestrator's hand-rendered quest board (tree characters, status glyphs, worker/status per line, rebuilt fresh from `tob quest list` each reply). TOB-18 is a plain-sentence capture (paraphrase by the agent, not Leif's words; the exact wording is above). Scope: tob's own commands — quest list, agent status, agents view — render in that shape natively; the dashboard quests card (q-16-1) is the same rendering in HTML.
 

@@ -24,16 +24,16 @@ changes. Changes archived before the journal began are in [.specsync/archive/cha
 
 Newest posts:
 
+- [Process compounding: session-first intent and push verification become house rules](journal/2026-12-12-process-compounding-session-first-intent-and-push-verification.md) (2026-12-12, learned)
+- [Morning hygiene sweep: lint limits, build warnings, test suite](journal/2026-12-11-morning-hygiene-sweep.md) (2026-12-11, review)
+- [Dogfood pass: tob end-to-end in an isolated scratch HOME](journal/2026-12-11-dogfood-tob-scratch-home-e2e.md) (2026-12-11, review)
+- [README stranger-lens re-check against the installed tob 0.6.0 binary](journal/2026-12-11-readme-stranger-lens-recheck-tob-0-6-0.md) (2026-12-11, review)
+- [Leif's XP change on PR #124](journal/2026-12-11-leif-s-xp-change-on-pr-124.md) (2026-12-11, shipped)
+- [Straggler sweep merged (PR #105); Grok dogfood round 2 triaged](journal/2026-12-09-straggler-sweep-merged-pr-105-grok-dogfood-round-2-triaged.md) (2026-12-09, shipped)
 - [Re-seat the dashboard on the current model team](journal/2026-12-09-re-seat-the-dashboard-on-the-current-model-team.md) (2026-12-09, shipped)
 - [Update tob's model guide to the current team](journal/2026-12-08-update-tob-s-model-guide-to-the-current-team.md) (2026-12-08, shipped)
 - [Fix F1-F14 findings from Fable's external review of tob v0.4.0](journal/2026-12-08-fix-f1-f14-findings-from-fable-s-external-review-of-tob-v0-4-0.md) (2026-12-08, shipped)
 - [Build the party-conductor change on branch party-harness-driving](journal/2026-12-06-build-the-party-conductor-change-on-branch-party-harness.md) (2026-12-06, shipped)
-- [The 2026-12-05 rewrite orphaned the specsync workflow-v2 baseline cutoff](journal/2026-12-06-the-2026-12-05-rewrite-orphaned-the-specsync-workflow-v2.md) (2026-12-06, learned)
-- [Take CorvidLabs/tob from private CI on a trusted self-hosted Mac to…](journal/2026-12-06-take-corvidlabs-tob-from-private-ci-on-a-trusted-self-hosted.md) (2026-12-06, closed)
-- [Hosted-runner flip: the working record](journal/2026-12-06-hosted-runner-flip-the-working-record.md) (2026-12-06, shipped)
-- [Extract the rune session engine into a local SwiftPM package](journal/2026-12-06-extract-the-rune-session-engine-into-a-local-swiftpm-package.md) (2026-12-06, closed)
-- [Fix the 2026-12-05 verification-sweep findings](journal/2026-12-05-fix-the-2026-12-05-verification-sweep-findings.md) (2026-12-05, shipped)
-- [Implement REQ-core-50 provider registry slice 1](journal/2026-12-05-implement-req-core-50-provider-registry-slice-1.md) (2026-12-05, closed)
 
 ## Where things live
 
@@ -46,8 +46,9 @@ Newest posts:
 
 ## Open bugs
 
-1 open bug, blocking first, then newest.
+2 open bugs, blocking first, then newest.
 
+- [2026-12-12-bare-hi-captures-outside-a-chough-session-stranded-intent](../.chough/bugs/2026-12-12-bare-hi-captures-outside-a-chough-session-stranded-intent.md) Bare hi captures outside a chough session stranded intent criteria on a diverged branch (open)
 - [2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared](../.chough/bugs/2026-11-22-leak-guard-flags-the-repo-s-own-directory-name-in-declared.md) leak guard flags the repo's own directory name in declared affected paths (open)
 
 ## Rules, skills and decisions
@@ -85,9 +86,9 @@ Lessons that span projects:
 
 Lesson bundles of the newest 3 archived changes:
 
-- [re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2](../.specsync/archive/changes/2026-12-09-re-seat-the-tob-dashboard-on-the-current-model-team-dashboardteam-rows-for-glm-5-3-flash-qwen4-35b-a3b-ternary-bonsai-2/lesson-bundle.md), Re-seat the tob dashboard on the current model team: dashboardTeam rows for GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B-mlx-2bit; dashboardModelKey classifies bonsai/ternary agents; name map and scorecard filter updated; DashboardTests updated. Fixes the reviewer's MINOR-5 from the guide change
-- [update-tob-s-model-guide-orchestrasummary-and-docs-models-md-to-the-current-seated-team-replace-the-retired-flint-seat](../.specsync/archive/changes/2026-12-08-update-tob-s-model-guide-orchestrasummary-and-docs-models-md-to-the-current-seated-team-replace-the-retired-flint-seat/lesson-bundle.md), Update tob's model guide (orchestraSummary and docs/MODELS.md) to the current seated team: replace the retired Flint seat with Ternary-Bonsai-2.5-27B-mlx-2bit, correct the context-window wording, and lock the new seats in the wording-drift tests. Fixes Grok's 2026-12-08 MAJOR-2
-- [fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter](../.specsync/archive/changes/2026-12-08-fix-the-vault-case-cargo-adapter-bindings-bug-2026-11-25-switch-the-tc-vault-case-bindings-from-the-cargo-test-adapter/lesson-bundle.md), Fix the vault-case cargo-adapter bindings (bug 2026-11-25): switch the TC-vault-* case bindings from the cargo-test adapter, which always records not-run in this Swift package, to the command adapter running swift test --filter with expect_output fragments; verify a real passed observation and record it on the bug
+- [the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s](../.specsync/archive/changes/2026-12-11-the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s/lesson-bundle.md), The dashboard renders a throughput card: a per-day trend graph of total completion tokens and weighted generation tok/s from the daily usage rows
+- [tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model](../.specsync/archive/changes/2026-12-11-tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model/lesson-bundle.md), Tob omlx usage records one idempotent daily usage row per model
+- [tobkittests-withenv-restores-the-full-prior-environment-a-previously-unset-key-comes-back-unset-and-the-empty-roster](../.specsync/archive/changes/2026-12-11-tobkittests-withenv-restores-the-full-prior-environment-a-previously-unset-key-comes-back-unset-and-the-empty-roster/lesson-bundle.md), TobKitTests withEnv restores the full prior environment (a previously-unset key comes back unset), and the empty-roster pointer degrades to ASCII under a non-UTF-8 locale — the isolation fix exposes that pointer as the whole LC_ALL=C output
 
 ## Snapshots and briefs
 
