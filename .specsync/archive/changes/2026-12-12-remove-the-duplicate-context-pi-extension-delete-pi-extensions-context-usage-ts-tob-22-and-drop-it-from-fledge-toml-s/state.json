@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s",
   "slug": "remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s",
   "title": "Remove the duplicate /context pi extension: delete pi-extensions/context-usage.ts (TOB-22) and drop it from fledge.toml's install task so pi-context-view is the single /context provider",
   "description": "remove the duplicate /context pi extension: delete pi-extensions/context-usage.ts (TOB-22) and drop it from fledge.toml's install task so pi-context-view is the single /context provider",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "8ba5024e95629b310e74fc037b786bf711651621",
   "created_at": 1797094534,
-  "updated_at": 1797095694,
+  "updated_at": 1797095808,
   "affected_specs": [
     "pi"
   ],

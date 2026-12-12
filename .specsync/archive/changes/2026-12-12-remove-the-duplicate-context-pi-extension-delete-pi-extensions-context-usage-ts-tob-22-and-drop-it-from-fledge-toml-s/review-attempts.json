@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "85add551c45a65b3f624db6c974082ae608498cb",
+      "contract_digest": "920ee5c1e3cf93d140a46afefc5dc9d33afaf01611d006c6a73f94cd16b0d4e9",
+      "execution_digest": "23598135a57d0fd2f528eea94f313f63066a09b1a57fa8699df03dd3a898dedf",
+      "workspace_digest": "169ec1fa39576147497d30205858b781d8d3e65e97d8004fd477978f9605601e",
+      "timestamp": 1797095777,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "i approve",
+        "where": "pi chat 01a26b24-6dd6-7127-b93d-44bd585ad0a8, message 367, 2026-12-12T17:15:53Z",
+        "recorded_by": "Qwen4-35B-A3B-oQ6e-mtp (pi session 01a26b24-6dd6-7127-b93d-44bd585ad0a8)"
+      }
+    }
+  ]
+}

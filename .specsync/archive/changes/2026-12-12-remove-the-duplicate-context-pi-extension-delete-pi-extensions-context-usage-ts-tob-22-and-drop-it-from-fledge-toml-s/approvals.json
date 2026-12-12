@@ -261,6 +261,13 @@
         "pi: REQUIREMENT REQ-pi-7": "cecd16e7fc5023d6d935fc129c3b94920c1743f0b4d61f29275fdd8c37eae2ac",
         "pi: SPEC SECTION Public API": "8e4ab36c6f59bf5cca2bed44ac1161d4fa3258bd8bee8e398adecf5bea3cbd73"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797095806,
+      "digest": "eacc25f4e13a398cae48b7004ded4a2149ce1a913913cc97068cbc04776cb942",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],
