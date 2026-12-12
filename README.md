@@ -37,7 +37,7 @@ compound. tob is that philosophy made executable:
 The stranger test is the bar: someone who has never seen this machine should
 be able to install tob, use the standalone verbs below, and check those
 claims against the repository's own records. Seating a party needs a local
-model server. [Herdr](https://herdr.dev/) (`hc`) is a separate download, not
+model server. [Herdr](https://herdr.dev/) ([herdr-core on GitHub](https://github.com/herdrdev/herdr-core)) (`hc`) is a separate download, not
 part of this repository. When `hc` is not installed, tob uses the rune
 backend shipped here.
 
