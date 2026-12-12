@@ -1,6 +1,6 @@
 # Delta — core
 
-## Added
+## Modified
 
 ### REQUIREMENT REQ-core-board-1
 
