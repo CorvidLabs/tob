@@ -347,7 +347,7 @@ public actor OmlxClient {
     /// Whether the throwaway warm-up request on this session already fired.
     private var warmStarted = false
 
-    public init(baseURL: URL, apiKey: String?, session: URLSession = URLSession(configuration: URLSessionConfiguration.default)) {
+    public init(baseURL: URL, apiKey: String?, session: URLSession = URLSession(configuration: OmlxClient.liveConfiguration())) {
         self.baseURL = baseURL
         self.apiKey = apiKey
         self.session = session
@@ -356,11 +356,23 @@ public actor OmlxClient {
 
     /// A client for live use that resolves the API key (env, then Keychain)
     /// lazily, off the request path, shared by every request.
-    public init(baseURL: URL, resolvesKey: @escaping @Sendable () -> String?, session: URLSession = URLSession(configuration: URLSessionConfiguration.default)) {
+    public init(baseURL: URL, resolvesKey: @escaping @Sendable () -> String?, session: URLSession = URLSession(configuration: OmlxClient.liveConfiguration())) {
         self.baseURL = baseURL
         self.apiKey = nil
         self.session = session
         self.keyResolver = resolvesKey
+    }
+
+    /// The transport configuration for live commands: status GETs must never be
+    /// served from cache or carry cookies, and dropping both trims the
+    /// one-time URLSession init the first request pays. Timeouts stay at the
+    /// platform default so a hung server behaves as it always did.
+    public static func liveConfiguration() -> URLSessionConfiguration {
+        var configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        return configuration
     }
 
     /// The key for this client's requests: the eagerly supplied one, or the
