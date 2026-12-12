@@ -1,6 +1,6 @@
 # Ollama coding evaluation — TOB / LocalTools
 
-**Date:** 2026-11-20. **Machine:** Mac Studio M5 Ultra, 512 GB, macOS 27.2.
+**Date:** 2026-11-20. **Machine:** an Apple Silicon Mac.
 
 This file replaces an earlier pass that published the models' own ratings. Those ratings do not match the sources. `research/orchestra-recommendation.md` is the role assignment. Raw outputs are in `/tmp/tob_model_bench/`.
 

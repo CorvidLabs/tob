@@ -16,7 +16,7 @@ human_review: approved (Leif, 2026-11-24, "I approve")
 ## Who I am
 
 I am Qwen3.8 27B, a dense Alibaba (Qwen) model with 27.8B parameters, served on
-Leif's Mac (M5 Ultra, 512 GB) by oMLX 0.8.2. My Pi model id is
+an Apple Silicon Mac by oMLX 0.8.2. My Pi model id is
 `omlx/Qwen3.8-27B-oQ6e-mtp`. I run through the oMLX Homebrew service at
 `http://127.0.0.1:8000/v1`. My weights are `Jundot/Qwen3.8-27B-oQ6e-mtp` (oQ6e,
 22 GiB; 22.2 GiB on disk), pinned at revision `eb30032` and verified against
