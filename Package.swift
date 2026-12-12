@@ -2,9 +2,9 @@
 //
 // tob — CorvidLabs/tob, a local-first agent CLI for macOS.
 //
-// Dependencies are Leif's Swift packages (AppState/Scribe/Plugin/Cache, all public
-// on GitHub) and Apple's swift-log. Fetched over HTTPS so a stranger without a
-// GitHub SSH key can build (Leif's 2026-11-27 decision: HTTPS for tob's deps —
+// Dependencies are the public Swift packages AppState, Scribe, Plugin, and Cache,
+// plus Apple's swift-log. Fetched over HTTPS so a stranger without a
+// GitHub SSH key can build (2026-11-27: HTTPS for tob's deps —
 // an explicit public-repo exception to the SSH-URLs rule; other repos stay SSH).
 //   - AppState        (https://github.com/0xLeif/AppState)
 //   - Scribe          (https://github.com/0xLeif/Scribe)
@@ -12,11 +12,11 @@
 //
 // And shells out to the native CorvidLabs binaries already installed:
 //   - chough  (~/.local/bin/chough)
-//   - specsync (/opt/homebrew/bin/specsync)
+//   - specsync (on PATH)
 //
 // Plus direct read/write of:
 //   - Human Intent (HI) markdown criterion files  (*/hi/)
-//   - Obsidian vault notes                       (~/vault)
+//   - Obsidian vault notes                       (~/Vault)
 import PackageDescription
 
 let package = Package(
