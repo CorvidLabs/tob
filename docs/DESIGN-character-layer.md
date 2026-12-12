@@ -175,7 +175,7 @@ number appears here.)
   box-drawing and emoji glyphs; a strict-ASCII fallback is a Leif decision
   for the implementation slice.
 - **Parties** are quests with 2+ assigned workers (from `tob quest` state).
-- **Guilds** are repos/orgs (CorvidLabs = a guild; Kia's studio = allied).
+- **Guilds** are repos/orgs (CorvidLabs = a guild; a second studio = allied).
 - The dashboard's scorecard heatmap becomes the guild roster page.
 
 For **installed users**, the panel reads computed character state from a

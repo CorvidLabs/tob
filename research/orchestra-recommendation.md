@@ -1,6 +1,6 @@
 # TOB model orchestra
 
-**Date:** 2026-11-20. **Machine:** Mac Studio M5 Ultra, 512 GB, macOS 27.2. **Ollama:** localhost:11434, 4 GPU slots.
+**Date:** 2026-11-20. **Machine:** an Apple Silicon Mac. **Ollama:** localhost:11434, 4 GPU slots.
 
 Scores come from the files on disk. Each non-empty Swift file was compiled with `swiftc -swift-version 6`. Each Rust file was compiled with `rustc` 1.99. The models' own 1–10 ratings are not the scores below.
 

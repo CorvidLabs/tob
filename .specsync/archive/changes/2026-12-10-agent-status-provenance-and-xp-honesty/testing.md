@@ -27,7 +27,7 @@ Real path (TOB-9), not only helpers — `TOB_WORKSPACE=/tmp/q5-clone
 .build/debug/tob agent status` prints:
 
 ```
-scorecard: glm53 /tmp/q5-clone/docs/evidence/glm53-scores.jsonl (12 rows) (+1 more seat scored) · ledger: /Users/tob/.local/share/tob/ledger/events.jsonl (37 rows) · witnessed 13 · unwitnessed 24 · 30 of 37 rows name an actor off the roster (none 20, flint 7, qwen38 3) · hash chain verified · unverified until evidence is cross-checked against artifacts
+scorecard: glm53 /tmp/q5-clone/docs/evidence/glm53-scores.jsonl (12 rows) (+1 more seat scored) · ledger: ~/.local/share/tob/ledger/events.jsonl (37 rows) · witnessed 13 · unwitnessed 24 · 30 of 37 rows name an actor off the roster (none 20, flint 7, qwen38 3) · hash chain verified · unverified until evidence is cross-checked against artifacts
 ```
 
 Whole suite: `swift test` → 662 tests, 1 skipped, 0 failures (654 before; +9 new,

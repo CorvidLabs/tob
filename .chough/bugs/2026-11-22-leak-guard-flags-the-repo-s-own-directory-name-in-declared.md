@@ -12,7 +12,7 @@ requirements: []
 cases: []
 evidence: []
 receipts: []
-environment: chough 0.6.3, specsync 6.4.1, this Mac (M5 Ultra), branch chore/vault-change
+environment: chough 0.6.3, specsync 6.4.1, this Mac, branch chore/vault-change
 revision: 400903a737f50f0256db6eb67aba961b5a9cfb70
 found_by: unknown agent (hc t12f) (manual report)
 session: 2026-11-22-vault
