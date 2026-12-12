@@ -1,0 +1,53 @@
+# .chough/cases/core.board-renderer.cases.toml — board-renderer cases (quest q-18-1, module core).
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-board-renderer-pins"
+title = "The board renderer pins: glyph per status, tree characters, no-color, color golden, determinism (REQ-core-board-1/2/3)"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-18"]
+requirements = ["REQ-core-board-1", "REQ-core-board-2", "REQ-core-board-3"]
+paths = ["Sources/TobKit/BoardRenderer.swift", "Tests/TobKitTests/BoardRendererTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+steps = [
+  "Run the BoardRendererTests suite (glyph chosen per status; tree characters ├──/└──/│ continuation; no-color output has zero ANSI escapes; byte-exact golden for the color render; two renders of the same rows byte-identical)",
+]
+expected = [
+  "every status renders exactly its glyph beside the label: done ✅, active 🟢, waiting ⬜, blocked ⛔",
+  "children use ├── for non-last and └── for last, │ continuation under a non-last row; notes land under the row's own label column",
+  "render(color:false) has zero ESC bytes; the color golden matches byte-for-byte including the reset; identical rows render to identical bytes",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "BoardRendererTests"]
+expect_output = ["0 failures"]
+
+[[case]]
+id = "TC-core-board-quest-list-command"
+title = "tob quest list renders through the board renderer; the color decision honors NO_COLOR (REQ-core-board-1/2/3)"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-18"]
+requirements = ["REQ-core-board-1", "REQ-core-board-2", "REQ-core-board-3"]
+paths = ["Sources/tob/Commands/Quest.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+steps = [
+  "Run the quest-list command pins (real QuestList.run against a temp TOB_QUESTS root; QuestList.colorDecision(isTerminal:environment:) at function level; the wiring pin feeding the decision to BoardRenderer.render)",
+]
+expected = [
+  "quest row 'id kind STATUS goal', subquest row 'id STATUS worker: X goal', glyph beside each label, blocked reason on the line beneath its row, tree characters per depth",
+  "piped output carries zero ANSI escapes; terminal with no NO_COLOR decides color true; NO_COLOR present and non-empty decides false whatever its value",
+  "the renderer receives exactly the decision's result — escapes only when the decision is true",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "TobCommandTests"]
+expect_output = ["0 failures"]
