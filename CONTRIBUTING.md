@@ -51,7 +51,8 @@ For doc typos and test-only fixes, skip the lifecycle and just open the PR.
 - One concern per PR; keep the diff readable.
 - CI: while the repository is private, CI, chough-labels, and release all run
   on the self-hosted Mac. When the repository goes public, every job moves to
-  a hosted Linux runner (`ubuntu-latest`). Stranger-authored code never
+  an ephemeral GitHub-hosted macOS runner (`macos-15` or later), in the same
+  change as the visibility switch. Stranger-authored code never
   executes on a self-hosted machine
   (REQ-ci-1), and fork PRs additionally require maintainer approval before
   any workflow runs ("Require approval for all external contributors").

@@ -9,7 +9,11 @@ dest="${TOB_INSTALL_DIR:-$HOME/.local/bin}"
 
 if [ "$(uname -s)" != "Darwin" ] || [ "$(uname -m)" != "arm64" ]; then
   echo "tob release assets are built for Apple Silicon macOS only." >&2
-  echo "Package.swift requires macOS 15. Build there with: git clone https://github.com/${repo}.git && cd tob && swift build -c release" >&2
+  if [ "$(uname -s)" = "Darwin" ]; then
+    echo "On an Intel Mac with macOS 15 or later, build from source: git clone https://github.com/${repo}.git && cd tob && swift build -c release" >&2
+  else
+    echo "Other operating systems are not supported yet (Package.swift declares macOS 15)." >&2
+  fi
   exit 1
 fi
 
