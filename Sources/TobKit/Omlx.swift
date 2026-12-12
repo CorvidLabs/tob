@@ -330,18 +330,94 @@ public struct OmlxStatusReport: Codable, @unchecked Sendable {
 // MARK: - Client
 
 /// Talks to the local oMLX server (`http://127.0.0.1:8000` by default).
+///
+/// Transport selection: plain-`http` live clients use the raw-socket `RawHTTP`
+/// GET (URLSession's first request in a process pays a ~20ms network-stack
+/// init that dominated these small local GETs); https URLs, injected test
+/// sessions, and anything needing URLSession semantics keep URLSession with
+/// `liveConfiguration()`. The API key resolves through `resolveAPIKey()` (env,
+/// then the `security` CLI — the keychain item's ACL does not permit
+/// in-process reads) and is memoized per client so the probe overlaps the
+/// other gathers instead of serializing ahead of them.
 public actor OmlxClient {
     public let baseURL: URL
     public let apiKey: String?
 
     /// The transport. Tests inject a URLProtocol-faked session (no live server,
-    /// no mock server process); the command leaves it at the default.
-    private let session: URLSession
+    /// no mock server process); live commands leave it nil and the client
+    /// builds its own: a raw-socket GET for plain `http://` (skipping the
+    /// process-wide URLSession init) and a lazily built URLSession for every
+    /// other scheme or an injected session.
+    private let session: URLSession?
+    private var liveTransport: URLSession?
 
-    public init(baseURL: URL, apiKey: String?, session: URLSession = URLSession(configuration: URLSessionConfiguration.default)) {
+    /// When set, the API key is resolved lazily on first use instead of being
+    /// handed in eagerly: the keychain probe then overlaps the transport
+    /// warm-up and the local gathers instead of serializing ahead of them. The
+    /// probe runs once per client and every request shares its result.
+    private let keyResolver: (@Sendable () -> String?)?
+    private var keyTask: Task<String?, Never>?
+    /// Whether the throwaway warm-up request on this session already fired.
+    private var warmStarted = false
+
+    public init(baseURL: URL, apiKey: String?, session: URLSession? = nil) {
         self.baseURL = baseURL
         self.apiKey = apiKey
         self.session = session
+        self.keyResolver = nil
+    }
+
+    /// A client for live use that resolves the API key (env, then Keychain)
+    /// lazily, off the request path, shared by every request.
+    public init(baseURL: URL, resolvesKey: @escaping @Sendable () -> String?, session: URLSession? = nil) {
+        self.baseURL = baseURL
+        self.apiKey = nil
+        self.session = session
+        self.keyResolver = resolvesKey
+    }
+
+    /// The transport configuration for live commands: status GETs must never be
+    /// served from cache or carry cookies, and dropping both trims the
+    /// one-time URLSession init the first request pays. Timeouts stay at the
+    /// platform default so a hung server behaves as it always did.
+    public static func liveConfiguration() -> URLSessionConfiguration {
+        var configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        return configuration
+    }
+
+    /// The key for this client's requests: the eagerly supplied one, or the
+    /// memoized lazy resolution. Never resolves more than once.
+    private func requestAPIKey() async -> String? {
+        if let apiKey { return apiKey }
+        guard let keyResolver else { return nil }
+        if let keyTask { return await keyTask.value }
+        let task = Task.detached(priority: .userInitiated, operation: keyResolver)
+        keyTask = task
+        return await task.value
+    }
+
+    /// The URLSession for transports that need one (injected session, https,
+    /// or any non-`http` scheme), built once on first use.
+    private func transport() -> URLSession {
+        if let session { return session }
+        if let liveTransport { return liveTransport }
+        let built = URLSession(configuration: OmlxClient.liveConfiguration())
+        liveTransport = built
+        return built
+    }
+
+    /// Fire one throwaway request on the URLSession transport so its
+    /// process-wide network-stack init overlaps the keychain probe. The result
+    /// is discarded; a failure here changes nothing — the real fetches report
+    /// errors honestly.
+    private func warmTransportIfNeeded() {
+        guard keyResolver != nil, session != nil || baseURL.scheme != "http", !warmStarted else { return }
+        warmStarted = true
+        let request = URLRequest(url: OmlxClient.endpointURL(base: baseURL, path: "/api/status"))
+        transport().dataTask(with: request).resume()
     }
 
     /// The oMLX base URL: an explicit string (the `--url` flag) wins, then
@@ -437,7 +513,48 @@ public actor OmlxClient {
     }
 
     /// Whether the oMLX service is currently started under `brew services`.
-    public func serviceState() async -> OmlxServiceState {
+    ///
+    /// On macOS this reads the same truth brew reports — the user LaunchAgents
+    /// plist brew registers plus launchd's own job state — but answers in
+    /// ~15ms where `brew services list` costs ~700ms of Ruby startup. Other
+    /// platforms keep the original brew probe.
+    ///
+    /// `nonisolated`: the probe blocks a thread (subprocess, file reads) and
+    /// touches no actor state; isolating it would stall the HTTP fetches
+    /// queued on the same actor for its whole duration.
+    public nonisolated func serviceState() async -> OmlxServiceState {
+#if canImport(Darwin)
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let launchAgents = home.appendingPathComponent("Library/LaunchAgents", isDirectory: true)
+        // Homebrew registers user services as a launchd plist: newer brew
+        // labels it sh.brew.<name>, older releases homebrew.mxcl.<name>.
+        for label in ["sh.brew.omlx", "homebrew.mxcl.omlx"] {
+            let plist = launchAgents.appendingPathComponent("\(label).plist")
+            guard FileManager.default.fileExists(atPath: plist.path) else { continue }
+            // The plist exists: brew considers the service installed. A loaded
+            // launchd job in state "running" is brew's "started".
+            guard let launchctl = OmlxClient.resolveTool("launchctl") else {
+                return OmlxServiceState(name: "omlx", installed: true, running: false)
+            }
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: launchctl)
+            process.arguments = ["print", "gui/\(getuid())/\(label)"]
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            process.standardError = Pipe()
+            do {
+                try process.run()
+            } catch {
+                return OmlxServiceState(name: "omlx", installed: true, running: false)
+            }
+            let output = (try? pipe.fileHandleForReading.readToEnd()).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            process.waitUntilExit()
+            let running = process.terminationStatus == 0
+                && output.contains("state = running")
+            return OmlxServiceState(name: "omlx", installed: true, running: running)
+        }
+        return OmlxServiceState(name: "omlx", installed: false, running: false)
+#else
         let brew = OmlxClient.resolveTool("brew") ?? "/opt/homebrew/bin/brew"
         let process = Process()
         process.executableURL = URL(fileURLWithPath: brew)
@@ -464,10 +581,13 @@ public actor OmlxClient {
             }
         }
         return OmlxServiceState(name: "omlx", installed: false, running: false)
+#endif
     }
 
     /// On-disk SSD cache size under `~/.omlx/cache` vs `cache.ssd_cache_max_size`.
-    public func cacheInfo() async -> OmlxCacheInfo {
+    /// `nonisolated` for the same reason as `serviceState`: a blocking walk
+    /// must not hold the actor away from the HTTP fetches.
+    public nonisolated func cacheInfo() async -> OmlxCacheInfo {
         let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
         let cacheDir = home.appendingPathComponent(".omlx/cache", isDirectory: true)
         var usedBytes: Double = 0
@@ -488,18 +608,20 @@ public actor OmlxClient {
 
     private static func sumFileBytes(at url: URL) -> Double {
         var total: Double = 0
+        // One batched property fetch per directory (isDirectory + fileSize come
+        // prefetched), instead of a fileExists stat plus a resourceValues call
+        // per child — the cache holds thousands of entries and this runs on
+        // every status report.
         guard let contents = try? FileManager.default.contentsOfDirectory(
             at: url,
             includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey]
         ) else { return 0 }
         for child in contents {
-            var isDirectory = ObjCBool(false)
-            FileManager.default.fileExists(atPath: child.path, isDirectory: &isDirectory)
-            if isDirectory.boolValue {
+            let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+            if values?.isDirectory == true {
                 total += OmlxClient.sumFileBytes(at: child)
             } else {
-                let size = (try? child.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-                total += Double(size)
+                total += Double(values?.fileSize ?? 0)
             }
         }
         return total
@@ -544,14 +666,39 @@ public actor OmlxClient {
     }
 
     private func perform(path: String, query: [String: String]? = nil) async throws -> Data {
+        warmTransportIfNeeded()
         let url = OmlxClient.endpointURL(base: baseURL, path: path, query: query)
+        let apiKey = await requestAPIKey()
+        if session == nil, url.scheme == "http" {
+            // Plain HTTP to a local server: the raw-socket transport skips the
+            // process-wide URLSession init that would dominate these GETs.
+            // Connection-level failures map to the same unreachable error the
+            // URLSession path reports; a non-2xx is a normal response below.
+            var headers: [String: String] = [:]
+            if let apiKey, !apiKey.isEmpty {
+                headers["Authorization"] = "Bearer \(apiKey)"
+            }
+            let response: RawHTTP.Response
+            do {
+                response = try await Task.detached(priority: .userInitiated) {
+                    try RawHTTP.get(url, headers: headers)
+                }.value
+            } catch {
+                throw OmlxClientError.unreachable(baseURL.absoluteString)
+            }
+            guard (200..<300).contains(response.statusCode) else {
+                let body = String(data: response.body, encoding: .utf8) ?? ""
+                throw OmlxClientError.httpError(response.statusCode, body)
+            }
+            return response.body
+        }
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         if let apiKey, !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         }
-        let (data, response) = try await Self.dataTask(session: session, request: request, base: baseURL)
-        guard let http = response as? HTTPURLResponse else {
+        let (data, resp) = try await Self.dataTask(session: transport(), request: request, base: baseURL)
+        guard let http = resp as? HTTPURLResponse else {
             throw OmlxClientError.unreachable(baseURL.absoluteString)
         }
         guard (200..<300).contains(http.statusCode) else {

@@ -40,17 +40,31 @@ struct OmlxStatus: AsyncParsableCommand {
 
     mutating func run() async throws {
         let baseURL = OmlxClient.baseURL(from: url)
-        let apiKey = OmlxClient.resolveAPIKey()
-        let client = OmlxClient(baseURL: baseURL, apiKey: apiKey)
+        // The key resolves lazily inside the client so the keychain probe
+        // overlaps the transport warm-up and the local gathers instead of
+        // serializing ahead of them.
+        let client = OmlxClient(baseURL: baseURL, resolvesKey: { OmlxClient.resolveAPIKey() })
         let rangeValue = normalizeUsageRange(range)
 
         let status: OmlxServerStatus
         let models: OmlxModelsStatus
         let usage: OmlxUsage
+        let cache: OmlxCacheInfo
+        let service: OmlxServiceState
         do {
-            status = try await client.fetchStatus()
-            models = try await client.fetchModels()
-            usage = try await client.fetchUsage(range: rangeValue)
+            // The gathers are independent: run them concurrently. The
+            // HTTP trio plus the local cache walk and the service probe
+            // previously ran sequentially, which stacked their wall times;
+            // structured concurrency overlaps them and the call now costs
+            // roughly the slowest single gather.
+            async let statusTask = client.fetchStatus()
+            async let modelsTask = client.fetchModels()
+            async let usageTask = client.fetchUsage(range: rangeValue)
+            async let cacheTask = client.cacheInfo()
+            async let serviceTask = client.serviceState()
+            (status, models, usage, cache, service) = try await (
+                statusTask, modelsTask, usageTask, cacheTask, serviceTask
+            )
         } catch {
             if let clientError = error as? OmlxClientError {
                 if case .unreachable(let url) = clientError {
@@ -61,9 +75,6 @@ struct OmlxStatus: AsyncParsableCommand {
             FileHandle.standardError.write(Data("oMLX status failed: \(error)\n".utf8))
             throw ExitCode(1)
         }
-
-        let cache = await client.cacheInfo()
-        let service = await client.serviceState()
 
         if json {
             let report = OmlxStatusReport(server: status, models: models, usage: usage, cache: cache, service: service)
