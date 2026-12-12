@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1797094723,
+      "commit": "d09231b80b60524df61f4889e4c3d6d17c5d52fe",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 6 open tasks in `.specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/tasks.md` (line 10: \"T3: write 'deltas/pi.md' (remove REQ-pi-7; modify intro and install-path constra...\"; line 11: \"T4: apply the delta to 'specs/pi/requirements.md' and 'specs/pi/testing.md'.\"; line 12: \"T5: delete 'pi-extensions/context-usage.ts'.\"; line 13: \"T6: edit 'fledge.toml' install task (copy 'tob.ts' and 'omlx-status.ts' only).\"; line 14: \"T7: drop the file from 'specs/pi/pi.spec.md' 'files:' frontmatter.\"; and 1 more) and mark each one `[x]`, then re-run `specsync change check remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s --commit`"
+    },
+    {
+      "timestamp": 1797094941,
+      "commit": "d09231b80b60524df61f4889e4c3d6d17c5d52fe",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797094984,
+      "commit": "d09231b80b60524df61f4889e4c3d6d17c5d52fe",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095044,
+      "commit": "d09231b80b60524df61f4889e4c3d6d17c5d52fe",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095107,
+      "commit": "d09231b80b60524df61f4889e4c3d6d17c5d52fe",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095123,
+      "commit": "d09231b80b60524df61f4889e4c3d6d17c5d52fe",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    },
+    {
+      "timestamp": 1797095211,
+      "commit": "d09231b80b60524df61f4889e4c3d6d17c5d52fe",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: semantic acceptance evidence is missing; record how each acceptance criterion is proven in .specsync/changes/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s/testing.md"
+    }
+  ]
+}

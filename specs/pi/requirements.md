@@ -5,10 +5,12 @@ spec: pi.spec.md
 # Pi — requirements
 
 The Pi extensions in `pi-extensions/`: `tob.ts` (`/tob`, `/image`, `/voice`),
-`omlx-status.ts` (`/omlx` live overlay), `context-usage.ts` (`/context`, `/usage`), plus
-the test file `tob.test.ts`. They are TypeScript — the permitted ecosystem exception
-(TOB-7) — and they drive the installed `tob` binary at `~/.local/bin/tob`; they contain
-no generation logic of their own.
+`omlx-status.ts` (`/omlx` live overlay), plus the test file `tob.test.ts`. They are
+TypeScript — the permitted ecosystem exception (TOB-7) — and they drive the installed
+`tob` binary at `~/.local/bin/tob`; they contain no generation logic of their own.
+Pi's `/context` command is supplied by the user-installed `pi-context-view` package,
+which this module neither ships nor specs; the absence of a `/context` requirement here
+is deliberate (TOB-22).
 
 ## Requirements
 
@@ -146,20 +148,6 @@ Acceptance criteria:
 - Pi context column: a model listed in `models.json` shows its Pi window; one not listed
   shows `-`.
 
-### REQ-pi-7 — `/context` and `/usage`
-
-`/context` and `/usage` SHALL show how much of the active model's context window the
-current Pi session uses: `<provider>/<model>` name, a 24-cell `█`/`░` bar, the
-percentage, and `<used> of <window> used, <left> left` (sizes abbreviated M/k). When
-usage is unknown it SHALL say so with the hint that it appears after the next reply
-(e.g. right after `/compact`). The bar is styled `warning` at ≥ 85 % usage, `info`
-below. Session-wide token totals stay in Pi's built-in `/session`.
-
-Acceptance criteria:
-- Mid-session: the notify shows the model id, a sensible percent, and matching used/left
-  numbers.
-- Freshly compacted session: the "usage shows after the next reply" message.
-
 ## Constraints
 
 - **Local only (TOB-5).** The extensions exec only the local `tob` binary, `open`, and
@@ -167,8 +155,8 @@ Acceptance criteria:
   No direct network calls.
 - **Never print a secret (TOB-4).** `/omlx` renders only the `--json` report fields;
   the key never appears.
-- **Install path.** The live extensions are `tob.ts`, `omlx-status.ts`,
-  `context-usage.ts`, copied by `fledge run install` into `~/.pi/agent/extensions/`
+- **Install path.** The live extensions are `tob.ts` and `omlx-status.ts`,
+  copied by `fledge run install` into `~/.pi/agent/extensions/`
   (`tob.test.ts` is test-only and not installed).
 - **Host-free parsers.** Every parser (`splitArgs`, `completeFromDump`,
   `parseImageArgs`, `parseVoiceArgs`, `parseImageModels`, `parseVoiceNames`) is a pure

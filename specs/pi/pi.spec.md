@@ -5,7 +5,6 @@ status: draft
 files:
   - pi-extensions/tob.ts
   - pi-extensions/omlx-status.ts
-  - pi-extensions/context-usage.ts
   - pi-extensions/tob.test.ts
 
 db_tables: []
