@@ -1,0 +1,126 @@
+# .chough/cases/omlx.bench-omlx.cases.toml — the oMLX benchmark tools (module omlx).
+# Bound to the python suite the review asked for (M8): REQ-omlx-11.
+profile = "chough-testing/1"
+module = "omlx"
+
+[[case]]
+id = "TC-omlx-bench-model-list-from-server"
+title = "The model list comes from GET /v1/models, not from a hardcoded list"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-4", "TOB-9"]
+requirements = ["REQ-omlx-11"]
+paths = ["tools/bench_tok.py", "tools/tests/test_bench_omlx.py"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A fake urlopen answering /v1/models with a data[] of dict and string entries; OMLX_API_KEY set"]
+steps = [
+  "Call list_models and read the ids and the request it sent",
+  "Call list_models with no key and read the headers",
+  "Resolve an empty request with --all against the faked server",
+  "Resolve a requested model the server does not hold",
+  "Resolve against a server that refuses the call",
+]
+expected = [
+  "The ids come back in order and the request went to <base-url>/models with a Bearer header",
+  "No Authorization header is sent when no key is set",
+  "--all benches exactly the models the server reports",
+  "The unknown model is warned about and still attempted",
+  "The hardcoded fallback is used and the refusal is printed, not swallowed",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["python3", "tools/tests/test_bench_omlx.py", "ModelListTests.test_list_models_reads_the_data_array", "ModelListTests.test_list_models_sends_no_header_without_a_key", "ModelListTests.test_all_takes_the_servers_list", "ModelListTests.test_a_requested_model_the_server_does_not_hold_is_warned_about", "ModelListTests.test_a_server_that_cannot_answer_falls_back_and_says_so"]
+expect_output = ["Ran 5 tests", "OK"]
+
+[[case]]
+id = "TC-omlx-bench-tokens-and-rate-are-the-servers"
+title = "Tokens and tok/s are the server's numbers, labelled with where they came from"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-4", "TOB-9"]
+requirements = ["REQ-omlx-11"]
+paths = ["tools/bench_tok.py", "tools/bench_models.py", "tools/tests/test_bench_omlx.py"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A fake SSE stream; one carrying oMLX's own usage fields, one carrying none"]
+steps = [
+  "Read the stream and time its first and last content delta",
+  "Measure a usage block carrying generation_tokens_per_second and generation_duration",
+  "Measure a usage block carrying only generation_duration",
+  "Measure a usage block carrying neither",
+  "Render the line for each, and for a usage block with no completion_tokens",
+]
+expected = [
+  "t_first is set on the first content delta and t_last is not earlier",
+  "The server's own rate wins and the line says 'server'",
+  "The rate is derived from the server's duration and still says 'server'",
+  "The client's interval is used and the line says 'measured'",
+  "A missing count prints 'usage: not reported by server' — never an estimate — and prompt tokens, ttft and generation seconds are printed alongside",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["python3", "tools/tests/test_bench_omlx.py", "StreamChunksTests.test_first_and_last_content_are_timed", "StreamChunksTests.test_the_servers_own_rate_wins_over_the_clients_clock", "StreamChunksTests.test_a_rate_is_derived_when_the_server_gives_only_the_duration", "StreamChunksTests.test_the_client_clock_is_the_fallback_and_says_so", "BenchTokTests.test_bench_is_loud_when_the_server_reports_no_usage", "BenchModelsTests.test_token_label_is_the_server_number_or_the_loud_absence", "StreamChunksTests.test_ttft_and_prefill_come_from_the_server_when_it_reports_them"]
+expect_output = ["Ran 7 tests", "OK"]
+
+[[case]]
+id = "TC-omlx-bench-failures-are-loud-and-write-nothing"
+title = "A run that produced no answer fails loudly and leaves no artifact"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-6", "TOB-9"]
+requirements = ["REQ-omlx-11"]
+paths = ["tools/bench_cli.py", "tools/bench_models.py", "tools/bench_tok.py", "tools/tests/test_bench_omlx.py"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A temp output directory; faked streams that fail, that return 200 with no content, and that spend the whole token cap on reasoning"]
+steps = [
+  "Run a task against a transport that raises",
+  "Run a task against a 200 stream whose deltas carry no content",
+  "Run a task whose usage reports every completion token as reasoning",
+  "Read the output directory after each",
+]
+expected = [
+  "The failure comes back in the result's error field; the answer text is empty",
+  "An empty answer is a failure, not a 0 chars/s success, and the exit code is 1",
+  "The error names the cause — how many tokens were reasoning",
+  "No file is written, so nothing in the artifact directory can be read as model output",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["python3", "tools/tests/test_bench_omlx.py", "BenchCliTests.test_run_failure_comes_back_as_an_error_not_as_answer_text", "BenchCliTests.test_run_on_an_empty_stream_is_a_failure", "BenchCliTests.test_an_all_reasoning_stream_says_so", "MainEntryBenchCliTests.test_main_exits_nonzero_when_a_stream_carries_no_content", "MainEntryBenchCliTests.test_main_writes_no_error_text_into_an_artifact", "MainEntryBenchCliTests.test_main_exits_nonzero_when_the_server_reports_no_usage"]
+expect_output = ["Ran 6 tests", "OK"]
+
+[[case]]
+id = "TC-omlx-bench-entry-points-the-lanes-run"
+title = "The main() the fledge lanes invoke reports tokens and writes per-task files"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-2", "TOB-6"]
+requirements = ["REQ-omlx-11"]
+paths = ["tools/bench_cli.py", "tools/bench_models.py", "tools/tests/test_bench_omlx.py", "fledge.toml"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = ["A temp --outdir; OMLX_API_KEY set; the model list faked from the server"]
+steps = [
+  "Run bench_cli.main over the three coding tasks and read the directory",
+  "Run bench_models.main the same way",
+  "Run bench_cli.main with --all against two server models",
+]
+expected = [
+  "Every task line carries the server's token count and rate, and one artifact per task is written",
+  "bench_models writes the same three files and exits 0",
+  "--all benches both models the server reported, and no test writes into the shared /tmp/tob_model_bench",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["python3", "tools/tests/test_bench_omlx.py", "MainEntryBenchCliTests.test_main_reports_tokens_and_writes_one_artifact_per_task", "MainEntryTests.test_bench_models_main_writes_files_and_exits_zero", "MainEntryBenchCliTests.test_main_asks_the_server_which_models_it_holds", "MainEntryTests.test_bench_tok_main_sends_env_key_as_bearer", "MainEntryTests.test_bench_tok_main_unset_env_var_sends_no_header", "NoOllamaTests.test_no_ollama_endpoints_remain"]
+expect_output = ["Ran 6 tests", "OK"]
