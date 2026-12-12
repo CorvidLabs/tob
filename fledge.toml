@@ -66,10 +66,6 @@ description = "Drive Herdr Core (`hc`) terminals natively from TOB"
 cmd = "~/.local/bin/tob log $@"
 description = "Emit a log line through Scribe"
 
-[tasks.state]
-cmd = "~/.local/bin/tob state"
-description = "Confirm AppState is wired into the toolkit"
-
 [tasks.projects]
 cmd = "~/.local/bin/tob projects"
 description = "List known local projects on this Mac"

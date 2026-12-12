@@ -95,7 +95,7 @@ final class TobHelpSurfaceTests: XCTestCase {
       Env.self, Doctor.self, Status.self, VaultCommand.self, QuestCommand.self, Guide.self,
       Image.self, Voice.self, Hc.self, Harness.self, SeatCommand.self, Omlx.self, Dashboard.self,
       Agent.self, AgentCouncil.self, Party.self, Ledger.self, Onboard.self, Context.self,
-      State.self, Log.self, Projects.self,
+      Log.self, Projects.self,
     ]
     for command in commands {
       let help = TobSurface.helpMessage(for: command)

@@ -70,11 +70,11 @@ tag**, never by a local path or a version range:
 
 | Tool | Source | How it's used |
 |---|---|---|
-| **AppState** | `https://github.com/0xLeif/AppState.git` (exact 3.1.0) | Linked into `TobKit` (state/property-wrapper library) |
 | **Scribe** | `https://github.com/0xLeif/Scribe.git` (exact 3.1.0) | Leveled logging via `TobLogger` |
-| **Plugin** | `https://github.com/0xLeif/Plugin.git` (exact 3.0.0) | Linked into `TobKit` |
+| **Plugin** | `https://github.com/0xLeif/Plugin.git` (exact 3.0.0) | Linked into `TobKit` on macOS |
 | **swift-argument-parser** | 1.8.2 | The CLI |
-| **swift-log**, **Cache** | via Scribe and AppState | Transitive |
+| **swift-log** | via Scribe, pinned exact 1.17.2 | Logging |
+| **swift-crypto** | exact 4.5.2, Linux only | SHA-256 where CryptoKit is absent |
 
 Non-Swift pieces `tob` shells out to: `chough` and `specsync` binaries (for
 `status`/`doctor`), `hc` (forwarded unchanged), `tools/image-gen.py`
