@@ -10,14 +10,12 @@ Usage:
 import argparse, os, sys, time, urllib.request
 
 from bench_tok import (
-    DEFAULT_API_KEY_ENV, DEFAULT_BASE_URL, FALLBACK_MODELS, GenResult,
+    DEFAULT_API_KEY_ENV, DEFAULT_BASE_URL, GenResult,
     build_payload, describe_error, empty_stream_error, make_request, report_line,
     resolve_api_key,
-    token_label,
+    server_error_message, token_label,
     resolve_models, stream_chunks,
 )
-
-DEFAULT_MODELS = FALLBACK_MODELS
 
 CODE_TASKS = {
     "swift": ("Swift", """
@@ -53,20 +51,22 @@ def generate(model, prompt, base_url=DEFAULT_BASE_URL, api_key=None, num_predict
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=600) as r:
-            text, usage, timings = stream_chunks(r)
+            text, usage, timings, server_error = stream_chunks(r)
     except Exception as e:
         detail = describe_error(e)
-        print(f"  failed in {time.time() - t0:.1f}s: {detail}")
         return GenResult("", time.time() - t0, None, {"t_first": None, "t_last": t0}, t0, detail)
     dt = time.time() - t0
-    error = None if text else empty_stream_error(usage)
+    if server_error:
+        error = server_error_message(server_error)
+    else:
+        error = None if text else empty_stream_error(usage)
     return GenResult(text, dt, usage, timings, t0, error)
 
 
 def main():
     parser = argparse.ArgumentParser(
         description="Benchmark oMLX models: token speed + coding output")
-    parser.add_argument("models", nargs="*", default=list(DEFAULT_MODELS))
+    parser.add_argument("models", nargs="*", default=[])
     parser.add_argument("--all", action="store_true",
                         help="bench every model GET /v1/models reports")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)

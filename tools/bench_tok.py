@@ -117,7 +117,7 @@ def resolve_models(requested, all_models, base_url=DEFAULT_BASE_URL, api_key=Non
     for name in requested:
         if name not in live:
             print(f"warning: {name} is not in GET /v1/models (server holds: {', '.join(live)})")
-    return list(requested)
+    return live if not requested else list(requested)
 
 
 def stream_chunks(response):
@@ -134,6 +134,7 @@ def stream_chunks(response):
     chunks = []
     usage = None
     t_first = None
+    error = None
     for line in response:
         if isinstance(line, bytes):
             line = line.decode("utf-8", errors="replace")
@@ -157,7 +158,18 @@ def stream_chunks(response):
                 if t_first is None:
                     t_first = time.time()
                 chunks.append(content)
-    return "".join(chunks), usage, {"t_first": t_first, "t_last": time.time()}
+        elif d.get("error"):
+            # A server error chunk carries no choices; capture it so the caller
+            # surfaces it loudly rather than reading it as an empty answer.
+            error = d["error"]
+    return "".join(chunks), usage, {"t_first": t_first, "t_last": time.time()}, error
+
+
+def server_error_message(error):
+    """The message a server error chunk carries, for loud printing."""
+    if isinstance(error, dict):
+        return error.get("message") or json.dumps(error)
+    return str(error)
 
 
 def generation_seconds(timings, dt):
@@ -202,12 +214,12 @@ def generation_metrics(usage, timings=None, dt=None):
     else:
         tps = tokens / generation_seconds(timings, dt) if tokens is not None else None
         source = "measured"
-    generation = server_gen if server_gen is not None else generation_seconds(timings, dt)
+    generation = server_gen if server_gen else generation_seconds(timings, dt)
     return {
         "tps": tps,
         "source": source,
         "generation": generation,
-        "generation_source": "server" if server_gen is not None else "measured",
+        "generation_source": "server" if server_gen else "measured",
         "ttft": usage.get("time_to_first_token"),
         "prefill_tps": usage.get("prompt_tokens_per_second"),
     }
@@ -282,10 +294,12 @@ def bench(model, prompt, base_url=DEFAULT_BASE_URL, api_key=None, num_predict=25
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=600) as r:
-            text, usage, timings = stream_chunks(r)
+            text, usage, timings, server_error = stream_chunks(r)
     except Exception as e:
         return GenResult("", time.time() - t0, None, {"t_first": None, "t_last": t0}, t0, describe_error(e))
     dt = time.time() - t0
+    if server_error:
+        return GenResult("", dt, usage, timings, t0, server_error_message(server_error))
     if not text:
         return GenResult("", dt, usage, timings, t0, empty_stream_error(usage))
     print(report_line(model, text, dt, timings, usage, t0))

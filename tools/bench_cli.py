@@ -10,13 +10,11 @@ Usage:
 import argparse, os, re, sys, time, urllib.request
 
 from bench_tok import (
-    DEFAULT_API_KEY_ENV, DEFAULT_BASE_URL, FALLBACK_MODELS, GenResult,
+    DEFAULT_API_KEY_ENV, DEFAULT_BASE_URL, GenResult,
     build_payload, describe_error, empty_stream_error, make_request, report_line,
     resolve_api_key,
-    resolve_models, stream_chunks,
+    resolve_models, server_error_message, stream_chunks,
 )
-
-DEFAULT_MODELS = FALLBACK_MODELS
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|\x1b\].*?\x07|\r")
 
@@ -38,12 +36,14 @@ def run(model, prompt, base_url=DEFAULT_BASE_URL, api_key=None):
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=600) as r:
-            text, usage, timings = stream_chunks(r)
+            text, usage, timings, server_error = stream_chunks(r)
     except Exception as e:
         detail = describe_error(e)
         return GenResult("", time.time() - t0, None, {"t_first": None, "t_last": t0}, t0, detail)
     dt = time.time() - t0
     text = clean(text).strip()
+    if server_error:
+        return GenResult("", dt, usage, timings, t0, server_error_message(server_error))
     if not text:
         # A 200 stream whose deltas carry no content — a reasoning-only answer
         # or a server-side error chunk — is not a benchmark result.
@@ -81,7 +81,7 @@ Return ONLY the Swift code, no markdown fences.
 def main():
     parser = argparse.ArgumentParser(
         description="Benchmark oMLX models via the OpenAI-compatible API")
-    parser.add_argument("models", nargs="*", default=list(DEFAULT_MODELS))
+    parser.add_argument("models", nargs="*", default=[])
     parser.add_argument("--all", action="store_true",
                         help="bench every model GET /v1/models reports")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)

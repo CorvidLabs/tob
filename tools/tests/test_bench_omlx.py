@@ -114,20 +114,20 @@ class RequestTests(unittest.TestCase):
 
 class StreamChunksTests(unittest.TestCase):
     def test_collects_content_and_usage(self):
-        text, usage, _ = bench_tok.stream_chunks(
+        text, usage, _, _ = bench_tok.stream_chunks(
             FakeResponse(stream_lines(text="hello world", usage=USAGE, with_reasoning=True)))
         self.assertEqual(text, "hello world")
         self.assertEqual(usage["completion_tokens"], 5)
         self.assertEqual(usage["prompt_tokens"], 10)
 
     def test_reasoning_not_captured_as_answer(self):
-        text, _, _ = bench_tok.stream_chunks(
+        text, _, _, _ = bench_tok.stream_chunks(
             FakeResponse(stream_lines(text="ans", usage=USAGE, with_reasoning=True)))
         self.assertEqual(text, "ans")
         self.assertNotIn("thinking", text)
 
     def test_missing_usage_yields_none(self):
-        text, usage, _ = bench_tok.stream_chunks(FakeResponse(stream_lines(text="ans", usage=None)))
+        text, usage, _, _ = bench_tok.stream_chunks(FakeResponse(stream_lines(text="ans", usage=None)))
         self.assertEqual(text, "ans")
         self.assertIsNone(usage)
 
@@ -136,19 +136,19 @@ class StreamChunksTests(unittest.TestCase):
         lines.insert(0, "garbage line\n")
         lines.insert(1, "data: not-json\n")
         lines.insert(2, "\n")
-        text, usage, _ = bench_tok.stream_chunks(FakeResponse(lines))
+        text, usage, _, _ = bench_tok.stream_chunks(FakeResponse(lines))
         self.assertEqual(text, "ok")
         self.assertEqual(usage["completion_tokens"], 5)
 
     def test_first_and_last_content_are_timed(self):
         """B3: the stream carries the interval tok/s is measured over."""
-        _, _, timings = bench_tok.stream_chunks(
+        _, _, timings, _ = bench_tok.stream_chunks(
             FakeResponse(stream_lines(text="hello", usage=USAGE)))
         self.assertIsNotNone(timings["t_first"], "the first content delta is timed")
         self.assertGreaterEqual(timings["t_last"], timings["t_first"])
 
     def test_empty_stream_has_no_first_delta(self):
-        _, _, timings = bench_tok.stream_chunks(FakeResponse(["data: [DONE]\n"]))
+        _, _, timings, _ = bench_tok.stream_chunks(FakeResponse(["data: [DONE]\n"]))
         self.assertIsNone(timings["t_first"])
 
     def test_the_servers_own_rate_wins_over_the_clients_clock(self):
@@ -206,9 +206,21 @@ class StreamChunksTests(unittest.TestCase):
     def test_bytes_lines_are_decoded(self):
         """urlopen iterates bytes; the real server response must still parse."""
         lines = [l.encode("utf-8") for l in stream_lines(text="hello", usage=USAGE)]
-        text, usage, _ = bench_tok.stream_chunks(FakeResponse(lines))
+        text, usage, _, _ = bench_tok.stream_chunks(FakeResponse(lines))
         self.assertEqual(text, "hello")
         self.assertEqual(usage["completion_tokens"], 5)
+
+    def test_server_error_chunk_is_captured(self):
+        """N6: a JSON chunk with no choices but an error is captured, not dropped."""
+        lines = [sse({"error": {"message": "no such model", "type": "not_found"}}), "data: [DONE]\n"]
+        text, usage, _, error = bench_tok.stream_chunks(FakeResponse(lines))
+        self.assertEqual(text, "")
+        self.assertIsNone(usage)
+        self.assertEqual(error, {"message": "no such model", "type": "not_found"})
+
+    def test_server_error_message_uses_the_chunk_message(self):
+        self.assertEqual(bench_tok.server_error_message({"message": "no such model"}), "no such model")
+        self.assertEqual(bench_tok.server_error_message("plain"), "plain")
 
 
 class BenchTokTests(unittest.TestCase):
@@ -331,6 +343,14 @@ class BenchCliTests(unittest.TestCase):
             bench_cli.run("m", "p")
         self.assertEqual(u.call_args[0][0].full_url, "http://127.0.0.1:8000/v1/chat/completions")
 
+    def test_run_surfaces_a_server_error_chunk_loudly(self):
+        """N6: a server error chunk is a failure with the server's message, not an empty answer."""
+        with mock.patch("urllib.request.urlopen",
+                        return_value=FakeResponse([sse({"error": {"message": "no such model"}})])):
+            res = bench_cli.run("m", "p")
+        self.assertEqual(res.text, "")
+        self.assertIn("no such model", res.error)
+
 
 class BenchModelsTests(unittest.TestCase):
     def test_generate_returns_text_dt_usage(self):
@@ -342,15 +362,13 @@ class BenchModelsTests(unittest.TestCase):
         self.assertEqual(res.usage["completion_tokens"], 5)
         self.assertIsNone(res.error)
 
-    def test_generate_failure_prints_and_returns_empty(self):
-        with mock.patch("urllib.request.urlopen", side_effect=Exception("nope")), \
-             redirect_stdout(io.StringIO()) as out:
+    def test_generate_failure_returns_empty_and_error(self):
+        with mock.patch("urllib.request.urlopen", side_effect=Exception("nope")):
             res = bench_models.generate("m", "p")
         self.assertEqual(res.text, "")
         self.assertGreater(res.dt, 0)
         self.assertIsNone(res.usage)
         self.assertIn("nope", res.error)
-        self.assertIn("nope", out.getvalue())
 
     def test_token_label_is_the_server_number_or_the_loud_absence(self):
         """M4: REQ-omlx-11 takes the count from usage. There is no estimate."""
@@ -422,6 +440,17 @@ class ModelListTests(unittest.TestCase):
     def test_all_takes_the_servers_list(self):
         with mock.patch("bench_tok.list_models", return_value=["a", "b"]):
             self.assertEqual(bench_tok.resolve_models(["zz"], True), ["a", "b"])
+
+    def test_a_no_arg_run_uses_the_servers_ids(self):
+        """B2: no-argument lanes bench what GET /v1/models reports, not a guess."""
+        with mock.patch("bench_tok.list_models", return_value=["a", "b"]):
+            self.assertEqual(bench_tok.resolve_models([], False), ["a", "b"])
+
+    def test_a_no_arg_run_falls_back_when_the_server_cannot_answer(self):
+        with mock.patch("bench_tok.list_models", side_effect=OSError("refused")), \
+             redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(bench_tok.resolve_models([], False), bench_tok.FALLBACK_MODELS)
+        self.assertIn("falling back to the hardcoded list", out.getvalue())
 
     def test_a_requested_model_the_server_does_not_hold_is_warned_about(self):
         with mock.patch("bench_tok.list_models", return_value=["a"]), \
