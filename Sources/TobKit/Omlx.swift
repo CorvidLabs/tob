@@ -518,7 +518,11 @@ public actor OmlxClient {
     /// plist brew registers plus launchd's own job state — but answers in
     /// ~15ms where `brew services list` costs ~700ms of Ruby startup. Other
     /// platforms keep the original brew probe.
-    public func serviceState() async -> OmlxServiceState {
+    ///
+    /// `nonisolated`: the probe blocks a thread (subprocess, file reads) and
+    /// touches no actor state; isolating it would stall the HTTP fetches
+    /// queued on the same actor for its whole duration.
+    public nonisolated func serviceState() async -> OmlxServiceState {
 #if canImport(Darwin)
         let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
         let launchAgents = home.appendingPathComponent("Library/LaunchAgents", isDirectory: true)
@@ -581,7 +585,9 @@ public actor OmlxClient {
     }
 
     /// On-disk SSD cache size under `~/.omlx/cache` vs `cache.ssd_cache_max_size`.
-    public func cacheInfo() async -> OmlxCacheInfo {
+    /// `nonisolated` for the same reason as `serviceState`: a blocking walk
+    /// must not hold the actor away from the HTTP fetches.
+    public nonisolated func cacheInfo() async -> OmlxCacheInfo {
         let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
         let cacheDir = home.appendingPathComponent(".omlx/cache", isDirectory: true)
         var usedBytes: Double = 0
