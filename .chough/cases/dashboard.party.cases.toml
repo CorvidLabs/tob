@@ -1,0 +1,73 @@
+# .chough/cases/dashboard.party.cases.toml — the party card (module dashboard).
+# REQ-dashboard-5 (quest q-13-4). Like the throughput cases, this file lives beside
+# the repository's other cases rather than in the change's folder: `chough cases check`
+# accepts a case whose requirement is held only in the session's approved delta, so
+# `chough cases select` and `chough cases run` can reach it from here.
+profile = "chough-testing/1"
+module = "dashboard"
+
+[[case]]
+id = "TC-dashboard-party-rows-and-model-rates"
+title = "One row per seated character with the panel's level math, and each model's tok/s on the newest recorded day"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-9", "TOB-16"]
+requirements = ["REQ-dashboard-5"]
+paths = ["Sources/TobKit/DashboardParty.swift", "Sources/TobKit/Dashboard.swift", "Tests/TobKitTests/DashboardTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = [
+  "A temp home holding a seats file, one scorecard with three completion awards for one seat and none for another, and a usage history with three recorded days",
+  "The usage history written in the recorder's full nine-key row shape, so the tolerant read accepts it",
+]
+steps = [
+  "Read the party through the collector against that temp home",
+  "Compute the same character's state through CharacterCompute.state over the same scorecard file",
+  "Collapse the usage rows and read the newest day's per-model rates",
+  "Render the page from a snapshot carrying both the throughput and the party data",
+]
+expected = [
+  "One row per seated character, sorted by character id, with the name, the level badge and the XP total against the next level as text",
+  "The awarded seat's xp, level and xpNext equal CharacterCompute.state's, its xp equals three completion awards, and its level equals the classic curve's level for that xp",
+  "The seat with no evidence renders level 1 at zero rather than being dropped",
+  "Each model line carries the newest recorded day's tokens in the page's K format and that model's tokens over its generation seconds, never the reported generation_tps",
+  "The party card renders after the throughput card and the page carries no script",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DashboardTests/test(PartyCardRendersOneRowPerSeatedCharacterWithThePanelsLevelMath|PartyModelRatesComeFromTheNewestRecordedDayNotTheReportedSpeeds|PartyCardRendersAfterThroughputAndAsksForFiveTracksWithAClass)"]
+expect_output = ["with 0 failures"]
+
+[[case]]
+id = "TC-dashboard-party-absent-and-stacks-on-a-narrow-window"
+title = "An empty roster or a history with no row hides the card, an honest zero stands in for a model that did not run, and the five-track row still stacks"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-1", "TOB-9"]
+requirements = ["REQ-dashboard-5"]
+paths = ["Sources/TobKit/DashboardParty.swift", "Sources/TobKit/Dashboard.swift", "Tests/TobKitTests/DashboardTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = [
+  "Temp homes with: an empty seats file, a seats file that cannot be parsed, a roster with no usage history, and a roster whose seat's model is not in the history",
+  "A ledger file whose bytes are not UTF-8 text",
+]
+steps = [
+  "Read the party in each state and render the card and the page",
+  "Read the rates for a seat whose model has no row on the newest day",
+  "Render the page carrying both extra cards and read its stylesheet and first row's class",
+]
+expected = [
+  "An empty roster, an unparseable roster and a history with no readable row each render no card, and the page still builds from <!doctype html>",
+  "A seated model with no row on the newest day renders 0 tokens and 0.0 tok/s, never nan or inf, and keeps its line",
+  "An unreadable ledger is reported as unreadable on the card instead of being paid as zero",
+  "The first row asks for its tracks with a class, the stylesheet carries the five tracks, the narrow-window rule names them, and no inline grid-template-columns appears anywhere",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DashboardTests/test(PartyCardIsAbsentWhenTheRosterOrTheUsageHistoryIsEmpty|PartyCardRendersZeroForAModelThatDidNotRunAndReportsAnUnreadableLedger|PartyCardRendersAfterThroughputAndAsksForFiveTracksWithAClass)"]
+expect_output = ["with 0 failures"]

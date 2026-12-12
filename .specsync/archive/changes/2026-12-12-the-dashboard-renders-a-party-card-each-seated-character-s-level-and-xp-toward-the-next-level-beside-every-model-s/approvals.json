@@ -1,0 +1,61 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797039300,
+      "digest": "5aea6a73c444bf68986f38fd629fcfd8925602bd44ccf9805a46255a06cdb241",
+      "note": "Approved by 0xLeif at the Chough gate \"Scope approval of the-dashboard-renders-a-party-card-each-seated-character-s-level-and-xp-toward-the-next-level-beside-every-model-s\": \"yes\" (pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 1455, 2026-12-12T01:34:38.297Z — answering the batched ask (Party card scope gate; XP evidence-only approved as recommended; implementation-review chain + ship covered per the presented ask)). Relayed and recorded by pi agent (GLM orchestrator seat, session 2026-12-12-q18-party-card) at 2026-12-12T01:34:59Z through chough gate record 28525b16d09c; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-dashboard-renders-a-party-card-each-seated-character-s-level-and-xp-toward-the-next-level-beside-every-model-s",
+        "title": "The dashboard renders a party card: each seated character's level and xp toward the next level beside every model's generation tok/s on the newest recorded day",
+        "description": "the dashboard renders a party card: each seated character's level and xp toward the next level beside every model's generation tok/s on the newest recorded day",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          ".chough/cases/dashboard.party.cases.toml",
+          ".specsync/changes/ (this change's records)",
+          "Sources/TobKit/Dashboard.swift",
+          "Sources/TobKit/DashboardParty.swift",
+          "Tests/TobKitTests/DashboardTests.swift",
+          "changelog.d/2026-12-12-dashboard-party-card.md",
+          "specs/dashboard/dashboard.spec.md",
+          "specs/dashboard/history/",
+          "specs/dashboard/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "With a seated roster and a usage history present, the rendered page carries one Party card after the Throughput card: one row per seated character carrying the character's name, a level badge and the xp total against the xp the next level needs, computed by the same CharacterCompute.state call the agent-status panel makes over the same scorecard, ledger and xp.toml sources; a per-model line carries that model's generation tok/s on the newest recorded day of the usage history (that day's summed tokens over that day's summed generation seconds, and an honest 0 when the model has no row that day or no generation seconds, never nan); the card is absent and the page still builds from <!doctype html> when the seats roster is empty or the usage history holds no readable row; the card adds no inline grid-template-columns style and the page's narrow-window rule still stacks the first row; no secret is printed and nothing is conveyed by color alone."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "d2f2b4931f42e3597410d2c3ee514106623d7d14a48441734d8ee0121b441a0c"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "yes",
+        "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 1455, 2026-12-12T01:34:38.297Z — answering the batched ask (Party card scope gate; XP evidence-only approved as recommended; implementation-review chain + ship covered per the presented ask)",
+        "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-12-q18-party-card)"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797044968,
+      "digest": "5e7af1fdbafd62926a4ade7ff9a4a97b5ada12d74326b9c29153417bec8342ac",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

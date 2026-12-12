@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "the-dashboard-renders-a-party-card-each-seated-character-s-level-and-xp-toward-the-next-level-beside-every-model-s",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "2438b07eb08e9366bf5b6f5a34256f117884e545",
+  "contract_digest": "5aea6a73c444bf68986f38fd629fcfd8925602bd44ccf9805a46255a06cdb241",
+  "execution_digest": "4d4b9b32c5e85fbd6121fead6300cb30e0660e6429622f89e86410eff1c2822b",
+  "workspace_digest": "08665b6f67d4237e9af33bd5c8c89ce9bafa8928054f060d4840c01d9510ef46",
+  "timestamp": 1797044961,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "approved",
+    "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 1580, 2026-12-12T03:08:56.796Z — the re-ask after the review chain moved the change (27c073d to 9a384e7): ship q-13-4 party card",
+    "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-12-q18-party-card)"
+  }
+}
