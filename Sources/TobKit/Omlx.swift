@@ -437,7 +437,44 @@ public actor OmlxClient {
     }
 
     /// Whether the oMLX service is currently started under `brew services`.
+    ///
+    /// On macOS this reads the same truth brew reports — the user LaunchAgents
+    /// plist brew registers plus launchd's own job state — but answers in
+    /// ~15ms where `brew services list` costs ~700ms of Ruby startup. Other
+    /// platforms keep the original brew probe.
     public func serviceState() async -> OmlxServiceState {
+#if canImport(Darwin)
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let launchAgents = home.appendingPathComponent("Library/LaunchAgents", isDirectory: true)
+        // Homebrew registers user services as a launchd plist: newer brew
+        // labels it sh.brew.<name>, older releases homebrew.mxcl.<name>.
+        for label in ["sh.brew.omlx", "homebrew.mxcl.omlx"] {
+            let plist = launchAgents.appendingPathComponent("\(label).plist")
+            guard FileManager.default.fileExists(atPath: plist.path) else { continue }
+            // The plist exists: brew considers the service installed. A loaded
+            // launchd job in state "running" is brew's "started".
+            guard let launchctl = OmlxClient.resolveTool("launchctl") else {
+                return OmlxServiceState(name: "omlx", installed: true, running: false)
+            }
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: launchctl)
+            process.arguments = ["print", "gui/\(getuid())/\(label)"]
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            process.standardError = Pipe()
+            do {
+                try process.run()
+            } catch {
+                return OmlxServiceState(name: "omlx", installed: true, running: false)
+            }
+            let output = (try? pipe.fileHandleForReading.readToEnd()).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            process.waitUntilExit()
+            let running = process.terminationStatus == 0
+                && output.contains("state = running")
+            return OmlxServiceState(name: "omlx", installed: true, running: running)
+        }
+        return OmlxServiceState(name: "omlx", installed: false, running: false)
+#else
         let brew = OmlxClient.resolveTool("brew") ?? "/opt/homebrew/bin/brew"
         let process = Process()
         process.executableURL = URL(fileURLWithPath: brew)
@@ -464,6 +501,7 @@ public actor OmlxClient {
             }
         }
         return OmlxServiceState(name: "omlx", installed: false, running: false)
+#endif
     }
 
     /// On-disk SSD cache size under `~/.omlx/cache` vs `cache.ssd_cache_max_size`.
