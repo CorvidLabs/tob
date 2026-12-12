@@ -82,6 +82,24 @@
       "requirement_ids": [
         "REQ-omlx-11"
       ]
+    },
+    {
+      "timestamp": 1797046639,
+      "commit": "7d5a11b2f6f6e6edb658e8b555d3cb078e586144",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "82f42e2292a9d3a81d752d1dfdb1cc4437a3b217c517954e398ca10032ac773b",
+      "workspace_digest": "47ebbd21bd1da71d0cfcf1cd44df54cfc3ce84b4ac59cd5e6a2d0130d569aebe",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
     }
   ]
 }
