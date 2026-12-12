@@ -129,7 +129,72 @@
         "where": "pi chat session 01a26571, orchestrator relay question 2026-12-12 (re-pin of the q-18-1 board-renderer definition: delta operation header Added→Modified only, requirement bodies byte-identical to what he approved at the scope gate)",
         "recorded_by": "pi agent (Qwen4 orchestrator seat, session 2026-12-12-tob18-board-ui)"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797096620,
+      "digest": "2e6c78c18befeee3b8916efd1efe09ec84f112b907ec24a5efd039bc6da4573f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable",
+        "title": "The board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
+        "description": "the board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/BoardRenderer.swift",
+          "Sources/tob/Commands/Quest.swift",
+          "Tests/TobKitTests/BoardRendererTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob quest list, tob agent status and tob agents view render through one shared board renderer: tree characters (├──/└──), status glyphs (done ✅ / active 🟢 / waiting ⬜ / blocked ⛔), ANSI color only when the terminal supports it and never color-only; every existing output test still passes and the renderer has red-first pins for glyph choice, tree shape, and the no-color path"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "cbbbb45d2f2b55fb07ca9bb0a14da0b018d0d5617efddc4a6bd7a21e887fa0d7"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-board-1": "38cdc81e6a2ac131da0f8d844998dcf02641676fac888fec1d57ccacb1454f92",
+        "core: REQUIREMENT REQ-core-board-2": "d0392cb65456845a59c6ba021988723446b0539d6b58b47c616424955ab758d1",
+        "core: REQUIREMENT REQ-core-board-3": "e76101f106da22473a1661c0da33aec43516ef9a8cccb951569742fb0db4db25"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~17:36Z — his review-gate yes covers the send-back re-scope (affected_paths narrowed to the four touched files, checker-named mechanical repair); no new decision taken",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-board-ui)"
+      }
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable",
+      "actor": "0xLeif (relayed: pi agent GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-board-ui; his review-gate yes 'I approve' at 17:36Z covers this checker-named mechanical repair)",
+      "reason": "Ship preflight refused: affected_paths (Sources/TobKit, Sources/tob/Commands, Tests/TobKitTests, Tests/tobTests) is wider than the work; narrow to the four files the change actually touches, then re-approve, re-check and re-review",
+      "timestamp": 1797096608,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 3,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_modules": [
+        "core"
+      ]
+    }
+  ]
 }
