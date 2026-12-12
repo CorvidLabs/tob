@@ -52,8 +52,8 @@ struct OmlxStatus: AsyncParsableCommand {
         let cache: OmlxCacheInfo
         let service: OmlxServiceState
         do {
-            // The five gathers are independent: run them concurrently. The
-            // HTTP trio plus the local cache walk and the brew service probe
+            // The gathers are independent: run them concurrently. The
+            // HTTP trio plus the local cache walk and the service probe
             // previously ran sequentially, which stacked their wall times;
             // structured concurrency overlaps them and the call now costs
             // roughly the slowest single gather.

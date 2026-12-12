@@ -74,7 +74,11 @@ public enum RawHTTP {
             stream.append(chunk)
             headEnd = stream.rangeOfSequence([13, 10, 13, 10])
         }
-        guard let headEnd else { fatalError("unreachable") }
+        guard let headEnd else {
+            // Unreachable: the loop above exits only with a terminated head or
+            // a throw. Kept honest rather than trapping.
+            throw RawHTTPError.connection("response head never terminated")
+        }
         let head = stream.prefix(upTo: headEnd.lowerBound)
         guard let headText = String(data: Data(head), encoding: .utf8) else {
             throw RawHTTPError.connection("response head is not UTF-8")
@@ -193,23 +197,26 @@ public enum RawHTTP {
             let sent = remaining.withUnsafeBytes { raw in
                 send(fd, raw.baseAddress, raw.count, Int32(MSG_NOSIGNAL))
             }
-            if sent <= 0 {
-                throw RawHTTPError.connection("send failed: \(String(cString: strerror(errno)))")
+            if sent > 0 {
+                remaining = remaining.dropFirst(sent)
+                continue
             }
-            remaining = remaining.dropFirst(sent)
+            if sent < 0 && errno == EINTR { continue } // a signal, not a failure
+            throw RawHTTPError.connection("send failed: \(String(cString: strerror(errno)))")
         }
     }
 
     /// One `recv` call; an empty Data means the peer closed (EOF).
     private static func recvSome(_ fd: Int32, timeout: TimeInterval) throws -> Data {
         var buffer = [UInt8](repeating: 0, count: 16384)
-        let received = buffer.withUnsafeMutableBytes { raw in
-            recv(fd, raw.baseAddress, raw.count, 0)
-        }
-        if received < 0 {
+        while true {
+            let received = buffer.withUnsafeMutableBytes { raw in
+                recv(fd, raw.baseAddress, raw.count, 0)
+            }
+            if received >= 0 { return Data(buffer[0..<received]) }
+            if errno == EINTR { continue } // a signal, not a failure
             throw RawHTTPError.connection("recv failed: \(String(cString: strerror(errno)))")
         }
-        return Data(buffer[0..<max(received, 0)])
     }
 
     /// Decode a chunked body, reading more from `fd` as needed. `buffer` holds
