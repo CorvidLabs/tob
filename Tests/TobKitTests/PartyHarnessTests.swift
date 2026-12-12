@@ -131,7 +131,13 @@ final class PartyHarnessTests: XCTestCase {
     /// /tmp with a short name (the production path — `<state-dir>/
     /// daemon-rune.sock` under the resolved home — fits comfortably).
     private func shortSocketURL() -> URL {
-        URL(fileURLWithPath: "/tmp/tobph-\(UUID().uuidString.prefix(8)).sock", isDirectory: false)
+        // /tmp itself is 1777. The daemon refuses a group- or world-writable
+        // parent, so the socket lives in a private 0700 directory with a
+        // short path (sun_path is 108 bytes).
+        let dir = URL(fileURLWithPath: "/tmp/tp-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        return dir.appendingPathComponent("s.sock")
     }
 
     /// A switch fixture: a parties root with a two-advisor party, a seats file

@@ -32,10 +32,7 @@ final class WordingDriftTests: XCTestCase {
     /// The built `tob` binary sits next to the xctest bundle in SwiftPM's build
     /// directory (the same lookup TobCommandTests and ProviderKeysTests use).
     private var tobBinaryURL: URL? {
-        var url = Bundle(for: WordingDriftTests.self).bundleURL
-        url.deleteLastPathComponent()
-        let binary = url.appendingPathComponent("tob")
-        return FileManager.default.isExecutableFile(atPath: binary.path) ? binary : nil
+        builtTobExecutable(anchor: WordingDriftTests.self)
     }
 
     private struct TobRun {

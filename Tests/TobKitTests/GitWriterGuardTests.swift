@@ -8,7 +8,13 @@ final class GitWriterGuardTests: XCTestCase {
     /// The unix-socket path is bounded (108 bytes); the seam tests bind under
     /// /tmp with a short name.
     private func shortSocketURL() -> URL {
-        URL(fileURLWithPath: "/tmp/tobgw-\(UUID().uuidString.prefix(8)).sock", isDirectory: false)
+        // /tmp itself is 1777. The daemon refuses a group- or world-writable
+        // parent, so the socket lives in a private 0700 directory with a
+        // short path (sun_path is 108 bytes).
+        let dir = URL(fileURLWithPath: "/tmp/tw-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        return dir.appendingPathComponent("s.sock")
     }
 
     private func tempRoot() -> URL {
@@ -163,7 +169,7 @@ final class GitWriterGuardTests: XCTestCase {
         try owner.start()
         defer { owner.stop() }
 
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        let fd = socket(AF_UNIX, posixStreamSocketType(), 0)
         guard fd >= 0 else { return XCTFail("socket() failed") }
         defer { close(fd) }
         let addr = try DaemonRuneTransport.makeAddress(owner.socketURL.path)

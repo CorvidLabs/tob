@@ -82,7 +82,10 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     // live on the CI runner at PR-#114: main parked in waitUntilExit forever).
     let pid = task.processIdentifier
     let deadline = max(timeout, 1)
-    let watchdog = DispatchWorkItem { if task.isRunning { task.terminate() } }
+    // Signal the pid directly. On Linux, Process.isRunning can be false while
+    // the child is still alive, so a terminate() gated on it never fires and
+    // only the later SIGKILL ends the process.
+    let watchdog = DispatchWorkItem { _ = kill(pid, SIGTERM) }
     let killHard = DispatchWorkItem { if task.isRunning { kill(pid, SIGKILL) } }
     watchdogQueue.asyncAfter(deadline: .now() + .seconds(deadline), execute: watchdog)
     watchdogQueue.asyncAfter(deadline: .now() + .seconds(deadline + 5), execute: killHard)

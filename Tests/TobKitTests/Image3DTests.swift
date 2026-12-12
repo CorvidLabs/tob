@@ -92,7 +92,7 @@ final class Image3DTests: XCTestCase {
     /// Bind a socket to port 0, read the assigned port, and release it: a port
     /// nothing listens on, for the dead-server test input.
     static func freePort() throws -> UInt16 {
-        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        let fd = socket(AF_INET, posixStreamSocketType(), 0)
         guard fd >= 0 else { throw NSError(domain: "Image3DTests", code: 1) }
         defer { close(fd) }
         var addr = sockaddr_in()
@@ -133,8 +133,8 @@ final class Image3DTests: XCTestCase {
         var errPipe = [Int32](arrayLiteral: -1, -1)
         precondition(outPipe.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) } == 0, "could not create the stdout capture pipe")
         precondition(errPipe.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) } == 0, "could not create the stderr capture pipe")
-        fflush(stdout)
-        fflush(stderr)
+        flushStandardOut()
+        flushStandardError()
         let savedOut = dup(STDOUT_FILENO)
         let savedErr = dup(STDERR_FILENO)
         precondition(savedOut >= 0 && savedErr >= 0, "could not save the stdout/stderr fds")
@@ -154,8 +154,8 @@ final class Image3DTests: XCTestCase {
         } catch {
             captured.error = error
         }
-        fflush(stdout)
-        fflush(stderr)
+        flushStandardOut()
+        flushStandardError()
         // Both the dup2'd fds and the pipe write ends are writers of the pipes
         // in this process; restore the real fds and close the write ends before
         // reading, or readDataToEndOfFile blocks forever.

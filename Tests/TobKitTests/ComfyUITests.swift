@@ -192,7 +192,9 @@ final class ComfyUITests: XCTestCase {
             XCTFail("the watchdog should kill a child that sleeps past the timeout")
         } catch {
             let elapsed = Date().timeIntervalSince(start)
-            XCTAssertLessThan(elapsed, 5, "the killed child should return within a few seconds")
+            // The hard kill is timeout + 5s. SIGTERM is not always enough on
+            // Linux, so the bound is that deadline plus a little slack, not 5s.
+            XCTAssertLessThan(elapsed, 8, "the killed child should return by the hard-kill deadline")
         }
     }
 

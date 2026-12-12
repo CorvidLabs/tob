@@ -1,11 +1,8 @@
 # Release: build tob in release mode and attach a tar.gz + SHA-256 checksum.
-# Runner policy is two-phase (REQ-ci-1): while the repository is private the
-# release runs on the self-hosted CI Mac (the hosted Actions budget is
-# exhausted); at the visibility switch this moves to a hosted Linux runner
-# (ubuntu-latest) —
-# a trojanized tag must not publish compromised binaries from a trusted
-# machine once strangers can open pull requests. The guard job in ci.yml
-# enforces both phases.
+# The repository is public, so this job runs on a hosted macos-15 runner.
+# The published asset is Apple Silicon. Linux is tested in ci.yml and is not
+# a release asset. A trojanized tag must not publish from a self-hosted
+# machine. The guard job in ci.yml enforces that.
 name: Release
 
 on:
@@ -17,12 +14,12 @@ jobs:
     # Self-hosted while the repository is private (Leif, 2026-12-09: the
     # hosted Actions budget is exhausted and hosted release builds on a
     # private repo burn paid minutes for nothing). The visibility switch
-    # (REQ-ci-1 two-phase) moves this to ubuntu-latest. The Apple Silicon
-    # archive is what this self-hosted Mac emits today; the Linux runner
-    # will emit a Linux binary. The runs-on line stays self-hosted until the flip.
-    runs-on: [self-hosted, macOS, ARM64]
+    # (REQ-ci-1) is a hosted runner. The published asset stays Apple Silicon,
+    # so this job stays on macos-15. Linux is tested in ci.yml, not released here.
+    runs-on: macos-15
     timeout-minutes: 30
-    # The CI Mac's installed Xcode, same as the build job. No DEVELOPER_DIR pin.
+    # Same Xcode pin as CI. Hosted macos-15's default toolchain cannot
+    # resolve swift-log's tools 6.2 floor.
     permissions:
       contents: write
     steps:
@@ -30,6 +27,26 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+
+      - name: Select an Xcode that can build this package
+        run: |
+          set -euo pipefail
+          echo "Xcode apps:"
+          ls -d /Applications/Xcode*.app
+          chosen=""
+          for app in /Applications/Xcode_26.3.app /Applications/Xcode_26.2.app /Applications/Xcode_26.1.app /Applications/Xcode_26.app /Applications/Xcode.app; do
+            if [ -d "$app/Contents/Developer" ]; then
+              chosen="$app"
+              break
+            fi
+          done
+          if [ -z "$chosen" ]; then
+            echo "no usable Xcode"
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=$chosen/Contents/Developer" >> "$GITHUB_ENV"
+          sudo xcode-select -s "$chosen/Contents/Developer"
+          "$chosen/Contents/Developer/usr/bin/swift" --version || swift --version
 
       - name: Build (release)
         run: swift build -c release

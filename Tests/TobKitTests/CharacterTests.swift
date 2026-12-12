@@ -1452,7 +1452,7 @@ final class CharacterTests: XCTestCase {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
         precondition(pipeResult == 0, "could not create the capture pipe")
-        fflush(stdout)
+        flushStandardOut()
         let savedStdout = dup(STDOUT_FILENO)
         precondition(savedStdout >= 0, "could not save stdout")
         let dupResult = dup2(fds[1], STDOUT_FILENO)
@@ -1466,7 +1466,7 @@ final class CharacterTests: XCTestCase {
             finished.signal()
         }
         func restore() -> String {
-            fflush(stdout)
+            flushStandardOut()
             // Restoring stdout closes the pipe's last write end, so the reader
             // reaches EOF. Close the read end only after that read returns.
             // Closing it first raises NSFileHandleOperationException and aborts

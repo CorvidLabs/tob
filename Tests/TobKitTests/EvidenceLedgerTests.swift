@@ -741,7 +741,7 @@ final class EvidenceLedgerTests: XCTestCase {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
         precondition(pipeResult == 0, "could not create the capture pipe")
-        fflush(stdout)
+        flushStandardOut()
         let savedStdout = dup(STDOUT_FILENO)
         precondition(savedStdout >= 0, "could not save stdout")
         defer {
@@ -754,7 +754,7 @@ final class EvidenceLedgerTests: XCTestCase {
         precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
         do {
             try await body()
-            fflush(stdout)
+            flushStandardOut()
             dup2(savedStdout, STDOUT_FILENO)
             close(fds[1])
             fds[1] = -1
