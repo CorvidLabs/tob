@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable",
+  "implementation_commit": "8113d2dc95a539ca4aa8b5c97944d02f6d25d771",
+  "implementation_tree": "ee0ae853e27e6140eb956e47cce07c79c9420283",
+  "contract_digest": "2e6c78c18befeee3b8916efd1efe09ec84f112b907ec24a5efd039bc6da4573f",
+  "workspace_digest": "d9e0bd73fcfaee8c6bc7199e7e5355ff2f30579355e8c11615d75465bedd9671",
+  "closing_digest": "fca19364bb46fa7b5e348062d0f36e2a0da980d0b820aa456938b9f1c8d8b4d3",
+  "review_digest": "93e0bff5e125475993482361d7896da06762bc5eb112b88eddaa55ace6f4fa59",
+  "finalization_digest": "be4e25766f8f9bfab4d5c9a9c3103a6d5af1f79fcd5f29b6373565ab12760d2c",
+  "timestamp": 1797098584
+}

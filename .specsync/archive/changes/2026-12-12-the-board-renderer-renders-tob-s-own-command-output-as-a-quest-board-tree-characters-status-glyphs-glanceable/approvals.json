@@ -273,6 +273,13 @@
         "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~17:36Z (review-gate yes) extended by his 2026-12-12 instruction 'I need spec-sync to be perfect going out'; requirement wording byte-identical to his approved text; markup-only repair (Source sub-heading level ### → ####, same convention as the AC fix)",
         "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-board-ui)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797098584,
+      "digest": "fca19364bb46fa7b5e348062d0f36e2a0da980d0b820aa456938b9f1c8d8b4d3",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],

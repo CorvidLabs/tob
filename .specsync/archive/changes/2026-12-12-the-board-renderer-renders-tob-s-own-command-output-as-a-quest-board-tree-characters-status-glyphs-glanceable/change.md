@@ -1,6 +1,6 @@
 ---
 id: the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable
-state: verifying
+state: archived
 type: feature
 base_commit: f7efb459d7772343d3f715f9c16e600713844063
 ---
