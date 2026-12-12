@@ -338,10 +338,50 @@ public actor OmlxClient {
     /// no mock server process); the command leaves it at the default.
     private let session: URLSession
 
+    /// When set, the API key is resolved lazily on first use instead of being
+    /// handed in eagerly: the keychain probe then overlaps the transport
+    /// warm-up and the local gathers instead of serializing ahead of them. The
+    /// probe runs once per client and every request shares its result.
+    private let keyResolver: (@Sendable () -> String?)?
+    private var keyTask: Task<String?, Never>?
+    /// Whether the throwaway warm-up request on this session already fired.
+    private var warmStarted = false
+
     public init(baseURL: URL, apiKey: String?, session: URLSession = URLSession(configuration: URLSessionConfiguration.default)) {
         self.baseURL = baseURL
         self.apiKey = apiKey
         self.session = session
+        self.keyResolver = nil
+    }
+
+    /// A client for live use that resolves the API key (env, then Keychain)
+    /// lazily, off the request path, shared by every request.
+    public init(baseURL: URL, resolvesKey: @escaping @Sendable () -> String?, session: URLSession = URLSession(configuration: URLSessionConfiguration.default)) {
+        self.baseURL = baseURL
+        self.apiKey = nil
+        self.session = session
+        self.keyResolver = resolvesKey
+    }
+
+    /// The key for this client's requests: the eagerly supplied one, or the
+    /// memoized lazy resolution. Never resolves more than once.
+    private func requestAPIKey() async -> String? {
+        if let apiKey { return apiKey }
+        guard let keyResolver else { return nil }
+        if let keyTask { return await keyTask.value }
+        let task = Task.detached(priority: .userInitiated, operation: keyResolver)
+        keyTask = task
+        return await task.value
+    }
+
+    /// Fire one throwaway request on this session so the process-wide URLSession
+    /// network-stack init overlaps the keychain probe. The result is discarded;
+    /// a failure here changes nothing — the real fetches report errors honestly.
+    private func warmTransportIfNeeded() {
+        guard keyResolver != nil, !warmStarted else { return }
+        warmStarted = true
+        let request = URLRequest(url: OmlxClient.endpointURL(base: baseURL, path: "/api/status"))
+        session.dataTask(with: request).resume()
     }
 
     /// The oMLX base URL: an explicit string (the `--url` flag) wins, then
@@ -582,10 +622,11 @@ public actor OmlxClient {
     }
 
     private func perform(path: String, query: [String: String]? = nil) async throws -> Data {
+        warmTransportIfNeeded()
         let url = OmlxClient.endpointURL(base: baseURL, path: path, query: query)
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        if let apiKey, !apiKey.isEmpty {
+        if let apiKey = await requestAPIKey(), !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         }
         let (data, response) = try await Self.dataTask(session: session, request: request, base: baseURL)

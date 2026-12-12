@@ -40,8 +40,10 @@ struct OmlxStatus: AsyncParsableCommand {
 
     mutating func run() async throws {
         let baseURL = OmlxClient.baseURL(from: url)
-        let apiKey = OmlxClient.resolveAPIKey()
-        let client = OmlxClient(baseURL: baseURL, apiKey: apiKey)
+        // The key resolves lazily inside the client so the keychain probe
+        // overlaps the transport warm-up and the local gathers instead of
+        // serializing ahead of them.
+        let client = OmlxClient(baseURL: baseURL, resolvesKey: { OmlxClient.resolveAPIKey() })
         let rangeValue = normalizeUsageRange(range)
 
         let status: OmlxServerStatus
