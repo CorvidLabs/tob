@@ -5,6 +5,7 @@ status: draft
 files:
   - Sources/TobKit/Dashboard.swift
   - Sources/TobKit/DashboardUsageTrend.swift
+  - Sources/TobKit/DashboardParty.swift
 
 db_tables: []
 depends_on: []

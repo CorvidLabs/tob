@@ -416,7 +416,7 @@ final class DashboardTests: XCTestCase {
         // The four-track row must still stack on a narrow window, which it only
         // does if the media block names the two-class selector.
         XCTAssertTrue(
-            html.contains("@media (max-width:900px)") && html.contains(".r1,.r2,.r1.r4{grid-template-columns:1fr}"),
+            html.contains("@media (max-width:900px)") && html.contains(".r1,.r2,.r1.r4,.r1.r5{grid-template-columns:1fr}"),
             "the responsive rule stacks the four-track row too"
         )
         XCTAssertTrue(html.contains(".r4{grid-template-columns:1.3fr .95fr .8fr .95fr}"), "the stylesheet carries the four tracks")
@@ -469,5 +469,348 @@ final class DashboardTests: XCTestCase {
         ]))
         XCTAssertTrue(one.contains(">400 <"), "a single quiet day's head value is its count: \(one)")
         XCTAssertFalse(one.contains("0K"), "a single quiet day is not zero thousand: \(one)")
+    }
+
+    // MARK: - The party card (REQ-dashboard-5, quest q-13-4)
+
+    /// One `[seats.<name>]` block in the file `SeatsConfig` reads.
+    private func partySeatBlock(_ name: String, _ model: String) -> String {
+        "[seats.\(name)]\nharness = \"pi\"\nmodel = \"\(model)\"\n"
+    }
+
+    /// One usage-history row in the recorder's full nine-key shape. The q-13-2
+    /// lesson: a hand-written row missing a key is skipped by the tolerant read,
+    /// so a fixture has to look like the file `tob omlx usage` writes.
+    private func usageLine(_ date: String, _ model: String, completion: Int, seconds: Double, tps: Double) -> String {
+        "{\"cache_efficiency\":0.99,\"completion_tokens\":\(completion),\"date\":\"\(date)\","
+            + "\"generation_seconds\":\(seconds),\"generation_tps\":\(tps),\"model\":\"\(model)\","
+            + "\"prompt_tokens\":1000,\"requests\":10,\"total_tokens\":\(completion + 1000)}"
+    }
+
+    /**
+     * A party fixture on disk in the shapes the real writers produce: the seats
+     * file, the per-seat scorecard JSONL under the workspace's `docs/evidence`,
+     * a ledger directory and a usage-history directory. The collector reads it
+     * through the real readers, so the pin exercises the real path (TOB-9) and
+     * never touches the machine's own config, ledger or history.
+     */
+    private func partyFixture(
+        seats: [(name: String, model: String)],
+        scorecards: [String: [String]] = [:],
+        usage: [String] = []
+    ) throws -> (root: URL, env: [String: String], ledger: URL, usageDir: URL) {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-dash-party-\(UUID().uuidString)", isDirectory: true)
+        let config = root.appendingPathComponent("config", isDirectory: true)
+        let workspace = root.appendingPathComponent("workspace", isDirectory: true)
+        let evidence = workspace.appendingPathComponent("docs/evidence", isDirectory: true)
+        let usageDir = root.appendingPathComponent("usage", isDirectory: true)
+        let ledger = root.appendingPathComponent("ledger", isDirectory: true)
+        for dir in [root, config, workspace, evidence, usageDir, ledger] {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        try seats.map { partySeatBlock($0.name, $0.model) }.joined(separator: "\n")
+            .write(to: config.appendingPathComponent("tob.toml"), atomically: true, encoding: .utf8)
+        for (seat, lines) in scorecards {
+            try lines.joined(separator: "\n")
+                .write(to: evidence.appendingPathComponent("\(seat)-scores.jsonl"), atomically: true, encoding: .utf8)
+        }
+        try usage.joined(separator: "\n").write(
+            to: usageDir.appendingPathComponent("daily.jsonl"), atomically: true, encoding: .utf8)
+        return (root, [
+            "HOME": root.path,
+            "TOB_CONFIG_HOME": config.path,
+            "TOB_SEATS": config.appendingPathComponent("tob.toml").path,
+            "TOB_WORKSPACE": workspace.path,
+            "TOB_LEDGER": ledger.path,
+            "TOB_USAGE": usageDir.path,
+        ], ledger, usageDir)
+    }
+
+    /// REQ-dashboard-5: one row per seated character, carrying the level and the
+    /// XP the agent-status panel's own math gives for the same evidence — the
+    /// card reads the sources, it does not re-derive the numbers.
+    func testPartyCardRendersOneRowPerSeatedCharacterWithThePanelsLevelMath() throws {
+        // Three completion awards: level 2 on the classic curve, not level 1.
+        let awarded = (1...3).map { i in
+            "{\"role\":\"worker\",\"task\":\"q-13-4-\(i)\",\"ts\":\"2026-12-11T10:00:0\(i)Z\",\"scores\":{\"chough\":80}}"
+        }
+        let (root, env, _, _) = try partyFixture(
+            seats: [
+                ("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp"),
+                ("bonsai", "omlx/Ternary-Bonsai-2.5-27B-mlx-2bit"),
+            ],
+            scorecards: ["qwen4": awarded],
+            usage: [usageLine("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 409_420, seconds: 4_344.57, tps: 94.237)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let party = DashboardCollector.party(env: env)
+        XCTAssertEqual(party.members.map(\.name), ["bonsai", "qwen4"], "the seats config roster, sorted, never a built-in cast")
+        let scorecard = root.appendingPathComponent("workspace/docs/evidence/qwen4-scores.jsonl")
+        let expected = CharacterCompute.state(
+            character: Character(id: "qwen4", displayName: "Qwen4", glyph: nil, modelId: "omlx/Qwen4-35B-A3B-oQ6e-mtp", seat: "qwen4"),
+            rows: try CharacterEvidence.loadScorecardRows(from: scorecard),
+            source: CharacterSource(scorecardPath: scorecard.path, rowCount: awarded.count),
+            ledgerEvents: [], xpSources: .default)
+        let qwen = try XCTUnwrap(party.members.first { $0.name == "qwen4" })
+        XCTAssertEqual(qwen.xp, expected.xp, "the same call the panel makes")
+        XCTAssertEqual(qwen.level, expected.level)
+        XCTAssertEqual(qwen.xpNext, expected.xpNext)
+        XCTAssertEqual(qwen.xp, 3 * CharacterConfig.default.completionAward, "three scorecard completion awards")
+        XCTAssertEqual(
+            qwen.level,
+            CharacterMath.level(forXp: qwen.xp, curve: CharacterConfig.default.curve, base: CharacterConfig.default.base),
+            "the level is the curve's, not a number typed into the card")
+        XCTAssertEqual(qwen.xpNext, CharacterMath.xpNext(forLevel: qwen.level, curve: CharacterConfig.default.curve, base: CharacterConfig.default.base))
+        // The seat with no evidence is level 1 at zero: rendered, not dropped.
+        let idle = try XCTUnwrap(party.members.first { $0.name == "bonsai" })
+        XCTAssertEqual(idle.level, 1)
+        XCTAssertEqual(idle.xp, 0)
+        let card = dashboardPartyCard(party)
+        XCTAssertTrue(card.contains("QWEN4") && card.contains("BONSAI"), "the names render in the panel's wording: \(card)")
+        XCTAssertTrue(card.contains("\(qwen.xp)/\(qwen.xpNext)"), "the XP toward the next level is text: \(card)")
+        XCTAssertTrue(card.contains(">2<"), "the level is a badge in words, never color alone: \(card)")
+        XCTAssertTrue(card.contains("409.4K"), "the token count reuses the page's K format: \(card)")
+        XCTAssertTrue(card.contains("94.2"), "the newest day's tok/s: \(card)")
+    }
+
+    /// REQ-dashboard-5: an empty roster and a history with no row are each no
+    /// card, and the page still builds.
+    func testPartyCardIsAbsentWhenTheRosterOrTheUsageHistoryIsEmpty() throws {
+        let (root, env, _, _) = try partyFixture(seats: [])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let empty = DashboardCollector.party(env: env)
+        XCTAssertTrue(empty.members.isEmpty && empty.rates.isEmpty && empty.day.isEmpty)
+        XCTAssertTrue(dashboardPartyCard(empty).isEmpty, "no roster means no card")
+        // A roster with no usage history: no newest day to name, so no card.
+        let (root2, env2, _, _) = try partyFixture(seats: [("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp")])
+        defer { try? FileManager.default.removeItem(at: root2) }
+        let noHistory = DashboardCollector.party(env: env2)
+        XCTAssertTrue(noHistory.day.isEmpty, "an empty history names no day")
+        XCTAssertTrue(dashboardPartyCard(noHistory).isEmpty, "no recorded day means no card")
+        var s = DashboardSnapshot()
+        s.party = noHistory
+        let html = DashboardRenderer.html(s)
+        XCTAssertTrue(html.hasPrefix("<!doctype html>"), "the page still builds")
+        XCTAssertFalse(html.contains("Party"), "and carries no party card")
+        // A roster file that cannot be read is no card either, never a throw.
+        let (root3, env3, _, _) = try partyFixture(seats: [("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp")])
+        defer { try? FileManager.default.removeItem(at: root3) }
+        try "this line has no equals sign\n".write(to: URL(fileURLWithPath: env3["TOB_SEATS"]!), atomically: true, encoding: .utf8)
+        XCTAssertTrue(DashboardCollector.party(env: env3).members.isEmpty)
+    }
+
+    /// REQ-dashboard-5: the rates are the newest recorded day's, per model, as
+    /// tokens over generation seconds — never the mean of the reported speeds.
+    func testPartyModelRatesComeFromTheNewestRecordedDayNotTheReportedSpeeds() throws {
+        let (day, rates) = dashboardPartyModelRates([
+            usageRow("2026-12-09", "glm-oQ4e", completion: 100, seconds: 2, tps: 50),
+            usageRow("2026-12-10", "glm-oQ4e", completion: 200, seconds: 4, tps: 50),
+            usageRow("2026-12-11", "qwen-oQ6e", completion: 900, seconds: 9, tps: 100),
+            usageRow("2026-12-11", "glm-oQ4e", completion: 300, seconds: 3, tps: 500),
+        ])
+        XCTAssertEqual(day, "2026-12-11", "the newest recorded day, which is not necessarily today")
+        XCTAssertEqual(rates.map(\.model), ["glm-oQ4e", "qwen-oQ6e"])
+        let glm = try XCTUnwrap(rates.first { $0.model == "glm-oQ4e" })
+        XCTAssertEqual(glm.tokPerSecond, 100, accuracy: 1e-9, "300 tokens over 3 seconds, not the reported 500 tps")
+        XCTAssertEqual(glm.completionTokens, 300)
+        XCTAssertEqual(dashboardPartyModelRates([]).day, "", "no rows is no day, never today")
+        let zero = dashboardPartyModelRates([usageRow("2026-12-11", "idle", completion: 0, seconds: 0, tps: 0)])
+        XCTAssertEqual(zero.rates.first?.tokPerSecond ?? -1, 0, "no generation seconds is 0, never nan")
+        // The seat-to-model join: the seats file writes the provider prefix, the
+        // history does not.
+        XCTAssertEqual(dashboardPartyRate(for: "omlx/Qwen4-35B-A3B-oQ6e-mtp", in: rates)?.model, nil)
+        let seated = dashboardPartyModelRates([usageRow("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 900, seconds: 9, tps: 100)])
+        XCTAssertEqual(
+            dashboardPartyRate(for: "omlx/Qwen4-35B-A3B-oQ6e-mtp", in: seated.rates)?.tokPerSecond ?? -1,
+            100, accuracy: 1e-9, "the prefix is a join detail, not a different model")
+        XCTAssertEqual(dashboardPartyModelLabel("omlx/Qwen4-35B-A3B-oQ6e-mtp"), "Qwen4-35B-A3B")
+        XCTAssertEqual(dashboardPartyModelLabel("Ternary-Bonsai-2.5-27B-mlx-2bit"), "Ternary-Bonsai-2.5…")
+        XCTAssertEqual(dashboardPartyModelLabel("grok-cli (SuperGrok/X Premium subscription)"), "grok-cli")
+    }
+
+    /// REQ-dashboard-5: a seated model with no row on the newest day is an honest
+    /// zero, and an unreadable ledger is reported rather than paid as nothing.
+    func testPartyCardRendersZeroForAModelThatDidNotRunAndReportsAnUnreadableLedger() throws {
+        let (root, env, ledger, _) = try partyFixture(
+            seats: [
+                ("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp"),
+                ("grok", "grok-cli (SuperGrok/X Premium subscription)"),
+            ],
+            usage: [usageLine("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 409_420, seconds: 4_344.57, tps: 94.237)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let party = DashboardCollector.party(env: env)
+        let grok = try XCTUnwrap(party.members.first { $0.name == "grok" })
+        XCTAssertFalse(grok.rate.recorded, "grok's model is not in the history")
+        XCTAssertEqual(grok.rate.tokPerSecond, 0)
+        let absent = try XCTUnwrap(party.rates.first { !$0.recorded })
+        XCTAssertFalse(absent.recorded)
+        XCTAssertEqual(absent.completionTokens, 0)
+        XCTAssertEqual(absent.tokPerSecond, 0)
+        let card = dashboardPartyCard(party)
+        XCTAssertTrue(card.contains("grok-cli"), "the seat's model still gets a line: \(card)")
+        XCTAssertTrue(card.contains(">0.0<"), "the honest zero is printed: \(card)")
+        XCTAssertFalse(card.contains("nan") || card.contains("inf"), "never nan or inf: \(card)")
+        // A ledger that cannot be read at all: the card says so instead of
+        // paying the seat nothing as if the ledger were empty.
+        try Data([0xFF, 0xFE, 0xFD, 0x0A]).write(to: ledger.appendingPathComponent("events.jsonl"))
+        let torn = DashboardCollector.party(env: env)
+        XCTAssertTrue(torn.ledgerUnreadable)
+        XCTAssertTrue(dashboardPartyCard(torn).contains("ledger could not be read"))
+    }
+
+    /// REQ-dashboard-5: the card renders after Throughput, asks for its tracks
+    /// with a class, and the narrow-window rule still stacks the row.
+    func testPartyCardRendersAfterThroughputAndAsksForFiveTracksWithAClass() throws {
+        let (root, env, _, _) = try partyFixture(
+            seats: [("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp")],
+            usage: [usageLine("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 409_420, seconds: 4_344.57, tps: 94.237)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        var s = DashboardSnapshot()
+        s.usageTrend = dashboardUsageTrend([
+            usageRow("2026-12-10", "Qwen4-35B-A3B-oQ6e-mtp", completion: 500_000, seconds: 9_000, tps: 55),
+            usageRow("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 409_420, seconds: 4_344.57, tps: 94),
+        ])
+        s.party = DashboardCollector.party(env: env)
+        let html = DashboardRenderer.html(s)
+        let throughput = try XCTUnwrap(html.range(of: "Throughput").map { $0.lowerBound })
+        let party = try XCTUnwrap(html.range(of: "Party").map { $0.lowerBound })
+        XCTAssertLessThan(throughput, party, "the party card renders after the throughput card")
+        XCTAssertTrue(html.contains("class='row r1 r5'"), "five tracks, asked for with a class: \(html)")
+        XCTAssertFalse(
+            html.contains("style='grid-template-columns"),
+            "no inline grid columns: an inline style would beat the responsive rule below 900px"
+        )
+        XCTAssertTrue(html.contains(".r5{grid-template-columns:"), "the stylesheet carries the five tracks")
+        XCTAssertTrue(
+            html.contains(".r1,.r2,.r1.r4,.r1.r5{grid-template-columns:1fr}"),
+            "the responsive rule stacks the five-track row too"
+        )
+        XCTAssertFalse(html.contains("<script"), "no new page asset or script")
+        // One extra card is still the four-track row the page had before.
+        var trendOnly = DashboardSnapshot()
+        trendOnly.usageTrend = s.usageTrend
+        XCTAssertTrue(DashboardRenderer.html(trendOnly).contains("class='row r1 r4'"))
+        XCTAssertTrue(DashboardRenderer.html(DashboardSnapshot()).contains("class='row r1'"))
+    }
+
+    /// Review F3: the tracks the function names are the tracks the stylesheet
+    /// carries, and five is the ceiling. Past it the function refuses rather
+    /// than quietly answering ` r5` for a row the stylesheet cannot lay out.
+    func testDashboardRowTracksNamesOnlyTheTracksTheStylesheetCarries() {
+        XCTAssertEqual(dashboardRowTracks(cards: 3), "", "the page's own three-track row asks for nothing")
+        XCTAssertEqual(dashboardRowTracks(cards: 4), " r4")
+        XCTAssertEqual(dashboardRowTracks(cards: 5), " r5")
+        XCTAssertEqual(dashboardRowTracks(cards: 6 - 1), " r5", "the ceiling is five")
+    }
+
+    /// Review F1: the ledger is shared, so a seat's hover count is the events
+    /// it is paid from — never the whole ledger behind every seat's XP.
+    func testPartyCardCountsOnlyTheEventsThisSeatIsPaidFrom() throws {
+        let awarded = (1...2).map { i in
+            "{\"role\":\"worker\",\"task\":\"q-13-4-\(i)\",\"ts\":\"2026-12-11T10:00:0\(i)Z\",\"scores\":{\"chough\":80}}"
+        }
+        let (root, env, _, _) = try partyFixture(
+            seats: [
+                ("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp"),
+                ("bonsai", "omlx/Ternary-Bonsai-2.5-27B-mlx-2bit"),
+            ],
+            scorecards: ["qwen4": awarded],
+            usage: [usageLine("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 409_420, seconds: 4_344.57, tps: 94.237)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let home = URL(fileURLWithPath: root.path, isDirectory: true)
+        let book = EvidenceLedger(env: env["TOB_LEDGER"], home: home)
+        try book.recordCompletion(actor: "qwen4", workItem: "q-13-4-a", claim: "done", evidence: "a")
+        try book.recordCompletion(actor: "qwen4", workItem: "q-13-4-b", claim: "done", evidence: "b")
+        try book.recordCompletion(actor: "bonsai", workItem: "q-13-4-c", claim: "done", evidence: "c")
+        let party = DashboardCollector.party(env: env)
+        let qwen = try XCTUnwrap(party.members.first { $0.name == "qwen4" })
+        let bonsai = try XCTUnwrap(party.members.first { $0.name == "bonsai" })
+        XCTAssertEqual(
+            qwen.scorecardRows, awarded.count,
+            "qwen4's own scorecard rows, not the ledger's: \(qwen.scorecardRows)")
+        XCTAssertEqual(qwen.ledgerEvents, 2, "two of qwen4's own events, not the ledger's three")
+        XCTAssertEqual(bonsai.scorecardRows, 0)
+        XCTAssertEqual(bonsai.ledgerEvents, 1, "bonsai is paid from its own one event, not the ledger's three")
+        XCTAssertNotEqual(qwen.ledgerEvents, bonsai.ledgerEvents, "the seats no longer share one inflated number")
+        let card = dashboardPartyCard(party)
+        XCTAssertTrue(
+            card.contains("2 scorecard rows · 2 ledger events"),
+            "qwen4's hover title names both of its own sources: \(card)")
+        XCTAssertTrue(
+            card.contains("0 scorecard rows · 1 ledger event ·"),
+            "bonsai's hover title names its own one event: \(card)")
+        XCTAssertFalse(card.contains("evidence rows"), "the title no longer collapses the two sources: \(card)")
+    }
+
+    /// Second-family review F1: the shipped `[names]` map aliases the retired
+    /// seats (qwen38 → qwen4, flint → bonsai). When such a name is ALSO a live
+    /// seat, its own scorecard file belongs to it — the map must never pay one
+    /// seat's history to another (the panel's M3 rule).
+    func testALiveSeatIsNeverPaidFromTheScorecardTheLegacyNameMapPointsAt() throws {
+        let legacyRows = (1...2).map { i in
+            "{\"role\":\"worker\",\"task\":\"q-13-4-legacy-\(i)\",\"ts\":\"2026-12-11T11:00:0\(i)Z\",\"scores\":{\"chough\":80}}"
+        }
+        let (root, env, _, _) = try partyFixture(
+            seats: [
+                ("bonsai", "omlx/Ternary-Bonsai-2.5-27B-mlx-2bit"),
+                ("flint", "omlx/Ternary-Bonsai-2.5-27B-mlx-2bit"),
+            ],
+            scorecards: ["flint": legacyRows, "bonsai": []],
+            usage: [usageLine("2026-12-11", "Ternary-Bonsai-2.5-27B-mlx-2bit", completion: 125_390, seconds: 3_824.18, tps: 32.8)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let party = DashboardCollector.party(env: env)
+        let bonsai = try XCTUnwrap(party.members.first { $0.name == "bonsai" })
+        let flint = try XCTUnwrap(party.members.first { $0.name == "flint" })
+        XCTAssertEqual(
+            bonsai.scorecardRows, 0,
+            "flint is a live seat, so the [names] map flint → bonsai pays it nothing: \(bonsai.scorecardRows)")
+        XCTAssertEqual(bonsai.xp, 0, "bonsai's XP excludes the legacy-named seat's rows")
+        XCTAssertEqual(
+            flint.scorecardRows, legacyRows.count,
+            "the legacy name keeps its own file because it is seated: \(flint.scorecardRows)")
+        XCTAssertEqual(flint.xp, legacyRows.count * CharacterConfig.default.completionAward)
+    }
+
+    /// Second-family review F3: the seat's model joins the history exactly
+    /// first. The bare-id suffix match is the fallback, never a rival.
+    func testAPartySeatJoinsTheExactModelRowBeforeALooserSuffixMatch() {
+        let loose = DashboardPartyModelRate(model: "Qwen4-35B-A3B-oQ6e-mtp", completionTokens: 10, generationSeconds: 1)
+        let exact = DashboardPartyModelRate(model: "omlx/vendor/Qwen4-35B-A3B-oQ6e-mtp", completionTokens: 900, generationSeconds: 10)
+        XCTAssertEqual(
+            dashboardPartyRate(for: "omlx/vendor/Qwen4-35B-A3B-oQ6e-mtp", in: [loose, exact])?.completionTokens, 900,
+            "the exact row wins even when a looser one is listed first")
+        XCTAssertEqual(
+            dashboardPartyRate(for: "omlx/Qwen4-35B-A3B-oQ6e-mtp", in: [loose])?.completionTokens, 10,
+            "a history that records the bare id still joins")
+        XCTAssertNil(dashboardPartyRate(for: "omlx/Other", in: [loose]), "and nothing joins when nothing matches")
+    }
+
+    /// Review F5: the card pays XP from the ledger, so it checks the hash chain
+    /// the way `tob agent status` does and marks an unverified one instead of
+    /// paying silently.
+    func testPartyCardMarksAnUnverifiedLedgerChainTheWayThePanelDoes() throws {
+        let (root, env, ledger, _) = try partyFixture(
+            seats: [("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp")],
+            usage: [usageLine("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 409_420, seconds: 4_344.57, tps: 94.237)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let home = URL(fileURLWithPath: root.path, isDirectory: true)
+        let book = EvidenceLedger(env: env["TOB_LEDGER"], home: home)
+        try book.recordCompletion(actor: "qwen4", workItem: "q-13-4-a", claim: "done", evidence: "a")
+        let honest = DashboardCollector.party(env: env)
+        XCTAssertEqual(honest.ledgerVerified, true, "an untouched chain verifies")
+        XCTAssertFalse(dashboardPartyCard(honest).contains("unverified"), "nothing to mark on a verified ledger")
+        // Edit the last row and leave the stored head alone: the chain the card
+        // pays from would no longer hold, and the panel would call it unverified.
+        let events = ledger.appendingPathComponent("events.jsonl")
+        var lines = try String(contentsOf: events, encoding: .utf8).split(separator: "\n").map(String.init)
+        let last = lines.count - 1
+        lines[last] = lines[last].replacingOccurrences(of: "\"q-13-4-a\"", with: "\"q-13-4-z\"")
+        try lines.joined(separator: "\n").write(to: events, atomically: true, encoding: .utf8)
+        let tampered = DashboardCollector.party(env: env)
+        XCTAssertEqual(tampered.ledgerVerified, false, "the chain no longer verifies")
+        XCTAssertEqual(tampered.members.count, 1, "a tampered chain still pays: the events are not erased")
+        XCTAssertTrue(
+            dashboardPartyCard(tampered).contains("hash chain is unverified"),
+            "the card marks what the panel would mark: \(dashboardPartyCard(tampered))")
     }
 }
