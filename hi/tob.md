@@ -27,20 +27,39 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-12**  tob shows me which agents are working and lets me cap how many may work at once
 - **TOB-13**  tob keeps a queue of work that I add to with one command and the daemon runs
 - **TOB-14**  the agents do quests and talk and work with their party through tob
+- **TOB-15**  TOB first always: tob talks to agents through its own verbs — the raw herdr passthrough command is removed from tob entirely, never a fallback.
 - **TOB-16**  The dashboard is the party's mission control: quests, party, characters, and what tob's commands see are readable from one page — the bakeoff-era sections step back.
 - **TOB-17**  The orchestrator never idles: while a worker runs it fans out, dispatches the next quest, or works the records — no sleep beyond about fifteen seconds; polling is a glance, not a wait.
-
+- **TOB-18**  Tob's terminal output should look like the quest board: tree-shaped, status-glyphed, scannable at a glance — the way the orchestrator renders tob quest list in chat is the bar for tob's own UI.
+- **TOB-19**  tob is a CLI first: the experience (guide, onboard, the chough-first workflow) ships in the binary and works on a machine that only installed tob, and tob tells the user when a newer release exists and can update itself.
+- **TOB-20**  The morning sweep turns recorded failure into standing instruction: open process bugs and the week's learned journal posts appear as a 'process lessons in force' block in the morning facts, read by every agent that day.
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
 On 2026-12-09, Leif in this pi chat said: "i wanna use and know tob is helping a ton and working well.. and see the agents use tob. level up. do quests, talk and work with their party.. and have tob manage the number of live agents working and the queue of work and daeme and all". TOB-12, TOB-13 and TOB-14 are plain-sentence captures of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). He chose the control plane (live agents + work queue + daemon) as the first change for it.
+
+## Source 2026-12-11 — the CLI is the whole product; self-update awareness (Leif, pi chat)
+
+On 2026-12-11, Leif in this pi chat said: "But they're not gonna have the repo. They're only gonna have the CLI, the TOB CLI — they'll just like install it and then they'll just have the CLI there. And they'll… we'll need a TOB update and, you know, to see the latest version and like to, you know, auto update and stuff like that." TOB-19 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). Build shape (tob update with SHA-256 verify, cached never-blocking update hint, guide/onboard carrying the session-first rule) is quest q-19, not criteria. First captured 2026-12-11 inside chough session 2026-12-12-tob19-cli-selfupdate; the capture was orphaned by an orchestrator checkout reset (bug 2026-12-12-silent-push-failure family) and re-added under the same permanent ID on 2026-12-12.
 
 ## Source 2026-12-12 — the orchestrator never idles (Leif, pi chat)
 
 On 2026-12-12, Leif in this pi chat said: "I want to make sure that you as an orchestrator, you're you're not ever running sleep for more than like a very short amount, like 15 seconds or something like that. I would much rather you have a small subagent uh to deal with it or do it or anything like that or you fan out or you just, you know, do something else where you can stay and continue working on stuff like maybe you should be working on a um a Tob side quest or something or you should be having an agent work on that and managing that or something like that. I just don't like when you're sleeping for 200 for 90 seconds." TOB-17 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above).
 
+## Source 2026-12-12 — the quest board is the bar for tob's UI (Leif, pi chat)
+
+"That this is what I want for Tob. I really would like this kind of experience and this kind of terminal UI experience and that stuff because this is this looks amazing. So that is the stuff that I want to add to Tob." — said about the orchestrator's hand-rendered quest board (tree characters, status glyphs, worker/status per line, rebuilt fresh from `tob quest list` each reply). TOB-18 is a plain-sentence capture (paraphrase by the agent, not Leif's words; the exact wording is above). Scope: tob's own commands — quest list, agent status, agents view — render in that shape natively; the dashboard quests card (q-16-1) is the same rendering in HTML.
+
+## Source 2026-12-12 — morning lessons (Leif, pi chat)
+
+Leif, 2026-12-12, asked for compounding knowledge in tob ("do we have any mechanism to compound knowledge and learn through tob?") and approved the morning-lessons fix with "Yes, I want you to do that." TOB-20 is a plain-sentence capture (paraphrase by the agent, not Leif's words; the ask and approval are in pi chat session 01a26571, lines ~1180-1230). Captured inside chough session 2026-12-12-tob20-morning-lessons (house rule 5).
+
 ## Source 2026-12-11 — dashboard mission control (Leif, pi chat)
 
 On 2026-12-11, Leif in this pi chat said: "if we could update the dashboard a lot, I think a lot of it's kind of outdated. If we could just maybe switch it more to like the quests and party and character and and stuff like that and lean into just all the command, like being readable from there, that'd be great." TOB-16 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above). Build-out is phased: q-13-4 (party card) in flight; then quests card, then the page restructure.
+
+## Source 2026-12-11 — TOB-first, no raw passthrough (Leif, pi chat)
+
+On 2026-12-11, Leif in this pi chat said: "I'm noting that you're still using TOB space HC for the commands, where I think we should just remove that command entirely from Tob, and we should just uh always just use Tob to talk to the agents and and that stuff. Like it should just be Tob first always and that should help drive and and everything." TOB-15 is a plain-sentence capture of that statement (paraphrase by the agent, not Leif's words; the exact wording is above).
 
 ## Amendment 2026-11-27 — tob serves other people's Macs too (Leif, pi chat t14z)
 

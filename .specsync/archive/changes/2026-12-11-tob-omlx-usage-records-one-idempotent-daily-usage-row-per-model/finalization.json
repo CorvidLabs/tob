@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model",
+  "implementation_commit": "d6922bc8ea3019570c2d6e755f1704b9f8cc65e9",
+  "implementation_tree": "9fb1843de483fdb1f073c0090cf8a1c97596ed7b",
+  "contract_digest": "a45a786fd0ff7e6182ebf47fded26f78a6ae09ed938637817aa46752b9237b48",
+  "workspace_digest": "5ed88c3014d1685bd49b2c0e07eb0ac616251b231b38745ca4a9159c634b8a44",
+  "closing_digest": "875308d270e7980c91dc4bff5a32e8c6990d4adb40ce1cc4452f13128e500951",
+  "review_digest": "47934a44dc39e51da5e924e5bcee730b0f5e574200040ff5c6099e9cacd6451a",
+  "finalization_digest": "e01ae78e344e23ba69f1a1c616c841733c766e52dd25e86d09d462251c2bd0ae",
+  "timestamp": 1797025039
+}

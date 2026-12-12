@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "d6922bc8ea3019570c2d6e755f1704b9f8cc65e9",
+      "contract_digest": "a45a786fd0ff7e6182ebf47fded26f78a6ae09ed938637817aa46752b9237b48",
+      "execution_digest": "697eb8ec248cd70a67f711080ebb6294a8d23b50787b38c8c9171ec35dbd5280",
+      "workspace_digest": "5ed88c3014d1685bd49b2c0e07eb0ac616251b231b38745ca4a9159c634b8a44",
+      "timestamp": 1797025031,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes",
+        "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 710, 2026-12-11T21:36:07.510Z",
+        "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-q16-omlx-usage-history)"
+      }
+    }
+  ]
+}

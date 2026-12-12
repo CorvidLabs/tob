@@ -79,7 +79,7 @@ Two deviations from the table, both still pure code motion, disclosed here:
 - swift build 0; full swift test twice with zero failures.
 - python3 tools/lint_limits.py exit 0, no Tob.swift lines.
 - Surface check: build the pre-split binary from main, save
-  OVERVIEW: Tob's local agent/CLI toolkit on this Mac (M5 Ultra, 512 GB RAM).
+  OVERVIEW: Tob's local agent/CLI toolkit on this Mac.
 
 TOB's value-add layer: durable cross-project memory (context), a workspace
 dashboard (status/doctor), local image and voice, and an environment

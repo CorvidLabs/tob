@@ -72,7 +72,7 @@ prints the supported list and exits 1.
   name/VRAM when present).
 - Down: prints `ComfyUI isn't running at <url>; start it in the comfyui terminal` and exits 1.
 - `--json`: one compact, sorted-key JSON object, stable across runs, e.g.
-  `{"device":"MPS: Apple M5 Ultra","server":"http:\/\/127.0.0.1:8188","up":true,"version":"0.46.0"}`;
+  `{"device":"MPS: Apple GPU","server":"http:\/\/127.0.0.1:8188","up":true,"version":"0.46.0"}`;
   `version` and `device` are null when absent or when down (`up:false`, exit 1).
 
 Both subcommands take `--server <url>` (default `http://127.0.0.1:8188`), like `tob image 3d`.

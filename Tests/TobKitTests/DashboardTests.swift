@@ -268,4 +268,206 @@ final class DashboardTests: XCTestCase {
         XCTAssertTrue(html.contains("✕ down"), "a missing server shows as down, with an icon")
         XCTAssertFalse(html.contains("nan") || html.contains("inf%"))
     }
+
+    // MARK: - q-13-2 (q17): the throughput card, REQ-dashboard-4
+
+    /// One row as `tob omlx usage` writes it: a day, a model, and the two
+    /// numbers the card aggregates.
+    private func usageRow(
+        _ date: String, _ model: String, completion: Int, seconds: Double, tps: Double
+    ) -> OmlxUsageRow {
+        OmlxUsageRow(
+            date: date, model: model, requests: 10, completionTokens: completion,
+            promptTokens: 1_000, totalTokens: completion + 1_000, generationTps: tps,
+            generationSeconds: seconds, cacheEfficiency: 0.9
+        )
+    }
+
+    /// REQ-dashboard-4: the day's speed is that day's summed completion tokens
+    /// over that day's summed generation seconds — never the mean of the
+    /// models' own `generation_tps`, which would let a 20-second intern row
+    /// outvote a 70-minute orchestrator row.
+    func testUsageTrendWeightsTokensOverGenerationSecondsNotTheMeanOfPerModelSpeeds() {
+        let days = dashboardUsageTrend([
+            usageRow("2026-12-11", "glm-oQ4e", completion: 138_923, seconds: 2_480, tps: 56.0),
+            usageRow("2026-12-11", "qwen4-oQ6e", completion: 409_420, seconds: 4_344, tps: 94.0),
+            usageRow("2026-12-11", "bonsai-2bit", completion: 125_390, seconds: 3_824, tps: 33.0),
+        ])
+        XCTAssertEqual(days.count, 1)
+        // The quotient: 673733 / 10648 = 63.3 tok/s …
+        XCTAssertEqual(days.first?.weightedTps ?? 0, 673_733.0 / 10_648.0, accuracy: 1e-6)
+        // … and not the mean of the three reported speeds, which is 61.0.
+        let mean = (56.0 + 94.0 + 33.0) / 3
+        XCTAssertNotEqual(days.first?.weightedTps ?? 0, mean, accuracy: 0.5)
+        XCTAssertEqual(days.first?.completionTokens, 673_733)
+        XCTAssertEqual(days.first?.models, 3)
+    }
+
+    /// REQ-dashboard-4: the card is the machine's throughput, not the roster's
+    /// — a model that is not seated still counts toward its day.
+    func testUsageTrendSumsEveryRecordedModelIncludingAnUnseatedOne() {
+        let days = dashboardUsageTrend([
+            usageRow("2026-12-11", "glm-oQ4e", completion: 100, seconds: 2, tps: 50),
+            usageRow("2026-12-11", "some-retired-model-oQ8e", completion: 300, seconds: 3, tps: 100),
+        ])
+        XCTAssertEqual(days.first?.completionTokens, 400)
+        XCTAssertEqual(days.first?.models, 2)
+        XCTAssertEqual(days.first?.weightedTps ?? 0, 400.0 / 5.0, accuracy: 1e-9)
+    }
+
+    /// REQ-dashboard-4: a day whose generation seconds sum to zero renders 0,
+    /// never nan or inf (REQ-dash-4's no-nan rule).
+    func testUsageTrendRendersZeroTokensPerSecondWhenADayHasNoGenerationSeconds() {
+        let days = dashboardUsageTrend([
+            usageRow("2026-12-11", "glm-oQ4e", completion: 500, seconds: 0, tps: 0),
+        ])
+        XCTAssertEqual(days.first?.weightedTps ?? -1, 0)
+        let card = dashboardUsageTrendCard(days)
+        XCTAssertFalse(card.contains("nan"), card)
+        XCTAssertFalse(card.contains("inf"), card)
+        XCTAssertTrue(card.contains(">0 tok/s</b>"), "the zero prints as its own labelled number: \(card)")
+    }
+
+    /// REQ-dashboard-4: the newest 14 recorded days, oldest dropped.
+    func testUsageTrendKeepsTheNewestFourteenDaysAndDropsTheOldest() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let first = cal.date(from: DateComponents(year: 2026, month: 11, day: 17))!
+        let fmt = DateFormatter()
+        fmt.calendar = cal
+        fmt.timeZone = cal.timeZone
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.dateFormat = "yyyy-MM-dd"
+        let rows = (0..<16).map { i in
+            let day = cal.date(byAdding: .day, value: i, to: first)!
+            return usageRow(fmt.string(from: day), "glm-oQ4e", completion: 1_000 + i, seconds: 10, tps: 100)
+        }
+        let days = dashboardUsageTrend(rows)
+        XCTAssertEqual(days.count, 14)
+        XCTAssertEqual(days.first?.date, "2026-11-19", "the two oldest days are dropped")
+        XCTAssertEqual(days.last?.date, "2026-12-02")
+        XCTAssertEqual(days.map(\.date), days.map(\.date).sorted(), "oldest first")
+    }
+
+    /// REQ-dashboard-4: oldest first, and each day carries its own total.
+    func testUsageTrendOrdersDaysOldestFirstWithEachDaysTotalCompletionTokens() {
+        let days = dashboardUsageTrend([
+            usageRow("2026-12-11", "qwen4-oQ6e", completion: 900, seconds: 9, tps: 100),
+            usageRow("2026-12-09", "glm-oQ4e", completion: 100, seconds: 2, tps: 50),
+            usageRow("2026-12-10", "glm-oQ4e", completion: 200, seconds: 4, tps: 50),
+            usageRow("2026-12-10", "bonsai-2bit", completion: 50, seconds: 1, tps: 50),
+        ])
+        XCTAssertEqual(days.map(\.date), ["2026-12-09", "2026-12-10", "2026-12-11"])
+        XCTAssertEqual(days.map(\.completionTokens), [100, 250, 900])
+    }
+
+    /// REQ-dashboard-4 and REQ-dash-2: a missing file, an empty file and a
+    /// file of unreadable lines are all NO days, never an error.
+    func testUsageTrendCollectorReadsAMissingEmptyOrUnreadableHistoryAsNoDays() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-dash-usage-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("daily.jsonl")
+        // No file at all.
+        XCTAssertTrue(DashboardCollector.usageTrend(at: file).isEmpty)
+        // An empty file.
+        try "".write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertTrue(DashboardCollector.usageTrend(at: file).isEmpty)
+        // Lines that are not rows.
+        try "not json at all\n{\"date\":\"2026-12-11\"}\n".write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertTrue(DashboardCollector.usageTrend(at: file).isEmpty)
+        // The real shape the recorder writes does read.
+        try "{\"cache_efficiency\":0.99,\"completion_tokens\":138923,\"date\":\"2026-12-11\",\"generation_seconds\":2480.09,\"generation_tps\":56.0,\"model\":\"GLM-5.3-Flash-oQ4e-mtp\",\"prompt_tokens\":63145439,\"requests\":501,\"total_tokens\":63284362}\n"
+            .write(to: file, atomically: true, encoding: .utf8)
+        let days = DashboardCollector.usageTrend(at: file)
+        XCTAssertEqual(days.count, 1)
+        XCTAssertEqual(days.first?.completionTokens, 138_923)
+        XCTAssertEqual(days.first?.weightedTps ?? 0, 138_923.0 / 2_480.09, accuracy: 1e-6)
+    }
+
+    /// REQ-dashboard-4: the card renders its two series, its day labels, its
+    /// hover titles and its rule caption — as text, never by color alone.
+    func testTheThroughputCardRendersWhenTheSnapshotCarriesDays() {
+        var s = DashboardSnapshot()
+        s.usageTrend = dashboardUsageTrend([
+            usageRow("2026-12-09", "glm-oQ4e", completion: 300_000, seconds: 4_000, tps: 55),
+            usageRow("2026-12-10", "glm-oQ4e", completion: 500_000, seconds: 9_000, tps: 55),
+            usageRow("2026-12-11", "glm-oQ4e", completion: 673_733, seconds: 10_648, tps: 63),
+        ])
+        let html = DashboardRenderer.html(s)
+        XCTAssertTrue(html.contains("Throughput"), "the card has a title")
+        XCTAssertTrue(html.contains("673.7K"), "the newest day's tokens print in thousands: \(html)")
+        XCTAssertTrue(html.contains("12-09") && html.contains("12-11"), "both ends of the span are labelled")
+        // REQ-dashboard-4: "each day's short date label". With three days the
+        // interior day can only come from the axis ticks, never from the span.
+        XCTAssertTrue(html.contains(">12-10<"), "the interior day is on the axis, not only in a hover title")
+        XCTAssertTrue(html.contains("2026-12-11"), "the hover title carries the full date")
+        XCTAssertTrue(html.contains("÷"), "the caption states the weighting rule in words")
+        XCTAssertTrue(html.contains("class=spk"), "the trend is an SVG series like the page's other charts")
+        XCTAssertTrue(
+            html.contains("class='row r1 r4'"),
+            "the card asks for its four tracks with a class, never an inline style: \(html)"
+        )
+        XCTAssertFalse(
+            html.contains("style='grid-template-columns"),
+            "no inline grid columns: an inline style would beat the responsive rule below 900px"
+        )
+        // The four-track row must still stack on a narrow window, which it only
+        // does if the media block names the two-class selector.
+        XCTAssertTrue(
+            html.contains("@media (max-width:900px)") && html.contains(".r1,.r2,.r1.r4{grid-template-columns:1fr}"),
+            "the responsive rule stacks the four-track row too"
+        )
+        XCTAssertTrue(html.contains(".r4{grid-template-columns:1.3fr .95fr .8fr .95fr}"), "the stylesheet carries the four tracks")
+        XCTAssertFalse(html.contains("<script"), "no new page asset or script")
+        XCTAssertTrue(html.hasPrefix("<!doctype html>"))
+        XCTAssertTrue(html.contains("http-equiv=refresh content=60"))
+    }
+
+    /// REQ-dashboard-4: no recorded day means no card at all — the empty
+    /// snapshot's page is unchanged.
+    func testUsageTrendCardIsAbsentFromAnEmptySnapshotPage() {
+        let html = DashboardRenderer.html(DashboardSnapshot())
+        XCTAssertFalse(html.contains("Throughput"), "no card when the history holds no day")
+        XCTAssertFalse(
+            html.contains("class='row r1 r4'"),
+            "the empty page keeps the page's own three-track first row instead of a hole"
+        )
+        XCTAssertTrue(html.contains("class='row r1'"), "the empty page's first row is the page's own")
+        XCTAssertTrue(dashboardUsageTrendCard([]).isEmpty, "the card renders nothing for no days")
+        XCTAssertTrue(
+            dashboardUsageSeries([], span: "", label: "", unit: "", value: { _ in 0 }, format: { "\($0)" }, detail: { _ in "" }).isEmpty,
+            "an empty series renders nothing, never a crash"
+        )
+        // One day is the last-value line, not a graph.
+        let one = dashboardUsageTrendCard(dashboardUsageTrend([
+            usageRow("2026-12-11", "glm-oQ4e", completion: 138_923, seconds: 2_480, tps: 56),
+        ]))
+        XCTAssertTrue(one.contains("138.9K"), one)
+        XCTAssertFalse(one.contains("class=spk"), "a single day draws no graph")
+    }
+
+    /// PR #132 review: a quiet day is a number, not a rounding artefact. A
+    /// 400-token day used to print "0K" because every count was divided by a
+    /// thousand and rounded to none of its digits.
+    func testUsageTrendPrintsASubThousandDayAsItsCountNotZeroK() {
+        XCTAssertEqual(dashboardUsageTokenCount(0), "0")
+        XCTAssertEqual(dashboardUsageTokenCount(400), "400")
+        XCTAssertEqual(dashboardUsageTokenCount(999), "999")
+        XCTAssertEqual(dashboardUsageTokenCount(1000), "1.0K")
+        XCTAssertEqual(dashboardUsageTokenCount(673_733), "673.7K")
+        let card = dashboardUsageTrendCard(dashboardUsageTrend([
+            usageRow("2026-12-10", "glm-oQ4e", completion: 400, seconds: 12, tps: 33),
+            usageRow("2026-12-11", "glm-oQ4e", completion: 673_733, seconds: 10_648, tps: 63),
+        ]))
+        XCTAssertTrue(card.contains("400 tokens"), "the hover title carries the count: \(card)")
+        XCTAssertTrue(card.contains(">673.7K <"), "the head still carries the newest day in thousands: \(card)")
+        XCTAssertFalse(card.contains("0K"), "a 400-token day is not zero thousand: \(card)")
+        let one = dashboardUsageTrendCard(dashboardUsageTrend([
+            usageRow("2026-12-11", "glm-oQ4e", completion: 400, seconds: 12, tps: 33),
+        ]))
+        XCTAssertTrue(one.contains(">400 <"), "a single quiet day's head value is its count: \(one)")
+        XCTAssertFalse(one.contains("0K"), "a single quiet day is not zero thousand: \(one)")
+    }
 }

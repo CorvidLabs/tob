@@ -378,30 +378,6 @@ final class CharacterTests: XCTestCase {
         XCTAssertTrue(output.contains("FLINT"), "bare tob agent status renders the roster: \(output)")
     }
 
-    /// Runs `body` inside `withEnv`, then restores the EXACT pre-test value of
-    /// every variable `vars` names — including the ones that were unset before
-    /// the call. `withEnv`'s own restore only covers variables that already had
-    /// a value (its `saved` dictionary drops the keys whose previous value was
-    /// nil, so a previously-unset variable leaks); that gap is pre-existing and
-    /// out of scope here, but a test that points TOB_SEATS at a missing file
-    /// must not leak it into the next test in the process.
-    private func withEnvRestored(_ vars: [String: String?], _ body: () async throws -> String) async throws -> String {
-        var previouslySet: [String: String] = [:]
-        var previouslyUnset: [String] = []
-        for name in vars.keys {
-            if let existing = getenv(name).map({ String(cString: $0) }) {
-                previouslySet[name] = existing
-            } else {
-                previouslyUnset.append(name)
-            }
-        }
-        defer {
-            for (name, value) in previouslySet { setenv(name, value, 1) }
-            for name in previouslyUnset { unsetenv(name) }
-        }
-        return try await withEnv(vars, body)
-    }
-
     /// Dogfood Finding 1 (2026-12-11, MINOR): with the roster empty and
     /// TOB_SEATS overriding the seats path, the empty-roster message must name
     /// the OVERRIDE path actually consulted — the pre-fix code printed the
@@ -411,7 +387,7 @@ final class CharacterTests: XCTestCase {
         let seatsURL = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("tob-q13-missing-seats-\(UUID().uuidString)", isDirectory: false)
         // The override file does not exist: an honest empty roster (REQ-core-27).
-        let output = try await withEnvRestored([
+        let output = try await withEnv([
             "TOB_SEATS": seatsURL.path,
             "TOB_CONFIG_HOME": try xpNoNamesConfigHome(),
         ]) {
@@ -439,7 +415,7 @@ final class CharacterTests: XCTestCase {
         try "[names]\n".write(to: configHome.appendingPathComponent("xp.toml", isDirectory: false), atomically: true, encoding: .utf8)
         let expectedSeatsPath = configHome.appendingPathComponent("tob.toml", isDirectory: false).path
         // TOB_SEATS explicitly unset: the config home is the only override.
-        let output = try await withEnvRestored([
+        let output = try await withEnv([
             "TOB_CONFIG_HOME": configHome.path,
             "TOB_SEATS": nil,
         ]) {
@@ -1339,9 +1315,16 @@ final class CharacterTests: XCTestCase {
         return url.path
     }
 
-    /// Run `body` with each env var set to its value (or unset when nil),
-    /// restoring every previous value afterwards — an unset variable comes back
-    /// unset, not empty.
+    /// Run `body` with each env var set to its value (or unset when nil), then
+    /// put the environment back EXACTLY as it was: a variable that had a value
+    /// comes back with that value, and one that was UNSET before the call is
+    /// `unsetenv`'d again, never left holding this test's value.
+    ///
+    /// The pre-q14 version kept the prior values in a `[String: String?]`
+    /// dictionary, whose subscript DROPS a nil: a previously-unset variable was
+    /// never remembered, so it was never removed afterwards and leaked into
+    /// every later test in the process (the q13 change reported this; the suite
+    /// only passed because tests overwrite the same keys in a lucky order).
     private func withEnv(_ vars: [String: String?], _ body: () async throws -> String) async throws -> String {
         // Isolate the evidence ledger by default: these tests pin exact award
         // math from scorecard fixtures, so unless a test overrides TOB_LEDGER
@@ -1361,17 +1344,79 @@ final class CharacterTests: XCTestCase {
             effective["TOB_OMLX_URL"] = "http://127.0.0.1:9"
         }
         let vars = effective
-        var saved: [String: String?] = [:]
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
         for (name, value) in vars {
-            saved[name] = getenv(name).map { String(cString: $0) }
+            if let prior = getenv(name).map({ String(cString: $0) }) {
+                previouslySet[name] = prior
+            } else {
+                previouslyUnset.append(name)
+            }
             if let value { setenv(name, value, 1) } else { unsetenv(name) }
         }
         defer {
-            for (name, value) in saved {
-                if let value { setenv(name, value, 1) } else { unsetenv(name) }
-            }
+            for (name, value) in previouslySet { setenv(name, value, 1) }
+            for name in previouslyUnset { unsetenv(name) }
         }
         return try await body()
+    }
+
+    // MARK: - test hygiene: withEnv restores the exact prior environment
+
+    /// q14, the test-infrastructure bug the q13 change reported instead of
+    /// fixing: `withEnv` restored only the variables that already had a value, so
+    /// a key that was UNSET before the call stayed set afterwards and leaked into
+    /// every later test in the xctest process. This pin fails against that
+    /// helper — the key still holds the test's value when `withEnv` returns.
+    func testWithEnvRemovesAKeyThatWasUnsetBeforeTheCall() async throws {
+        let name = "TOB_Q14_ENV_LEAK_PIN"
+        XCTAssertNil(getenv(name), "the pin needs a key the test process does not carry")
+        var seenInside: String?
+        _ = try await withEnv([name: "/tmp/tob-q14-leak"]) {
+            seenInside = getenv(name).map { String(cString: $0) }
+            return ""
+        }
+        XCTAssertEqual(seenInside, "/tmp/tob-q14-leak", "the body sees the value withEnv set")
+        XCTAssertNil(
+            getenv(name),
+            "a key that was unset before withEnv must be unset after it, or it leaks into every later test in the process")
+    }
+
+    /// The exact mechanism behind `testAgentStatusNonUTF8LocaleFallsBackToAscii`
+    /// passing by accident: one section's TOB_SEATS reaching the next section that
+    /// never sets it, so a "genuinely empty roster" section was never empty.
+    func testWithEnvDoesNotLeakOneSectionsValueIntoASectionThatNeverSetsIt() async throws {
+        let priorSeats = getenv("TOB_SEATS").map { String(cString: $0) }
+        _ = try await withEnv(["TOB_SEATS": try flintSeatsConfig()]) {
+            // The panel section: it sets TOB_SEATS and nothing restores it.
+            return "panel"
+        }
+        var secondSectionSawSeats: String?
+        _ = try await withEnv(["TOB_CONFIG_HOME": try xpNoNamesConfigHome()]) {
+            secondSectionSawSeats = getenv("TOB_SEATS").map { String(cString: $0) }
+            return "roster"
+        }
+        XCTAssertEqual(
+            secondSectionSawSeats, priorSeats,
+            "a section that never sets TOB_SEATS sees the process's prior value, not the previous section's")
+    }
+
+    /// The guard half of the restore contract (green before and after the fix):
+    /// restoring is exact, so a key that held a value comes back with exactly
+    /// that value — including when the body overwrote it or cleared it for the
+    /// duration of the call.
+    func testWithEnvRestoresThePriorValueOfAKeyTheBodyOverwroteOrCleared() async throws {
+        let name = "TOB_Q14_ENV_RESTORE_PIN"
+        setenv(name, "prior-value", 1)
+        defer { unsetenv(name) }
+        _ = try await withEnv([name: "test-value"]) { "set" }
+        XCTAssertEqual(
+            getenv(name).map { String(cString: $0) }, "prior-value",
+            "a key that had a value comes back with exactly that value")
+        _ = try await withEnv([name: nil]) { "cleared" }
+        XCTAssertEqual(
+            getenv(name).map { String(cString: $0) }, "prior-value",
+            "clearing a key inside the body does not delete the value the process had before the call")
     }
 
     private func decodeLine(_ line: String) throws -> ScorecardRow {
@@ -1399,9 +1444,10 @@ final class CharacterTests: XCTestCase {
     }
 
     /// Run `body` with stdout redirected into a pipe and return what it printed.
-    /// Restores stdout and closes the pipe fds on every path, including throws.
-    /// The read starts only after `body` returns, so output beyond the pipe
-    /// buffer (~64 KB) would block; fine for these small panels.
+    /// The pipe is drained on another thread while `body` runs. Reading only
+    /// after `body` returns deadlocks when the panel is larger than the pipe
+    /// buffer: `print` blocks, `body` never returns, and the read never starts.
+    /// That is the CI hang in `testAgentStatusPanelMarkerReflectsLedgerVerifyResult`.
     private func captureStdout(_ body: () async throws -> Void) async throws -> String {
         var fds = [Int32](arrayLiteral: -1, -1)
         let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
@@ -1409,28 +1455,40 @@ final class CharacterTests: XCTestCase {
         fflush(stdout)
         let savedStdout = dup(STDOUT_FILENO)
         precondition(savedStdout >= 0, "could not save stdout")
-        defer {
-            dup2(savedStdout, STDOUT_FILENO)
-            close(savedStdout)
-            if fds[1] != -1 { close(fds[1]) }
-            if fds[0] != -1 { close(fds[0]) }
-        }
         let dupResult = dup2(fds[1], STDOUT_FILENO)
         precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
+        close(fds[1])
+        let readFD = fds[0]
+        let captured = CapturedPipe()
+        let finished = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            captured.bytes = (try? FileHandle(fileDescriptor: readFD, closeOnDealloc: false).readDataToEndOfFile()) ?? Data()
+            finished.signal()
+        }
+        func restore() -> String {
+            fflush(stdout)
+            // Restoring stdout closes the pipe's last write end, so the reader
+            // reaches EOF. Close the read end only after that read returns.
+            // Closing it first raises NSFileHandleOperationException and aborts
+            // xctest (the read is an Objective-C exception, not a Swift error).
+            _ = dup2(savedStdout, STDOUT_FILENO)
+            close(savedStdout)
+            finished.wait()
+            close(readFD)
+            return String(data: captured.bytes, encoding: .utf8) ?? ""
+        }
         do {
             try await body()
-            fflush(stdout)
-            // readDataToEndOfFile only reaches EOF when every writer of the pipe
-            // is closed — and both fd 1 (dup2'd above) and fds[1] are writers in
-            // this very process. Restore the real stdout and close the write
-            // ends before reading, or the read blocks forever.
-            dup2(savedStdout, STDOUT_FILENO)
-            close(fds[1])
-            fds[1] = -1 // already closed: the defer must not close it a second time
-            let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
-            return String(data: data, encoding: .utf8) ?? ""
+            return restore()
         } catch {
+            _ = restore()
             throw error
         }
     }
+}
+
+/// Bytes read from the capture pipe. The reader thread writes them once, then
+/// the test reads them after `finished` is signaled.
+private final class CapturedPipe: @unchecked Sendable {
+    var bytes = Data()
 }

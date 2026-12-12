@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "the-dashboard-renders-a-throughput-card-a-per-day-trend-graph-of-total-completion-tokens-and-weighted-generation-tok-s",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "e530b3359ecafdd04a6386e5e44b6697b152ea1c",
+  "contract_digest": "380c435753746028d6af2570ebbb4963aefc6c69d4e925f720c3cc1186c9984d",
+  "execution_digest": "f8a6e4006dbbd19de5ca3d3c2735882a577e928124efd7308637b244e835bded",
+  "workspace_digest": "f11fdd865ad877a83574fab7e29f7f90f27cd45c195c4dd40eee5633c610c431",
+  "timestamp": 1797031522,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "yes",
+    "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 840, 2026-12-11T23:24:13.264Z — answering the batched ask (send-back + corrected paths, amended REQ-dashboard-4 wording, re-approval + ship, strict-red acknowledged with fix queued separately)",
+    "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-11-q17-dashboard-tokps)"
+  }
+}
