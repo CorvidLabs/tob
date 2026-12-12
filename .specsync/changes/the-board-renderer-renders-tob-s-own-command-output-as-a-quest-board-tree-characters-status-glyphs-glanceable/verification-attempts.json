@@ -160,6 +160,26 @@
         "REQ-core-board-2",
         "REQ-core-board-3"
       ]
+    },
+    {
+      "timestamp": 1797096398,
+      "commit": "3d218ac3ae2e965c9aa61245ffd82b78a6b5ecd7",
+      "contract_digest": "44eaf3de61bf480f46157fe70d611ae6ffd556cecd5f8e594a9323081d4c3e80",
+      "execution_digest": "cfdfb990977469485e51cebf934fde4f8f56b304527e94e66a1a0e56b1073615",
+      "workspace_digest": "9a0fcd28266bd8cd68a5aebb821be108ae3b45d2a9c1afeea5333c639b67e3d3",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec daemon --spec dashboard --spec omlx --spec quest --spec vault",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-board-1",
+        "REQ-core-board-2",
+        "REQ-core-board-3"
+      ]
     }
   ]
 }
