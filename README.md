@@ -6,8 +6,10 @@ text-to-speech, and provider profiles for any OpenAI-compatible endpoint —
 oMLX, Ollama, llama.cpp, or one explicitly configured cloud host.
 
 Built for people who run AI agents locally and want one tool that keeps the
-notes, the tasks, and the media generation on their own machine — nothing
-phones home, and nothing here needs a paid API.
+notes, the tasks, and the media generation on their own machine. tob does not
+send those notes anywhere you did not configure. Image and voice models are
+downloaded on first use. A cloud model is used only when a seat is explicitly
+pointed at one.
 
 ## Why tob exists (kaizen)
 
@@ -29,8 +31,10 @@ compound. tob is that philosophy made executable:
   resumable. A stranger can pick up any piece of work from the records alone.
 
 The stranger test is the bar: someone who has never seen this machine should
-be able to install tob, seat a party of local models, and verify every claim
-in this README from the repository's own records.
+be able to install tob, use the standalone verbs below, and check those
+claims against the repository's own records. Seating a party needs a local
+model server and Herdr (`hc`). Herdr is a private tool and is not in this
+repository, so a clone alone cannot seat a party.
 
 **Works standalone:** `tob quest`, `tob vault`, `tob context`, `tob voice
 speak`, `tob env`, `tob projects`, `tob log`. **Needs the rest of the stack**
@@ -48,7 +52,7 @@ Requirements: macOS 15 or later (Apple Silicon) with Swift 6.2 or newer (the pin
 ```sh
 git clone https://github.com/CorvidLabs/tob.git
 cd tob
-fledge run install        # builds in release mode and installs to ~/.local/bin/tob
+fledge run install        # release build, install to ~/.local/bin, copy the Pi extensions; restarts the macOS dashboard agent if it is already installed
 tob --version
 ```
 
@@ -78,16 +82,19 @@ Make sure `~/.local/bin` is on your `PATH`. Then:
 tob env                   # print this machine's tooling summary
 ```
 
-## Quickstart: `tob onboard` in five minutes
+## Quickstart
 
-**Prerequisites:** an [oMLX](docs/OMLX.md) server reachable at
+**Standalone, no model server:** `tob quest`, `tob vault`, `tob context`,
+`tob env`, `tob projects`, and `tob log`.
+
+**A seated party** needs an [oMLX](docs/OMLX.md) server reachable at
 `http://127.0.0.1:8000` (any OpenAI-compatible local server works for the
-provider check; the seated defaults assume oMLX model ids), and a local agent
-CLI installed as `hc` (herdr-core — a private CorvidLabs repo, not distributed
-with tob; not needed for the standalone verbs below). The seats `tob onboard` writes reference oMLX model
+provider check; the seat defaults assume oMLX model ids) and a local agent
+CLI installed as `hc` (herdr-core, a private CorvidLabs repo, not distributed
+with tob). The seats `tob onboard` writes reference oMLX model
 ids (`GLM-5.3-Flash-oQ4e-mtp`, `Qwen4-35B-A3B-oQ6e-mtp`, `Ternary-Bonsai-2.5-27B-mlx-2bit`) with
-harness `herdr` — edit `~/.config/tob/tob.toml` to match your own models and
-harness. `tob quest` and `tob vault` work without any of this.
+harness `herdr`. Edit `~/.config/tob/tob.toml` to match your own models and
+harness. Without `hc` and a running server, `tob onboard` cannot finish.
 
 With nothing but the binary, try the standalone verbs first — no oMLX, no hc:
 
@@ -98,9 +105,11 @@ tob vault find 'first note'        # regex search over agents/
 tob quest new "learn tob"          # open a quest — one goal, subquests beside it
 ```
 
-One command then takes that Mac to a working seated party in under five
-minutes: the doctor checks, the seats template write, the first real quest
-through the real backend, the witnessed XP row, and the ledger verify.
+When those two prerequisites are already installed, `tob onboard` runs the
+doctor, writes the seat template, drives one real quest through the real
+backend, records the witnessed XP row, and verifies the ledger. The command
+prints the elapsed time against a five-minute budget. It does not install
+oMLX or Herdr for you.
 
 ```sh
 tob onboard            # doctor → seats write → first quest → witnessed XP row → ledger verify
@@ -195,7 +204,7 @@ tob projects              # list known local projects
 
 tob vault find 'raven'    # full-text search of the agent vault
 tob vault new inbox "…"   # write a new note
-tob vault sync            # rebuild the index and commit inside agents/ (never pushes; push is the separate `tob vault push`, Leif's call)
+tob vault sync            # rebuild the index and commit inside agents/ (never pushes; `tob vault push` is a separate command)
 
 tob context               # today's cross-project briefing
 tob context remember "… " # remember a fact (per-domain .md memory)
@@ -367,8 +376,8 @@ changes.
 ## Image generation
 
 Seven local models: sd15, sdxl, sdxl-turbo, flux-schnell, flux-dev,
-qwen-image, qwen-image-2.1 (about 178 GB in the Hugging Face cache on this
-Mac). Outputs go to `~/Pictures/TOB/image/`. Two backends: `--backend
+qwen-image, qwen-image-2.1. The larger checkpoints are multi-gigabyte
+downloads. Outputs go to `~/Pictures/TOB/image/`. Two backends: `--backend
 diffusers` (default) and `--backend comfyui` for sd15/sdxl/sdxl-turbo through
 a local ComfyUI server.
 
@@ -394,10 +403,10 @@ to 53–77%. See [docs/COMFYUI.md](docs/COMFYUI.md).
 
 ## The model orchestra
 
-Locally-hosted oMLX models on this Mac at `http://127.0.0.1:8000/v1`: three
-models from three families (GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B),
-each with a 256K window, running as orchestrator, reviewers, checker and worker
-seats. The roster is the config file `team.toml` in the tob config directory —
+A local oMLX server, by default `http://127.0.0.1:8000/v1`. The example roster
+is three model families (GLM-5.3-Flash, Qwen4-35B-A3B, Ternary-Bonsai-2.5-27B)
+used as orchestrator, reviewers, checker, and worker. The roster is the config
+file `team.toml` in the tob config directory —
 seat swaps are config edits; `tob guide models` and `tob omlx status` print the
 current team, the inventory and measured context windows are in
 [docs/MODELS.md](docs/MODELS.md), and the oMLX service itself (keys, SSD cache,
