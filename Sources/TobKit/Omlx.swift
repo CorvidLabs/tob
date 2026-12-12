@@ -330,6 +330,15 @@ public struct OmlxStatusReport: Codable, @unchecked Sendable {
 // MARK: - Client
 
 /// Talks to the local oMLX server (`http://127.0.0.1:8000` by default).
+///
+/// Transport selection: plain-`http` live clients use the raw-socket `RawHTTP`
+/// GET (URLSession's first request in a process pays a ~20ms network-stack
+/// init that dominated these small local GETs); https URLs, injected test
+/// sessions, and anything needing URLSession semantics keep URLSession with
+/// `liveConfiguration()`. The API key resolves through `resolveAPIKey()` (env,
+/// then the `security` CLI — the keychain item's ACL does not permit
+/// in-process reads) and is memoized per client so the probe overlaps the
+/// other gathers instead of serializing ahead of them.
 public actor OmlxClient {
     public let baseURL: URL
     public let apiKey: String?
