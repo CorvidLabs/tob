@@ -225,6 +225,54 @@
         "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~17:36Z (review-gate yes) extended by his 2026-12-12 instruction 'I need spec-sync to be perfect going out' authorizing the root-cause repair: the requirement wording (SHALL statements, all AC lines, Source) is byte-identical to what he approved; the only change is AC sub-heading level ### → ####, matching the repo's own archived-delta convention, which fixes the block-matching loop",
         "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-board-ui)"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797098497,
+      "digest": "2e6c78c18befeee3b8916efd1efe09ec84f112b907ec24a5efd039bc6da4573f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable",
+        "title": "The board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
+        "description": "the board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/BoardRenderer.swift",
+          "Sources/tob/Commands/Quest.swift",
+          "Tests/TobKitTests/BoardRendererTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob quest list, tob agent status and tob agents view render through one shared board renderer: tree characters (├──/└──), status glyphs (done ✅ / active 🟢 / waiting ⬜ / blocked ⛔), ANSI color only when the terminal supports it and never color-only; every existing output test still passes and the renderer has red-first pins for glyph choice, tree shape, and the no-color path"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "fd2a832b0236959bee6b8fbe86e0a1b7617e63f25b220040706bc9821f7e8e21"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-board-1": "dc6a045c8574762473861926f96e48e10cc9c621506417c2c768fa3e849fcef9",
+        "core: REQUIREMENT REQ-core-board-2": "7f99ffc269439a88b5a38836c9c3099898794827f0826b8f6f37bcf784f96c5a",
+        "core: REQUIREMENT REQ-core-board-3": "2c42bc200623ebd012ca184776d8ba618aa7e95a6e9a6c2f84a336c31072c5c6"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~17:36Z (review-gate yes) extended by his 2026-12-12 instruction 'I need spec-sync to be perfect going out'; requirement wording byte-identical to his approved text; markup-only repair (Source sub-heading level ### → ####, same convention as the AC fix)",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-board-ui)"
+      }
     }
   ],
   "reopenings": [],

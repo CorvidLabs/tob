@@ -20,7 +20,7 @@ always accompany the glyph so meaning never depends on color.
   the same render plus color codes — glyphs and tree identical.
 - AC4: rendering the same rows twice yields byte-identical output.
 
-### Source
+#### Source
 
 TOB-18 (Leif, pi chat 01a26571 line 1156, merged via #135): the orchestrator's
 hand-rendered quest board — tree characters, status glyphs, glanceable, rebuilt fresh
@@ -41,7 +41,7 @@ SHALL keep the same glyphs and tree structure with no escape sequences.
   the same render plus color codes — glyphs and tree identical.
 - AC4: rendering the same rows twice yields byte-identical output.
 
-### Source
+#### Source
 
 House rule from the board-UI work: never color-only; a plain terminal loses decoration,
 not meaning.
@@ -58,7 +58,7 @@ I/O.
 - AC2: the renderer module references no file handles, environment lookups, or terminal
   state (code-review check on Sources/TobKit/BoardRenderer.swift).
 
-### Source
+#### Source
 
 Renderer shared by quest list, agent status and the dashboard quests card (q-18 line);
 purity is what makes one vocabulary safe to reuse.
