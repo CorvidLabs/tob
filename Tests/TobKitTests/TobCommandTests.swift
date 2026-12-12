@@ -1192,9 +1192,6 @@ final class TobCommandTests: XCTestCase {
     /// Python child (it records the signal) and the command exits 143 with a
     /// plain stderr line naming the signal.
     func testImageGenerateForwardsSigtermToThePythonChild() throws {
-#if os(Linux)
-        throw XCTSkip("Forwarding SIGTERM to the image child does not complete on Linux yet")
-#endif
         let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-term-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: marker) }
         let (status, _, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGTERM)
@@ -1206,9 +1203,6 @@ final class TobCommandTests: XCTestCase {
 
     /// REQ-core-33 real path: SIGINT the same way (exit 130).
     func testImageGenerateForwardsSigintToThePythonChild() throws {
-#if os(Linux)
-        throw XCTSkip("Forwarding SIGINT to the image child does not complete on Linux yet")
-#endif
         let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-int-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: marker) }
         let (status, _, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGINT)
@@ -1242,9 +1236,6 @@ final class TobCommandTests: XCTestCase {
     /// action (.uncaughtSignal); the command still exits 143 with the plain
     /// line naming the signal.
     func testImageGenerateForwardsSigtermToAnUntrappingPythonChild() throws {
-#if os(Linux)
-        throw XCTSkip("Forwarding SIGTERM to the image child does not complete on Linux yet")
-#endif
         let marker = FileManager.default.temporaryDirectory.appendingPathComponent("tob-marker-notrap-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: marker) }
         let (status, _, stderr) = try runImageGenerate(marker: marker, signalToTob: SIGTERM, extraEnv: ["FAKE_IMAGE_NO_TRAP": "1"])

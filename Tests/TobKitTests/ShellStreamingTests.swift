@@ -61,9 +61,6 @@ final class ShellStreamingTests: XCTestCase {
     /// (the child records it and exits 128+signum); the helper returns the
     /// finished process so the caller can map the exit. Real signal, fake child.
     func testForwardedSigtermReachesTheChild() throws {
-#if os(Linux)
-        throw XCTSkip("Forwarding SIGTERM to the child does not complete on Linux yet")
-#endif
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tob-signal-term-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -101,9 +98,6 @@ final class ShellStreamingTests: XCTestCase {
 
     /// REQ-core-33: SIGINT is forwarded the same way (the caller maps it to 130).
     func testForwardedSigintReachesTheChild() throws {
-#if os(Linux)
-        throw XCTSkip("Forwarding SIGINT to the child does not complete on Linux yet")
-#endif
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tob-signal-int-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }

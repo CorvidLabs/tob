@@ -11,11 +11,8 @@ on:
 
 jobs:
   release:
-    # Self-hosted while the repository is private (Leif, 2026-12-09: the
-    # hosted Actions budget is exhausted and hosted release builds on a
-    # private repo burn paid minutes for nothing). The visibility switch
-    # (REQ-ci-1) is a hosted runner. The published asset stays Apple Silicon,
-    # so this job stays on macos-15. Linux is tested in ci.yml, not released here.
+    # The repository is public, so this job is a hosted macos-15 runner.
+    # The published asset stays Apple Silicon. Linux is tested in ci.yml.
     runs-on: macos-15
     timeout-minutes: 30
     # Same Xcode pin as CI. Hosted macos-15's default toolchain cannot
