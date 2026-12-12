@@ -105,7 +105,7 @@ config was read (seats file, to investigate one message) but never written.
    the message prints the hardcoded default path instead of the path actually
    consulted:
    ```
-   no seats configured at /Users/tob/.config/tob/tob.toml — the one seats file
+   no seats configured at ~/.config/tob/tob.toml — the one seats file
    (override with TOB_SEATS); no characters are configured, so no panel renders
    ```
    even though `TOB_SEATS=/tmp/tob-dogfood.97C3uQ/tob.toml` is the file that was

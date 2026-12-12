@@ -203,7 +203,7 @@ tob context remember "… " # remember a fact (per-domain .md memory)
 tob quest new "Ship X"    # one goal per quest; subquests for worker resets
 tob quest handoff q-1     # print goal, status, open subquests, handoff note
 
-tob image generate "a raven on a Mac Studio" --model flux-schnell
+tob image generate "a raven on a branch" --model flux-schnell
 tob image 3d input.png --restyle "a shaded 3D-toy render of a baby bird"
 tob voice speak "hello world"
 
@@ -379,9 +379,9 @@ Sample outputs (committed under `docs/images/`):
 | sd15 | "a cat" | ![sd15 cat](docs/images/sd15-cat.png) |
 | sdxl | "a cat" | ![sdxl cat](docs/images/sdxl-cat.png) |
 | sdxl-turbo | "a cat" | ![sdxl-turbo cat](docs/images/sdxl-turbo-cat.png) |
-| flux-schnell | "a raven on a Mac Studio" | ![flux-schnell raven](docs/images/flux-schnell-raven.png) |
-| flux-dev | "a raven on a Mac Studio" | ![flux-dev raven](docs/images/flux-dev-raven.png) |
-| qwen-image | "a raven on a Mac Studio" | ![qwen-image raven](docs/images/qwen-image-raven.png) |
+| flux-schnell | "a raven on a branch" | ![flux-schnell raven](docs/images/flux-schnell-raven.png) |
+| flux-dev | "a raven on a branch" | ![flux-dev raven](docs/images/flux-dev-raven.png) |
+| qwen-image | "a raven on a branch" | ![qwen-image raven](docs/images/qwen-image-raven.png) |
 
 > qwen-image loads in `float32` on Apple Silicon (MPS) — `float16` produced
 > corrupt output. Use `float16` only on non-MPS hardware.

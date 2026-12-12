@@ -60,7 +60,7 @@ summary line and commit SHA.
   pins ~/.local/bin/tob (stable), not a debug checkout build (run 1 had
   pinned .build/debug/tob — fixed).
 - Runs 3-5 after hardening: all green and idempotent; plist ProgramArguments
-  = [/Users/tob/.local/bin/tob, daemon, run]; launchd daemon PID live with
+  = [~/.local/bin/tob, daemon, run]; launchd daemon PID live with
   KeepAlive; `tob up status` correct.
 - Suite 662/0/1 at 308bba6b851d461da48cc03817e154064f081a37; lint clean.
 
