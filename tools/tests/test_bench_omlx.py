@@ -179,6 +179,22 @@ class StreamChunksTests(unittest.TestCase):
         self.assertIn("29.4 tok/s prefill", line)
         self.assertNotIn("99.00", line, "the client clock is not printed over the server's")
 
+    def test_a_server_labelled_line_never_carries_an_unlabelled_client_second(self):
+        """Round 2 minor: the request's wall time and a client-measured
+        interval are the client's clock; beside a server rate they say so."""
+        usage = dict(USAGE, generation_tokens_per_second=72.67)
+        line = bench_tok.report_line("m", "abc", 9.5, {"t_first": 1.0, "t_last": 9.4}, usage, 0.0)
+        self.assertIn("in 9.5s wall", line)
+        self.assertIn("72.7 tok/s server", line)
+        self.assertIn("generation 8.40s measured", line,
+                      "the interval the client measured is labelled as its own")
+
+    def test_a_server_duration_is_printed_without_a_client_label(self):
+        usage = dict(USAGE, generation_tokens_per_second=72.67, generation_duration=1.03)
+        line = bench_tok.report_line("m", "abc", 9.5, {"t_first": 1.0, "t_last": 9.4}, usage, 0.0)
+        self.assertIn("generation 1.03s", line)
+        self.assertNotIn("generation 1.03s measured", line)
+
     def test_generation_falls_back_to_the_request_for_one_chunk(self):
         one = {"t_first": 10.0, "t_last": 10.001}
         self.assertAlmostEqual(bench_tok.generation_seconds(one, 5.0), 0.001)
@@ -483,6 +499,48 @@ class MainEntryBenchCliTests(unittest.TestCase):
         self.assertEqual(code, 0, printed)
         self.assertIn("===== glm =====", printed)
         self.assertIn("===== qwen =====", printed, "--all benches what the server holds")
+
+
+class MainEntryBenchModelsFailureTests(unittest.TestCase):
+    """bench_models.main had no failure path pinned: an all-reasoning 200 used
+    to exit 1 printing a 0-chars line and never the cause."""
+
+    def _run_main(self, lines, models=("m",), outdir=None):
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"OMLX_API_KEY": "k"}), \
+             mock.patch("urllib.request.urlopen", return_value=FakeResponse(lines)), \
+             mock.patch("bench_tok.list_models", return_value=list(models)), \
+             redirect_stdout(out), \
+             mock.patch.object(sys, "argv", ["bench_models.py", "m", "--outdir", outdir]):
+            with self.assertRaises(SystemExit) as ctx:
+                bench_models.main()
+        return ctx.exception.code, out.getvalue()
+
+    def test_a_reasoning_only_run_prints_the_cause_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            usage = dict(USAGE, completion_tokens=256,
+                         completion_tokens_details={"reasoning_tokens": 256})
+            code, printed = self._run_main(stream_lines(text="", usage=usage), outdir=tmp)
+            self.assertEqual(code, 1, printed)
+            self.assertIn("256 of 256 completion tokens were reasoning", printed,
+                          "the cause is printed, not only counted")
+            self.assertIn("no artifact written", printed)
+            self.assertEqual(os.listdir(tmp), [])
+
+    def test_a_transport_failure_is_printed_with_its_detail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            with mock.patch.dict(os.environ, {"OMLX_API_KEY": "k"}), \
+                 mock.patch("urllib.request.urlopen", side_effect=Exception("HTTP Error 503: busy")), \
+                 mock.patch("bench_tok.list_models", return_value=["m"]), \
+                 redirect_stdout(out), \
+                 mock.patch.object(sys, "argv", ["bench_models.py", "m", "--outdir", tmp]):
+                with self.assertRaises(SystemExit) as ctx:
+                    bench_models.main()
+            self.assertEqual(ctx.exception.code, 1)
+            self.assertIn("failed in", out.getvalue())
+            self.assertIn("503", out.getvalue())
+            self.assertEqual(os.listdir(tmp), [])
 
 
 class NoOllamaTests(unittest.TestCase):

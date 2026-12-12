@@ -62,7 +62,7 @@ directly).
 
 | REQ | Evidence |
 |---|---|
-| REQ-omlx-11 | tools/tests/test_bench_omlx.py 50 unit tests green (swift test 767/1skip/0, fledge run lint clean, all exit 0, 2026-12-12, review round 1); live against http://127.0.0.1:8000/v1: `python3 tools/bench_tok.py` per model → GLM-5.3-Flash-oQ4e-mtp '34 tokens / 75.5 tok/s server', Qwen4-35B-A3B-oQ6e-mtp '11 tokens / 155.9 tok/s server', Ternary-Bonsai-2.5-27B-mlx-2bit '43 tokens / 57.4 tok/s server', each exit 0. Four cases in .chough/cases/omlx.bench-omlx.cases.toml pass under `chough cases run --environment local`. `specsync check --strict` is red before and after this change identically (pre-existing duplicate spec ownership on Sources/tob/Commands/Omlx.swift, #130) |
+| REQ-omlx-11 | tools/tests/test_bench_omlx.py 54 unit tests green (swift test 767/1skip/0, fledge run lint clean, all exit 0, 2026-12-12, review round 1); live against http://127.0.0.1:8000/v1: `python3 tools/bench_tok.py` per model → GLM-5.3-Flash-oQ4e-mtp '34 tokens / 75.5 tok/s server', Qwen4-35B-A3B-oQ6e-mtp '11 tokens / 155.9 tok/s server', Ternary-Bonsai-2.5-27B-mlx-2bit '43 tokens / 57.4 tok/s server', each exit 0. Four cases in .chough/cases/omlx.bench-omlx.cases.toml pass under `chough cases run --environment local`. `specsync check --strict` is red before and after this change identically (pre-existing duplicate spec ownership on Sources/tob/Commands/Omlx.swift, #130) |
 
 ## Repo checks
 

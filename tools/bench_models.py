@@ -95,13 +95,19 @@ def main():
                 where = f" -> {fname}"
             else:
                 where = " -> no artifact written"
-            print(report_line(f"  {label}", res.text, res.dt, res.timings, res.usage, res.t0) + where)
+            if res.error:
+                print(f"  {label}: failed in {res.dt:.1f}s: {res.error}{where}")
+            else:
+                print(report_line(f"  {label}", res.text, res.dt, res.timings, res.usage, res.t0) + where)
             if res.error or (res.usage or {}).get("completion_tokens") is None:
                 failed = True
         res = generate(model,
                        "Explain how Swift 6 strict concurrency actors work, with an example. Be thorough.",
                        base_url=args.base_url, api_key=api_key, num_predict=300)
-        print(report_line("  speed", res.text, res.dt, res.timings, res.usage, res.t0))
+        if res.error:
+            print(f"  speed: failed in {res.dt:.1f}s: {res.error}")
+        else:
+            print(report_line("  speed", res.text, res.dt, res.timings, res.usage, res.t0))
         if res.error or (res.usage or {}).get("completion_tokens") is None:
             failed = True
     sys.exit(1 if failed else 0)

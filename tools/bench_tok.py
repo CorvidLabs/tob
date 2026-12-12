@@ -207,6 +207,7 @@ def generation_metrics(usage, timings=None, dt=None):
         "tps": tps,
         "source": source,
         "generation": generation,
+        "generation_source": "server" if server_gen is not None else "measured",
         "ttft": usage.get("time_to_first_token"),
         "prefill_tps": usage.get("prompt_tokens_per_second"),
     }
@@ -245,10 +246,18 @@ def empty_stream_error(usage):
 
 
 def report_line(prefix, text, dt, timings, usage, t0):
-    """One benchmark line: chars, tokens, tok/s and its source, prompt, TTFT."""
+    """One benchmark line: chars, tokens, tok/s and its source, prompt, TTFT.
+
+    A number from the client's clock is never printed unlabelled beside a
+    server-labelled rate: the request's wall time says "wall", and a generation
+    interval the client measured says "measured". Mixing the two clocks on one
+    line is how a 0.001s flush came to read as 4100 tok/s.
+    """
     m = generation_metrics(usage, timings, dt)
     n = len(text or "")
-    parts = [f"{prefix}: {n} chars in {dt:.1f}s", f"~{n/max(dt,0.01):.0f} chars/s", token_label(usage, m)]
+    wall = " wall" if m.get("source") == "server" else ""
+    parts = [f"{prefix}: {n} chars in {dt:.1f}s{wall}", f"~{n/max(dt,0.01):.0f} chars/s",
+             token_label(usage, m)]
     extra = []
     prompt = (usage or {}).get("prompt_tokens")
     if prompt is not None:
@@ -262,7 +271,8 @@ def report_line(prefix, text, dt, timings, usage, t0):
     if extra:
         parts.append("  " + "  ".join(extra))
     if m.get("generation"):
-        parts.append(f"generation {m['generation']:.2f}s")
+        label = "" if m.get("generation_source") == "server" else " measured"
+        parts.append(f"generation {m['generation']:.2f}s{label}")
     return "  ".join(parts)
 
 
@@ -277,7 +287,7 @@ def bench(model, prompt, base_url=DEFAULT_BASE_URL, api_key=None, num_predict=25
         return GenResult("", time.time() - t0, None, {"t_first": None, "t_last": t0}, t0, describe_error(e))
     dt = time.time() - t0
     if not text:
-        return GenResult("", dt, usage, timings, t0, "the stream carried no content")
+        return GenResult("", dt, usage, timings, t0, empty_stream_error(usage))
     print(report_line(model, text, dt, timings, usage, t0))
     return GenResult(text, dt, usage, timings, t0, None)
 

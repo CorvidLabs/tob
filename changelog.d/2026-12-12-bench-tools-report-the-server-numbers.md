@@ -29,3 +29,11 @@
   in the shared `/tmp/tob_model_bench`, and a case file,
   `.chough/cases/omlx.bench-omlx.cases.toml`, binding four REQ-omlx-11 cases
   to `tools/tests/test_bench_omlx.py` (29 → 50 tests).
+- **Fixed (round 2)**: `bench_models.py` counted a failure and exited 1 without ever printing it — an
+  all-reasoning 200 looked like a silent zero-chars line. It now prints the cause per task and for
+  the speed line, the way `bench_cli.py` does, and two tests pin that path.
+- **Fixed (round 2)**: a client-clock second was printed unlabelled beside a server-labelled rate.
+  The request's wall time now reads `in 9.5s wall` when the rate comes from the server, and a
+  generation interval the client measured reads `generation 8.40s measured`; the server's own
+  `generation_duration` prints unlabelled. Mixing the two clocks on one line is how a 0.001s
+  flush came to read as 4100 tok/s.
