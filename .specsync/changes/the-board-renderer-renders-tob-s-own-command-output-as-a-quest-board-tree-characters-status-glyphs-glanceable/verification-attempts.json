@@ -300,6 +300,46 @@
         "REQ-core-board-2",
         "REQ-core-board-3"
       ]
+    },
+    {
+      "timestamp": 1797096699,
+      "commit": "d995d4e27da88a4fa3898fa7351c91cd25329d06",
+      "contract_digest": "2e6c78c18befeee3b8916efd1efe09ec84f112b907ec24a5efd039bc6da4573f",
+      "execution_digest": "339c88226c5f0cfb2c62e379a8eee9437b295687d06d2b25e28ed2e19cdfcec5",
+      "workspace_digest": "c835527e036665d6514d4e7eecca73e806936e9ba324e23b46bd1efc9b5ef2ec",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-board-1",
+        "REQ-core-board-2",
+        "REQ-core-board-3"
+      ]
+    },
+    {
+      "timestamp": 1797096709,
+      "commit": "d995d4e27da88a4fa3898fa7351c91cd25329d06",
+      "contract_digest": "2e6c78c18befeee3b8916efd1efe09ec84f112b907ec24a5efd039bc6da4573f",
+      "execution_digest": "339c88226c5f0cfb2c62e379a8eee9437b295687d06d2b25e28ed2e19cdfcec5",
+      "workspace_digest": "dd8f014235a123d1a34bf45c1571104929ef49251ace67f6aba5d24fb40eb1ec",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-board-1",
+        "REQ-core-board-2",
+        "REQ-core-board-3"
+      ]
     }
   ]
 }
