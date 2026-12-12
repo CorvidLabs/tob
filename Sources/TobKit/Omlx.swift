@@ -335,8 +335,12 @@ public actor OmlxClient {
     public let apiKey: String?
 
     /// The transport. Tests inject a URLProtocol-faked session (no live server,
-    /// no mock server process); the command leaves it at the default.
-    private let session: URLSession
+    /// no mock server process); live commands leave it nil and the client
+    /// builds its own: a raw-socket GET for plain `http://` (skipping the
+    /// process-wide URLSession init) and a lazily built URLSession for every
+    /// other scheme or an injected session.
+    private let session: URLSession?
+    private var liveTransport: URLSession?
 
     /// When set, the API key is resolved lazily on first use instead of being
     /// handed in eagerly: the keychain probe then overlaps the transport
@@ -347,7 +351,7 @@ public actor OmlxClient {
     /// Whether the throwaway warm-up request on this session already fired.
     private var warmStarted = false
 
-    public init(baseURL: URL, apiKey: String?, session: URLSession = URLSession(configuration: OmlxClient.liveConfiguration())) {
+    public init(baseURL: URL, apiKey: String?, session: URLSession? = nil) {
         self.baseURL = baseURL
         self.apiKey = apiKey
         self.session = session
@@ -356,7 +360,7 @@ public actor OmlxClient {
 
     /// A client for live use that resolves the API key (env, then Keychain)
     /// lazily, off the request path, shared by every request.
-    public init(baseURL: URL, resolvesKey: @escaping @Sendable () -> String?, session: URLSession = URLSession(configuration: OmlxClient.liveConfiguration())) {
+    public init(baseURL: URL, resolvesKey: @escaping @Sendable () -> String?, session: URLSession? = nil) {
         self.baseURL = baseURL
         self.apiKey = nil
         self.session = session
@@ -386,14 +390,25 @@ public actor OmlxClient {
         return await task.value
     }
 
-    /// Fire one throwaway request on this session so the process-wide URLSession
-    /// network-stack init overlaps the keychain probe. The result is discarded;
-    /// a failure here changes nothing — the real fetches report errors honestly.
+    /// The URLSession for transports that need one (injected session, https,
+    /// or any non-`http` scheme), built once on first use.
+    private func transport() -> URLSession {
+        if let session { return session }
+        if let liveTransport { return liveTransport }
+        let built = URLSession(configuration: OmlxClient.liveConfiguration())
+        liveTransport = built
+        return built
+    }
+
+    /// Fire one throwaway request on the URLSession transport so its
+    /// process-wide network-stack init overlaps the keychain probe. The result
+    /// is discarded; a failure here changes nothing — the real fetches report
+    /// errors honestly.
     private func warmTransportIfNeeded() {
-        guard keyResolver != nil, !warmStarted else { return }
+        guard keyResolver != nil, session != nil || baseURL.scheme != "http", !warmStarted else { return }
         warmStarted = true
         let request = URLRequest(url: OmlxClient.endpointURL(base: baseURL, path: "/api/status"))
-        session.dataTask(with: request).resume()
+        transport().dataTask(with: request).resume()
     }
 
     /// The oMLX base URL: an explicit string (the `--url` flag) wins, then
@@ -578,18 +593,20 @@ public actor OmlxClient {
 
     private static func sumFileBytes(at url: URL) -> Double {
         var total: Double = 0
+        // One batched property fetch per directory (isDirectory + fileSize come
+        // prefetched), instead of a fileExists stat plus a resourceValues call
+        // per child — the cache holds thousands of entries and this runs on
+        // every status report.
         guard let contents = try? FileManager.default.contentsOfDirectory(
             at: url,
             includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey]
         ) else { return 0 }
         for child in contents {
-            var isDirectory = ObjCBool(false)
-            FileManager.default.fileExists(atPath: child.path, isDirectory: &isDirectory)
-            if isDirectory.boolValue {
+            let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+            if values?.isDirectory == true {
                 total += OmlxClient.sumFileBytes(at: child)
             } else {
-                let size = (try? child.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-                total += Double(size)
+                total += Double(values?.fileSize ?? 0)
             }
         }
         return total
@@ -636,13 +653,37 @@ public actor OmlxClient {
     private func perform(path: String, query: [String: String]? = nil) async throws -> Data {
         warmTransportIfNeeded()
         let url = OmlxClient.endpointURL(base: baseURL, path: path, query: query)
+        let apiKey = await requestAPIKey()
+        if session == nil, url.scheme == "http" {
+            // Plain HTTP to a local server: the raw-socket transport skips the
+            // process-wide URLSession init that would dominate these GETs.
+            // Connection-level failures map to the same unreachable error the
+            // URLSession path reports; a non-2xx is a normal response below.
+            var headers: [String: String] = [:]
+            if let apiKey, !apiKey.isEmpty {
+                headers["Authorization"] = "Bearer \(apiKey)"
+            }
+            let response: RawHTTP.Response
+            do {
+                response = try await Task.detached(priority: .userInitiated) {
+                    try RawHTTP.get(url, headers: headers)
+                }.value
+            } catch {
+                throw OmlxClientError.unreachable(baseURL.absoluteString)
+            }
+            guard (200..<300).contains(response.statusCode) else {
+                let body = String(data: response.body, encoding: .utf8) ?? ""
+                throw OmlxClientError.httpError(response.statusCode, body)
+            }
+            return response.body
+        }
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        if let apiKey = await requestAPIKey(), !apiKey.isEmpty {
+        if let apiKey, !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         }
-        let (data, response) = try await Self.dataTask(session: session, request: request, base: baseURL)
-        guard let http = response as? HTTPURLResponse else {
+        let (data, resp) = try await Self.dataTask(session: transport(), request: request, base: baseURL)
+        guard let http = resp as? HTTPURLResponse else {
             throw OmlxClientError.unreachable(baseURL.absoluteString)
         }
         guard (200..<300).contains(http.statusCode) else {
