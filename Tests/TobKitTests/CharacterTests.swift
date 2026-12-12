@@ -1467,10 +1467,14 @@ final class CharacterTests: XCTestCase {
         }
         func restore() -> String {
             fflush(stdout)
+            // Restoring stdout closes the pipe's last write end, so the reader
+            // reaches EOF. Close the read end only after that read returns.
+            // Closing it first raises NSFileHandleOperationException and aborts
+            // xctest (the read is an Objective-C exception, not a Swift error).
             _ = dup2(savedStdout, STDOUT_FILENO)
             close(savedStdout)
-            close(readFD)
             finished.wait()
+            close(readFD)
             return String(data: captured.bytes, encoding: .utf8) ?? ""
         }
         do {
