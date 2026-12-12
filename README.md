@@ -37,14 +37,16 @@ compound. tob is that philosophy made executable:
 The stranger test is the bar: someone who has never seen this machine should
 be able to install tob, use the standalone verbs below, and check those
 claims against the repository's own records. Seating a party needs a local
-model server and Herdr (`hc`). Herdr is a private tool and is not in this
-repository, so a clone alone cannot seat a party.
+model server. [Herdr](https://herdr.dev/) (`hc`) is a separate download, not
+part of this repository. When `hc` is not installed, tob uses the rune
+backend shipped here.
 
 **Works standalone:** `tob quest`, `tob vault`, `tob context`, `tob voice
 speak`, `tob env`, `tob projects`, `tob log`. **Needs the rest of the stack**
 (and says so in a plain message when it's missing): image generation wants a
-local ComfyUI or diffusers install, agent orchestration wants Herdr Core and
-the [chough](https://github.com/CorvidLabs/chough) workflow binaries, the
+local ComfyUI or diffusers install, agent orchestration uses
+[Herdr](https://herdr.dev/) or the rune backend in this repo, plus the
+[chough](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
 **Version 0.6.0.** See [CHANGELOG.md](CHANGELOG.md).
@@ -92,12 +94,12 @@ tob env                   # print this machine's tooling summary
 
 **A seated party** needs an [oMLX](docs/OMLX.md) server reachable at
 `http://127.0.0.1:8000` (any OpenAI-compatible local server works for the
-provider check; the seat defaults assume oMLX model ids) and a local agent
-CLI installed as `hc` (herdr-core, a private CorvidLabs repo, not distributed
-with tob). The seats `tob onboard` writes reference oMLX model
+provider check; the seat defaults assume oMLX model ids). Install
+[Herdr](https://herdr.dev/) if you want the `hc` harness. Without `hc`, tob
+uses rune. The seats `tob onboard` writes reference oMLX model
 ids (`GLM-5.3-Flash-oQ4e-mtp`, `Qwen4-35B-A3B-oQ6e-mtp`, `Ternary-Bonsai-2.5-27B-mlx-2bit`) with
 harness `herdr`. Edit `~/.config/tob/tob.toml` to match your own models and
-harness. Without `hc` and a running server, `tob onboard` cannot finish.
+harness. Without a running model server, `tob onboard` cannot finish.
 
 With nothing but the binary, try the standalone verbs first — no oMLX, no hc:
 
@@ -139,10 +141,10 @@ against the five-minute budget.
 | Agent vault | a vault root (default `~/Vault`, override with `TOB_VAULT`) | `tob vault init` |
 | Durable memory | nothing — it creates `.tob/context/` on first use | `tob context remember "…"` |
 | Quests | nothing | `tob quest new "…"` |
-| Agent terminals | Herdr Core (`hc` on your PATH — local app, not on GitHub yet) | `tob hc ls` |
+| Agent terminals | [Herdr](https://herdr.dev/) (`hc` on your PATH) | `tob hc ls` |
 | Image generation | the Python backend in `tools/image-gen.py` (models download on first use) | `tob image list-models` |
 | Image → 3D | a local [ComfyUI](docs/COMFYUI.md) server on `:8188` | `tob image 3d <file>` |
-| Daemon | a configured seat (any harness; today that means Herdr Core, `hc` on your PATH — local app, not on GitHub yet) | `tob daemon status` |
+| Daemon | a configured seat. Herdr if `hc` is installed, otherwise the rune backend in this repo | `tob daemon status` |
 | Voice | macOS `say` (built in); Kokoro-82M for `generate` | `tob voice speak "hi"` |
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
@@ -430,9 +432,8 @@ A seat binds the backend through its `harness` field in the seats config
 harness = "rune"   # or "rune-shell"
 ```
 
-When no Herdr install is present, `tob agent <seat> …` selects the rune backend by
-default (the Herdr-absent default; no default-backend hard failure) and drives the
-seat through a local shell session.
+When [Herdr](https://herdr.dev/) is not installed, `tob agent <seat> …` selects
+the rune backend by default and drives the seat through a local shell session.
 
 The conductor-side wait is bounded by `--timeout` on the driving verbs
 (`tob agent <seat> send … --timeout <seconds>`, `tob agent <seat> do quest … --timeout <seconds>`), default 600 s when `--timeout` is omitted; a requested
