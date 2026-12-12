@@ -1,37 +1,55 @@
 #!/usr/bin/env python3
-"""Benchmark Ollama models via `ollama run` CLI (handles thinking models).
+"""Benchmark oMLX models via the OpenAI-compatible API (handles thinking models).
 
-Captures the final answer (after thinking), measures wall time + chars/s.
+Captures the final answer, and reports the server's tokens and tok/s over the
+actual generation — never an estimate (REQ-omlx-11). This is the tool the
+fledge bench lanes run.
 Usage:
-    python3 bench_cli.py <model> [model ...]
+    python3 bench_cli.py [model ...] [--all] [--base-url URL] [--api-key-env NAME]
 """
-import sys, subprocess, time, re, os
+import argparse, os, re, sys, time, urllib.request
+
+from bench_tok import (
+    DEFAULT_API_KEY_ENV, DEFAULT_BASE_URL, FALLBACK_MODELS, GenResult,
+    build_payload, describe_error, empty_stream_error, make_request, report_line,
+    resolve_api_key,
+    resolve_models, stream_chunks,
+)
+
+DEFAULT_MODELS = FALLBACK_MODELS
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]|\x1b\].*?\x07|\r")
+
 
 def clean(s):
     s = ANSI.sub("", s)
     return s
 
-def run(model, prompt):
+
+def run(model, prompt, base_url=DEFAULT_BASE_URL, api_key=None):
+    """One benchmark run. A failure comes back in `error`, never as answer text.
+
+    The old code returned `"[ERROR: ...]"` as the answer, which reached the
+    artifact files and was indistinguishable from model output to anything that
+    read that directory later.
+    """
+    payload = build_payload(model, prompt)
+    req = make_request(base_url, payload, api_key)
     t0 = time.time()
     try:
-        out = subprocess.run(
-            ["ollama", "run", model],
-            input=prompt, text=True, capture_output=True, timeout=600,
-        )
-    except subprocess.TimeoutExpired:
-        return f"[TIMEOUT]", 600
+        with urllib.request.urlopen(req, timeout=600) as r:
+            text, usage, timings = stream_chunks(r)
+    except Exception as e:
+        detail = describe_error(e)
+        return GenResult("", time.time() - t0, None, {"t_first": None, "t_last": t0}, t0, detail)
     dt = time.time() - t0
-    text = clean(out.stdout)
-    # For thinking models, take everything after the last "done thinking." marker
-    marker = "...done thinking."
-    idx = text.rfind(marker)
-    if idx != -1:
-        text = text[idx + len(marker):]
-    # Also drop any leading "Thinking..." blocks that leaked
-    text = text.strip()
-    return text, dt
+    text = clean(text).strip()
+    if not text:
+        # A 200 stream whose deltas carry no content — a reasoning-only answer
+        # or a server-side error chunk — is not a benchmark result.
+        return GenResult("", dt, usage, timings, t0, empty_stream_error(usage))
+    return GenResult(text, dt, usage, timings, t0, None)
+
 
 CODE_TASKS = {
     "swift": ("Swift", """
@@ -59,19 +77,51 @@ Return ONLY the Swift code, no markdown fences.
 """),
 }
 
-if __name__ == "__main__":
-    models = sys.argv[1:] or ["glm4:9b"]
-    outdir = "/tmp/tob_model_bench/cli"
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Benchmark oMLX models via the OpenAI-compatible API")
+    parser.add_argument("models", nargs="*", default=list(DEFAULT_MODELS))
+    parser.add_argument("--all", action="store_true",
+                        help="bench every model GET /v1/models reports")
+    parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    parser.add_argument("--outdir", default="/tmp/tob_model_bench/cli",
+                        help="where the answer files are written")
+    parser.add_argument("--api-key-env", default=DEFAULT_API_KEY_ENV)
+    args = parser.parse_args()
+    api_key = resolve_api_key(args.api_key_env)
+    models = resolve_models(args.models, args.all, base_url=args.base_url, api_key=api_key)
+    outdir = args.outdir
     os.makedirs(outdir, exist_ok=True)
+    failed = False
     for model in models:
         print(f"\n===== {model} =====")
-        results = {}
-        for key,(label,prompt) in CODE_TASKS.items():
-            text, dt = run(model, prompt)
-            ext = "rs" if key=="rust" else "swift"
-            fname = f"{outdir}/{model.replace(':','_')}_{key}.{ext}"
-            with open(fname,"w") as f: f.write(text)
-            results[key] = (len(text), dt)
-            print(f"  {label}: {len(text)} chars in {dt:.1f}s (~{len(text)/max(dt,0.01):.0f} chars/s) -> {fname}")
-        text, dt = run(model, "Explain how Swift 6 strict concurrency actors work, with an example. Be thorough.")
-        print(f"  speed: {len(text)} chars in {dt:.1f}s (~{len(text)/max(dt,0.01):.0f} chars/s)")
+        for key, (label, prompt) in CODE_TASKS.items():
+            res = run(model, prompt, base_url=args.base_url, api_key=api_key)
+            ext = "rs" if key == "rust" else "swift"
+            fname = f"{outdir}/{model.replace(':', '_')}_{key}.{ext}"
+            if res.text:
+                with open(fname, "w") as f:
+                    f.write(res.text)
+                where = f" -> {fname}"
+            else:
+                where = " -> no artifact written"
+            if res.error:
+                print(f"  {label}: failed in {res.dt:.1f}s: {res.error}{where}")
+            else:
+                print(report_line(f"  {label}", res.text, res.dt, res.timings, res.usage, res.t0) + where)
+            if res.error or (res.usage or {}).get("completion_tokens") is None:
+                failed = True
+        res = run(model, "Explain how Swift 6 strict concurrency actors work, with an example. Be thorough.",
+                  base_url=args.base_url, api_key=api_key)
+        if res.error:
+            print(f"  speed: failed in {res.dt:.1f}s: {res.error}")
+        else:
+            print(report_line("  speed", res.text, res.dt, res.timings, res.usage, res.t0))
+        if res.error or (res.usage or {}).get("completion_tokens") is None:
+            failed = True
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

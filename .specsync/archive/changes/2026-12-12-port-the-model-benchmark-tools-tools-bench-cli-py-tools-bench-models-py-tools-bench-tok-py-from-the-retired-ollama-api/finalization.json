@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "port-the-model-benchmark-tools-tools-bench-cli-py-tools-bench-models-py-tools-bench-tok-py-from-the-retired-ollama-api",
+  "implementation_commit": "ec94e5f5589a3d2ec2e20827ce03a1f5a0be2559",
+  "implementation_tree": "9d193352739ddab09929c56c7831bf0ed7eb14fb",
+  "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+  "workspace_digest": "aa4ad2395f30281de7a472e2621d3be846cbfa384c9250b8b23ddb1b2f62af83",
+  "closing_digest": "13a5395a5dfc57898ef04a7030135038214913e28d8aef8137349a68f0b3bf24",
+  "review_digest": "d362f9a4949f25d7b0ee0d67607335d787557da2f52c60d1bcfef6f574827a99",
+  "finalization_digest": "c641eee33c7c37b615959780fc9d06256d1811b8fb0616fb8e3a92b1652ba07c",
+  "timestamp": 1797050769
+}

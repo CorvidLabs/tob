@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "port-the-model-benchmark-tools-tools-bench-cli-py-tools-bench-models-py-tools-bench-tok-py-from-the-retired-ollama-api",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "ec94e5f5589a3d2ec2e20827ce03a1f5a0be2559",
+  "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+  "execution_digest": "00d4053bc14c06a2d9edb44856757171116c8ce86271dd8bb4f68774e8aaf518",
+  "workspace_digest": "aa4ad2395f30281de7a472e2621d3be846cbfa384c9250b8b23ddb1b2f62af83",
+  "timestamp": 1797050761,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "yes merge and ship",
+    "where": "pi chat session 01a26571-a80c-73d7-b53b-b80a4a50ba4d, line 1827, 2026-12-12T04:45:36.564Z — batched: merge #141 (party card) and ship the q-17 bench port (#144)",
+    "recorded_by": "pi agent (GLM orchestrator seat, session 2026-12-12-q19-bench-omlx)"
+  }
+}

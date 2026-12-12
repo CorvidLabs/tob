@@ -1,0 +1,367 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1797045051,
+      "commit": "5cacfdd098239519ff4c408aaa1ee3835da6b80d",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-omlx-11; add a row for it to the `## Requirement evidence` table in .specsync/changes/port-the-model-benchmark-tools-tools-bench-cli-py-tools-bench-models-py-tools-bench-tok-py-from-the-retired-ollama-api/testing.md"
+    },
+    {
+      "timestamp": 1797045213,
+      "commit": "5cacfdd098239519ff4c408aaa1ee3835da6b80d",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "38973859886fa5efc71d1ac6a3ff7a9f25302e75b37d1d622bc70f5fb97498d5",
+      "workspace_digest": "f641c625aad43eed4a316aca3717abe07aaeb9302f5fa6228292a3c69b51c80e",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797045215,
+      "commit": "c3cc794a4def8b0db9c623d8e9f55f160564ada4",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "38973859886fa5efc71d1ac6a3ff7a9f25302e75b37d1d622bc70f5fb97498d5",
+      "workspace_digest": "d71dfb290cd7a2fd94cdd3ab24fd637d801e1a22f09c3162944623bb1686a626",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797046620,
+      "commit": "09c1fbaaea7e706e85c8383a25c1eb7c63544990",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "82f42e2292a9d3a81d752d1dfdb1cc4437a3b217c517954e398ca10032ac773b",
+      "workspace_digest": "97c9b7f90ffd6491059a3d0e46ead57a88887714ff5eed9b5bb4e9d590744d30",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797046622,
+      "commit": "bccafbb1e702f82619067963c9258ab55b24a7e4",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "82f42e2292a9d3a81d752d1dfdb1cc4437a3b217c517954e398ca10032ac773b",
+      "workspace_digest": "255c161f6fe8229ff295edf83d901df3937fcc7d1f9cd7c664328465fb178707",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797046639,
+      "commit": "7d5a11b2f6f6e6edb658e8b555d3cb078e586144",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "82f42e2292a9d3a81d752d1dfdb1cc4437a3b217c517954e398ca10032ac773b",
+      "workspace_digest": "47ebbd21bd1da71d0cfcf1cd44df54cfc3ce84b4ac59cd5e6a2d0130d569aebe",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797046641,
+      "commit": "896d15459462efafae553e6a90fbf4d0373b8da6",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "82f42e2292a9d3a81d752d1dfdb1cc4437a3b217c517954e398ca10032ac773b",
+      "workspace_digest": "47ebbd21bd1da71d0cfcf1cd44df54cfc3ce84b4ac59cd5e6a2d0130d569aebe",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797046682,
+      "commit": "26269ed449750f41af6c757a0bba9fdfada00560",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "82f42e2292a9d3a81d752d1dfdb1cc4437a3b217c517954e398ca10032ac773b",
+      "workspace_digest": "47ebbd21bd1da71d0cfcf1cd44df54cfc3ce84b4ac59cd5e6a2d0130d569aebe",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797046683,
+      "commit": "0f9f9a0ce180a05be0e61e8ff7c575bf4fe26504",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "82f42e2292a9d3a81d752d1dfdb1cc4437a3b217c517954e398ca10032ac773b",
+      "workspace_digest": "47ebbd21bd1da71d0cfcf1cd44df54cfc3ce84b4ac59cd5e6a2d0130d569aebe",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797047443,
+      "commit": "8c8d98016c9e33d0adfe1064cd924e5f102bc006",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "00d4053bc14c06a2d9edb44856757171116c8ce86271dd8bb4f68774e8aaf518",
+      "workspace_digest": "c4a9b473738e56b842d3ea3aef2d6cfa3d163f6531231a7a03172ca57aa45a02",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797047445,
+      "commit": "d38bccb3eaebfd2ce2305814072235ace482d162",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "00d4053bc14c06a2d9edb44856757171116c8ce86271dd8bb4f68774e8aaf518",
+      "workspace_digest": "c4a9b473738e56b842d3ea3aef2d6cfa3d163f6531231a7a03172ca57aa45a02",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797050756,
+      "commit": "ec94e5f5589a3d2ec2e20827ce03a1f5a0be2559",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "00d4053bc14c06a2d9edb44856757171116c8ce86271dd8bb4f68774e8aaf518",
+      "workspace_digest": "aa4ad2395f30281de7a472e2621d3be846cbfa384c9250b8b23ddb1b2f62af83",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    },
+    {
+      "timestamp": 1797050756,
+      "commit": "ec94e5f5589a3d2ec2e20827ce03a1f5a0be2559",
+      "contract_digest": "405a52a2c82936cf79ce852df73dd4ae9cdcd53b9c8ac0799c91f901ebe302e0",
+      "execution_digest": "00d4053bc14c06a2d9edb44856757171116c8ce86271dd8bb4f68774e8aaf518",
+      "workspace_digest": "aa4ad2395f30281de7a472e2621d3be846cbfa384c9250b8b23ddb1b2f62af83",
+      "acceptance_input_digest": "a6567617cd07ee7f165bbb2efbde7895a30efbcf2f1ba7184bf67cc3d6454e72",
+      "acceptance_manifest": {
+        "schema_version": 1,
+        "entries": [
+          {
+            "path": "fledge.toml",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0fefd8565d5b3ac1f4a424bd3a9f9aedc9f1176dbf23132afa872a9a9ae50ae5",
+            "entry_digest": "6ee54f7b96e34121aea4195bc67b7c967b05e3edc32bfc03823ecd5b222d0e01",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "specs/omlx/context.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "4319c4720f6cda41bbf4f3e69c866f3e05e7d28df63a5ba3d7f71029e68c8207",
+            "entry_digest": "12f7dd7e35e8a915b3a17eae55f47d7f506bcc5057077103c64191dccc82e1fb",
+            "owners": [
+              "omlx"
+            ]
+          },
+          {
+            "path": "specs/omlx/history/persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "fa19fadda1b43877433b1e6a9c9506262da8c9ad4908210e2d72df3083f66653",
+            "entry_digest": "64c9a43320a4d911be615e39920b1ef053e968e36eaab7b51ef960e0c7539c6b",
+            "owners": [
+              "omlx"
+            ]
+          },
+          {
+            "path": "specs/omlx/history/port-the-model-benchmark-tools-tools-bench-cli-py-tools-bench-models-py-tools-bench-tok-py-from-the-retired-ollama-api.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "0fbebabe763f11ed0b6fa7b36623c8a39229ed82435eb67d609c8b4b66f3cc6d",
+            "entry_digest": "34b76fd02ef5a5187b3f3d9220398df8f50879023e4bf9ac8bb3846436602d77",
+            "owners": [
+              "omlx"
+            ]
+          },
+          {
+            "path": "specs/omlx/history/tob-omlx-usage-records-one-idempotent-daily-usage-row-per-model.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "450a57967e067bee1d754fe0ac6a64b2d96262eaf7a043ff58d91b32a25bcdc0",
+            "entry_digest": "85912037be34ef64f5bc36bd3b5e9775c7d62012effeb356ea758deabe7952a8",
+            "owners": [
+              "omlx"
+            ]
+          },
+          {
+            "path": "specs/omlx/omlx.spec.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "7e7402bfc5c32ea79cb38d283edbc1f6b2e6d34222bf1f656e9f2298bc32dd9d",
+            "entry_digest": "e8034426bd5a5f6734e7d60fc10762ffa36b05182e5015c44a78035bb0d9e441",
+            "owners": [
+              "omlx"
+            ]
+          },
+          {
+            "path": "specs/omlx/requirements.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "772419988bc95bc808614ee7d4589efde380f217a4afb8c2d5e74f15110d32d3",
+            "entry_digest": "51446c2f478e4bed676e57fd89d6d59f758e81b0ab2ab57b25df29b5542c835d",
+            "owners": [
+              "omlx"
+            ]
+          },
+          {
+            "path": "specs/omlx/tasks.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "725df51c2e1f8c6765a25d14622073fc9cd1c1cb7dfb3ec446195e12b934741e",
+            "entry_digest": "4d486738c370206c86ada94a656925672db87b0de6a0f6ddd1881d38259d6a76",
+            "owners": [
+              "omlx"
+            ]
+          },
+          {
+            "path": "specs/omlx/testing.md",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "307a244e570c18f714851a827c7cadd3ec215a8eb7a7d984f7391ae69de71656",
+            "entry_digest": "28689af0c870c4ad1fecf8e36b5afedf9ceb4fc0174522a7adee96d3622b443a",
+            "owners": [
+              "omlx"
+            ]
+          },
+          {
+            "path": "tools/bench_cli.py",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "59396bdad4d11b57fd278df440fc69794a2ffaaefa8c90d103675ad94011b290",
+            "entry_digest": "3723b8cd9a2771fead6d7462f67bdf8620089face3443141305e1b1648782550",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "tools/bench_models.py",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "5c307c5818023a8e8b9bed15c725a97f5714c7cf6d964c7d72bd09ffeb863d22",
+            "entry_digest": "43f889e869a3f65ea8d989a2552f2f44f50e41d83cd7348b340f8100d41d03b1",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "tools/bench_tok.py",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "46af5d6cac06e1d8264dc00fb02ecb1217f897a93d1fb1758da026968618b74d",
+            "entry_digest": "c5f0af68cea204f516e56cadb663d28b490c3f56d2a6266e4f3120a7177879cf",
+            "owners": [
+              "@exact:delivery"
+            ]
+          },
+          {
+            "path": "tools/tests/test_bench_omlx.py",
+            "kind": "file",
+            "mode": 33188,
+            "payload_digest": "838f315161fffd5bc068383e38fe603033791edfdada882d183dcc4734a0edd2",
+            "entry_digest": "b23f22840f092ad82d232126e8652bc4a48446b646375ff7724958d67d0b96c3",
+            "owners": [
+              "@exact:test"
+            ]
+          }
+        ]
+      },
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec omlx",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-omlx-11"
+      ]
+    }
+  ]
+}

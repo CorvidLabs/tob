@@ -1,8 +1,23 @@
 #!/usr/bin/env python3
-"""Benchmark Ollama models: token speed + coding output for Swift/Rust/Chough tasks."""
-import sys, json, time, urllib.request, os
+"""Benchmark oMLX models: token speed + coding output for Swift/Rust/Chough tasks.
 
-URL = "http://localhost:11434/api/generate"
+Uses the oMLX OpenAI-compatible API (default http://127.0.0.1:8000/v1). The
+token numbers are the server's usage fields over the actual generation, never
+an estimate (REQ-omlx-11).
+Usage:
+    python3 tools/bench_models.py [model ...] [--all] [--base-url URL] [--api-key-env NAME]
+"""
+import argparse, os, sys, time, urllib.request
+
+from bench_tok import (
+    DEFAULT_API_KEY_ENV, DEFAULT_BASE_URL, FALLBACK_MODELS, GenResult,
+    build_payload, describe_error, empty_stream_error, make_request, report_line,
+    resolve_api_key,
+    token_label,
+    resolve_models, stream_chunks,
+)
+
+DEFAULT_MODELS = FALLBACK_MODELS
 
 CODE_TASKS = {
     "swift": ("Swift", """
@@ -30,57 +45,73 @@ Return ONLY the Swift code, no markdown fences.
 """),
 }
 
-THINKING = {"glm-4.7-flash", "qwen3.8-128k", "qwen3.8:27b"}
 
-def generate(model, prompt, num_predict=400):
-    if model in THINKING:
-        num_predict = max(num_predict, 900)
-    payload = {"model": model, "messages": [{"role": "user", "content": prompt}],
-               "stream": True, "options": {"num_predict": num_predict, "temperature": 0.2}}
-    req = urllib.request.Request("http://localhost:11434/api/chat",
-                                 data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+def generate(model, prompt, base_url=DEFAULT_BASE_URL, api_key=None, num_predict=400):
+    """One generation. Failures come back in `error`, never as answer text."""
+    payload = build_payload(model, prompt, num_predict=num_predict)
+    req = make_request(base_url, payload, api_key)
     t0 = time.time()
-    chunks = []
     try:
-        with urllib.request.urlopen(req) as r:
-            for line in r:
-                line = line.strip()
-                if not line: continue
-                try: d = json.loads(line)
-                except Exception: continue
-                chunks.append(d.get("message", {}).get("content", ""))
-                if d.get("done"): break
-    except Exception:
-        payload = {"model": model, "prompt": prompt, "stream": True,
-                   "options": {"num_predict": num_predict, "temperature": 0.2}}
-        req = urllib.request.Request(URL, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
-        t0 = time.time()
-        chunks = []
-        with urllib.request.urlopen(req) as r:
-            for line in r:
-                line = line.strip()
-                if not line: continue
-                try: d = json.loads(line)
-                except Exception: continue
-                chunks.append(d.get("response", ""))
-                if d.get("done"): break
+        with urllib.request.urlopen(req, timeout=600) as r:
+            text, usage, timings = stream_chunks(r)
+    except Exception as e:
+        detail = describe_error(e)
+        print(f"  failed in {time.time() - t0:.1f}s: {detail}")
+        return GenResult("", time.time() - t0, None, {"t_first": None, "t_last": t0}, t0, detail)
     dt = time.time() - t0
-    text = "".join(chunks)
-    return text, dt
+    error = None if text else empty_stream_error(usage)
+    return GenResult(text, dt, usage, timings, t0, error)
 
-if __name__ == "__main__":
-    models = sys.argv[1:] or ["glm4:9b"]
-    outdir = "/tmp/tob_model_bench"
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Benchmark oMLX models: token speed + coding output")
+    parser.add_argument("models", nargs="*", default=list(DEFAULT_MODELS))
+    parser.add_argument("--all", action="store_true",
+                        help="bench every model GET /v1/models reports")
+    parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    parser.add_argument("--outdir", default="/tmp/tob_model_bench",
+                        help="where the answer files are written")
+    parser.add_argument("--api-key-env", default=DEFAULT_API_KEY_ENV)
+    args = parser.parse_args()
+    api_key = resolve_api_key(args.api_key_env)
+    models = resolve_models(args.models, args.all, base_url=args.base_url, api_key=api_key)
+    outdir = args.outdir
     os.makedirs(outdir, exist_ok=True)
+    failed = False
     for model in models:
         print(f"\n===== {model} =====")
-        for key,(label,prompt) in CODE_TASKS.items():
-            text, dt = generate(model, prompt)
-            ext = "rs" if key=="rust" else "swift"
-            fname = f"{outdir}/{model.replace(':','_')}_{key}.{ext}"
-            with open(fname,"w") as f: f.write(text)
-            nchars=len(text)
-            print(f"  {label}: {nchars} chars in {dt:.1f}s (~{nchars/max(dt,0.01):.0f} chars/s) -> {fname}")
-        # token speed
-        text, dt = generate(model, "Explain how Swift 6 strict concurrency actors work, with an example. Be thorough.", num_predict=300)
-        print(f"  speed: {len(text)} chars in {dt:.1f}s (~{len(text)/max(dt,0.01):.0f} chars/s)")
+        for key, (label, prompt) in CODE_TASKS.items():
+            res = generate(model, prompt, base_url=args.base_url, api_key=api_key)
+            nchars = len(res.text)
+            ext = "rs" if key == "rust" else "swift"
+            fname = f"{outdir}/{model.replace(':', '_')}_{key}.{ext}"
+            # An artifact file holds model output or nothing. A failure is
+            # printed and counted, never written where a later reader would
+            # take it for an answer.
+            if res.text:
+                with open(fname, "w") as f:
+                    f.write(res.text)
+                where = f" -> {fname}"
+            else:
+                where = " -> no artifact written"
+            if res.error:
+                print(f"  {label}: failed in {res.dt:.1f}s: {res.error}{where}")
+            else:
+                print(report_line(f"  {label}", res.text, res.dt, res.timings, res.usage, res.t0) + where)
+            if res.error or (res.usage or {}).get("completion_tokens") is None:
+                failed = True
+        res = generate(model,
+                       "Explain how Swift 6 strict concurrency actors work, with an example. Be thorough.",
+                       base_url=args.base_url, api_key=api_key, num_predict=300)
+        if res.error:
+            print(f"  speed: failed in {res.dt:.1f}s: {res.error}")
+        else:
+            print(report_line("  speed", res.text, res.dt, res.timings, res.usage, res.t0))
+        if res.error or (res.usage or {}).get("completion_tokens") is None:
+            failed = True
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
