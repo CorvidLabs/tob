@@ -1434,4 +1434,335 @@ extension TobCommandTests {
         // Events exist but not for this actor: honest empty.
         XCTAssertEqual(AgentStatus.log(for: [], ledgerEvents: [verdict], actor: "fable"), "no recorded activity")
     }
+
+    // MARK: - board vocabulary on `tob agent status` + `tob agents` (REQ-core-board-4, TOB-18)
+
+    /// `tob agents` runs the real command the way the CLI runs it — `run()`
+    /// gathers, renders and prints — against a fake `hc` on PATH (two live
+    /// herdr terminals), a temp HOME (no daemon socket: the rune source
+    /// degrades with its honest reason) and a seats file with no cap. The
+    /// board vocabulary (REQ-core-board-4): every agent's state carries the
+    /// shared BoardStatus glyph AND its text label — never the glyph alone,
+    /// never color-only — while the reason and cap lines stay byte-identical
+    /// to the plain report.
+    func testAgentsCommandRealRunRendersBoardGlyphsAndLabelPerAgentState() async throws {
+        let fakeDir = try makeFakeToolDirectory("hc", script: """
+        #!/bin/sh
+        if [ "$1" = "ls" ] && [ "$2" = "--json" ]; then
+          printf '%s\\n' '{"terminals":[{"address":"t1","state":"live","name":"w-one","template":null},{"address":"t2","state":"live","name":"w-two","template":null}]}'
+          exit 0
+        fi
+        printf 'fake-hc: unexpected invocation: %s\\n' "$*" >&2
+        exit 1
+        """)
+        defer { try? FileManager.default.removeItem(at: fakeDir) }
+        let home = try makeTempDirectory("tob-agents-board-home")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let seats = try writeSeatsConfig("tob-agents-board-seats", text: """
+        [seats.qwen4]
+        harness = \"herdr\"
+        template = \"qwen4-worker\"
+        model = \"omlx/Qwen4-35B-A3B-oQ6e-mtp\"
+        provider = \"omlx\"
+        """)
+        defer { try? FileManager.default.removeItem(at: seats.deletingLastPathComponent()) }
+
+        let first = try await withTestEnv([
+            "PATH": "\(fakeDir.path):/usr/bin:/bin",
+            "HOME": home.path,
+            "TOB_SEATS": seats.path,
+        ]) {
+            let command = try AgentsCommand.parseAsRoot([])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agents` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertNil(first.error, "`tob agents` exits 0 with degraded sources, got \(String(describing: first.error))")
+        // The glyph AND the label: `live` maps to the active glyph, and the
+        // state word + name + source ride in the label beside it.
+        XCTAssertTrue(first.stdout.contains("🟢 w-one — live (herdr)"), "the herdr row pairs the glyph with its label, got: \(first.stdout)")
+        XCTAssertTrue(first.stdout.contains("🟢 w-two — live (herdr)"), "the herdr row pairs the glyph with its label, got: \(first.stdout)")
+        // The glyph never stands alone: no bare glyph line, no old bullet row.
+        XCTAssertFalse(first.stdout.contains("●"), "the old plain bullet is replaced by the board glyph, got: \(first.stdout)")
+        // The reason and cap lines are byte-identical to the plain report.
+        XCTAssertTrue(first.stdout.contains("· daemon-rune: the tob daemon is not serving"), "the unavailable source keeps its honest reason line, got: \(first.stdout)")
+        XCTAssertTrue(first.stdout.contains("no cap set ([agents] max_live in the tob config), live 2"), "the cap line is unchanged, got: \(first.stdout)")
+        // Piped stdout carries no ANSI escapes (color disabled).
+        XCTAssertFalse(first.stdout.contains("\u{1B}"), "no color for non-terminal output, got: \(first.stdout)")
+
+        // Rendering the same input twice is byte-identical.
+        let second = try await withTestEnv([
+            "PATH": "\(fakeDir.path):/usr/bin:/bin",
+            "HOME": home.path,
+            "TOB_SEATS": seats.path,
+        ]) {
+            let command = try AgentsCommand.parseAsRoot([])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agents` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertEqual([UInt8](first.stdout.utf8), [UInt8](second.stdout.utf8), "the same live view renders to the same bytes")
+    }
+
+    /// `tob agent status` runs the real roster command against a fake `hc`
+    /// (TOB_HC: two herdr seats, one working one idle) and a fully isolated
+    /// environment. The unified party table's state column carries the shared
+    /// glyph AND the state word; the table's shape (counts, columns, dash for
+    /// a missing rate) is unchanged; two runs are byte-identical.
+    func testAgentStatusRealRunPartyTableRendersGlyphAndLabelPerState() async throws {
+        let fakeHc = try makeFakeToolFile("fake-hc-party", script: """
+        #!/bin/sh
+        if [ "$1" = "ls" ]; then
+          printf '%s\\n' '{"terminals":[{"address":"t1","name":"w-one","agent":"shell","status":"working","cwd":null},{"address":"t2","name":"w-two","agent":"shell","status":"idle","cwd":null}]}'
+          exit 0
+        fi
+        printf 'fake-hc: unexpected invocation: %s\\n' "$*" >&2
+        exit 1
+        """)
+        defer { try? FileManager.default.removeItem(at: fakeHc) }
+        let env = try isolatedAgentStatusEnv("tob-agent-status-board", fakeHc: fakeHc.path, locale: "en_US.UTF-8")
+
+        let first = try await withTestEnv(env) {
+            let command = try Agent.parseAsRoot(["status"])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agent status` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertNil(first.error, "`tob agent status` exits 0, got \(String(describing: first.error))")
+        // The state cell pairs the glyph with the state word — never glyph
+        // alone, never color-only.
+        XCTAssertTrue(first.stdout.contains("🟢 working"), "the working seat carries the active glyph beside its label, got: \(first.stdout)")
+        XCTAssertTrue(first.stdout.contains("⬜ idle"), "the idle seat carries the waiting glyph beside its label, got: \(first.stdout)")
+        // The table's shape is unchanged: the count line and the dash for a
+        // missing rate.
+        XCTAssertTrue(first.stdout.contains("party: 2 live seat(s) (herdr 2, rune 0)"), "the table names the seat count and the backends, got: \(first.stdout)")
+        let tableLines = first.stdout.components(separatedBy: "\n").filter { $0.contains("w-one") || $0.contains("w-two") }
+        XCTAssertTrue(tableLines.allSatisfy { $0.hasSuffix("-") }, "a missing rate still prints a dash, got: \(tableLines)")
+        // Piped stdout carries no ANSI escapes.
+        XCTAssertFalse(first.stdout.contains("\u{1B}"), "no color for non-terminal output, got: \(first.stdout)")
+
+        let second = try await withTestEnv(env) {
+            let command = try Agent.parseAsRoot(["status"])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agent status` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertEqual([UInt8](first.stdout.utf8), [UInt8](second.stdout.utf8), "the same input renders to the same bytes")
+    }
+
+    /// The q-14 lesson (ASCII degradation): under a non-UTF-8 locale the
+    /// party table degrades through `CharacterPanelRenderer.asciiify` like the
+    /// rest of the roster output — the emoji glyphs become `-` and the state
+    /// words still carry the meaning (REQ-core-board-4 never depends on the
+    /// glyph or the color alone).
+    func testAgentStatusAsciiPartyTableDegradesTheGlyphAndKeepsTheLabel() async throws {
+        let fakeHc = try makeFakeToolFile("fake-hc-party-ascii", script: """
+        #!/bin/sh
+        if [ "$1" = "ls" ]; then
+          printf '%s\\n' '{"terminals":[{"address":"t1","name":"w-one","agent":"shell","status":"working","cwd":null}]}'
+          exit 0
+        fi
+        printf 'fake-hc: unexpected invocation: %s\\n' "$*" >&2
+        exit 1
+        """)
+        defer { try? FileManager.default.removeItem(at: fakeHc) }
+        let env = try isolatedAgentStatusEnv("tob-agent-status-board-ascii", fakeHc: fakeHc.path, locale: "C")
+
+        let capture = try await withTestEnv(env) {
+            let command = try Agent.parseAsRoot(["status"])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agent status` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertNil(capture.error, "`tob agent status` exits 0 under LC_ALL=C, got \(String(describing: capture.error))")
+        XCTAssertTrue(capture.stdout.contains("- working"), "the glyph degrades to ASCII and the label keeps the meaning, got: \(capture.stdout)")
+        XCTAssertFalse(capture.stdout.contains("🟢"), "no emoji glyph survives the ASCII degradation, got: \(capture.stdout)")
+        XCTAssertFalse(capture.stdout.contains("\u{1B}"), "no color for non-terminal output, got: \(capture.stdout)")
+    }
+
+    /// AC5 guard: the JSON surface is untouched by the board vocabulary —
+    /// `tob agent <seat> status --json` still prints one sorted-key object
+    /// that decodes as `CharacterPanelJSON` with the same keys and fields.
+    func testAgentStatusJSONOutputKeysUnchangedByTheBoardVocabulary() async throws {
+        let scorecard = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false)
+        var env = try isolatedAgentStatusEnv("tob-agent-status-json-guard", fakeHc: nil, locale: "en_US.UTF-8")
+        // The name-first JSON form drives the flint seat, so the roster must
+        // know it: a seats file with flint beside qwen4.
+        let seats = try writeSeatsConfig("tob-agent-status-json-guard", text: """
+        [seats.qwen4]
+        harness = \"herdr\"
+        template = \"qwen4-worker\"
+        model = \"omlx/Qwen4-35B-A3B-oQ6e-mtp\"
+        provider = \"omlx\"
+
+        [seats.flint]
+        harness = \"herdr\"
+        template = \"flint-worker\"
+        model = \"omlx/flint-oQ4e\"
+        provider = \"omlx\"
+        """)
+        defer { try? FileManager.default.removeItem(at: seats.deletingLastPathComponent()) }
+        env["TOB_SEATS"] = seats.path
+        let capture = try await withTestEnv(env) {
+            let command = try Agent.parseAsRoot(["flint", "status", "--scorecard", scorecard.path, "--json"])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agent status --json` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertNil(capture.error, "the JSON run exits 0, got \(String(describing: capture.error))")
+        let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: Data(capture.stdout.utf8))
+        XCTAssertEqual(payload.characters.count, 1)
+        XCTAssertEqual(payload.characters.first?.name, "flint")
+        XCTAssertNotNil(payload.characters.first?.level)
+        XCTAssertNotNil(payload.characters.first?.xp)
+        XCTAssertNotNil(payload.characters.first?.xpNext)
+        XCTAssertNotNil(payload.characters.first?.sources)
+    }
+
+    // MARK: - board-vocabulary test helpers
+
+    /// Set the given environment variables for `body` (a `nil` value unsets),
+    /// restoring every prior value — set or unset — afterwards.
+    private func withTestEnv<T>(_ vars: [String: String?], _ body: () async throws -> T) async throws -> T {
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
+        for (name, value) in vars {
+            if let prior = getenv(name).map({ String(cString: $0) }) {
+                previouslySet[name] = prior
+            } else {
+                previouslyUnset.append(name)
+            }
+            if let value {
+                setenv(name, value, 1)
+            } else {
+                unsetenv(name)
+            }
+        }
+        defer {
+            for (name, prior) in previouslySet { setenv(name, prior, 1) }
+            for name in previouslyUnset { unsetenv(name) }
+        }
+        return try await body()
+    }
+
+    /// A fresh temp directory for a test to clean up.
+    private func makeTempDirectory(_ label: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(label)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// A temp directory holding one executable fake tool named `name`, so a
+    /// test can put it on PATH (or point TOB_HC at it) in place of the real
+    /// binary. Returns the directory.
+    private func makeFakeToolDirectory(_ name: String, script: String) throws -> URL {
+        let dir = try makeTempDirectory("tob-fake-tool-\(name)")
+        let url = dir.appendingPathComponent(name, isDirectory: false)
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return dir
+    }
+
+    /// One executable fake tool file at a temp path (for TOB_HC), returned as
+    /// the file URL.
+    private func makeFakeToolFile(_ label: String, script: String) throws -> URL {
+        let dir = try makeTempDirectory("tob-fake-tool-file-\(label)")
+        let url = dir.appendingPathComponent("hc", isDirectory: false)
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return url
+    }
+
+    /// A seats file with the given text, in its own temp directory; returns
+    /// the file URL.
+    private func writeSeatsConfig(_ label: String, text: String) throws -> URL {
+        let dir = try makeTempDirectory("tob-seats-\(label)")
+        let url = dir.appendingPathComponent("tob.toml", isDirectory: false)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    /// The fully isolated environment `tob agent status` needs for a
+    /// deterministic run: a temp HOME (no daemon socket), an isolated ledger,
+    /// a closed oMLX port (the probe fails fast), empty quest and character
+    /// stores, a temp workspace (no default scorecards), an xp.toml with no
+    /// name aliases, a one-seat roster, and the fake `hc` via TOB_HC when the
+    /// test supplies one. `locale` sets LC_ALL so the UTF-8/ASCII render
+    /// decision is pinned, not inherited from the test runner.
+    private func isolatedAgentStatusEnv(_ label: String, fakeHc: String?, locale: String) throws -> [String: String] {
+        let home = try makeTempDirectory("tob-agent-status-\(label)-home")
+        let workspace = try makeTempDirectory("tob-agent-status-\(label)-workspace")
+        let configHome = try makeTempDirectory("tob-agent-status-\(label)-config")
+        try "[names]\n".write(to: configHome.appendingPathComponent("xp.toml", isDirectory: false), atomically: true, encoding: .utf8)
+        let quests = try makeTempDirectory("tob-agent-status-\(label)-quests")
+        let characters = try makeTempDirectory("tob-agent-status-\(label)-characters")
+        let ledger = home.appendingPathComponent("ledger", isDirectory: true)
+        let seats = try writeSeatsConfig("tob-agent-status-\(label)", text: """
+        [seats.qwen4]
+        harness = \"herdr\"
+        template = \"qwen4-worker\"
+        model = \"omlx/Qwen4-35B-A3B-oQ6e-mtp\"
+        provider = \"omlx\"
+        """)
+        var env: [String: String] = [
+            "HOME": home.path,
+            "TOB_WORKSPACE": workspace.path,
+            "TOB_CONFIG_HOME": configHome.path,
+            "TOB_LEDGER": ledger.path,
+            "TOB_QUESTS": quests.path,
+            "TOB_CHARACTERS": characters.path,
+            "TOB_OMLX_URL": "http://127.0.0.1:9",
+            "TOB_SEATS": seats.path,
+            "LC_ALL": locale,
+        ]
+        if let fakeHc { env["TOB_HC"] = fakeHc }
+        return env
+    }
 }
