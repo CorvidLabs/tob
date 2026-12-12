@@ -1,0 +1,142 @@
+{
+  "timestamp": 1797095692,
+  "commit": "85add551c45a65b3f624db6c974082ae608498cb",
+  "contract_digest": "920ee5c1e3cf93d140a46afefc5dc9d33afaf01611d006c6a73f94cd16b0d4e9",
+  "execution_digest": "23598135a57d0fd2f528eea94f313f63066a09b1a57fa8699df03dd3a898dedf",
+  "workspace_digest": "169ec1fa39576147497d30205858b781d8d3e65e97d8004fd477978f9605601e",
+  "acceptance_input_digest": "d422a6c61831704eac5b1912090297611696c5dc9e19da54637443bfc038360b",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "INTENT.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f0ed567dc0c543f8472e954c73904ffd43ff6f0918ec088a08b60aec728490a2",
+        "entry_digest": "e9a0d52ded65477cb9b207dd0a5b8dc56b65ad633f8b6d1b1cde489303015b67",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "fledge.toml",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3f9eddf145aa2160bfc2a8eb2cf698fed88979f49a9a8c29574a5d312d9a4ac5",
+        "entry_digest": "346622eb47374d45568e60986834eb539b587f4dc578eaaf786d8bb91518a382",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "hi/tob.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "1a4db5f4badd9cff26ce999812b4c9857d17e476ea728116160aa1a7cb69f2dd",
+        "entry_digest": "d9acbeedc35a4d27b416a0d1d84f9d3f5ce3a8ea046d833d759316fdceb50edf",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "pi-extensions/context-usage.ts",
+        "kind": "missing",
+        "mode": 0,
+        "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "entry_digest": "8caa2eb07efc1f9943074ececaaca050f4da81c94bac6314f58b86ba9e5c5c69",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/pi/context.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "38c6fe78186dd5c972d74ee6371be145d143d7f0baabc0f15c417ee777affdb9",
+        "entry_digest": "cae0cf132b99eaeadcf07e37817ac3d2b9a40c2291b912e75525bc9c2cbaafac",
+        "owners": [
+          "pi"
+        ]
+      },
+      {
+        "path": "specs/pi/history/fix-the-remaining-v0-4-0-review-findings-f4-f11-f12-f14-reproduce-fix-or-write-needs-decision-options-one-finding-per.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ad199f458fb95aae7d8602dc4116c92eea6d2028f208469274d7645782d11f58",
+        "entry_digest": "43209d603372dc13b4bd3986bcaf6e48059fbfa8e5a670bbe9db8929954e7bca",
+        "owners": [
+          "pi"
+        ]
+      },
+      {
+        "path": "specs/pi/history/pi-image-cancels-the-whole-spawned-process-group-on-esc-and-on-timeout-so-every-descendant-of-the-generation-stops.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c07924f20c0ef5519cb7b7f8726fe04fa4df4a792d9fd263e116756ed2037900",
+        "entry_digest": "3013c7537bbc7baba0abfbf8d45f5c239c83e084e01aaba4c55b320d54cd0609",
+        "owners": [
+          "pi"
+        ]
+      },
+      {
+        "path": "specs/pi/history/remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "1a83b760d411361baf28c90eaafff49ec9423010cacbb662f98a3123d74a0f76",
+        "entry_digest": "f1f456257ce8a1c2f0e3831b93c04481692a020146a6df665c5a94bd669a2d70",
+        "owners": [
+          "pi"
+        ]
+      },
+      {
+        "path": "specs/pi/pi.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0a5e714ad1fc8614fbd461e21edc5286d343c70424ee7977437120d9d1b0d66c",
+        "entry_digest": "ff15956d0ac8a18328c0a6e7f858cdc291f167ec0228b6636b8e7c7afdc8a929",
+        "owners": [
+          "pi"
+        ]
+      },
+      {
+        "path": "specs/pi/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "60f803f2794b94a879e9ab49cf00cb26b2caefc2c9091ee0eb1f03b09214e894",
+        "entry_digest": "aac6a444c46a2212d46c9ce02c84400b535f934665b4492841bf153d90a86d5d",
+        "owners": [
+          "pi"
+        ]
+      },
+      {
+        "path": "specs/pi/tasks.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "68b2537b7e02dfaabf0484c66c505672d26f3b036e3e243ad19ca33aff03f7c7",
+        "entry_digest": "35cce568862ac2c5fd439eeb21435098c2dcffcaffd7f516021c68242cf635a8",
+        "owners": [
+          "pi"
+        ]
+      },
+      {
+        "path": "specs/pi/testing.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "93ce56866aa54b3f9668c62bdf376a9c29101be2fa86aeb99c2fb65f4c09b8bb",
+        "entry_digest": "60356894c57f21f0572a9787246da0c02d1afd7cb86b8cc9d1cfeebc392d3f56",
+        "owners": [
+          "pi"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec pi",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": []
+}

@@ -83,10 +83,82 @@ final class TobCommandTests: XCTestCase {
         var list = try QuestList.parseAsRoot([])
         let listed = try captureStdout { try list.run() }
         XCTAssertTrue(listed.contains("blocked: Waiting on Flint"), "list must render the reason, got: \(listed)")
+        XCTAssertTrue(listed.contains("⛔ q-1  quest  blocked  Fix the login bug"), "list must render the blocked quest with its glyph, its status word and its label, got: \(listed)")
 
         var handoffCommand = try QuestHandoff.parseAsRoot([quest.id])
         let printed = try captureStdout { try handoffCommand.run() }
         XCTAssertTrue(printed.contains("blocked: Waiting on Flint"), "handoff must render the reason, got: \(printed)")
+    }
+
+    /// `tob quest list` renders the quest board (TOB-18, REQ-core-board-1): tree
+    /// characters for the subquests (`├──` for every row but the last, `└──` for
+    /// the last), one status glyph per quest **and** the status word in the label
+    /// (the glyph decorates the status, it does not replace it), the blocked
+    /// reason beneath the blocked row, and no ANSI color when stdout is not a
+    /// terminal (the capture runs through a pipe).
+    func testQuestListRendersTheQuestBoardWithGlyphsAndTree() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-quest-board-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let quest = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        try Quest.addSubquest(root: root, questId: quest.id, goal: "Verify the fix", worker: "qwen4")
+        try Quest.addSubquest(root: root, questId: quest.id, goal: "Write the report", worker: "none")
+        try Quest.subDone(root: root, questId: quest.id, subId: "q-1-2")
+        try Quest.newQuest(root: root, goal: "Ship the release")
+        try Quest.block(root: root, id: "q-2", reason: "Waiting on Flint")
+
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+
+        var list = try QuestList.parseAsRoot([])
+        let listed = try captureStdout { try list.run() }
+        // The quest rows: glyph, then the id, kind, status word and goal.
+        XCTAssertTrue(listed.contains("⬜ q-1  quest  waiting  Fix the login bug"), "got: \(listed)")
+        XCTAssertTrue(listed.contains("⛔ q-2  quest  blocked  Ship the release"), "got: \(listed)")
+        // The tree characters: `├──` for the non-last subquest, `└──` for the last,
+        // and the subquest's own status word beside the glyph.
+        XCTAssertTrue(listed.contains("├── ⬜ q-1-1  open  worker: qwen4  Verify the fix"), "got: \(listed)")
+        XCTAssertTrue(listed.contains("└── ✅ q-1-2  done  worker: none  Write the report"), "got: \(listed)")
+        // The blocked reason beneath the blocked row.
+        XCTAssertTrue(listed.contains("    blocked: Waiting on Flint"), "got: \(listed)")
+        // Piped stdout carries no ANSI escapes.
+        XCTAssertFalse(listed.contains("\u{1B}"), "no color for non-terminal output, got: \(listed)")
+    }
+
+    /// The command's color wiring, pinned at function level so it needs no
+    /// terminal (REQ-core-board-2): `QuestList.colorDecision` needs a terminal,
+    /// and `NO_COLOR` present and non-empty turns it off (no-color.org). An unset
+    /// or empty `NO_COLOR` is not a request, so a real terminal still gets color.
+    /// (The old inline check read `NO_COLOR` as "set and empty", which meant a
+    /// terminal never got color at all.)
+    func testQuestListColorDecisionNeedsATerminalAndHonorsNOColor() {
+        XCTAssertTrue(QuestList.colorDecision(isTerminal: true, environment: [:]), "a terminal with no NO_COLOR gets color")
+        XCTAssertTrue(QuestList.colorDecision(isTerminal: true, environment: ["NO_COLOR": ""]), "an empty NO_COLOR is not a request to disable color")
+        XCTAssertFalse(QuestList.colorDecision(isTerminal: true, environment: ["NO_COLOR": "1"]), "NO_COLOR=1 disables color")
+        XCTAssertFalse(QuestList.colorDecision(isTerminal: true, environment: ["NO_COLOR": "0"]), "any non-empty NO_COLOR disables color")
+        XCTAssertFalse(QuestList.colorDecision(isTerminal: false, environment: [:]), "a pipe never gets color")
+        XCTAssertFalse(QuestList.colorDecision(isTerminal: false, environment: ["NO_COLOR": ""]), "a pipe never gets color, NO_COLOR or not")
+        // An unrelated environment variable changes nothing.
+        XCTAssertTrue(QuestList.colorDecision(isTerminal: true, environment: ["TERM": "xterm-256color", "NO_COLOR_OFF": "1"]))
+    }
+
+    /// The wiring itself: the decision the command makes is the `color:` argument
+    /// the renderer takes, so a terminal's decision produces escapes and a pipe's
+    /// decision produces none — the same rows through `BoardRenderer.render`.
+    func testQuestListColorWiringFeedsTheRendererColorFlag() {
+        let rows: [BoardRow] = [BoardRow(label: "q-1  quest  blocked  Fix the login bug", status: .blocked)]
+        let terminalDecision = QuestList.colorDecision(isTerminal: true, environment: [:])
+        let pipeDecision = QuestList.colorDecision(isTerminal: false, environment: [:])
+        XCTAssertTrue(terminalDecision, "the decision a terminal makes is the flag the renderer gets")
+        XCTAssertTrue(BoardRenderer.render(rows: rows, color: terminalDecision).contains("\u{1B}"),
+                      "a terminal decision must reach the renderer as color: true and emit escapes")
+        XCTAssertFalse(BoardRenderer.render(rows: rows, color: pipeDecision).contains("\u{1B}"),
+                       "a pipe decision must reach the renderer as color: false and emit nothing")
+        // The glyph and the status word are in both renders: meaning never depends
+        // on the escapes.
+        XCTAssertTrue(BoardRenderer.render(rows: rows, color: pipeDecision).contains("⛔ q-1  quest  blocked  Fix the login bug"))
     }
 
     /// `tob quest loop <id> --json`: prints the loop snapshot JSON and nothing

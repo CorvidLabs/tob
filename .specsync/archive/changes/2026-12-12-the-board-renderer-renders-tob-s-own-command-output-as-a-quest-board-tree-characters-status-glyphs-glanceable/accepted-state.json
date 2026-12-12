@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable",
+  "slug": "the-board-renderer-renders-tob-s-own-command-output-as-a-quest-board-tree-characters-status-glyphs-glanceable",
+  "title": "The board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
+  "description": "the board renderer renders tob's own command output as a quest board: tree characters, status glyphs, glanceable",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "f7efb459d7772343d3f715f9c16e600713844063",
+  "created_at": 1797059700,
+  "updated_at": 1797098584,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/BoardRenderer.swift",
+    "Sources/tob/Commands/Quest.swift",
+    "Tests/TobKitTests/BoardRendererTests.swift",
+    "Tests/TobKitTests/TobCommandTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob quest list, tob agent status and tob agents view render through one shared board renderer: tree characters (├──/└──), status glyphs (done ✅ / active 🟢 / waiting ⬜ / blocked ⛔), ANSI color only when the terminal supports it and never color-only; every existing output test still passes and the renderer has red-first pins for glyph choice, tree shape, and the no-color path"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

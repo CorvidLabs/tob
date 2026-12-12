@@ -2,13 +2,12 @@
 //
 // tob — CorvidLabs/tob, a local-first agent CLI.
 // macOS 15 is the release platform. Linux builds the same package; Scribe,
-// Plugin and AppState stay macOS-only because they use OSAllocatedUnfairLock.
+// Plugin and Scribe stay macOS-only because they use OSAllocatedUnfairLock.
 //
-// Dependencies are the public Swift packages AppState, Scribe, Plugin, and Cache,
+// Dependencies are the public Swift packages Scribe and Plugin,
 // plus Apple's swift-log. Fetched over HTTPS so a stranger without a
 // GitHub SSH key can build (2026-11-27: HTTPS for tob's deps —
 // an explicit public-repo exception to the SSH-URLs rule; other repos stay SSH).
-//   - AppState        (https://github.com/0xLeif/AppState)
 //   - Scribe          (https://github.com/0xLeif/Scribe)
 //   - Plugin          (https://github.com/0xLeif/Plugin)
 //
@@ -33,14 +32,12 @@ let package = Package(
     dependencies: [
         // Leif's packages and their transitive deps, all by HTTPS URL (Leif, 2026-11-21:
         // never local path deps), each pinned to an exact tag (Leif: tagged versions only).
-        // swift-log (via Scribe) and Cache (via AppState) are listed here so SwiftPM fetches
-        // them over HTTPS too, at the same exact tag; every repo is public, so a build needs
-        // no GitHub SSH key and CI does no insteadOf rewriting.
-        .package(url: "https://github.com/0xLeif/AppState.git", exact: "3.1.0"),
+        // swift-log (via Scribe) is listed here so SwiftPM fetches it over HTTPS
+        // at the same exact tag; every repo is public, so a build needs no
+        // GitHub SSH key and CI does no insteadOf rewriting.
         .package(url: "https://github.com/0xLeif/Scribe.git", exact: "3.1.0"),
         .package(url: "https://github.com/0xLeif/Plugin.git", exact: "3.0.0"),
         .package(url: "https://github.com/apple/swift-log.git", exact: "1.17.2"),
-        .package(url: "https://github.com/0xLeif/Cache.git", exact: "2.1.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2"),
         // Linux has no CryptoKit module. swift-crypto supplies the same SHA256
         // API under `import Crypto`. macOS keeps the system CryptoKit.
@@ -57,9 +54,8 @@ let package = Package(
             name: "TobKit",
             dependencies: [
                 .product(name: "RuneCore", package: "RuneCore"),
-                // Scribe, Plugin and AppState call OSAllocatedUnfairLock, which
-                // is Apple-only. Linux builds the rest of the suite without them.
-                .product(name: "AppState", package: "AppState", condition: .when(platforms: [.macOS])),
+                // Scribe and Plugin call OSAllocatedUnfairLock, which is Apple-only.
+                // Linux builds the rest of the suite without them.
                 .product(name: "Scribe", package: "Scribe", condition: .when(platforms: [.macOS])),
                 .product(name: "Plugin", package: "Plugin", condition: .when(platforms: [.macOS])),
                 .product(name: "Logging", package: "swift-log"),

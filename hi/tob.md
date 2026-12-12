@@ -34,6 +34,7 @@ Source: Leif in a Claude Code session, 2026-11-21, choosing "The agent tool for 
 - **TOB-19**  tob is a CLI first: the experience (guide, onboard, the chough-first workflow) ships in the binary and works on a machine that only installed tob, and tob tells the user when a newer release exists and can update itself.
 - **TOB-20**  The morning sweep turns recorded failure into standing instruction: open process bugs and the week's learned journal posts appear as a 'process lessons in force' block in the morning facts, read by every agent that day.
 - **TOB-21**  tob builds and its tests run on Linux. Features that need macOS, such as speaking aloud and the launchd agents, stay on macOS and say so; everything else runs.
+- **TOB-22**  Inside Pi there is exactly one /context command: the installed pi-context-view extension; the hand-written context-usage.ts duplicate is removed from the repo and from the install task (Leif, pi chat 2026-12-12).
 - **TOB-23**  tob's CLI commands run at their floor on this machine: no avoidable subprocess, network, or framework-startup cost in representative invocations; the four-command latency suite (help, guide models, vault path, omlx status --json) measures 47.8ms sum-of-mins, down from 861ms (-94.4%), with behavior byte-identical
 ## Source 2026-12-09 — control plane (Leif, pi chat)
 
