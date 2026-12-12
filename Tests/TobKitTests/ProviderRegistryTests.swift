@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import TobKit
 
 /// REQ-core-50: provider registry slice 1 — parse/validate/resolve + the
