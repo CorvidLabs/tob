@@ -1378,6 +1378,12 @@ TOB-18 (Leif, pi chat 01a26571 line 1156, merged via #135): the orchestrator's
 hand-rendered quest board — tree characters, status glyphs, glanceable, rebuilt fresh
 from the ledger — is the bar for tob's own terminal output.
 
+### Source
+
+TOB-18 (Leif, pi chat 01a26571 line 1156, merged via #135): the orchestrator's
+hand-rendered quest board — tree characters, status glyphs, glanceable, rebuilt fresh
+from the ledger — is the bar for tob's own terminal output.
+
 ### REQ-core-board-2
 
 The renderer SHALL emit ANSI color only when the caller requests it; the no-color render
@@ -1408,6 +1414,11 @@ not meaning.
 House rule from the board-UI work: never color-only; a plain terminal loses decoration,
 not meaning.
 
+### Source
+
+House rule from the board-UI work: never color-only; a plain terminal loses decoration,
+not meaning.
+
 ### REQ-core-board-3
 
 The board renderer SHALL be a pure function over structured rows: identical input SHALL
@@ -1419,6 +1430,11 @@ I/O.
 - AC1: rendering the same rows twice yields byte-identical output.
 - AC2: the renderer module references no file handles, environment lookups, or terminal
   state (code-review check on Sources/TobKit/BoardRenderer.swift).
+
+### Source
+
+Renderer shared by quest list, agent status and the dashboard quests card (q-18 line);
+purity is what makes one vocabulary safe to reuse.
 
 ### Source
 
