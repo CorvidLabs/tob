@@ -217,7 +217,86 @@
         "pi: REQUIREMENT REQ-pi-7": "cecd16e7fc5023d6d935fc129c3b94920c1743f0b4d61f29275fdd8c37eae2ac",
         "pi: SPEC SECTION Public API": "63888d09ee62a1de84d6c404283493dafd46f892c7458f99a7a855f8dcda1d5c"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797095684,
+      "digest": "920ee5c1e3cf93d140a46afefc5dc9d33afaf01611d006c6a73f94cd16b0d4e9",
+      "note": "relayed=pi chat; decided-by=0xLeif; words=yes let's remove mine; where=pi chat 01a26b24-6dd6-7127-b93d-44bd585ad0a8, message 28, 2026-12-12T16:50:01Z; recorded-by=Qwen4-35B-A3B-oQ6e-mtp (pi session 01a26b24-6dd6-7127-b93d-44bd585ad0a8); note=Re-approval after Leif-authorized send-back ('Send back and fix here (Recommended)', same chat): the Public API delta body now keeps the pre-existing provider-key/masked-401 sentence and carries only normative text. Scope unchanged.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s",
+        "title": "Remove the duplicate /context pi extension: delete pi-extensions/context-usage.ts (TOB-22) and drop it from fledge.toml's install task so pi-context-view is the single /context provider",
+        "description": "remove the duplicate /context pi extension: delete pi-extensions/context-usage.ts (TOB-22) and drop it from fledge.toml's install task so pi-context-view is the single /context provider",
+        "kind": "feature",
+        "affected_specs": [
+          "pi"
+        ],
+        "affected_paths": [
+          "INTENT.md",
+          "fledge.toml",
+          "hi/tob.md",
+          "pi-extensions/context-usage.ts",
+          "specs/pi/pi.spec.md",
+          "specs/pi/requirements.md",
+          "specs/pi/testing.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "After the change: pi-extensions/context-usage.ts no longer exists in the repo; fledge.toml's install task copies only tob.ts and omlx-status.ts into the Pi extensions directory; specs/pi no longer contains REQ-pi-7 or references context-usage.ts (frontmatter files list included); the only /context in Pi comes from the pi-context-view package."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "pi": "8f52e4d9106c26c96f95b3fec05e3481860b6f8c50da3bdc30f84875fa3b0838"
+      },
+      "approved_delta_bases": {
+        "pi: REQUIREMENT REQ-pi-7": "cecd16e7fc5023d6d935fc129c3b94920c1743f0b4d61f29275fdd8c37eae2ac",
+        "pi: SPEC SECTION Public API": "8e4ab36c6f59bf5cca2bed44ac1161d4fa3258bd8bee8e398adecf5bea3cbd73"
+      }
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "remove-the-duplicate-context-pi-extension-delete-pi-extensions-context-usage-ts-tob-22-and-drop-it-from-fledge-toml-s",
+      "actor": "0xLeif",
+      "reason": "The materialized Public API section replaced the pre-existing provider-key/masked-401 sentence (TOB-4) and pulled process notes into the canonical spec; Leif authorized sending the change back to fix the delta body in place (pi chat 01a26b24-6dd6-7127-b93d-44bd585ad0a8, 'Send back and fix here (Recommended)', 2026-12-12).",
+      "timestamp": 1797095640,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 5,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "pi",
+          "operation": "removed",
+          "target": "requirement",
+          "key": "REQ-pi-7",
+          "content": "The `/context` and `/usage` requirement is removed together with its\nimplementation, `pi-extensions/context-usage.ts`. Two extensions registered\nthe same `/context` command in Pi; Leif chose to keep the third-party\n`pi-context-view` package and remove the in-repo duplicate. The `/usage`\nalias dies with the file and is not replaced.\n\n### Acceptance Criteria\n\n- AC1: `pi-extensions/context-usage.ts` does not exist in the repository, and\n  `fledge.toml`'s install task copies only `tob.ts` and `omlx-status.ts` into\n  the Pi extensions directory.\n- AC2: `specs/pi` contains no REQ-pi-7 and no reference to `context-usage.ts`\n  (including the `pi.spec.md` files list and the testing coverage rows).\n- AC3: the only `/context` in Pi comes from the `pi-context-view` package,\n  which this repo neither ships nor specs.\n\n### Source\n\nTOB-22 (`hi/tob.md`): Leif, pi chat\n01a26b24-6dd6-7127-b93d-44bd585ad0a8 message 28, 2026-12-12, \"yes let's\nremove mine\" — recorded through `chough change approve` with his words and\ncitation.",
+          "previous_content": "`/context` and `/usage` SHALL show how much of the active model's context window the\ncurrent Pi session uses: `<provider>/<model>` name, a 24-cell `█`/`░` bar, the\npercentage, and `<used> of <window> used, <left> left` (sizes abbreviated M/k). When\nusage is unknown it SHALL say so with the hint that it appears after the next reply\n(e.g. right after `/compact`). The bar is styled `warning` at ≥ 85 % usage, `info`\nbelow. Session-wide token totals stay in Pi's built-in `/session`.\n\nAcceptance criteria:\n- Mid-session: the notify shows the model id, a sensible percent, and matching used/left\n  numbers.\n- Freshly compacted session: the \"usage shows after the next reply\" message."
+        },
+        {
+          "module": "pi",
+          "operation": "modified",
+          "target": "section",
+          "key": "Public API",
+          "content": "Pi's `/context` command is supplied by the user-installed `pi-context-view`\npackage, which this module neither ships nor specs; the module ships no\n`/context` or `/usage` extension and the absence of a `/context` requirement\nis deliberate (TOB-22).\n\nThe rest of the prose that names `context-usage.ts` (the requirements intro\nparagraph and the install-path constraint in `specs/pi/requirements.md`) is\nupdated as declared build work on `specs/pi/`, alongside the frontmatter —\ndeltas cannot reach it.\n\nBuild work on `specs/pi/` (declared affected paths, same pattern as the\n2026-11-22 tob-vault change):\n\n- `specs/pi/requirements.md` intro: drop `context-usage.ts` from the extension\n  list; add one sentence that Pi's `/context` comes from the user-installed\n  `pi-context-view` package, which this module neither ships nor specs\n  (TOB-22) — the absence is deliberate.\n- `specs/pi/requirements.md` Constraints, install-path bullet: the live\n  extensions are `tob.ts` and `omlx-status.ts` only.\n- `specs/pi/testing.md`: drop the REQ-pi-7 coverage row, the `/context`\n  manual-QA checkbox, and the REQ-pi-7 gap entry; the coverage range becomes\n  `REQ-pi-1` … `REQ-pi-6`.",
+          "previous_content": "A provider key SHALL be storable by a command (never only via argv), and a 401 SHALL\nreport a masked key so no secret reaches output (TOB-4)."
+        }
+      ],
+      "applied_modules": [
+        "pi"
+      ]
+    }
+  ]
 }
