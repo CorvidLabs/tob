@@ -156,3 +156,16 @@ that line.
 - No `chough cases` file was bound and no Chough session was opened or advanced:
   `chough next` reports no open session in this checkout, and starting a lifecycle
   is not this worker's call.
+
+(Orchestrator follow-up, same day: the cases file WAS bound afterwards —
+`.chough/cases/core.board-renderer.cases.toml`, both cases run passed at local —
+and the docs artifacts WERE added in round 2. See the Requirement evidence table
+below.)
+
+## Requirement evidence
+
+| REQ | Evidence |
+|---|---|
+| REQ-core-board-1 | BoardRendererTests 9 pins green + TobCommandTests quest-board pins green (swift test 789 tests / 1 skipped / 0 failures, exit 0 at 11c20269 clean tree, 2026-12-12; re-run green in the orchestrator checkout after merge); real `tob quest list` exit 0 with tree characters ├──/└──/│ and glyph beside each label, status word present in every row. Case TC-core-board-renderer-pins run passed (observation 2026-12-12-tc-core-board-renderer-pins) |
+| REQ-core-board-2 | no-color render has zero ANSI escapes; color render differs only by escapes — byte-exact golden, mutation-checked (31→33 fails it, reverted); QuestList.colorDecision(isTerminal:environment:) pinned (terminal+no NO_COLOR true, NO_COLOR non-empty false, pipe false) and its result feeds BoardRenderer.render. Case TC-core-board-quest-list-command run passed |
+| REQ-core-board-3 | two renders byte-identical (determinism pin); BoardRenderer.swift performs no file/env/terminal I/O (pure — second-family review pass, /tmp/q181-rescue/REVIEW-glm53.md) |
