@@ -78,6 +78,76 @@ expression, evaluated on its own: unset → false, empty → true, `"1"` → fal
 No live-pty experiment was used to decide this; the renderer's `color:` flag and the
 decision's pure half carry the pins.
 
+## Run log, round 2 — the review BLOCK's findings, at `11c20269`
+
+Review came back BLOCK. Fixed on `q18-board-renderer`; every row below names the
+command, its raw summary line and its exit code, at `11c20269` with a clean tree.
+
+- `swift test` (full, unfiltered) — **789 tests, 1 skipped, 0 failures in
+  147.595 s**, exit **0**. The suite-level line for this round (789, one more
+  than round 1: the new color-wiring pin).
+- `fledge run lint` → `python3 tools/lint_limits.py` — **"lint: clean — every
+  file under 800 lines, every function at complexity 15 or under"**, exit
+  **0**.
+- `swift test --filter BoardRendererTests` — **9 tests, 0 failures**, exit 0
+  (supporting observation).
+- `swift test --filter TobCommandTests` — the quest pins plus the two color
+  pins, exit 0 (supporting observation).
+- The real binary again, `.build/debug/tob quest list`, exit **0**, zero `\033`
+  bytes piped, and the status word back in both row shapes:
+
+  ```
+  ⬜ q-1  quest  waiting  Fix the login bug
+  ├── ⬜ q-1-1  open  worker: qwen4  Verify the fix
+  └── ✅ q-1-2  done  worker: none  Write the report
+  ⛔ q-2  quest  blocked  Ship the release
+      blocked: Waiting on Flint
+  ```
+
+### What each finding became
+
+1. **HIGH — the status word is back.** A quest row is `id  kind  STATUS  goal`,
+   a subquest row is `id  STATUS  worker: X  goal` (`Quest.swift`). The glyph
+   decorates the status, it does not replace it, so REQ-core-board-1's "meaning
+   never depends on color" holds for a terminal without the emoji and for a grep
+   on `blocked`/`open`/`done`. The command pins now read the new labels
+   (`⬜ q-1  quest  waiting  Fix the login bug`,
+   `├── ⬜ q-1-1  open  worker: qwen4  Verify the fix`, …).
+2. **Docs artifacts.** `changelog.d/2026-12-12-quest-list-renders-as-a-board.md`
+   and the README's `tob quest <…>` row now describe the board, the status word
+   and the `NO_COLOR` rule. (`docs/QUEST.md` prints no `quest list` sample, so
+   nothing there went stale.)
+3. **Color wiring pinned.** `QuestList.colorDecision(isTerminal:environment:)`
+   holds the whole decision minus the terminal probe and the environment read,
+   and its result *is* the `color:` argument `BoardRenderer.render` takes.
+   `testQuestListColorDecisionNeedsATerminalAndHonorsNOColor` pins it at
+   function level — terminal + no `NO_COLOR` → true, `NO_COLOR` present and
+   non-empty → false, a pipe → false either way, and an unrelated
+   environment key changes nothing. `testQuestListColorWiringFeedsTheRenderer-
+   ColorFlag` feeds that decision to the renderer and asserts escapes appear on
+   the terminal side and never on the pipe side, with the glyph and the status
+   word in both. No terminal is opened in any of it.
+4. **The tautology is gone.** `testColorFlagAddsStatusColorsToLabels` no longer
+   counts resets against the codes it just counted; it compares one color render
+   to a byte-exact golden (`expectedColor`, written as explicit escapes) as both
+   a `String` and a `[UInt8]`. The pin bites: flipping one escape byte in the
+   golden (`31` → `33`) fails it with two XCTAssertEqual failures, verified and
+   then reverted.
+5. **The comment matched the code.** The note line sits four spaces past the
+   row's own tree prefix — under a child row's label, two columns right of a
+   top-level row's. The comment says that now; the behavior did not change.
+6. **Spec mapping and the change id were not touched.**
+
+### A note on the round-2 test run
+
+The first full `swift test` of this round hit the 700 s wall inside
+`ComfyUITests.testHistoryExecutionErrorReportsTheFailure`, a pure JSON-parsing
+test with no I/O. The box was the cause: load average 9.5 with ten stale
+`xctest` processes from other checkouts, two of them orphans of this checkout's
+own earlier runs. After killing this checkout's two orphans the same suite ran
+to green in 147.6 s, exit 0. No test was skipped, retried or filtered to get
+that line.
+
 ## Not done here (out of this dispatch's scope)
 
 - `tob agent status` and `tob agents view` still render their own way (q-18-3).
