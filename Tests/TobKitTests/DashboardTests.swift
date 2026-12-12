@@ -692,4 +692,77 @@ final class DashboardTests: XCTestCase {
         XCTAssertTrue(DashboardRenderer.html(trendOnly).contains("class='row r1 r4'"))
         XCTAssertTrue(DashboardRenderer.html(DashboardSnapshot()).contains("class='row r1'"))
     }
+
+    /// Review F3: the tracks the function names are the tracks the stylesheet
+    /// carries, and five is the ceiling. Past it the function refuses rather
+    /// than quietly answering ` r5` for a row the stylesheet cannot lay out.
+    func testDashboardRowTracksNamesOnlyTheTracksTheStylesheetCarries() {
+        XCTAssertEqual(dashboardRowTracks(cards: 3), "", "the page's own three-track row asks for nothing")
+        XCTAssertEqual(dashboardRowTracks(cards: 4), " r4")
+        XCTAssertEqual(dashboardRowTracks(cards: 5), " r5")
+        XCTAssertEqual(dashboardRowTracks(cards: 6 - 1), " r5", "the ceiling is five")
+    }
+
+    /// Review F1: the ledger is shared, so a seat's hover count is the events
+    /// it is paid from — never the whole ledger behind every seat's XP.
+    func testPartyCardCountsOnlyTheEventsThisSeatIsPaidFrom() throws {
+        let awarded = (1...2).map { i in
+            "{\"role\":\"worker\",\"task\":\"q-13-4-\(i)\",\"ts\":\"2026-12-11T10:00:0\(i)Z\",\"scores\":{\"chough\":80}}"
+        }
+        let (root, env, _, _) = try partyFixture(
+            seats: [
+                ("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp"),
+                ("bonsai", "omlx/Ternary-Bonsai-2.5-27B-mlx-2bit"),
+            ],
+            scorecards: ["qwen4": awarded],
+            usage: [usageLine("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 409_420, seconds: 4_344.57, tps: 94.237)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let home = URL(fileURLWithPath: root.path, isDirectory: true)
+        let book = EvidenceLedger(env: env["TOB_LEDGER"], home: home)
+        try book.recordCompletion(actor: "qwen4", workItem: "q-13-4-a", claim: "done", evidence: "a")
+        try book.recordCompletion(actor: "qwen4", workItem: "q-13-4-b", claim: "done", evidence: "b")
+        try book.recordCompletion(actor: "bonsai", workItem: "q-13-4-c", claim: "done", evidence: "c")
+        let party = DashboardCollector.party(env: env)
+        let qwen = try XCTUnwrap(party.members.first { $0.name == "qwen4" })
+        let bonsai = try XCTUnwrap(party.members.first { $0.name == "bonsai" })
+        XCTAssertEqual(
+            qwen.rows, awarded.count + 2,
+            "two of qwen4's own events plus its two scorecard rows, not the ledger's three: \(qwen.rows)")
+        XCTAssertEqual(bonsai.rows, 1, "bonsai is paid from its own one event, not the ledger's three")
+        XCTAssertNotEqual(qwen.rows, bonsai.rows, "the seats no longer share one inflated provenance number")
+        let card = dashboardPartyCard(party)
+        XCTAssertTrue(card.contains("4 evidence rows"), "qwen4's hover title carries its own four: \(card)")
+        XCTAssertTrue(card.contains("1 evidence row ·"), "bonsai's hover title carries its own one: \(card)")
+        XCTAssertFalse(card.contains("5 evidence rows"), "the whole ledger is not behind qwen4's XP: \(card)")
+        XCTAssertFalse(card.contains("3 evidence rows"), "the whole ledger is not behind bonsai's XP: \(card)")
+    }
+
+    /// Review F5: the card pays XP from the ledger, so it checks the hash chain
+    /// the way `tob agent status` does and marks an unverified one instead of
+    /// paying silently.
+    func testPartyCardMarksAnUnverifiedLedgerChainTheWayThePanelDoes() throws {
+        let (root, env, ledger, _) = try partyFixture(
+            seats: [("qwen4", "omlx/Qwen4-35B-A3B-oQ6e-mtp")],
+            usage: [usageLine("2026-12-11", "Qwen4-35B-A3B-oQ6e-mtp", completion: 409_420, seconds: 4_344.57, tps: 94.237)])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let home = URL(fileURLWithPath: root.path, isDirectory: true)
+        let book = EvidenceLedger(env: env["TOB_LEDGER"], home: home)
+        try book.recordCompletion(actor: "qwen4", workItem: "q-13-4-a", claim: "done", evidence: "a")
+        let honest = DashboardCollector.party(env: env)
+        XCTAssertEqual(honest.ledgerVerified, true, "an untouched chain verifies")
+        XCTAssertFalse(dashboardPartyCard(honest).contains("unverified"), "nothing to mark on a verified ledger")
+        // Edit the last row and leave the stored head alone: the chain the card
+        // pays from would no longer hold, and the panel would call it unverified.
+        let events = ledger.appendingPathComponent("events.jsonl")
+        var lines = try String(contentsOf: events, encoding: .utf8).split(separator: "\n").map(String.init)
+        let last = lines.count - 1
+        lines[last] = lines[last].replacingOccurrences(of: "\"q-13-4-a\"", with: "\"q-13-4-z\"")
+        try lines.joined(separator: "\n").write(to: events, atomically: true, encoding: .utf8)
+        let tampered = DashboardCollector.party(env: env)
+        XCTAssertEqual(tampered.ledgerVerified, false, "the chain no longer verifies")
+        XCTAssertEqual(tampered.members.count, 1, "a tampered chain still pays: the events are not erased")
+        XCTAssertTrue(
+            dashboardPartyCard(tampered).contains("hash chain is unverified"),
+            "the card marks what the panel would mark: \(dashboardPartyCard(tampered))")
+    }
 }

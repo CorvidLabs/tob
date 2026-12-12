@@ -106,15 +106,22 @@ public struct DashboardParty: Sendable, Equatable {
     /// True when the evidence ledger could not be read at all. The card says so
     /// rather than paying every seat nothing as if the ledger were empty.
     public var ledgerUnreadable: Bool
+    /// Whether the ledger's hash chain verified, checked the same way
+    /// `tob agent status` checks it. `nil` only when the ledger could not be
+    /// read, in which case there is no chain to check. A ledger that pays XP
+    /// from a chain the panel would call unverified says so on the card.
+    public var ledgerVerified: Bool?
 
     public init(
         day: String = "", members: [DashboardPartyMember] = [],
-        rates: [DashboardPartyModelRate] = [], ledgerUnreadable: Bool = false
+        rates: [DashboardPartyModelRate] = [], ledgerUnreadable: Bool = false,
+        ledgerVerified: Bool? = nil
     ) {
         self.day = day
         self.members = members
         self.rates = rates
         self.ledgerUnreadable = ledgerUnreadable
+        self.ledgerVerified = ledgerVerified
     }
 }
 
@@ -194,9 +201,19 @@ func dashboardPartyModelLabel(_ id: String) -> String {
  * class, never an inline style: an inline `grid-template-columns` beats the
  * `@media (max-width:900px)` stacking rule whatever the selector. The
  * stylesheet carries `.r4` and `.r5`, so five cards is what it can hold.
+ *
+ * Past five there is no track to ask for, and quietly answering ` r5` would let
+ * a sixth card wrap into an implicit grid row with nothing to notice it. The
+ * card count in `DashboardRenderer.html` is fixed by code, not by data, so this
+ * can only fire after an edit that adds a card to the row — and the page is
+ * rendered in the test suite, which fails first.
  */
 func dashboardRowTracks(cards: Int) -> String {
-    cards >= 5 ? " r5" : (cards == 4 ? " r4" : "")
+    precondition(
+        cards <= 5,
+        "dashboardRowTracks has no track past five cards (asked for \(cards)): add .r6 to the stylesheet and name it in the @media (max-width:900px) stacking rule before adding a card to the first row"
+    )
+    return cards >= 5 ? " r5" : (cards == 4 ? " r4" : "")
 }
 
 /**
@@ -231,9 +248,16 @@ public func dashboardPartyCard(_ party: DashboardParty) -> String {
             + "<td>\(DashboardRenderer.f(r.tokPerSecond, 1))</td></tr>"
     }
     models += "</table>"
-    let ledger = party.ledgerUnreadable ? " · the ledger could not be read, its awards are not counted" : ""
+    let ledgerNote: String
+    if party.ledgerUnreadable {
+        ledgerNote = " · the ledger could not be read, its awards are not counted"
+    } else if party.ledgerVerified == false {
+        ledgerNote = " · the ledger's hash chain is unverified, its awards are counted anyway"
+    } else {
+        ledgerNote = ""
+    }
     let rule = "<div class=cap>\(esc(day)) · xp = scorecard + ledger awards, not the panel's live bars"
-        + " · tok/s = tokens ÷ gen seconds\(ledger)</div>"
+        + " · tok/s = tokens ÷ gen seconds\(ledgerNote)</div>"
     return "<div class=card><h2>Party <span title='\(esc(party.day)) · the newest recorded day'>\(esc(day))</span></h2>"
         + "\(seats)\(models)\(rule)</div>"
 }
@@ -279,8 +303,15 @@ extension DashboardCollector {
         }
         var ledgerEvents: [EvidenceLedgerEvent] = []
         var ledgerUnreadable = false
+        var ledgerVerified: Bool?
         do {
-            ledgerEvents = try EvidenceLedger(env: env["TOB_LEDGER"], home: home).loadEvents()
+            let ledger = EvidenceLedger(env: env["TOB_LEDGER"], home: home)
+            ledgerEvents = try ledger.loadEvents()
+            // The card pays XP from this ledger, so it checks the chain the way
+            // `tob agent status` does instead of assuming it holds. Load and
+            // verify stay separate: a tampered chain still pays, and the card
+            // must mark it rather than erase the events (the panel's rule).
+            ledgerVerified = (try? ledger.verify()) != nil
         } catch {
             ledgerUnreadable = true
         }
@@ -294,6 +325,14 @@ extension DashboardCollector {
         for character in characters {
             var names = [character.id]
             names += xp.names.keys.sorted().filter { xp.resolveName($0) == character.id }
+            // The events this character is paid from, and only those: the ledger
+            // is shared, so its whole row count behind one seat's XP would be a
+            // provenance claim the card cannot support. The actor rule is the
+            // scorecard's own — a live seat's raw name is itself, anything else
+            // goes through the [names] map (CharacterScorecard.resolvedActor).
+            let ownLedgerEvents = ledgerEvents.filter { event in
+                (liveSeats.contains(event.actor) ? event.actor : xp.resolveName(event.actor)) == character.id
+            }.count
             var rows: [ScorecardRow] = []
             for name in names {
                 let url = evidence.appendingPathComponent("\(name)-scores.jsonl", isDirectory: false)
@@ -304,20 +343,22 @@ extension DashboardCollector {
                 character: character, rows: rows,
                 source: CharacterSource(
                     scorecardPath: scorecard.path, rowCount: rows.count, ledgerPath: ledgerURL,
-                    ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerUnreadable ? false : nil),
+                    ledgerRowCount: ledgerEvents.count, ledgerVerified: ledgerUnreadable ? false : ledgerVerified),
                 config: .default, ledgerEvents: ledgerEvents, xpSources: xp, liveSeats: liveSeats)
             let rate = dashboardPartyRate(for: character.modelId, in: recorded)
                 ?? DashboardPartyModelRate(model: character.modelId, completionTokens: 0, generationSeconds: 0, recorded: false)
             members.append(
                 DashboardPartyMember(
                     name: state.name, level: state.level, xp: state.xp, xpNext: state.xpNext,
-                    model: character.modelId, rows: rows.count + ledgerEvents.count, rate: rate))
+                    model: character.modelId, rows: rows.count + ownLedgerEvents, rate: rate))
         }
         var rates = recorded
         for m in members where !m.rate.recorded && !rates.contains(where: { $0.model == m.rate.model }) {
             rates.append(m.rate)
         }
         rates.sort { ($0.tokPerSecond, $0.model) > ($1.tokPerSecond, $1.model) }
-        return DashboardParty(day: day, members: members, rates: rates, ledgerUnreadable: ledgerUnreadable)
+        return DashboardParty(
+            day: day, members: members, rates: rates,
+            ledgerUnreadable: ledgerUnreadable, ledgerVerified: ledgerUnreadable ? false : ledgerVerified)
     }
 }

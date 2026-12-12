@@ -34,7 +34,10 @@
   an empty history and against an empty roster (no card, page still builds).
 - **Where the code lives**: `Sources/TobKit/DashboardParty.swift` owns the
   party's collection and the card markup; `Sources/TobKit/Dashboard.swift`
-  gained the snapshot field, the collect read, the card call and the first
-  row's track class (4 lines added), and stays under the repository's 800-line
-  file ceiling at 799. Six new pins in `DashboardTests` (32 in the suite, up
-  from 26).
+  gained the snapshot field, the collect read, the card call, the first row's
+  track class and the stylesheet's two tracks (11 lines added, 7 removed), and
+  stays under the repository's 800-line file ceiling at 799. Five new pins in
+  `DashboardTests` (32 in the suite, up from 27; one pre-existing media-rule pin
+  updated). The review round added three more, taking the suite to 35: one seat's
+  provenance is its own events, an unverified ledger chain is marked, and the
+  row's track names are pinned to the tracks the stylesheet carries.
