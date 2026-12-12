@@ -45,7 +45,8 @@ backend shipped here.
 speak`, `tob env`, `tob projects`, `tob log`. **Needs the rest of the stack**
 (and says so in a plain message when it's missing): image generation wants a
 local ComfyUI or diffusers install, agent orchestration uses
-[Herdr](https://herdr.dev/) or the rune backend in this repo, plus the
+[Herdr](https://herdr.dev/) or the rune backend in this repo (the daemon is
+the exception — scheduled jobs always use Herdr), plus the
 [chough](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
@@ -99,7 +100,8 @@ provider check; the seat defaults assume oMLX model ids). Install
 uses rune. The seats `tob onboard` writes reference oMLX model
 ids (`GLM-5.3-Flash-oQ4e-mtp`, `Qwen4-35B-A3B-oQ6e-mtp`, `Ternary-Bonsai-2.5-27B-mlx-2bit`) with
 harness `herdr`. Edit `~/.config/tob/tob.toml` to match your own models and
-harness. Without a running model server, `tob onboard` cannot finish.
+harness. Without a running model server — or without `hc` (onboard's doctor
+still requires Herdr today) — `tob onboard` cannot finish.
 
 With nothing but the binary, try the standalone verbs first — no oMLX, no hc:
 
@@ -144,7 +146,7 @@ against the five-minute budget.
 | Agent terminals | [Herdr](https://herdr.dev/) (`hc` on your PATH) | `tob hc ls` |
 | Image generation | the Python backend in `tools/image-gen.py` (models download on first use) | `tob image list-models` |
 | Image → 3D | a local [ComfyUI](docs/COMFYUI.md) server on `:8188` | `tob image 3d <file>` |
-| Daemon | a configured seat. Herdr if `hc` is installed, otherwise the rune backend in this repo | `tob daemon status` |
+| Daemon | a configured seat; scheduled jobs run through [Herdr](https://herdr.dev/) (`hc` on your PATH). The daemon also hosts conductor rune sessions | `tob daemon status` |
 | Voice | macOS `say` (built in); Kokoro-82M for `generate` | `tob voice speak "hi"` |
 | oMLX status | a local oMLX server on `127.0.0.1:8000` | `tob omlx status` |
 | Live dashboard | same server; keeps a page rebuilt every minute | `tob dashboard install` |
