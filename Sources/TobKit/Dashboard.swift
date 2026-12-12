@@ -31,14 +31,9 @@ public func dashboardTeamMembers(from roster: TeamRoster) -> [DashboardTeamMembe
     roster.members.map(DashboardTeamMember.init)
 }
 
-/// The team the dashboard renders: the loaded roster (`team.toml` in the tob
-/// config directory, the shipped default when the file is missing) — not a
-/// hardcoded constant (the approved change moved the roster into the config
-/// file). A computed symbol kept so existing call sites compile: the render
-/// entry points (`DashboardRenderer.html`, `DashboardCollector.collect`)
-/// take an explicit roster, and `tob dashboard` refuses a malformed file
-/// before rendering (`DashboardDefaults.buildOnce` loads through the throwing
-/// `TeamRoster.load`), so this fallback only ever answers direct
+/// The loaded roster (`team.toml`, or the shipped default), not a hardcoded
+/// constant. Render takes an explicit roster, and `tob dashboard` refuses a
+/// malformed file before rendering, so this fallback only answers direct
 /// compatibility calls.
 public var dashboardTeam: [DashboardTeamMember] {
     dashboardTeamMembers(
