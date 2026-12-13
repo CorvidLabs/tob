@@ -95,3 +95,26 @@ definition approval (`approval_valid false`, evidence add refused
 in `tasks.md` for the orchestrator/Leif's scope-correction flow. The reviewer
 (readonly) did not run the suite or a live `tob update`; the rows above are
 from commands this worker ran at `41d8d24`.
+
+## Review round 2 evidence (2026-12-13, glm53 PASS + three minors)
+
+Red first: 3 pins seen failing at runtime against the pre-fix behavior —
+wrong-arch (x86_64 cputype) installed instead of refusing, the raw
+`NSCocoaErrorDomain Code=513` escaped the unwrapped staging copy, and the
+bad-seam passive hint path was silent — then implemented.
+
+After the fix: `swift test --filter SelfUpdateTests` — 29 executed, 0
+failures, exit 0. Full suite: `swift test` — 845 executed, 0 failures, 1
+skipped (the pre-existing Darwin-only RawHTTP fixture skip), exit 0. Lint:
+`python3 tools/lint_limits.py` exit 0.
+
+Real path: `TOB_UPDATE_API_BASE=https://evil.example tob --version` →
+"tob: update hint disabled — configuration refused: TOB_UPDATE_API_BASE is
+the test seam and accepts loopback http(s) URLs only (127.0.0.1, localhost,
+::1) — got https://evil.example" on stderr, `0.6.0` on stdout, exit 0 (the
+hint stays non-blocking; stdout stays parseable); a valid loopback seam
+offline stays silent (no note).
+
+Note for the record: `removeItem` is recursive, so a stale non-empty
+`tob.prev` directory is cleared by the retention step (self-healing, not a
+failure); the mapped-refusal pin uses a read-only install directory instead.
