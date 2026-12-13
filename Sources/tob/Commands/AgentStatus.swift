@@ -4,6 +4,11 @@
 import ArgumentParser
 import Foundation
 import TobKit
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 struct AgentStatus: AsyncParsableCommand {
     /// The default scorecards' directory, relative to the tob workspace
@@ -411,7 +416,22 @@ struct AgentStatus: AsyncParsableCommand {
         }
         let seats = herdrSeats + runeSeats
         guard !seats.isEmpty else { return text }
-        return text + renderPartyTable(seats)
+        let table = renderPartyTable(seats, color: Self.colorForOutput(ascii: rosterAscii))
+        return text + (rosterAscii ? CharacterPanelRenderer.asciiify(table) : table)
+    }
+
+    /// Color when stdout is a terminal and `NO_COLOR` does not turn it off,
+    /// and never under the ASCII degradation (`--ascii` / non-UTF-8 locale):
+    /// the q-14 contract keeps the ascii path free of ANSI (asciiify passes
+    /// 0x1B through), so the ascii decision folds in at the shared seam
+    /// `BoardRenderer.commandColorDecision`; only the terminal probe lives here.
+    private static func colorForOutput(ascii: Bool) -> Bool {
+        #if canImport(Darwin) || canImport(Glibc)
+        let terminal = isatty(STDOUT_FILENO) != 0
+        #else
+        let terminal = false
+        #endif
+        return BoardRenderer.commandColorDecision(isTerminal: terminal, ascii: ascii, environment: ProcessInfo.processInfo.environment)
     }
 
     /// The unified party table rows (REQ-core-54): herdr rows from the hc ls

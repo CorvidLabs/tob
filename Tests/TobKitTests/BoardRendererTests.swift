@@ -199,4 +199,85 @@ final class BoardRendererTests: XCTestCase {
         XCTAssertEqual(BoardRenderer.render(rows: [], color: false), "")
         XCTAssertEqual(BoardRenderer.render(rows: [BoardRow(label: "q-1", status: .done)], color: false), "✅ q-1")
     }
+
+    // MARK: - the agent-state vocabulary (REQ-core-board-4, TOB-18)
+
+    /// Every agent-state word the backends report maps onto the board status
+    /// it names (AC1): working/live/busy/running are active, idle/waiting/open
+    /// wait, done/finished are done, blocked/error/failed/stopped/interrupted
+    /// are blocked. The match is case-insensitive — the backends vary.
+    func testAgentStateWordsMapOntoTheSharedVocabulary() {
+        XCTAssertEqual(BoardStatus.agentState("working"), .active)
+        XCTAssertEqual(BoardStatus.agentState("live"), .active)
+        XCTAssertEqual(BoardStatus.agentState("busy"), .active)
+        XCTAssertEqual(BoardStatus.agentState("running"), .active)
+        XCTAssertEqual(BoardStatus.agentState("idle"), .waiting)
+        XCTAssertEqual(BoardStatus.agentState("waiting"), .waiting)
+        XCTAssertEqual(BoardStatus.agentState("open"), .waiting)
+        XCTAssertEqual(BoardStatus.agentState("done"), .done)
+        XCTAssertEqual(BoardStatus.agentState("finished"), .done)
+        XCTAssertEqual(BoardStatus.agentState("blocked"), .blocked)
+        XCTAssertEqual(BoardStatus.agentState("error"), .blocked)
+        XCTAssertEqual(BoardStatus.agentState("failed"), .blocked)
+        XCTAssertEqual(BoardStatus.agentState("stopped"), .blocked)
+        XCTAssertEqual(BoardStatus.agentState("interrupted"), .blocked)
+        XCTAssertEqual(BoardStatus.agentState("WORKING"), .active)
+        XCTAssertEqual(BoardStatus.agentState("Blocked"), .blocked)
+        XCTAssertEqual(BoardStatus.agentState("Idle"), .waiting)
+    }
+
+    /// A word the vocabulary does not know maps honestly to the neutral
+    /// waiting status — the plan's risk note: never invent a glyph for an
+    /// unknown word; the caller's label (the raw word) carries the meaning.
+    /// The mapping is pure: the same word always maps to the same status.
+    func testUnknownAgentStateMapsToTheNeutralWaitingStatusAndIsDeterministic() {
+        XCTAssertEqual(BoardStatus.agentState("weird-state"), .waiting)
+        XCTAssertEqual(BoardStatus.agentState("unknown"), .waiting)
+        XCTAssertEqual(BoardStatus.agentState(""), .waiting)
+        for word in ["working", "idle", "done", "blocked", "live", "weird", ""] {
+            XCTAssertEqual(BoardStatus.agentState(word), BoardStatus.agentState(word), "the mapping of \"\(word)\" must be deterministic")
+        }
+    }
+
+    /// An agent row rendered through the shared renderer pairs the mapped
+    /// glyph with the state label — never the glyph alone (AC1) — and the
+    /// no-color render carries zero ANSI escapes while the color render
+    /// differs only by escape codes (AC3/AC4).
+    func testAgentRowsRenderGlyphWithLabelThroughTheSharedRenderer() {
+        let rows: [BoardRow] = [
+            BoardRow(label: "w-one — working (herdr)", status: .agentState("working")),
+            BoardRow(label: "w-two — idle (herdr)", status: .agentState("idle")),
+            BoardRow(label: "w-three — done (daemon-rune)", status: .agentState("done")),
+            BoardRow(label: "w-four — blocked (daemon-rune)", status: .agentState("blocked")),
+            BoardRow(label: "w-five — weird-state (herdr)", status: .agentState("weird-state"))
+        ]
+        let plain = BoardRenderer.render(rows: rows, color: false)
+        XCTAssertEqual(plain, """
+        🟢 w-one — working (herdr)
+        ⬜ w-two — idle (herdr)
+        ✅ w-three — done (daemon-rune)
+        ⛔ w-four — blocked (daemon-rune)
+        ⬜ w-five — weird-state (herdr)
+        """)
+        XCTAssertFalse(hasANSI(plain), "the no-color render carries no escapes, got \(plain)")
+        let colored = BoardRenderer.render(rows: rows, color: true)
+        XCTAssertTrue(hasANSI(colored), "the color render carries escapes")
+        XCTAssertEqual(stripANSI(colored), plain, "color and no-color are structurally identical")
+        XCTAssertEqual(BoardRenderer.render(rows: rows, color: false), plain, "the same rows render to the same bytes")
+    }
+
+    /// The shared color decision (REQ-core-board-2): color needs a terminal,
+    /// and `NO_COLOR` present and non-empty turns it off (no-color.org). An
+    /// unset or empty `NO_COLOR` is not a request, so a real terminal still
+    /// gets color. The command layer feeds the result straight to the
+    /// renderer's `color:` argument.
+    func testColorDecisionNeedsATerminalAndHonorsNOColor() {
+        XCTAssertTrue(BoardRenderer.colorDecision(isTerminal: true, environment: [:]), "a terminal with no NO_COLOR gets color")
+        XCTAssertTrue(BoardRenderer.colorDecision(isTerminal: true, environment: ["NO_COLOR": ""]), "an empty NO_COLOR is not a request to disable color")
+        XCTAssertFalse(BoardRenderer.colorDecision(isTerminal: true, environment: ["NO_COLOR": "1"]), "NO_COLOR=1 disables color")
+        XCTAssertFalse(BoardRenderer.colorDecision(isTerminal: true, environment: ["NO_COLOR": "0"]), "any non-empty NO_COLOR disables color")
+        XCTAssertFalse(BoardRenderer.colorDecision(isTerminal: false, environment: [:]), "a pipe never gets color")
+        XCTAssertFalse(BoardRenderer.colorDecision(isTerminal: false, environment: ["NO_COLOR": ""]), "a pipe never gets color, NO_COLOR or not")
+        XCTAssertTrue(BoardRenderer.colorDecision(isTerminal: true, environment: ["TERM": "xterm-256color", "NO_COLOR_OFF": "1"]))
+    }
 }

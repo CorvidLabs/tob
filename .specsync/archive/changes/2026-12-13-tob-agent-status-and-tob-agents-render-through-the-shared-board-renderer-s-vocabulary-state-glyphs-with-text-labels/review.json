@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "42fa3927d56535c27a2686b7b37e1c49b6fbedef",
+  "contract_digest": "ac58342650aca58d235c28f7255f172113fc5930b608e6ed4aaddff5db9f7000",
+  "execution_digest": "78fde5690ab95140e9884a9c69219fd3b13eb11dfad3d977ba8c7498a94295c4",
+  "workspace_digest": "ab91c146c9a9832e590288ae54c22d943c87240b98c50f6ec9bbbe3d57e99656",
+  "timestamp": 1797126544,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "yes",
+    "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~midnight local — 'yes' to the accept-gate screen for q-18-3 (REQ-core-board-4: agent surfaces adopt the shared board vocabulary; review chain qwen4 BLOCK->fixed x2, glm53 PASS; 811/0 independently verified); relayed by the GLM orchestrator seat",
+    "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-agent-vocabulary)"
+  }
+}

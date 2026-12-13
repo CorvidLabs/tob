@@ -447,7 +447,7 @@ final class PartyDpsTests: XCTestCase {
             PartySeat(name: "flint", backend: "herdr", state: "working", tokPerSecond: 150.7),
             PartySeat(name: "w-verb", backend: "rune", state: "idle", tokPerSecond: nil),
         ]
-        let text = renderPartyTable(seats)
+        let text = renderPartyTable(seats, color: false)
         XCTAssertTrue(text.contains("party: 2 live seat(s) (herdr 1, rune 1)"), "the table names the seat count and the backends: \(text)")
         XCTAssertTrue(text.contains("flint"), "the herdr row names the seat: \(text)")
         XCTAssertTrue(text.contains("herdr"), "the herdr row carries the backend: \(text)")

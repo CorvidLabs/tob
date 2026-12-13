@@ -1,0 +1,157 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif (relayed)",
+      "timestamp": 1797118234,
+      "digest": "9027f18ecea60b2824f3ebc91458c93ba1fb39f39a517dc6a2f5c2b5d543221f",
+      "note": null,
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
+        "title": "Tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
+        "description": "tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/BoardRenderer.swift",
+          "Sources/tob/Commands/AgentStatus.swift",
+          "Sources/tob/Commands/AgentsCommand.swift",
+          "Tests/TobKitTests/BoardRendererTests.swift",
+          "Tests/tobTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: tob agent status renders each agent's state with the shared BoardStatus glyph AND its text label (glyph never alone); done/active/waiting/blocked map to the shared vocabulary. AC2: tob agents renders the party table with the same status vocabulary and glyph+label pairs. AC3: with color disabled the output contains no ANSI escape bytes; with color enabled the same render plus color codes — glyphs, labels and alignment identical. AC4: rendering the same input twice yields byte-identical output; the renderer stays pure (no file/env/terminal I/O). AC5: behavior beyond the status vocabulary is unchanged: same JSON keys and fields, same exit codes, same error messages; the full suite passes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "812395ca2e1c0c08edfd46b45f472eae3a3d672dc3fd207fa054ee94d6f2cfbe"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1797126197,
+      "digest": "ac58342650aca58d235c28f7255f172113fc5930b608e6ed4aaddff5db9f7000",
+      "note": "relayed=pi chat; decided-by=leif; words=yes; where=pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~23:59 local — 'yes' to the scope-approval screen for REQ-core-board-4 (agent surfaces adopt the shared board vocabulary; 9-file scope matching the diff per both reviewers); recorded-by=pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-agent-vocabulary)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
+        "title": "Tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
+        "description": "tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentsLive.swift",
+          "Sources/TobKit/BoardRenderer.swift",
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/tob/Commands/AgentStatus.swift",
+          "Sources/tob/Commands/AgentsCommand.swift",
+          "Tests/TobKitTests/AgentsLiveTests.swift",
+          "Tests/TobKitTests/BoardRendererTests.swift",
+          "Tests/TobKitTests/PartyDpsTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: the party table in tob agent status renders each seat's state with the shared BoardStatus glyph AND its text label (glyph never alone); done/active/waiting/blocked map to the shared vocabulary and unknown state words render the neutral glyph with the raw word as label. AC2: tob agents renders each agent line with the same status vocabulary and glyph+label pairs. AC3: with color disabled (no terminal or NO_COLOR) the output contains no ANSI escape bytes, including the --ascii / C-locale path, which never carries ANSI; with color enabled the same render plus color codes — glyphs, labels and alignment identical. AC4: rendering the same input twice yields byte-identical output; the renderer stays pure (no file/env/terminal I/O); party-table alignment is pinned by golden full-line rows. AC5: behavior beyond the status vocabulary is unchanged: same JSON keys and fields, same exit codes, same error messages; the full test suite passes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "fc15aac65f2250c335838562577a3d00316d611961d345057d0feb94f9ac8fa1"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797126294,
+      "digest": "ac58342650aca58d235c28f7255f172113fc5930b608e6ed4aaddff5db9f7000",
+      "note": "Approved by 0xLeif at the Chough gate \"Scope approval (definition approval) for q-18-3's SpecSync change: REQ-core-board-4 — agent surfaces adopt the shared board vocabulary (glyph+label, never color-only, ascii path never carries ANSI, byte-stable, JSON/exit codes unchanged). affected_paths corrected in draft; code implemented and verified 811/0; review round 1 found and fixed the ascii leak; re-review in flight.\": \"yes\" (pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~23:59 local — 'yes' to the scope-approval screen for REQ-core-board-4 (agent surfaces adopt the shared board vocabulary; 9-file scope matching the diff per both reviewers); relayed by the GLM orchestrator seat). Relayed and recorded by pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-agent-vocabulary) at 2026-12-13T01:44:52Z through chough gate record 47dc9a8f3521; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
+        "title": "Tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
+        "description": "tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/AgentsLive.swift",
+          "Sources/TobKit/BoardRenderer.swift",
+          "Sources/TobKit/PartyDps.swift",
+          "Sources/tob/Commands/AgentStatus.swift",
+          "Sources/tob/Commands/AgentsCommand.swift",
+          "Tests/TobKitTests/AgentsLiveTests.swift",
+          "Tests/TobKitTests/BoardRendererTests.swift",
+          "Tests/TobKitTests/PartyDpsTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: the party table in tob agent status renders each seat's state with the shared BoardStatus glyph AND its text label (glyph never alone); done/active/waiting/blocked map to the shared vocabulary and unknown state words render the neutral glyph with the raw word as label. AC2: tob agents renders each agent line with the same status vocabulary and glyph+label pairs. AC3: with color disabled (no terminal or NO_COLOR) the output contains no ANSI escape bytes, including the --ascii / C-locale path, which never carries ANSI; with color enabled the same render plus color codes — glyphs, labels and alignment identical. AC4: rendering the same input twice yields byte-identical output; the renderer stays pure (no file/env/terminal I/O); party-table alignment is pinned by golden full-line rows. AC5: behavior beyond the status vocabulary is unchanged: same JSON keys and fields, same exit codes, same error messages; the full test suite passes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "fc15aac65f2250c335838562577a3d00316d611961d345057d0feb94f9ac8fa1"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "yes",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~23:59 local — 'yes' to the scope-approval screen for REQ-core-board-4 (agent surfaces adopt the shared board vocabulary; 9-file scope matching the diff per both reviewers); relayed by the GLM orchestrator seat",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-agent-vocabulary)"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797126554,
+      "digest": "59a482820e4b2d34bd08a7ed8d7044dbafef5e99d61fd942f97d64591cef26bf",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
+      "actor": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-agent-vocabulary)",
+      "reason": "Self-correction: the definition approval was recorded with actor '0xLeif (relayed)' without his cited decision — his 'ok' authorized dispatching q-18-3, not approving this delta's wording. Returned to draft; the definition approval will be recorded with his exact words and citation when he gives it.",
+      "timestamp": 1797118251,
+      "from_state": "approved",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": false
+    }
+  ]
+}

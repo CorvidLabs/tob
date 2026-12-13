@@ -1434,4 +1434,488 @@ extension TobCommandTests {
         // Events exist but not for this actor: honest empty.
         XCTAssertEqual(AgentStatus.log(for: [], ledgerEvents: [verdict], actor: "fable"), "no recorded activity")
     }
+
+    // MARK: - board vocabulary on `tob agent status` + `tob agents` (REQ-core-board-4, TOB-18)
+
+    /// `tob agents` runs the real command the way the CLI runs it — `run()`
+    /// gathers, renders and prints — against a fake `hc` on PATH (two live
+    /// herdr terminals), a temp HOME (no daemon socket: the rune source
+    /// degrades with its honest reason) and a seats file with no cap. The
+    /// board vocabulary (REQ-core-board-4): every agent's state carries the
+    /// shared BoardStatus glyph AND its text label — never the glyph alone,
+    /// never color-only — while the reason and cap lines stay byte-identical
+    /// to the plain report.
+    func testAgentsCommandRealRunRendersBoardGlyphsAndLabelPerAgentState() async throws {
+        let fakeDir = try makeFakeToolDirectory("hc", script: """
+        #!/bin/sh
+        if [ "$1" = "ls" ] && [ "$2" = "--json" ]; then
+          printf '%s\\n' '{"terminals":[{"address":"t1","state":"live","name":"w-one","template":null},{"address":"t2","state":"live","name":"w-two","template":null}]}'
+          exit 0
+        fi
+        printf 'fake-hc: unexpected invocation: %s\\n' "$*" >&2
+        exit 1
+        """)
+        defer { try? FileManager.default.removeItem(at: fakeDir) }
+        let home = try makeTempDirectory("tob-agents-board-home")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let seats = try writeSeatsConfig("tob-agents-board-seats", text: """
+        [seats.qwen4]
+        harness = \"herdr\"
+        template = \"qwen4-worker\"
+        model = \"omlx/Qwen4-35B-A3B-oQ6e-mtp\"
+        provider = \"omlx\"
+        """)
+        defer { try? FileManager.default.removeItem(at: seats.deletingLastPathComponent()) }
+
+        let first = try await withTestEnv([
+            "PATH": "\(fakeDir.path):/usr/bin:/bin",
+            "HOME": home.path,
+            "TOB_SEATS": seats.path,
+        ]) {
+            let command = try AgentsCommand.parseAsRoot([])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agents` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertNil(first.error, "`tob agents` exits 0 with degraded sources, got \(String(describing: first.error))")
+        // The glyph AND the label: `live` maps to the active glyph, and the
+        // state word + name + source ride in the label beside it.
+        XCTAssertTrue(first.stdout.contains("🟢 w-one — live (herdr)"), "the herdr row pairs the glyph with its label, got: \(first.stdout)")
+        XCTAssertTrue(first.stdout.contains("🟢 w-two — live (herdr)"), "the herdr row pairs the glyph with its label, got: \(first.stdout)")
+        // The glyph never stands alone: no bare glyph line, no old bullet row.
+        XCTAssertFalse(first.stdout.contains("●"), "the old plain bullet is replaced by the board glyph, got: \(first.stdout)")
+        // The reason and cap lines are byte-identical to the plain report.
+        XCTAssertTrue(first.stdout.contains("· daemon-rune: the tob daemon is not serving"), "the unavailable source keeps its honest reason line, got: \(first.stdout)")
+        XCTAssertTrue(first.stdout.contains("no cap set ([agents] max_live in the tob config), live 2"), "the cap line is unchanged, got: \(first.stdout)")
+        // Piped stdout carries no ANSI escapes (color disabled).
+        XCTAssertFalse(first.stdout.contains("\u{1B}"), "no color for non-terminal output, got: \(first.stdout)")
+
+        // Rendering the same input twice is byte-identical.
+        let second = try await withTestEnv([
+            "PATH": "\(fakeDir.path):/usr/bin:/bin",
+            "HOME": home.path,
+            "TOB_SEATS": seats.path,
+        ]) {
+            let command = try AgentsCommand.parseAsRoot([])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agents` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertEqual([UInt8](first.stdout.utf8), [UInt8](second.stdout.utf8), "the same live view renders to the same bytes")
+    }
+
+    /// `tob agent status` runs the real roster command against a fake `hc`
+    /// (TOB_HC: two herdr seats, one working one idle) and a fully isolated
+    /// environment. The unified party table's state column carries the shared
+    /// glyph AND the state word; the table's shape (counts, columns, dash for
+    /// a missing rate) is unchanged; two runs are byte-identical.
+    func testAgentStatusRealRunPartyTableRendersGlyphAndLabelPerState() async throws {
+        let fakeHc = try makeFakeToolFile("fake-hc-party", script: """
+        #!/bin/sh
+        if [ "$1" = "ls" ]; then
+          printf '%s\\n' '{"terminals":[{"address":"t1","name":"w-one","agent":"shell","status":"working","cwd":null},{"address":"t2","name":"w-two","agent":"shell","status":"idle","cwd":null}]}'
+          exit 0
+        fi
+        printf 'fake-hc: unexpected invocation: %s\\n' "$*" >&2
+        exit 1
+        """)
+        defer { try? FileManager.default.removeItem(at: fakeHc) }
+        let env = try isolatedAgentStatusEnv("tob-agent-status-board", fakeHc: fakeHc.path, locale: "en_US.UTF-8")
+
+        let first = try await withTestEnv(env) {
+            let command = try Agent.parseAsRoot(["status"])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agent status` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertNil(first.error, "`tob agent status` exits 0, got \(String(describing: first.error))")
+        // The state cell pairs the glyph with the state word — never glyph
+        // alone, never color-only.
+        XCTAssertTrue(first.stdout.contains("🟢 working"), "the working seat carries the active glyph beside its label, got: \(first.stdout)")
+        XCTAssertTrue(first.stdout.contains("⬜ idle"), "the idle seat carries the waiting glyph beside its label, got: \(first.stdout)")
+        // The table's shape is unchanged: the count line and the dash for a
+        // missing rate.
+        XCTAssertTrue(first.stdout.contains("party: 2 live seat(s) (herdr 2, rune 0)"), "the table names the seat count and the backends, got: \(first.stdout)")
+        let tableLines = first.stdout.components(separatedBy: "\n").filter { $0.contains("w-one") || $0.contains("w-two") }
+        XCTAssertTrue(tableLines.allSatisfy { $0.hasSuffix("-") }, "a missing rate still prints a dash, got: \(tableLines)")
+        // Piped stdout carries no ANSI escapes.
+        XCTAssertFalse(first.stdout.contains("\u{1B}"), "no color for non-terminal output, got: \(first.stdout)")
+
+        let second = try await withTestEnv(env) {
+            let command = try Agent.parseAsRoot(["status"])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agent status` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertEqual([UInt8](first.stdout.utf8), [UInt8](second.stdout.utf8), "the same input renders to the same bytes")
+    }
+
+    /// The q-14 lesson (ASCII degradation): under a non-UTF-8 locale the
+    /// party table degrades through `CharacterPanelRenderer.asciiify` like the
+    /// rest of the roster output — the emoji glyphs become `-` and the state
+    /// words still carry the meaning (REQ-core-board-4 never depends on the
+    /// glyph or the color alone).
+    func testAgentStatusAsciiPartyTableDegradesTheGlyphAndKeepsTheLabel() async throws {
+        let fakeHc = try makeFakeToolFile("fake-hc-party-ascii", script: """
+        #!/bin/sh
+        if [ "$1" = "ls" ]; then
+          printf '%s\\n' '{"terminals":[{"address":"t1","name":"w-one","agent":"shell","status":"working","cwd":null}]}'
+          exit 0
+        fi
+        printf 'fake-hc: unexpected invocation: %s\\n' "$*" >&2
+        exit 1
+        """)
+        defer { try? FileManager.default.removeItem(at: fakeHc) }
+        let env = try isolatedAgentStatusEnv("tob-agent-status-board-ascii", fakeHc: fakeHc.path, locale: "C")
+
+        let capture = try await withTestEnv(env) {
+            let command = try Agent.parseAsRoot(["status"])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agent status` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertNil(capture.error, "`tob agent status` exits 0 under LC_ALL=C, got \(String(describing: capture.error))")
+        XCTAssertTrue(capture.stdout.contains("- working"), "the glyph degrades to ASCII and the label keeps the meaning, got: \(capture.stdout)")
+        XCTAssertFalse(capture.stdout.contains("🟢"), "no emoji glyph survives the ASCII degradation, got: \(capture.stdout)")
+        XCTAssertFalse(capture.stdout.contains("\u{1B}"), "no color for non-terminal output, got: \(capture.stdout)")
+    }
+
+    /// AC5 guard: the JSON surface is untouched by the board vocabulary —
+    /// `tob agent <seat> status --json` still prints one sorted-key object
+    /// that decodes as `CharacterPanelJSON` with the same keys and fields.
+    func testAgentStatusJSONOutputKeysUnchangedByTheBoardVocabulary() async throws {
+        let scorecard = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("docs/evidence/flint-scores.jsonl", isDirectory: false)
+        var env = try isolatedAgentStatusEnv("tob-agent-status-json-guard", fakeHc: nil, locale: "en_US.UTF-8")
+        // The name-first JSON form drives the flint seat, so the roster must
+        // know it: a seats file with flint beside qwen4.
+        let seats = try writeSeatsConfig("tob-agent-status-json-guard", text: """
+        [seats.qwen4]
+        harness = \"herdr\"
+        template = \"qwen4-worker\"
+        model = \"omlx/Qwen4-35B-A3B-oQ6e-mtp\"
+        provider = \"omlx\"
+
+        [seats.flint]
+        harness = \"herdr\"
+        template = \"flint-worker\"
+        model = \"omlx/flint-oQ4e\"
+        provider = \"omlx\"
+        """)
+        defer { try? FileManager.default.removeItem(at: seats.deletingLastPathComponent()) }
+        env["TOB_SEATS"] = seats.path
+        let capture = try await withTestEnv(env) {
+            let command = try Agent.parseAsRoot(["flint", "status", "--scorecard", scorecard.path, "--json"])
+            // `parseAsRoot` returns an existential `ParsableCommand`; calling
+            // `run()` through it dispatches the synchronous requirement, whose
+            // default throws CleanExit asking for help. Cast to the async
+            // protocol so `run()` dispatches the command's async witness — the
+            // shape every other capture in this file uses.
+            guard var asyncCommand = command as? AsyncParsableCommand else {
+                XCTFail("`tob agent status --json` must be an async command")
+                return DoctorCapture()
+            }
+            return await captureBothStreams { try await asyncCommand.run() }
+        }
+        XCTAssertNil(capture.error, "the JSON run exits 0, got \(String(describing: capture.error))")
+        let payload = try JSONDecoder().decode(CharacterPanelJSON.self, from: Data(capture.stdout.utf8))
+        XCTAssertEqual(payload.characters.count, 1)
+        XCTAssertEqual(payload.characters.first?.name, "flint")
+        XCTAssertNotNil(payload.characters.first?.level)
+        XCTAssertNotNil(payload.characters.first?.xp)
+        XCTAssertNotNil(payload.characters.first?.xpNext)
+        XCTAssertNotNil(payload.characters.first?.sources)
+    }
+
+    /// The `tob agents` render seam (REQ-core-board-4) over a constructed
+    /// live view: every one of the four board statuses renders its glyph
+    /// beside the `name — state (source)` label, an unknown state maps
+    /// honestly to the neutral glyph with the raw word as its label, and the
+    /// reason and cap lines stay byte-identical to the plain report. With
+    /// color disabled the render carries zero ANSI escapes; with color on it
+    /// differs only by escape codes; the same input renders to the same bytes.
+    func testAgentsLiveReportPairsEveryBoardStatusGlyphWithItsLabel() {
+        let live = AgentsLive(
+            rune: AgentsLiveSource(available: false, reason: "the tob daemon is not serving /tmp/x"),
+            herdr: AgentsLiveSource(available: true, agents: [
+                .init(name: "h-done", state: "done", source: "herdr"),
+                .init(name: "h-active", state: "working", source: "herdr"),
+                .init(name: "h-wait", state: "idle", source: "herdr"),
+                .init(name: "h-blocked", state: "blocked", source: "herdr"),
+                .init(name: "h-live", state: "live", source: "herdr"),
+                .init(name: "h-unknown", state: "weird-state", source: "herdr"),
+            ])
+        )
+        let text = live.report(cap: 6, color: false)
+        // The glyph AND the label, in every status — never the glyph alone.
+        XCTAssertTrue(text.contains("✅ h-done — done (herdr)"), "done pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("🟢 h-active — working (herdr)"), "active pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⬜ h-wait — idle (herdr)"), "waiting pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⛔ h-blocked — blocked (herdr)"), "blocked pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("🟢 h-live — live (herdr)"), "a live herdr terminal is active, got: \(text)")
+        // The unknown state maps honestly: the neutral glyph, the raw word
+        // as the label — no invented glyph.
+        XCTAssertTrue(text.contains("⬜ h-unknown — weird-state (herdr)"), "an unknown state keeps its raw word as the label, got: \(text)")
+        // The reason and cap lines are byte-identical to the plain report.
+        XCTAssertTrue(text.contains("· daemon-rune: the tob daemon is not serving /tmp/x"), "the unavailable source keeps its reason line, got: \(text)")
+        XCTAssertTrue(text.contains("cap 6, live 6, headroom 0"), "the cap line is unchanged, got: \(text)")
+        // Color disabled: zero ANSI escape bytes.
+        XCTAssertFalse(text.contains("\u{1B}"), "the no-color render carries no escapes, got: \(text)")
+        // Color on: the same render plus escape codes — glyphs, labels and
+        // alignment identical once the escapes are removed.
+        let colored = live.report(cap: 6, color: true)
+        XCTAssertTrue(colored.contains("\u{1B}"), "the color render carries escapes")
+        XCTAssertEqual(stripBoardANSI(colored), text, "color and no-color are structurally identical")
+        // The same input twice is byte-identical.
+        XCTAssertEqual(live.report(cap: 6, color: false), text, "the render is deterministic")
+        XCTAssertEqual(live.report(cap: 6, color: true), colored, "the color render is deterministic")
+        // The no-cap line is unchanged too.
+        XCTAssertTrue(live.report(cap: nil, color: false).contains("no cap set ([agents] max_live in the tob config), live 6"))
+    }
+
+    /// The `tob agent status` party-table seam (REQ-core-board-4) over
+    /// constructed seats: the state cell pairs the shared glyph with the state
+    /// word in every status, the table's shape (counts line, columns, dash for
+    /// a missing rate) is unchanged, color disabled means zero ANSI escapes,
+    /// color on differs only by escape codes, and the same seats render to the
+    /// same bytes.
+    func testRenderPartyTablePairsGlyphWithLabelPerState() {
+        let seats = [
+            PartySeat(name: "flint", backend: "herdr", state: "working", tokPerSecond: 150.7),
+            PartySeat(name: "w-done", backend: "herdr", state: "done", tokPerSecond: nil),
+            PartySeat(name: "w-blocked", backend: "rune", state: "blocked", tokPerSecond: nil),
+            PartySeat(name: "w-verb", backend: "rune", state: "idle", tokPerSecond: nil),
+            PartySeat(name: "w-mystery", backend: "rune", state: "weird-state", tokPerSecond: nil),
+        ]
+        let text = renderPartyTable(seats, color: false)
+        // The table's shape is unchanged: the counts line and the columns.
+        XCTAssertTrue(text.contains("party: 5 live seat(s) (herdr 2, rune 3)"), "the counts line is unchanged, got: \(text)")
+        XCTAssertTrue(text.contains("  name              backend  state    tok/s"), "the header is unchanged, got: \(text)")
+        // The state cell pairs the glyph with the state word — never glyph alone.
+        XCTAssertTrue(text.contains("🟢 working"), "working pairs the active glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("✅ done"), "done pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⛔ blocked"), "blocked pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⬜ idle"), "idle pairs the waiting glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⬜ weird-state"), "an unknown state keeps its raw word beside the neutral glyph, got: \(text)")
+        // The rate column is unchanged: a formatted rate, a dash for missing.
+        XCTAssertTrue(text.contains("150.70"), "the rate is formatted, got: \(text)")
+        let seatLines = text.components(separatedBy: "\n").filter { $0.contains("w-") }
+        XCTAssertTrue(seatLines.count == 4, "the four missing-rate seats render, got: \(seatLines)")
+        XCTAssertTrue(seatLines.allSatisfy { $0.hasSuffix("-") }, "a missing rate still prints a dash, got: \(seatLines)")
+        XCTAssertFalse(text.contains("nil"), "the missing rate never prints a nil placeholder, got: \(text)")
+        // Golden full lines (review finding 6): pin the state-cell padding
+        // width (10) and the Character-count padding — the status glyphs are
+        // astral (🟢 is one Character, two UTF-16 units), so padding by
+        // UTF-16 count or by any other column width shifts these bytes and
+        // fails here, which no `contains` pin can see.
+        let goldenRows = Array(text.components(separatedBy: "\n").dropFirst(2))
+        XCTAssertEqual(goldenRows.count, 5, "the counts line, the header and the five seat rows render, got: \(text)")
+        XCTAssertEqual(goldenRows[0], "  flint            herdr    🟢 working  150.70")
+        XCTAssertEqual(goldenRows[1], "  w-done           herdr    ✅ done     -")
+        XCTAssertEqual(goldenRows[2], "  w-blocked        rune     ⛔ blocked  -")
+        XCTAssertEqual(goldenRows[3], "  w-mystery        rune     ⬜ weird-state -")
+        XCTAssertEqual(goldenRows[4], "  w-verb           rune     ⬜ idle     -")
+        // Color disabled: zero ANSI escape bytes.
+        XCTAssertFalse(text.contains("\u{1B}"), "the no-color render carries no escapes, got: \(text)")
+        // Color on: the same render plus escape codes — glyphs, labels and
+        // alignment identical once the escapes are removed.
+        let colored = renderPartyTable(seats, color: true)
+        XCTAssertTrue(colored.contains("\u{1B}"), "the color render carries escapes")
+        XCTAssertEqual(stripBoardANSI(colored), text, "color and no-color are structurally identical")
+        // The same seats twice are byte-identical.
+        XCTAssertEqual(renderPartyTable(seats, color: false), text, "the render is deterministic")
+        XCTAssertEqual(renderPartyTable(seats, color: true), colored, "the color render is deterministic")
+    }
+
+    /// The q-14 contract at the seam (review BLOCKING 2): the ascii path must
+    /// never carry ANSI even on a real terminal. The command-level ascii pin
+    /// pipes stdout, so its `isatty` is false and it cannot see the
+    /// terminal+ascii combination; this seam pin simulates `isatty=true` (the
+    /// command layer passes its `isatty` result into the shared decision) and
+    /// asserts the folded decision is off and the rendered-then-asciiified
+    /// table — the exact command path — carries zero escape bytes.
+    func testAsciiPartyTableSeamCarriesNoANSIEvenOnATerminal() {
+        let seats = [
+            PartySeat(name: "w-one", backend: "herdr", state: "working", tokPerSecond: 150.7),
+            PartySeat(name: "w-done", backend: "herdr", state: "done", tokPerSecond: nil),
+        ]
+        // The folded decision: a colorful terminal (isatty=true, no NO_COLOR)
+        // still gets color without the ascii request, and never with it.
+        XCTAssertTrue(
+            BoardRenderer.commandColorDecision(isTerminal: true, ascii: false, environment: [:]),
+            "a terminal without the ascii request gets color"
+        )
+        XCTAssertFalse(
+            BoardRenderer.commandColorDecision(isTerminal: true, ascii: true, environment: [:]),
+            "the ascii request forces the color decision off even on a terminal"
+        )
+        XCTAssertFalse(
+            BoardRenderer.commandColorDecision(isTerminal: true, ascii: true, environment: ["NO_COLOR": ""]),
+            "ascii plus an empty NO_COLOR is still off"
+        )
+        // The seam the command wires on a tty with --ascii (or LC_ALL=C):
+        // render with the folded decision, then degrade through asciiify —
+        // the exact command path — and assert zero escape bytes. asciiify
+        // passes 0x1B through (it is < 128), so only the folded decision can
+        // keep the escapes out.
+        let decision = BoardRenderer.commandColorDecision(isTerminal: true, ascii: true, environment: [:])
+        let table = renderPartyTable(seats, color: decision)
+        let degraded = CharacterPanelRenderer.asciiify(table)
+        XCTAssertFalse(degraded.contains("\u{1B}"), "the ascii table on a terminal carries zero escape bytes, got: \(degraded)")
+        XCTAssertTrue(degraded.contains("- working"), "the glyph still degrades and the label keeps the meaning, got: \(degraded)")
+        // The counter-case that makes the pin meaningful: the pre-fix wiring
+        // (the color decision ignoring ascii) would carry escapes on this
+        // terminal — this is the combination the command pin cannot see.
+        let preFixWiring = renderPartyTable(seats, color: BoardRenderer.colorDecision(isTerminal: true, environment: [:]))
+        XCTAssertTrue(preFixWiring.contains("\u{1B}"), "the pre-fix wiring would carry escapes here, got: \(preFixWiring)")
+    }
+
+    /// Remove the ANSI escape sequences the board renderer emits (the four
+    /// status colors plus the reset) so the structural text can be compared.
+    private func stripBoardANSI(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{1B}[31m", with: "")
+            .replacingOccurrences(of: "\u{1B}[32m", with: "")
+            .replacingOccurrences(of: "\u{1B}[36m", with: "")
+            .replacingOccurrences(of: "\u{1B}[2m", with: "")
+            .replacingOccurrences(of: "\u{1B}[0m", with: "")
+    }
+
+    // MARK: - board-vocabulary test helpers
+
+    /// Set the given environment variables for `body` (a `nil` value unsets),
+    /// restoring every prior value — set or unset — afterwards.
+    private func withTestEnv<T>(_ vars: [String: String?], _ body: () async throws -> T) async throws -> T {
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
+        for (name, value) in vars {
+            if let prior = getenv(name).map({ String(cString: $0) }) {
+                previouslySet[name] = prior
+            } else {
+                previouslyUnset.append(name)
+            }
+            if let value {
+                setenv(name, value, 1)
+            } else {
+                unsetenv(name)
+            }
+        }
+        defer {
+            for (name, prior) in previouslySet { setenv(name, prior, 1) }
+            for name in previouslyUnset { unsetenv(name) }
+        }
+        return try await body()
+    }
+
+    /// A fresh temp directory for a test to clean up.
+    private func makeTempDirectory(_ label: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(label)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// A temp directory holding one executable fake tool named `name`, so a
+    /// test can put it on PATH (or point TOB_HC at it) in place of the real
+    /// binary. Returns the directory.
+    private func makeFakeToolDirectory(_ name: String, script: String) throws -> URL {
+        let dir = try makeTempDirectory("tob-fake-tool-\(name)")
+        let url = dir.appendingPathComponent(name, isDirectory: false)
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return dir
+    }
+
+    /// One executable fake tool file at a temp path (for TOB_HC), returned as
+    /// the file URL.
+    private func makeFakeToolFile(_ label: String, script: String) throws -> URL {
+        let dir = try makeTempDirectory("tob-fake-tool-file-\(label)")
+        let url = dir.appendingPathComponent("hc", isDirectory: false)
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        return url
+    }
+
+    /// A seats file with the given text, in its own temp directory; returns
+    /// the file URL.
+    private func writeSeatsConfig(_ label: String, text: String) throws -> URL {
+        let dir = try makeTempDirectory("tob-seats-\(label)")
+        let url = dir.appendingPathComponent("tob.toml", isDirectory: false)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    /// The fully isolated environment `tob agent status` needs for a
+    /// deterministic run: a temp HOME (no daemon socket), an isolated ledger,
+    /// a closed oMLX port (the probe fails fast), empty quest and character
+    /// stores, a temp workspace (no default scorecards), an xp.toml with no
+    /// name aliases, a one-seat roster, and the fake `hc` via TOB_HC when the
+    /// test supplies one. `locale` sets LC_ALL so the UTF-8/ASCII render
+    /// decision is pinned, not inherited from the test runner.
+    private func isolatedAgentStatusEnv(_ label: String, fakeHc: String?, locale: String) throws -> [String: String] {
+        let home = try makeTempDirectory("tob-agent-status-\(label)-home")
+        let workspace = try makeTempDirectory("tob-agent-status-\(label)-workspace")
+        let configHome = try makeTempDirectory("tob-agent-status-\(label)-config")
+        try "[names]\n".write(to: configHome.appendingPathComponent("xp.toml", isDirectory: false), atomically: true, encoding: .utf8)
+        let quests = try makeTempDirectory("tob-agent-status-\(label)-quests")
+        let characters = try makeTempDirectory("tob-agent-status-\(label)-characters")
+        let ledger = home.appendingPathComponent("ledger", isDirectory: true)
+        let seats = try writeSeatsConfig("tob-agent-status-\(label)", text: """
+        [seats.qwen4]
+        harness = \"herdr\"
+        template = \"qwen4-worker\"
+        model = \"omlx/Qwen4-35B-A3B-oQ6e-mtp\"
+        provider = \"omlx\"
+        """)
+        var env: [String: String] = [
+            "HOME": home.path,
+            "TOB_WORKSPACE": workspace.path,
+            "TOB_CONFIG_HOME": configHome.path,
+            "TOB_LEDGER": ledger.path,
+            "TOB_QUESTS": quests.path,
+            "TOB_CHARACTERS": characters.path,
+            "TOB_OMLX_URL": "http://127.0.0.1:9",
+            "TOB_SEATS": seats.path,
+            "LC_ALL": locale,
+        ]
+        if let fakeHc { env["TOB_HC"] = fakeHc }
+        return env
+    }
 }

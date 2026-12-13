@@ -51,3 +51,27 @@ expected = [
 adapter = "command"
 argv = ["swift", "test", "--filter", "TobCommandTests"]
 expect_output = ["0 failures"]
+[[case]]
+id = "TC-core-board-agent-vocabulary"
+title = "Agent surfaces adopt the board vocabulary: glyph+label pairs, ascii path never carries ANSI, golden table rows (REQ-core-board-4)"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-18"]
+requirements = ["REQ-core-board-4"]
+paths = ["Sources/TobKit/AgentsLive.swift", "Sources/TobKit/PartyDps.swift", "Sources/TobKit/BoardRenderer.swift", "Sources/tob/Commands/AgentStatus.swift", "Sources/tob/Commands/AgentsCommand.swift", "Tests/TobKitTests/TobCommandTests.swift", "Tests/TobKitTests/AgentsLiveTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+steps = [
+  "Run the TobCommandTests + AgentsLiveTests pins: agent list rows render '🟢 name — state (source)' style glyph+label pairs; the party table's state cell pairs the glyph with the state word; golden full-line rows pin alignment and Character-count padding; the commandColorDecision seam covers isatty×ascii×NO_COLOR including the pre-fix counter-case; the JSON guard proves keys/fields and exit codes unchanged",
+]
+expected = [
+  "every state renders its shared glyph beside its text label — never glyph alone, never color-only; unknown state words get the neutral waiting glyph with the raw word as the label",
+  "the --ascii / C-locale path carries zero ANSI escape bytes even on a simulated colorful terminal",
+  "repeat renders are byte-identical; JSON keys/fields, exit codes and error messages unchanged",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "TobCommandTests", "--filter", "AgentsLiveTests"]
+expect_output = ["0 failures"]

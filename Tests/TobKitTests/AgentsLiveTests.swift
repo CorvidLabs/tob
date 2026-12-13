@@ -51,11 +51,11 @@ final class AgentsLiveTests: XCTestCase {
             rune: AgentsLiveSource(available: false, reason: "the tob daemon is not serving /tmp/x (start it with: tob daemon run)"),
             herdr: AgentsLiveSource(available: true, agents: [.init(name: "t14z", state: "live", source: "herdr")])
         )
-        let text = live.report(cap: 5)
-        XCTAssertTrue(text.contains("● t14z — live (herdr)"), text)
+        let text = live.report(cap: 5, color: false)
+        XCTAssertTrue(text.contains("🟢 t14z — live (herdr)"), text)
         XCTAssertTrue(text.contains("daemon-rune: the tob daemon is not serving"), text)
         XCTAssertTrue(text.contains("cap 5, live 1, headroom 4"), text)
-        let uncapped = AgentsLive(rune: AgentsLiveSource(available: true), herdr: AgentsLiveSource(available: true)).report(cap: nil)
+        let uncapped = AgentsLive(rune: AgentsLiveSource(available: true), herdr: AgentsLiveSource(available: true)).report(cap: nil, color: false)
         XCTAssertTrue(uncapped.contains("no cap set"), uncapped)
     }
 
