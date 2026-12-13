@@ -3,7 +3,7 @@ module = "core"
 
 [[case]]
 id = "TC-core-version-single-constant"
-title = "CLI, instance and static version all equal and pinned to 0.3.1"
+title = "CLI, instance and static version all equal and pinned to 0.6.0"
 status = "active"
 track = "functional"
 method = "automated"
@@ -18,5 +18,5 @@ expected = ["three version sources equal", "pinned to 0.3.1"]
 
 [case.bind]
 adapter = "command"
-argv = ["swift", "test", "--filter", "testCLIVersionLiteralAndTobKitVersionAreBothThreePointOneAndMatch"]
+argv = ["swift", "test", "--filter", "testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease"]
 expect_output = ["Executed 1 test, with 0 failures"]
