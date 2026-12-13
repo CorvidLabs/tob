@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
   "slug": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
   "title": "Tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
   "description": "tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "b855d6f3e844b01046bf28236c69ce4548385211",
   "created_at": 1797118177,
-  "updated_at": 1797124886,
+  "updated_at": 1797126294,
   "affected_specs": [
     "core"
   ],
