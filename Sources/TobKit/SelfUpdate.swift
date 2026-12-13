@@ -374,7 +374,14 @@ public enum SelfUpdate {
             throw SelfUpdateError.install("cannot stage the verified binary for install: \(error.localizedDescription)")
         }
         do {
-            _ = try FileManager.default.replaceItemAt(finalURL, withItemAt: stagingURL)
+            if FileManager.default.fileExists(atPath: finalURL.path) {
+                _ = try FileManager.default.replaceItemAt(finalURL, withItemAt: stagingURL)
+            } else {
+                // First install on this machine: no outgoing binary to
+                // replace, so the staged file just moves into place
+                // (replaceItemAt requires the destination to exist).
+                try FileManager.default.moveItem(at: stagingURL, to: finalURL)
+            }
         } catch {
             try? FileManager.default.removeItem(at: stagingURL)
             throw SelfUpdateError.install("cannot replace \(finalURL.path): \(error.localizedDescription)")
