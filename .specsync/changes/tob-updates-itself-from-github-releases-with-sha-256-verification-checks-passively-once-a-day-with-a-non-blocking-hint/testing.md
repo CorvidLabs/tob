@@ -56,3 +56,42 @@ Real path (the built binary, not the test bundle): `tob --version` → 0.6.0,
 exit 0, silent (latest 0.6.0 = current) and the daily stamp written;
 `TOB_UPDATE_API_BASE=http://127.0.0.1:1 TOB_INSTALL_DIR=/tmp/q19-fake-bin tob
 update` → plain network failure naming the host, exit 1, nothing installed.
+
+## Review round 1 evidence (2026-12-13, code commit `41d8d24`)
+
+Red first: 11 pins added/adjusted against the pre-fix behavior and seen
+failing at runtime (`swift test --filter SelfUpdateTests` — B1 directory
+member, symlink member, non-Mach-O payload, `tob.prev` retention; M1 tag-pinned
+routes on the happy path, checksum mismatch and offline tests; M2 downgrade
+refusal and `--force`; M4 seam refusal ×2 hosts; N1 prerelease compare), then
+implemented.
+
+After the fix, the same filter: 24 executed, 0 failures, exit 0. Full suite:
+`swift test` — 840 executed, 0 failures, 1 skipped (the pre-existing Darwin-only
+RawHTTP fixture skip), exit 0 (~166s). Lint: `python3 tools/lint_limits.py`
+exit 0.
+
+Real path at `41d8d24` (built binary, real GitHub API): up-to-date `tob
+update` refuses — "no update: tob 0.6.0 is at or ahead of the latest release
+(0.6.0) — an update must be strictly newer (re-run with --force for an
+intentional downgrade)", exit 1, nothing installed; `TOB_UPDATE_API_BASE=https://evil.example`
+refused — "configuration refused: TOB_UPDATE_API_BASE is the test seam and
+accepts loopback http(s) URLs only (127.0.0.1, localhost, ::1) — got
+https://evil.example", exit 1; offline loopback seam prints "tob update:
+TOB_UPDATE_API_BASE test override active — installing from a non-GitHub source
+(http://127.0.0.1:1)" then the plain network failure, exit 1, no fake-bin
+directories created; `tob --version` → 0.6.0, exit 0, silent (fresh stamp, no
+network call).
+
+Verification record (M5): session evidence entries `2026-12-13-req-core-cli-update-1-q-19-review-round-1-*`
+(product-test, structural, installation-observation) name the real suite runs
+at `41d8d24` in `.chough/sessions/2026-12-13-tob19-cli-selfupdate/evidence/`
+(session-local per `.gitignore`; readable via `chough`).
+
+Record honesty (M3): the approval record's `affected_paths` still declares the
+round-1 set; a worker edit of `state.json` was proven to invalidate the
+definition approval (`approval_valid false`, evidence add refused
+`native-approval-invalid`) and was reverted — the corrected five-file list is
+in `tasks.md` for the orchestrator/Leif's scope-correction flow. The reviewer
+(readonly) did not run the suite or a live `tob update`; the rows above are
+from commands this worker ran at `41d8d24`.
