@@ -117,3 +117,21 @@ Red-first, same file (Tests/TobKitTests/DaemonTests.swift):
   product-test, passed): `swift test` → 822 tests, 1 skipped, 0 failures,
   exit 0 (2026-12-13). The machine-generated verification.json /
   verification-attempts.json carry SpecSync's digests and are not hand-edited.
+
+## Review round 2 (2026-12-13, worker — glm53 second-family review: M1 + L1)
+
+- M1: the tilde rule no longer treats a digit after the tilde as a username —
+  `next == "/" || next.isLetter` (a "~822 tests" line is prose, not a home
+  path). New false pin beside the other guard pins. Red-first: the pin failed
+  against the over-matching guard.
+- L1: `percentDecoded` decodes to a fixpoint, bounded at three passes
+  (`percentDecodeOnce` per pass): a double-encoded path (`/Users%252ftester`)
+  now decodes through to the prefix check. Two pins (guard-level + direct
+  `percentDecoded("a/%252Fb") == "a//b")`, red-first in the same run, then
+  green.
+- Red run: `swift test --filter DaemonTests/testMorningLessons` → Executed 6
+  tests, with 3 failures, exit 1 (2026-12-13T18:42Z — the run covers M1's pin
+  and L1's two pins).
+- Green runs: filter 6/6 exit 0; full suite `swift test` → 822 tests, 1
+  skipped, 0 failures, exit 0; `python3 tools/lint_limits.py` clean, exit 0.
+- L2/L3 left to the orchestrator (records, not code), per the dispatch.

@@ -1588,6 +1588,12 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(MorningLessons.leaksLocalMaterial("read /Users%2ftester/Development/_tob/log", hostName: "build-box"), "a percent-encoded path decodes to a local path")
         XCTAssertTrue(MorningLessons.leaksLocalMaterial("on build-box. the daemon double-fired", hostName: "build-box"), "a trailing dot does not mask the host name")
         XCTAssertFalse(MorningLessons.leaksLocalMaterial("coverage is 100% clean on the box", hostName: "build-box"), "a stray percent sign is not an encoded path")
+        // Review round 2 (glm53 second family): a digit after the tilde is not
+        // a username — "~822 tests" is prose, not a home path (M1); and a
+        // double-encoded path decodes through to the prefix check (L1).
+        XCTAssertFalse(MorningLessons.leaksLocalMaterial("ran ~822 tests", hostName: "build-box"), "a digit after the tilde is prose, not a home path")
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("read /Users%252ftester/Development/_tob/log", hostName: "build-box"), "a double-encoded path decodes through to the prefix check")
+        XCTAssertEqual(MorningLessons.percentDecoded("a/%252Fb"), "a//b", "decoding reaches a fixpoint, bounded at three passes")
     }
 
     /// AC3: absent inputs mean the block is absent entirely — never an empty

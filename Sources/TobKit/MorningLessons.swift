@@ -236,11 +236,12 @@ public enum MorningLessons {
     /// bug: the host name was the project's own directory name).
     static func leaksLocalMaterial(_ line: String, hostName: String) -> Bool {
         // A tilde path: `~/…`, or `~username/…` — a tilde followed by a letter
-        // or digit is a home path written without the slash (review M3).
+        // is a home path written without the slash (review M3; round 2 M1: a
+        // digit after the tilde is not a username — "~822 tests" is prose).
         let characters = Array(line)
         for (offset, character) in characters.enumerated() where character == "~" {
             let next = offset + 1 < characters.count ? characters[offset + 1] : nil
-            if let next, next == "/" || next.isLetter || next.isNumber { return true }
+            if let next, next == "/" || next.isLetter { return true }
         }
         // Percent-decode before the prefix check: %2F is a slash, so an
         // encoded path cannot slip past the prefixes (review M3).
@@ -260,10 +261,23 @@ public enum MorningLessons {
         return false
     }
 
-    /// Percent-decode `%XX` escapes (hex, either case) to their characters; a
+    /// Percent-decode `%XX` escapes (hex, either case) to their characters, to
+    /// a fixpoint: a double-encoded escape (`%252F` → `%2F` → `/`) is decoded
+    /// through, bounded at three passes so a chain cannot loop (review L1). A
     /// `%` not followed by two hex digits — or an escape that is not a valid
     /// scalar — stays literal (review M3).
     static func percentDecoded(_ text: String) -> String {
+        var current = text
+        for _ in 0..<3 {
+            let decoded = percentDecodeOnce(current)
+            if decoded == current { break }
+            current = decoded
+        }
+        return current
+    }
+
+    /// One percent-decoding pass (review L1's fixpoint body).
+    private static func percentDecodeOnce(_ text: String) -> String {
         let characters = Array(text)
         var output = ""
         var index = 0
