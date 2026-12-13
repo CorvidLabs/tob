@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "tob-updates-itself-from-github-releases-with-sha-256-verification-checks-passively-once-a-day-with-a-non-blocking-hint",
   "slug": "tob-updates-itself-from-github-releases-with-sha-256-verification-checks-passively-once-a-day-with-a-non-blocking-hint",
   "title": "Tob updates itself from GitHub releases with SHA-256 verification, checks passively once a day with a non-blocking hint, and the in-binary guide and onboard carry the chough-first workflow so a CLI-only machine learns the cycle",
   "description": "tob updates itself from GitHub releases with SHA-256 verification, checks passively once a day with a non-blocking hint, and the in-binary guide and onboard carry the chough-first workflow so a CLI-only machine learns the cycle",
   "kind": "feature",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "a74ca448fdf7f93ad04d7a53fe759140ec347ffb",
   "created_at": 1797177019,
-  "updated_at": 1797177030,
+  "updated_at": 1797181912,
   "affected_specs": [
     "core"
   ],

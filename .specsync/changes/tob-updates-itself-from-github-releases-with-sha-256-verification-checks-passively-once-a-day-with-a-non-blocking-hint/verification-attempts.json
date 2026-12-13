@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1797181909,
+      "commit": "884d8f66890e647a92e4339ae36258add91447d2",
+      "contract_digest": "8bc4a652f29d624a9086ec49f9773c8dc75edd48a52c4cb06d6feef181a5159c",
+      "execution_digest": "0a56549d074ba1bd38821563c7deeb16e2910a53830a3d8301d4c3d00fca8383",
+      "workspace_digest": "7fbc620ec439091d3cd7ca52b3a560cf8ff75513d130bbce0ff1387acd7f7d5a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec ci --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-cli-update-1"
+      ]
+    }
+  ]
+}
