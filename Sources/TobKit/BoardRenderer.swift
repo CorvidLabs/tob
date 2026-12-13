@@ -126,6 +126,19 @@ public enum BoardRenderer {
         return true
     }
 
+    /// The shared command-layer color decision for the agent surfaces
+    /// (`tob agent status`, `tob agents`): the terminal decision with the
+    /// ASCII degradation request folded in, so the ascii path can never carry
+    /// ANSI escapes — `CharacterPanelRenderer.asciiify` passes 0x1B through
+    /// untouched (it is < 128), so an ascii table colored "because it is a
+    /// terminal" would ship escapes (q-14 contract; review BLOCKING 2).
+    /// Its result is exactly the `color:` argument the renders take; the
+    /// `isatty` probe and the environment read stay at the command layer, so
+    /// this seam stays pure and pinnable.
+    public static func commandColorDecision(isTerminal: Bool, ascii: Bool, environment: [String: String]) -> Bool {
+        colorDecision(isTerminal: isTerminal, environment: environment) && !ascii
+    }
+
     /// One row's line: the status glyph beside the label, the label in the
     /// status color when color is enabled, otherwise plain.
     private static func rowText(_ row: BoardRow, color: Bool) -> String {

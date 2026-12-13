@@ -27,15 +27,18 @@ struct AgentsCommand: AsyncParsableCommand {
     /// Color when stdout is a terminal and `NO_COLOR` does not turn it off:
     /// the glyphs and labels carry the meaning, the color is decoration for
     /// the terminal (REQ-core-board-2). The decision itself is the shared
-    /// pure seam; only the terminal probe and the environment read live here
-    /// (the renderer stays free of terminal and environment I/O).
+    /// pure seam `agent status` uses too — `BoardRenderer.commandColorDecision`,
+    /// ascii folded in —; only the terminal probe and the environment read
+    /// live here (the renderer stays free of terminal and environment I/O).
+    /// `tob agents` has no `--ascii` flag of its own yet (a named follow-up;
+    /// the old `●` was non-ASCII too), so the ascii request is always false.
     private static func colorForOutput() -> Bool {
         #if canImport(Darwin) || canImport(Glibc)
         let terminal = isatty(STDOUT_FILENO) != 0
         #else
         let terminal = false
         #endif
-        return BoardRenderer.colorDecision(isTerminal: terminal, environment: ProcessInfo.processInfo.environment)
+        return BoardRenderer.commandColorDecision(isTerminal: terminal, ascii: false, environment: ProcessInfo.processInfo.environment)
     }
 
     /// The `[agents] max_live` cap from the tob config (FR-2): nil = no cap.

@@ -1741,6 +1741,18 @@ extension TobCommandTests {
         XCTAssertTrue(seatLines.count == 4, "the four missing-rate seats render, got: \(seatLines)")
         XCTAssertTrue(seatLines.allSatisfy { $0.hasSuffix("-") }, "a missing rate still prints a dash, got: \(seatLines)")
         XCTAssertFalse(text.contains("nil"), "the missing rate never prints a nil placeholder, got: \(text)")
+        // Golden full lines (review finding 6): pin the state-cell padding
+        // width (10) and the Character-count padding — the status glyphs are
+        // astral (🟢 is one Character, two UTF-16 units), so padding by
+        // UTF-16 count or by any other column width shifts these bytes and
+        // fails here, which no `contains` pin can see.
+        let goldenRows = Array(text.components(separatedBy: "\n").dropFirst(2))
+        XCTAssertEqual(goldenRows.count, 5, "the counts line, the header and the five seat rows render, got: \(text)")
+        XCTAssertEqual(goldenRows[0], "  flint            herdr    🟢 working  150.70")
+        XCTAssertEqual(goldenRows[1], "  w-done           herdr    ✅ done     -")
+        XCTAssertEqual(goldenRows[2], "  w-blocked        rune     ⛔ blocked  -")
+        XCTAssertEqual(goldenRows[3], "  w-mystery        rune     ⬜ weird-state -")
+        XCTAssertEqual(goldenRows[4], "  w-verb           rune     ⬜ idle     -")
         // Color disabled: zero ANSI escape bytes.
         XCTAssertFalse(text.contains("\u{1B}"), "the no-color render carries no escapes, got: \(text)")
         // Color on: the same render plus escape codes — glyphs, labels and
@@ -1751,6 +1763,49 @@ extension TobCommandTests {
         // The same seats twice are byte-identical.
         XCTAssertEqual(renderPartyTable(seats, color: false), text, "the render is deterministic")
         XCTAssertEqual(renderPartyTable(seats, color: true), colored, "the color render is deterministic")
+    }
+
+    /// The q-14 contract at the seam (review BLOCKING 2): the ascii path must
+    /// never carry ANSI even on a real terminal. The command-level ascii pin
+    /// pipes stdout, so its `isatty` is false and it cannot see the
+    /// terminal+ascii combination; this seam pin simulates `isatty=true` (the
+    /// command layer passes its `isatty` result into the shared decision) and
+    /// asserts the folded decision is off and the rendered-then-asciiified
+    /// table — the exact command path — carries zero escape bytes.
+    func testAsciiPartyTableSeamCarriesNoANSIEvenOnATerminal() {
+        let seats = [
+            PartySeat(name: "w-one", backend: "herdr", state: "working", tokPerSecond: 150.7),
+            PartySeat(name: "w-done", backend: "herdr", state: "done", tokPerSecond: nil),
+        ]
+        // The folded decision: a colorful terminal (isatty=true, no NO_COLOR)
+        // still gets color without the ascii request, and never with it.
+        XCTAssertTrue(
+            BoardRenderer.commandColorDecision(isTerminal: true, ascii: false, environment: [:]),
+            "a terminal without the ascii request gets color"
+        )
+        XCTAssertFalse(
+            BoardRenderer.commandColorDecision(isTerminal: true, ascii: true, environment: [:]),
+            "the ascii request forces the color decision off even on a terminal"
+        )
+        XCTAssertFalse(
+            BoardRenderer.commandColorDecision(isTerminal: true, ascii: true, environment: ["NO_COLOR": ""]),
+            "ascii plus an empty NO_COLOR is still off"
+        )
+        // The seam the command wires on a tty with --ascii (or LC_ALL=C):
+        // render with the folded decision, then degrade through asciiify —
+        // the exact command path — and assert zero escape bytes. asciiify
+        // passes 0x1B through (it is < 128), so only the folded decision can
+        // keep the escapes out.
+        let decision = BoardRenderer.commandColorDecision(isTerminal: true, ascii: true, environment: [:])
+        let table = renderPartyTable(seats, color: decision)
+        let degraded = CharacterPanelRenderer.asciiify(table)
+        XCTAssertFalse(degraded.contains("\u{1B}"), "the ascii table on a terminal carries zero escape bytes, got: \(degraded)")
+        XCTAssertTrue(degraded.contains("- working"), "the glyph still degrades and the label keeps the meaning, got: \(degraded)")
+        // The counter-case that makes the pin meaningful: the pre-fix wiring
+        // (the color decision ignoring ascii) would carry escapes on this
+        // terminal — this is the combination the command pin cannot see.
+        let preFixWiring = renderPartyTable(seats, color: BoardRenderer.colorDecision(isTerminal: true, environment: [:]))
+        XCTAssertTrue(preFixWiring.contains("\u{1B}"), "the pre-fix wiring would carry escapes here, got: \(preFixWiring)")
     }
 
     /// Remove the ANSI escape sequences the board renderer emits (the four
