@@ -10,12 +10,13 @@
   "state": "draft",
   "base_commit": "1a6c073d269811121908283d0f7f1578e97158a7",
   "created_at": 1797131607,
-  "updated_at": 1797131621,
+  "updated_at": 1797134431,
   "affected_specs": [
     "dashboard"
   ],
   "affected_paths": [
     "Sources/TobKit/Dashboard.swift",
+    "Sources/TobKit/DashboardQuests.swift",
     "Sources/TobKit/BoardRenderer.swift",
     "Tests/TobKitTests/DashboardTests.swift",
     "Tests/TobKitTests/BoardRendererTests.swift"
