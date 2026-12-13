@@ -425,7 +425,7 @@ struct AgentStatus: AsyncParsableCommand {
     /// the q-14 contract keeps the ascii path free of ANSI (asciiify passes
     /// 0x1B through), so the ascii decision folds in at the shared seam
     /// `BoardRenderer.commandColorDecision`; only the terminal probe lives here.
-    private static func colorForOutput(ascii: Bool = false) -> Bool {
+    private static func colorForOutput(ascii: Bool) -> Bool {
         #if canImport(Darwin) || canImport(Glibc)
         let terminal = isatty(STDOUT_FILENO) != 0
         #else
