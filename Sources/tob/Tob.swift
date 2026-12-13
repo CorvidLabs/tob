@@ -142,6 +142,14 @@ struct Tob: AsyncParsableCommand {
         let argv = Array(CommandLine.arguments.dropFirst())
         let (claim, arguments) = interceptUsageClaim(argv)
         usageClaim = claim
+        // The bare root `tob --version` prints the version itself (ASP's exact
+        // output) plus the passive daily-release hint on stderr when a newer
+        // release exists — silent when fresh, current or offline (TOB-19).
+        if wantsVersionFlag(arguments) {
+            print(TobKit.version)
+            await UpdateHintSurface.emit()
+            return
+        }
         do {
             let command = try Tob.parseAsRoot(arguments)
             var runnable = command
@@ -195,9 +203,19 @@ struct Tob: AsyncParsableCommand {
             Ledger.self,
             Onboard.self,
             DaemonCommand.self,
-            UpCommand.self
+            UpCommand.self,
+            UpdateCommand.self
         ]
     )
+
+    /// Whether this invocation is the bare root `tob --version` (after the
+    /// usage-claim interception): the one path that prints the version itself
+    /// so the passive release hint can ride alongside it on stderr. Every
+    /// other invocation — including `--version` after a verb — keeps ASP's
+    /// own parse and exit behavior untouched (AC5).
+    static func wantsVersionFlag(_ arguments: [String]) -> Bool {
+        arguments == ["--version"]
+    }
 }
 
 // MARK: - env
@@ -484,6 +502,9 @@ struct Status: AsyncParsableCommand {
             }
             throw ExitCode(1)
         }
+        // The passive daily-release hint (TOB-19): stderr, non-blocking, and
+        // silent unless a confirmed newer release exists.
+        await UpdateHintSurface.emit()
         print()
         print("🏁 workspace status complete")
     }
@@ -722,6 +743,11 @@ struct Guide: AsyncParsableCommand {
         print("  • `Error: no open session` means you need `chough session new <key>` first.")
         print("  • chough is a Rust binary at ~/.local/bin/chough.")
         print("  • `chough checkpoint` is a gate. Native status decides it. It is not a save point you can roll back.")
+        print()
+        print("Session-first rule (the chough-first cycle):")
+        print("  • Open or resume the session FIRST — `chough init --objective \"…\" --intent-scope <family>` for a fresh repo, `chough session new <slug> --objective \"…\"` otherwise.")
+        print("  • Run `hi` captures inside the session: a bare capture is a note an agent must redo; a session capture is a work order any agent can resume.")
+        print("  • Bind the captures to the change: `chough checkpoint --criterion <id>`, then `chough next` before the first edit.")
     }
 
     private func runModelsGuide() throws {
