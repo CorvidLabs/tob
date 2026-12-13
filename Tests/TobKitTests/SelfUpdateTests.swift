@@ -39,7 +39,7 @@ final class SelfUpdateTests: XCTestCase {
             addr.sin_port = 0
             let bindResult = withUnsafePointer(to: &addr) {
                 $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                    posixBind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
                 }
             }
             precondition(bindResult == 0, "fake release server bind")
@@ -49,7 +49,7 @@ final class SelfUpdateTests: XCTestCase {
             }, &addrLen) == 0, "fake release server getsockname")
             self.port = UInt16(bigEndian: addr.sin_port)
             self.listenFD = fd
-            precondition(Darwin.listen(fd, 8) == 0, "fake release server listen")
+            precondition(posixListen(fd, 8) == 0, "fake release server listen")
 
             let server = self
             let thread = Thread {
@@ -127,7 +127,7 @@ final class SelfUpdateTests: XCTestCase {
         addr.sin_port = 0
         _ = withUnsafePointer(to: &addr) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                posixBind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
             }
         }
         var addrLen = socklen_t(MemoryLayout<sockaddr_in>.size)
