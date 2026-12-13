@@ -1,6 +1,6 @@
 ---
 id: tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels
-state: approved
+state: verifying
 type: feature
 base_commit: b855d6f3e844b01046bf28236c69ce4548385211
 ---
