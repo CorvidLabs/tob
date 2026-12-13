@@ -1,6 +1,6 @@
 ---
 id: the-dashboard-s-quests-card-renders-the-quest-ledger-through-the-board-renderer-s-vocabulary-the-same-status-glyphs-and
-state: approved
+state: verifying
 type: feature
 base_commit: 1a6c073d269811121908283d0f7f1578e97158a7
 ---
