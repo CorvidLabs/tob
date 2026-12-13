@@ -337,8 +337,8 @@ public enum SelfUpdate {
         guard resourceValues?.isSymbolicLink != true, resourceValues?.isRegularFile == true else {
             throw SelfUpdateError.install("the release asset's 'tob' member is not a regular file — refusing to replace the installed binary")
         }
-        guard Self.isMachOImage(at: extracted) else {
-            throw SelfUpdateError.install("the release asset's 'tob' member is not a Mach-O image — refusing to replace the installed binary")
+        guard Self.isMachOArm64Image(at: extracted) else {
+            throw SelfUpdateError.install("the release asset's 'tob' member is not an arm64 Mach-O image — refusing to replace the installed binary")
         }
 
         try FileManager.default.createDirectory(at: config.installDir, withIntermediateDirectories: true)
@@ -355,8 +355,15 @@ public enum SelfUpdate {
             }
         }
         let stagingURL = config.installDir.appendingPathComponent(".tob-\(UUID().uuidString).new")
-        try FileManager.default.copyItem(at: extracted, to: stagingURL)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stagingURL.path)
+        do {
+            try FileManager.default.copyItem(at: extracted, to: stagingURL)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stagingURL.path)
+        } catch {
+            // Every failure speaks: the staging copy and the mode fix are
+            // mapped to a plain .install, never a raw escaping Cocoa error.
+            try? FileManager.default.removeItem(at: stagingURL)
+            throw SelfUpdateError.install("cannot stage the verified binary for install: \(error.localizedDescription)")
+        }
         do {
             _ = try FileManager.default.replaceItemAt(finalURL, withItemAt: stagingURL)
         } catch {
@@ -373,24 +380,39 @@ public enum SelfUpdate {
         return request
     }
 
-    /// Whether the file at `url` starts with a Mach-O magic number (thin
-    /// 32/64-bit, either endianness, or a fat binary) — the "wrong artifact"
-    /// sanity check of review B1.
-    static func isMachOImage(at url: URL) -> Bool {
+    /// Whether the file at `url` is a Mach-O image THIS machine can run:
+    /// a fat (universal) binary carries every architecture and passes on its
+    /// magic alone; a thin image must carry CPU_TYPE_ARM64 (the asset name is
+    /// aarch64-apple-darwin only). The "wrong artifact" sanity check of
+    /// review B1, extended with the round-3 arch guard: the published
+    /// checksum proves the bytes, not that they are a binary this machine
+    /// can run. A wrong-arch image is recoverable via tob.prev, but a plain
+    /// refusal beats a broken install.
+    static func isMachOArm64Image(at url: URL) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? handle.close() }
-        guard let magic = try? handle.read(upToCount: 4), magic.count == 4 else { return false }
-        let bigEndianMagic = UInt32(magic[0]) << 24 | UInt32(magic[1]) << 16 | UInt32(magic[2]) << 8 | UInt32(magic[3])
-        let machOMagics: [UInt32] = [
-            0xCFFAEDFE, // MH_MAGIC_64, little-endian
-            0xCEFAEDFE, // MH_MAGIC, little-endian
-            0xFEEDFACF, // MH_MAGIC_64, big-endian
-            0xFEEDFACE, // MH_MAGIC, big-endian
-            0xCAFEBABE, // fat binary, big-endian
-            0xBEBAFECA, // fat binary, little-endian
-        ]
-        return machOMagics.contains(bigEndianMagic)
+        guard let head = try? handle.read(upToCount: 8), head.count == 8 else { return false }
+        func word(_ offset: Int, bigEndian: Bool) -> UInt32 {
+            let b = bigEndian
+                ? [head[offset], head[offset + 1], head[offset + 2], head[offset + 3]]
+                : [head[offset + 3], head[offset + 2], head[offset + 1], head[offset]]
+            return UInt32(b[0]) << 24 | UInt32(b[1]) << 16 | UInt32(b[2]) << 8 | UInt32(b[3])
+        }
+        switch word(0, bigEndian: true) {
+        case 0xCAFEBABE, 0xBEBAFECA:
+            return true // fat binary: carries every architecture
+        case 0xCFFAEDFE, 0xCEFAEDFE:
+            return word(4, bigEndian: false) == Self.cpuTypeArm64 // MH_MAGIC_64 / MH_MAGIC, LE
+        case 0xFEEDFACF, 0xFEEDFACE:
+            return word(4, bigEndian: true) == Self.cpuTypeArm64 // thin, big-endian
+        default:
+            return false
+        }
     }
+
+    /// CPU_TYPE_ARM64 — the cputype of the only architecture this asset name
+    /// ships (tob-aarch64-apple-darwin.tar.gz).
+    private static let cpuTypeArm64: UInt32 = 0x0100000C
 
     // MARK: - Daily stamp and the passive hint
 
@@ -471,7 +493,16 @@ public enum SelfUpdate {
             outcome = await passiveCheck(
                 stampURL: url, today: today, currentVersion: TobKit.version, fetch: fetch)
         } else {
-            guard let base = try? SelfUpdateConfig.make(environment: environment) else { return nil }
+            let base: SelfUpdateConfig
+            do {
+                base = try SelfUpdateConfig.make(environment: environment)
+            } catch {
+                // A bad seam must not SILENTLY disable the hint: one stderr
+                // line says the hint is off and why; stdout stays clean and
+                // no check runs (round-3 minor).
+                FileHandle.standardError.write(Data("tob: update hint disabled — \(error)\n".utf8))
+                return nil
+            }
             let config = SelfUpdateConfig(
                 repo: base.repo,
                 apiBaseURL: base.apiBaseURL,

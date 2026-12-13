@@ -36,4 +36,8 @@
   `TOB_UPDATE_API_BASE` test seam is loopback-only and announces itself on
   stderr when active. Pre-release suffixes compare as older than the bare
   version (semver), so the hint never pushes an rc you already have. The tar
-  extraction is bounded (120s).
+  extraction is bounded (120s). A thin Mach-O must also carry the arm64 CPU
+type (fat binaries pass on their magic — they carry every architecture); a
+  failed staging copy or mode fix is a plain named refusal, never a raw
+  escaping error; and a malformed `TOB_UPDATE_API_BASE` surfaces as a one-line
+  stderr note instead of silently disabling the daily hint.
