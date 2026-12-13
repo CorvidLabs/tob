@@ -10,16 +10,18 @@
   "state": "draft",
   "base_commit": "b855d6f3e844b01046bf28236c69ce4548385211",
   "created_at": 1797118177,
-  "updated_at": 1797118258,
+  "updated_at": 1797122400,
   "affected_specs": [
     "core"
   ],
   "affected_paths": [
     "Sources/TobKit/BoardRenderer.swift",
+    "Sources/TobKit/AgentsLive.swift",
+    "Sources/TobKit/PartyDps.swift",
     "Sources/tob/Commands/AgentStatus.swift",
     "Sources/tob/Commands/AgentsCommand.swift",
     "Tests/TobKitTests/BoardRendererTests.swift",
-    "Tests/tobTests/TobCommandTests.swift"
+    "Tests/TobKitTests/TobCommandTests.swift"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
