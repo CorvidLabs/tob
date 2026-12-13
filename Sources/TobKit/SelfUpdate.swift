@@ -101,6 +101,9 @@ public struct SelfUpdateConfig: Sendable {
     public var installDir: URL
     public var timeout: TimeInterval
     public var currentVersion: String
+    /// Tests on non-Apple-Silicon hosts (Linux CI) set this to skip the
+    /// platform gate; the real \`tob update\` command never does.
+    public var skipPlatformGuard: Bool
 
     public init(
         repo: String,
@@ -108,7 +111,8 @@ public struct SelfUpdateConfig: Sendable {
         downloadBaseURL: URL,
         installDir: URL,
         timeout: TimeInterval,
-        currentVersion: String
+        currentVersion: String,
+        skipPlatformGuard: Bool = false
     ) {
         self.repo = repo
         self.apiBaseURL = apiBaseURL
@@ -116,6 +120,7 @@ public struct SelfUpdateConfig: Sendable {
         self.installDir = installDir
         self.timeout = timeout
         self.currentVersion = currentVersion
+        self.skipPlatformGuard = skipPlatformGuard
     }
 
     /// The production config: CorvidLabs/tob, the GitHub API, the release
@@ -206,7 +211,8 @@ public enum SelfUpdate {
     /// Silicon macOS only; every other platform is told plainly to build from
     /// source. The uname values are injectable so the guard is pinned without
     /// faking the host.
-    public static func platformGuard(repo: String, system: String? = nil, machine: String? = nil) throws {
+    public static func platformGuard(repo: String, system: String? = nil, machine: String? = nil, skip: Bool = false) throws {
+        guard !skip else { return }
         var info = utsname()
         _ = withUnsafeMutablePointer(to: &info) { uname($0) }
         let sys = system ?? Self.cString(of: info.sysname)
@@ -277,7 +283,7 @@ public enum SelfUpdate {
     /// The old binary stays in place until the rename, so every failure path
     /// leaves it untouched.
     public static func runUpdate(config: SelfUpdateConfig, force: Bool = false) async throws -> SelfUpdateInstallResult {
-        try platformGuard(repo: config.repo)
+        try platformGuard(repo: config.repo, skip: config.skipPlatformGuard)
         let release = try await fetchLatestRelease(config: config)
         // M2: an update must be strictly newer. A retracted, rolled-back or
         // behind-tag release refuses with a plain message naming both

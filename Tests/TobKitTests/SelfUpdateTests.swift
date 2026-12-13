@@ -297,7 +297,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         let result = try await SelfUpdate.runUpdate(config: config)
 
@@ -343,7 +344,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         _ = try await SelfUpdate.runUpdate(config: config)
 
@@ -379,7 +381,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
@@ -422,7 +425,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
@@ -460,7 +464,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
@@ -506,7 +511,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
@@ -545,7 +551,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
@@ -582,7 +589,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         let result = try await SelfUpdate.runUpdate(config: config)
 
@@ -626,7 +634,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
@@ -668,7 +677,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
@@ -729,7 +739,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "9.9.9")
+            currentVersion: "9.9.9",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
@@ -766,7 +777,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
-            currentVersion: "9.9.9")
+            currentVersion: "9.9.9",
+            skipPlatformGuard: true)
 
         let result = try await SelfUpdate.runUpdate(config: config, force: true)
 
@@ -787,7 +799,8 @@ final class SelfUpdateTests: XCTestCase {
             downloadBaseURL: URL(string: "http://127.0.0.1:\(port)")!,
             installDir: installDir,
             timeout: 3,
-            currentVersion: "0.6.0")
+            currentVersion: "0.6.0",
+            skipPlatformGuard: true)
 
         do {
             _ = try await SelfUpdate.runUpdate(config: config)
