@@ -375,11 +375,17 @@ public enum SelfUpdate {
         }
         do {
             if FileManager.default.fileExists(atPath: finalURL.path) {
-                _ = try FileManager.default.replaceItemAt(finalURL, withItemAt: stagingURL)
+                // install.sh parity: install(1) unlinks the destination and
+                // renames the new file in. FileManager's replaceItemAt does
+                // this on Darwin but is not portable (the Linux corelibs
+                // implementation fails on an existing destination), and the
+                // outgoing binary is already kept as tob.prev above, so the
+                // unlink-rename pair loses nothing.
+                try FileManager.default.removeItem(at: finalURL)
+                try FileManager.default.moveItem(at: stagingURL, to: finalURL)
             } else {
                 // First install on this machine: no outgoing binary to
-                // replace, so the staged file just moves into place
-                // (replaceItemAt requires the destination to exist).
+                // replace, so the staged file just moves into place.
                 try FileManager.default.moveItem(at: stagingURL, to: finalURL)
             }
         } catch {
