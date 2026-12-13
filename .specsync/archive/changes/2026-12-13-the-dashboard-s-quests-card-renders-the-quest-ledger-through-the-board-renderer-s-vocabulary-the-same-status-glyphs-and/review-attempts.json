@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "the-dashboard-s-quests-card-renders-the-quest-ledger-through-the-board-renderer-s-vocabulary-the-same-status-glyphs-and",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "e1a3950c0595095bd54dc3c74e15dc50361bc9e4",
+      "contract_digest": "5c8e202b61db988ee30a0b34d25961d2fb7a33851b1584d6f1e92e14d951d762",
+      "execution_digest": "d8034801d7609405711015e5513cd7bbe6a73bb1cf868df302dda5ea17b18166",
+      "workspace_digest": "8df30a860f51a4ec56167fa068f5662b18f33bce4b18bf43e6004e4a8a6361d6",
+      "timestamp": 1797139182,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes continue working overnight and monitoring and keeping us safe and checking all the repos for CorvidLabs",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~03:10 local — 'Yes' to the accept-gate screen for q-18-4 (REQ-dashboard-6), then his standing overnight instruction quoted verbatim; relayed by the GLM orchestrator seat",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob18-dashboard-quests-card)"
+      }
+    }
+  ]
+}

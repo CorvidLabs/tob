@@ -200,6 +200,7 @@ public struct DashboardSnapshot: @unchecked Sendable {
     /// oldest first, empty when the history file holds no day.
     public var usageTrend: [DashboardUsageDay] = []
     public var party = DashboardParty()  // REQ-dashboard-5: empty roster or no history = no card
+    public var quests: [BoardRow] = []  // REQ-dashboard-6: the ledger tob quest list reads; empty = no card
     public init() {}
 }
 
@@ -341,6 +342,7 @@ public enum DashboardCollector {
         let usageFile = OmlxUsageHistory.fileURL(env: ProcessInfo.processInfo.environment["TOB_USAGE"], home: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true))
         s.usageTrend = usageTrend(at: usageFile)
         s.party = party(env: ProcessInfo.processInfo.environment, usageURL: usageFile)
+        s.quests = questRows(env: ProcessInfo.processInfo.environment)
         s.comfyUp = await comfyUp()
         if let attrs = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory()),
            let free = attrs[.systemFreeSize] as? NSNumber { s.diskFreeBytes = free.doubleValue }
@@ -757,7 +759,7 @@ public enum DashboardRenderer {
         <section class='row r2'>
          <div class=card><h2>Context recall <span>needle at 40% depth · minutes to answer</span></h2>\(rec)<h2 style='margin-top:10px'>Ratings <span>scorecard %, darker = higher</span></h2>\(rat)</div>
          <div class='card list'><h2>Now and next</h2>\(notes)</div>
-         \(s.daemonRuns.isEmpty ? "" : "<div class='card list'><h2>Daemon runs <span>the daily jobs, newest first</span></h2>\(daemonRunsPanel(s))</div>")
+         \(dashboardQuestsCard(s.quests))\(s.daemonRuns.isEmpty ? "" : "<div class='card list'><h2>Daemon runs <span>the daily jobs, newest first</span></h2>\(daemonRunsPanel(s))</div>")
          <div class='card list'><h2>GitHub · 0xLeif/tob</h2>\(gh)</div>
         </section></body></html>
         """
@@ -787,7 +789,7 @@ public enum DashboardRenderer {
     .chip{display:inline-block;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--ring);white-space:nowrap}
     .chip.good{color:var(--goodtext)}.chip.warn{color:var(--warn)}.chip.crit{color:var(--crit)}.chip.muted{color:var(--muted)}
     .dlrow{margin:2px 0 7px}.dlhead{display:flex;justify-content:space-between;gap:6px;font-size:12px}.bar{height:7px;background:var(--track);border-radius:4px;overflow:hidden;margin:3px 0 2px}.bar>div{height:100%;background:var(--s1);border-radius:4px}
-    ul{margin:2px 0 4px;padding-left:16px}li{margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    ul{margin:2px 0 4px;padding-left:16px}li{margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qtree{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 4px}
     .list h3{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:6px 0 2px}
     table{border-collapse:separate;border-spacing:2px;width:100%;font-size:11.5px}th{color:var(--muted);font-weight:600;text-align:left;padding:2px 4px;white-space:nowrap}td{padding:3px 5px;border-radius:4px;white-space:nowrap}td.name{color:var(--ink2)}
     .bars{margin:2px 0 4px}.brow{display:grid;grid-template-columns:88px 1fr 46px;align-items:center;gap:6px;font-size:12px;margin:3px 0}.bl{color:var(--ink2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt{display:block}.bf{display:block;height:10px;background:var(--s1);border-radius:3px}.bv{font-weight:600;font-variant-numeric:tabular-nums}.spk{width:100%;height:44px;display:block}

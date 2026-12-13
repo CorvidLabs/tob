@@ -1,4 +1,12 @@
+import ArgumentParser
+import Foundation
 import XCTest
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+@testable import tob
 @testable import TobKit
 
 final class DashboardTests: XCTestCase {
@@ -812,5 +820,229 @@ final class DashboardTests: XCTestCase {
         XCTAssertTrue(
             dashboardPartyCard(tampered).contains("hash chain is unverified"),
             "the card marks what the panel would mark: \(dashboardPartyCard(tampered))")
+    }
+
+    // MARK: - The quests card (REQ-dashboard-6, quest q-18-4)
+
+    /// Run `body` with stdout redirected into a pipe and return what it
+    /// printed. Restores stdout and closes the pipe fds on every path,
+    /// including throws (the per-file shape TobCommandTests owns too).
+    private func captureStdout(_ body: () throws -> Void) throws -> String {
+        var fds = [Int32](arrayLiteral: -1, -1)
+        let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
+        precondition(pipeResult == 0, "could not create the capture pipe")
+        flushStandardOut()
+        let savedStdout = dup(STDOUT_FILENO)
+        precondition(savedStdout >= 0, "could not save stdout")
+        defer {
+            dup2(savedStdout, STDOUT_FILENO)
+            close(savedStdout)
+            close(fds[1])
+            close(fds[0])
+        }
+        let dupResult = dup2(fds[1], STDOUT_FILENO)
+        precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
+        do {
+            try body()
+            flushStandardOut()
+            // readDataToEndOfFile only reaches EOF when every writer of the
+            // pipe is closed — and both fd 1 (dup2'd above) and fds[1] are
+            // writers in this very process. Restore the real stdout and close
+            // the write ends before reading, or the read blocks forever.
+            dup2(savedStdout, STDOUT_FILENO)
+            close(fds[1])
+            let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
+            return String(data: data, encoding: .utf8) ?? ""
+        } catch {
+            throw error
+        }
+    }
+
+    /// A quest ledger fixture in the shapes the real writers produce: a waiting
+    /// quest with two subquests (one done), a blocked quest with its reason,
+    /// and a running quest. No `tob quest` command sets `running`, so that one
+    /// status line is rewritten through `Quest.questMarkdown` — the writers'
+    /// own serializer — which keeps the file in the shape the ledger holds.
+    private func questLedgerFixture() throws -> URL {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-dash-quests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let q1 = try Quest.newQuest(root: root, goal: "Fix the login bug")
+        try Quest.addSubquest(root: root, questId: q1.id, goal: "Verify the fix", worker: "qwen4")
+        try Quest.addSubquest(root: root, questId: q1.id, goal: "Write the report", worker: "none")
+        try Quest.subDone(root: root, questId: q1.id, subId: "q-1-2")
+        try Quest.newQuest(root: root, goal: "Ship the release")
+        try Quest.block(root: root, id: "q-2", reason: "Waiting on Flint")
+        // The running quest: created through the real writer (so its handoff
+        // and subquests folder exist), then its status line rewritten through
+        // the writers' own serializer — no `tob quest` command sets running.
+        try Quest.newQuest(root: root, goal: "Run the sweep")
+        try Quest.questMarkdown(Quest(id: "q-3", goal: "Run the sweep", status: .running)).write(
+            to: root.appendingPathComponent("q-3/quest.md"), atomically: true, encoding: .utf8)
+        return root
+    }
+
+    /// REQ-dashboard-6 AC1/AC4: the quests card renders the board `tob quest
+    /// list` prints for the same ledger — byte-identical through the shared
+    /// renderer, read through the same `$TOB_QUESTS` root — with the shared
+    /// BoardStatus glyph AND text label per quest and subquest, never glyph
+    /// alone and never color-only.
+    func testQuestsCardRendersTheSameBoardAsQuestListForTheSameLedger() throws {
+        let root = try questLedgerFixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        setenv("TOB_QUESTS", root.path, 1)
+        defer { setenv("TOB_QUESTS", "", 1) }
+        var list = try QuestList.parseAsRoot([])
+        let listed = try captureStdout { try list.run() }
+        let rows = DashboardCollector.questRows(env: ["TOB_QUESTS": root.path])
+        XCTAssertEqual(
+            BoardRenderer.render(rows: rows, color: false),
+            listed.trimmingCharacters(in: .newlines),
+            "the card's board is byte-identical to quest list's board for the same ledger")
+        let card = dashboardQuestsCard(rows)
+        // Every quest-list line — glyph, label, tree and the blocked note —
+        // reaches the card as escaped text.
+        for line in listed.split(separator: "\n").map(String.init) {
+            let text = line
+                .replacingOccurrences(of: "├── ", with: "")
+                .replacingOccurrences(of: "└── ", with: "")
+                .trimmingCharacters(in: .whitespaces)
+            XCTAssertFalse(text.isEmpty)
+            XCTAssertTrue(card.contains(DashboardRenderer.esc(text)), "the card carries quest list's line: \(text)")
+        }
+        XCTAssertTrue(card.contains("blocked: Waiting on Flint"), "the blocked reason sits beneath the blocked row: \(card)")
+        // Never color-only: all four status glyphs render beside their labels.
+        for glyph in ["✅", "🟢", "⬜", "⛔"] {
+            XCTAssertTrue(card.contains(glyph), "the \(glyph) status glyph renders: \(card)")
+        }
+    }
+
+    /// REQ-dashboard-6 AC2/AC4: a missing, empty or unreadable ledger is no
+    /// card — never an empty shell, never a crash — and the page still builds.
+    func testQuestsCardIsAbsentWhenTheLedgerIsEmptyOrMissing() throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-dash-quests-absent-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        // A root that does not exist at all.
+        let missing = base.appendingPathComponent("no-such-quests", isDirectory: true)
+        XCTAssertTrue(
+            DashboardCollector.questRows(env: ["TOB_QUESTS": missing.path]).isEmpty,
+            "a missing root is no rows, never a crash")
+        // A root that exists but holds no quests.
+        let empty = base.appendingPathComponent("empty", isDirectory: true)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        XCTAssertTrue(
+            DashboardCollector.questRows(env: ["TOB_QUESTS": empty.path]).isEmpty,
+            "an empty ledger is no rows")
+        // A quest directory whose quest.md cannot be read: the ledger is
+        // unreadable, which is no rows — never a crash (AC4).
+        let broken = base.appendingPathComponent("broken", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: broken.appendingPathComponent("q-1", isDirectory: true), withIntermediateDirectories: true)
+        XCTAssertTrue(
+            DashboardCollector.questRows(env: ["TOB_QUESTS": broken.path]).isEmpty,
+            "an unreadable ledger is no rows, never a crash")
+        // No rows means no card at all, and the page still builds.
+        XCTAssertTrue(dashboardQuestsCard([]).isEmpty, "no rows render no card")
+        var s = DashboardSnapshot()
+        s.quests = DashboardCollector.questRows(env: ["TOB_QUESTS": missing.path])
+        let html = DashboardRenderer.html(s)
+        XCTAssertTrue(html.hasPrefix("<!doctype html>"), "the page still builds")
+        XCTAssertFalse(html.contains(">Quests"), "and carries no quests card shell: \(html.suffix(300))")
+    }
+
+    /// REQ-dashboard-6 AC3: every dynamic string — a goal, a subquest goal, a
+    /// blocked reason — passes through the page's esc() seam; no injected
+    /// markup reaches the page, and the glyphs survive escaping.
+    func testQuestsCardEscapesEveryDynamicStringThroughTheEscSeam() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-dash-quests-esc-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let q = try Quest.newQuest(root: root, goal: "Fix <script>alert(\"x\")</script>")
+        try Quest.addSubquest(root: root, questId: q.id, goal: "Run <b>\"quoted\" & 'single'</b>", worker: "qwen4")
+        try Quest.block(root: root, id: q.id, reason: "<img src=x onerror=alert(1)>")
+        let rows = DashboardCollector.questRows(env: ["TOB_QUESTS": root.path])
+        XCTAssertFalse(rows.isEmpty, "the fixture's ledger reads")
+        var s = DashboardSnapshot()
+        s.quests = rows
+        let html = DashboardRenderer.html(s)
+        // No injected markup reaches the page…
+        XCTAssertFalse(html.contains("<script"), "a goal cannot inject a script tag")
+        XCTAssertFalse(html.contains("<img"), "a blocked reason cannot inject a tag")
+        // The page's own sparklines carry `<b>` tags, so the check is the
+        // fixture's exact injected fragment, not the tag name alone.
+        XCTAssertFalse(html.contains("<b>\"quoted\""), "a subquest goal cannot inject a tag")
+        // …and the escaped forms are there instead.
+        XCTAssertTrue(html.contains("&lt;script&gt;"), "the goal renders as escaped text")
+        XCTAssertTrue(html.contains("&lt;img"), "the blocked reason renders as escaped text")
+        XCTAssertTrue(html.contains("&lt;b&gt;"), "the subquest goal renders as escaped text")
+        XCTAssertTrue(html.contains("&quot;"), "double quotes are escaped")
+        XCTAssertTrue(html.contains("&#39;"), "single quotes are escaped")
+        // The glyph survives the seam: meaning is never lost to escaping.
+        XCTAssertTrue(dashboardQuestsCard(rows).contains("⛔"), "the blocked glyph is still there")
+    }
+
+    /// REQ-dashboard-6 AC1 + REQ-core-board-4: the shared status vocabulary
+    /// maps every quest and subquest status word the way `tob quest list`'s
+    /// board maps it (QuestList.boardStatus: running is active, the rest map
+    /// one to one; an open subquest waits). A new case in either enum fails
+    /// here until the two tables are extended together.
+    func testQuestStatusWordsMapToTheBoardVocabularyTheWayQuestListMapsThem() {
+        let quests: [QuestStatus: BoardStatus] = [
+            .waiting: .waiting, .running: .active, .done: .done, .blocked: .blocked,
+        ]
+        for status in QuestStatus.allCases {
+            XCTAssertEqual(
+                BoardStatus.agentState(status.rawValue), quests[status],
+                "quest status \(status.rawValue) maps as quest list's board maps it")
+        }
+        let subs: [Substatus: BoardStatus] = [.open: .waiting, .done: .done, .blocked: .blocked]
+        for sub in Substatus.allCases {
+            XCTAssertEqual(
+                BoardStatus.agentState(sub.rawValue), subs[sub],
+                "subquest status \(sub.rawValue) maps as quest list's board maps it")
+        }
+    }
+
+    /// REQ-dashboard-6 AC5: the rest of the page is unchanged — same panels,
+    /// same data, same structure. The page with quests differs from the same
+    /// page without them by the quests card alone; the first row's tracks,
+    /// the existing card set and the page chrome are untouched.
+    func testQuestsCardLeavesTheRestOfThePageUnchanged() throws {
+        let root = try questLedgerFixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let stamp = Date(timeIntervalSince1970: 1_797_131_607)  // fixed, so two pages compare
+        var without = DashboardSnapshot()
+        without.generatedAt = stamp
+        var with = DashboardSnapshot()
+        with.generatedAt = stamp
+        with.quests = DashboardCollector.questRows(env: ["TOB_QUESTS": root.path])
+        let bare = DashboardRenderer.html(without)
+        let page = DashboardRenderer.html(with)
+        let card = dashboardQuestsCard(with.quests)
+        XCTAssertFalse(card.isEmpty, "the fixture's ledger renders a card")
+        // Removing the card from the page with quests yields the page without
+        // them, byte for byte: the card is the page's only change.
+        XCTAssertEqual(
+            page.replacingOccurrences(of: card, with: ""), bare,
+            "the quests card is the page's only change")
+        // The existing card set is intact, and the quests card sits between
+        // Now and next and the GitHub card.
+        for title in ["Team and server", "oMLX today", "Model downloads", "Context recall", "Now and next", "GitHub · 0xLeif/tob"] {
+            XCTAssertTrue(page.contains(title), "the \(title) card is still there")
+        }
+        let notes = try XCTUnwrap(page.range(of: "Now and next"))
+        let quests = try XCTUnwrap(page.range(of: card))
+        let github = try XCTUnwrap(page.range(of: "GitHub · 0xLeif/tob"))
+        XCTAssertLessThan(notes.lowerBound, quests.lowerBound, "the quests card renders after Now and next")
+        XCTAssertLessThan(quests.lowerBound, github.lowerBound, "and before the GitHub card")
+        // The first row keeps its own tracks: the quests card is not in it.
+        XCTAssertTrue(page.contains("class='row r1'"), "the first row keeps the page's own tracks")
+        // Page chrome unchanged.
+        XCTAssertTrue(page.hasPrefix("<!doctype html>"))
+        XCTAssertTrue(page.contains("http-equiv=refresh content=60"))
+        XCTAssertFalse(page.contains("<script"), "no new page asset or script")
     }
 }

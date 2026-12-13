@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "the-dashboard-s-quests-card-renders-the-quest-ledger-through-the-board-renderer-s-vocabulary-the-same-status-glyphs-and",
+  "slug": "the-dashboard-s-quests-card-renders-the-quest-ledger-through-the-board-renderer-s-vocabulary-the-same-status-glyphs-and",
+  "title": "The dashboard's quests card renders the quest ledger through the board renderer's vocabulary: the same status glyphs and labels as quest list, HTML-escaped, tree structure preserved, card absent when no quests exist",
+  "description": "The dashboard's quests card renders the quest ledger through the board renderer's vocabulary: the same status glyphs and labels as quest list, HTML-escaped, tree structure preserved, card absent when no quests exist",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "1a6c073d269811121908283d0f7f1578e97158a7",
+  "created_at": 1797131607,
+  "updated_at": 1797139190,
+  "affected_specs": [
+    "dashboard"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Dashboard.swift",
+    "Sources/TobKit/DashboardQuests.swift",
+    "Tests/TobKitTests/DashboardTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "AC1: the dashboard's quests card renders each quest and subquest with the shared BoardStatus glyph AND text label (done ✅, active 🟢, waiting ⬜, blocked ⛔) matching what tob quest list shows for the same ledger — never glyph alone, never color-only. AC2: the card is absent (not an empty shell) when the ledger holds no quests. AC3: all dynamic text is HTML-escaped through the dashboard's esc() seam; the board vocabulary's tree characters render correctly in the page (or their HTML-safe equivalent, pinned). AC4: the collect pass reads the same quest root tob quest list reads; a missing/unreadable ledger renders the absent card, never a crash. AC5: the rest of the dashboard page is unchanged (same panels, same data); full test suite passes."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

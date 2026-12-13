@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-dashboard-s-quests-card-renders-the-quest-ledger-through-the-board-renderer-s-vocabulary-the-same-status-glyphs-and",
+  "implementation_commit": "e1a3950c0595095bd54dc3c74e15dc50361bc9e4",
+  "implementation_tree": "02bd3eff6317e118f44ac1e2ff71da57402742ca",
+  "contract_digest": "5c8e202b61db988ee30a0b34d25961d2fb7a33851b1584d6f1e92e14d951d762",
+  "workspace_digest": "8df30a860f51a4ec56167fa068f5662b18f33bce4b18bf43e6004e4a8a6361d6",
+  "closing_digest": "3dbcdc7d34bc26fc7f36a77b3e240eba62cdaf371a2b3b8681d0456b9c774b81",
+  "review_digest": "f414c882f64e03ef110f03e251e118a6676877f46dc6f5ca67e003fc2e79d4f4",
+  "finalization_digest": "578b611a2b83fbc2df31f425a72f01d37ce114899e28c87a2b32b5b0c9dfee6e",
+  "timestamp": 1797139190
+}

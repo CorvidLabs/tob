@@ -1,0 +1,28 @@
+# .chough/cases/dashboard.quests-card.cases.toml — dashboard quests card cases (quest q-18-4, module dashboard).
+profile = "chough-testing/1"
+module = "dashboard"
+
+[[case]]
+id = "TC-dashboard-quests-card"
+title = "The dashboard's Quests card renders the ledger through the board vocabulary: glyph+label matching quest list, absent when empty, escaped, page unchanged (REQ-dashboard-6)"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-18"]
+requirements = ["REQ-dashboard-6"]
+paths = ["Sources/TobKit/DashboardQuests.swift", "Sources/TobKit/Dashboard.swift", "Tests/TobKitTests/DashboardTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+steps = [
+  "Run the DashboardTests quests-card pins: byte-identical board vs the real tob quest list output for the same ledger fixture; absent card on empty/missing ledger; esc() on every dynamic string; status-word mapping table; page-unchanged bytestream",
+]
+expected = [
+  "each quest and subquest renders the shared BoardStatus glyph beside its text label — all four glyphs (✅🟢⬜⛔) present for a fixture covering every status, never glyph alone",
+  "empty or missing TOB_QUESTS renders the absent card and exit 0 — no empty shell, no crash",
+  "a quest goal containing HTML metacharacters renders escaped; the rest of the page's cards and structure are byte-unchanged",
+]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "DashboardTests"]
+expect_output = ["0 failures"]
