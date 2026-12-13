@@ -1334,4 +1334,445 @@ final class DaemonTests: XCTestCase {
         for (index, line) in lines.enumerated() where line.contains(needle) { return index }
         return nil
     }
+
+    // MARK: - q-20: morning lessons (REQ-core-morning-lessons-1, TOB-20)
+
+    /// A fixture repo root with the given repo-relative files, so the collector
+    /// is driven over real .md files on disk — the records the morning sweep
+    /// reads — not injected strings.
+    private func fixtureRepo(_ files: [(path: String, content: String)]) throws -> URL {
+        let root = tempRoot
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for (path, content) in files {
+            let url = root.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try content.write(to: url, atomically: true, encoding: .utf8)
+        }
+        return root
+    }
+
+    /// A fixed "now" for the trailing-week window: 2026-12-13 08:00 local, the
+    /// shape the morning sweep runs at.
+    private func lessonsNow() -> (date: Date, calendar: Calendar) {
+        var calendar = Calendar.current
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 8, minute: 0, second: 0))!
+        return (date, calendar)
+    }
+
+    private let openProcessBug = """
+    ---
+    kind: bug
+    id: 2026-12-12-process-lesson-one
+    title: Bare captures stranded intent criteria
+    status: open
+    classification: process
+    scope: in-scope
+    impact: agents starting a session
+    criteria: [TOB-16]
+    environment: local
+    revision: 9e24e7f3feb33650579f6e5b15d92e1b4d0dae74
+    created: 2026-12-12T00:00:00Z
+    updated: 2026-12-12T00:00:00Z
+    ---
+    # Bare captures stranded intent criteria
+
+    **What happened:** Intent captures ran outside a chough session and stranded criteria on a diverged branch
+
+    Actual: criteria stranded on a branch no agent could resume
+
+    **Steps:** Trigger: bare hi capture before any session existed
+
+    **Expected:** Intent capture runs inside a chough session before hi runs
+
+    **Why it matters:** the work is lost or redone
+
+    **Fix:** Not fixed yet.
+
+    ## Log
+
+    - 2026-12-12T00:00:00Z · story narration that must never reach the block · by agent
+    """
+
+    private let learnedPost = """
+    ---
+    id: 2026-12-11-session-first-intent
+    title: "Session-first intent is a house rule"
+    type: journal
+    tags: [chough/journal, chough/learned]
+    date: 2026-12-11
+    time: 2026-12-11T12:00:00Z
+    kind: learned
+    ---
+    # Session-first intent is a house rule
+
+    Story body that must never reach the block.
+    """
+
+    /// AC1: the block assembles from the repo's own records — one rule line per
+    /// open process-classification bug (symptom -> expected) and one per
+    /// learned-kind post from the trailing week; each line cites the rule, not
+    /// the story (AC2).
+    func testMorningLessonsBlockAssemblesOneRuleLinePerQualifyingRecord() throws {
+        let (now, calendar) = lessonsNow()
+        let boundary = """
+        ---
+        kind: bug
+        id: 2026-12-10-process-lesson-two
+        status: open
+        classification: process
+        ---
+        **What happened:** A push was recorded as done without verifying the remote
+
+        **Expected:** Every push is verified with git ls-remote before it is called done
+        """
+        let repo = try fixtureRepo([
+            (".chough/bugs/2026-12-12-process-lesson-one.md", openProcessBug),
+            (".chough/bugs/2026-12-10-process-lesson-two.md", boundary),
+            // Not a process bug: excluded however open it is.
+            (".chough/bugs/2026-12-11-product-defect.md", """
+            ---
+            kind: bug
+            id: 2026-12-11-product-defect
+            status: open
+            classification: product-defect
+            ---
+            **What happened:** product-defect bug symptom
+
+            **Expected:** product-defect bug expected
+            """),
+            // Not open: excluded however process-classified it is.
+            (".chough/bugs/2026-12-09-verified-process.md", """
+            ---
+            kind: bug
+            id: 2026-12-09-verified-process
+            status: verified
+            classification: process
+            ---
+            **What happened:** verified process bug symptom
+
+            **Expected:** verified process bug expected
+            """),
+            ("knowledge/journal/2026-12-11-session-first-intent.md", learnedPost),
+            // Boundary of the trailing week: exactly 7 days back is still in.
+            ("knowledge/journal/2026-12-06-boundary.md", """
+            ---
+            id: 2026-12-06-boundary
+            title: Boundary post in the trailing week
+            date: 2026-12-06
+            kind: learned
+            ---
+            # Boundary post
+
+            boundary story body
+            """),
+            // One day past the window: out.
+            ("knowledge/journal/2026-12-05-old.md", """
+            ---
+            id: 2026-12-05-old
+            title: old learned post
+            date: 2026-12-05
+            kind: learned
+            ---
+            # Old post
+            """),
+            // Not learned: excluded however recent.
+            ("knowledge/journal/2026-12-11-shipped.md", """
+            ---
+            id: 2026-12-11-shipped
+            title: shipped post
+            date: 2026-12-11
+            kind: shipped
+            ---
+            # Shipped
+            """),
+        ])
+        let block = try XCTUnwrap(MorningLessons.block(repoRoot: repo, now: now, calendar: calendar))
+        let lines = block.components(separatedBy: "\n")
+        XCTAssertEqual(lines.first, "process lessons in force:", block)
+        // One rule line per open process bug: symptom -> expected, the detection
+        // rule and nothing else.
+        XCTAssertTrue(block.contains("- Intent captures ran outside a chough session and stranded criteria on a diverged branch -> Intent capture runs inside a chough session before hi runs"), block)
+        XCTAssertTrue(block.contains("- A push was recorded as done without verifying the remote -> Every push is verified with git ls-remote before it is called done"), block)
+        // One line per learned post from the trailing week, title + date.
+        XCTAssertTrue(block.contains("- Session-first intent is a house rule (2026-12-11)"), block)
+        XCTAssertTrue(block.contains("- Boundary post in the trailing week (2026-12-06)"), block)
+        // Excluded records: non-process, non-open, non-learned, past the window.
+        XCTAssertFalse(block.contains("product-defect"), block)
+        XCTAssertFalse(block.contains("verified process bug"), block)
+        XCTAssertFalse(block.contains("old learned post"), block)
+        XCTAssertFalse(block.contains("shipped post"), block)
+        // The rule, not the story: no narration from the log, the Actual/Steps
+        // sections, or the journal bodies.
+        XCTAssertFalse(block.contains("story narration"), block)
+        XCTAssertFalse(block.contains("Actual:"), block)
+        XCTAssertFalse(block.contains("Trigger:"), block)
+        XCTAssertFalse(block.contains("Why it matters"), block)
+        XCTAssertFalse(block.contains("Story body"), block)
+        XCTAssertFalse(block.contains("boundary story body"), block)
+        // Exactly the qualifying records: two bugs + two in-window posts.
+        XCTAssertEqual(lines.count, 5, "header + one line per qualifying record: \(block)")
+        for line in lines.dropFirst() {
+            XCTAssertTrue(line.hasPrefix("- "), "every lesson is a '- ' line: \(line)")
+        }
+    }
+
+    /// AC2 + the leak guard: a lesson line carrying a local path or a host name
+    /// is omitted, never emitted (the 2026-11-22 leak-guard lesson).
+    func testMorningLessonsOmitsLinesCarryingLocalPathsOrHostNames() throws {
+        let (now, calendar) = lessonsNow()
+        let repo = try fixtureRepo([
+            (".chough/bugs/2026-12-12-path-leak.md", """
+            ---
+            kind: bug
+            id: 2026-12-12-path-leak
+            status: open
+            classification: process
+            ---
+            **What happened:** The sweep read /Users/tester/Development/_tob/daemon.log and printed local material
+
+            **Expected:** The sweep reads the repo's own records only
+            """),
+            (".chough/bugs/2026-12-12-tilde-leak.md", """
+            ---
+            kind: bug
+            id: 2026-12-12-tilde-leak
+            status: open
+            classification: process
+            ---
+            **What happened:** A job ran from ~/Development/_tob with the wrong config
+
+            **Expected:** Jobs run from the configured cwd only
+            """),
+            ("knowledge/journal/2026-12-11-host-leak.md", """
+            ---
+            id: 2026-12-11-host-leak
+            title: Fix the double fire on build-box.local
+            date: 2026-12-11
+            kind: learned
+            ---
+            # Fix the double fire on build-box.local
+            """),
+            (".chough/bugs/2026-12-12-clean.md", """
+            ---
+            kind: bug
+            id: 2026-12-12-clean
+            status: open
+            classification: process
+            ---
+            **What happened:** A gate was recorded without the decision text
+
+            **Expected:** Every recorded decision carries its citation
+            """),
+        ])
+        let block = try XCTUnwrap(MorningLessons.block(repoRoot: repo, now: now, calendar: calendar))
+        XCTAssertFalse(block.contains("/Users/tester"), block)
+        XCTAssertFalse(block.contains("~/Development"), block)
+        XCTAssertFalse(block.contains("build-box.local"), block)
+        // The clean lesson still renders: the guard omits the leaking line, not
+        // the whole block.
+        XCTAssertTrue(block.contains("- A gate was recorded without the decision text -> Every recorded decision carries its citation"), block)
+        XCTAssertEqual(block.components(separatedBy: "\n").count, 2, "only the clean lesson remains: \(block)")
+
+        // The guard itself, as a pure predicate over an injected host name.
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("read /Users/tester/Development/_tob/log", hostName: "build-box"))
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("run from ~/Development/_tob", hostName: "build-box"))
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("on build-box the daemon double-fired", hostName: "build-box"))
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("on build-box.local the daemon double-fired", hostName: "build-box"))
+        XCTAssertFalse(MorningLessons.leaksLocalMaterial("capture intent inside a chough session before hi runs", hostName: "build-box"))
+        XCTAssertFalse(MorningLessons.leaksLocalMaterial("run tools/lint_limits.py then swift test", hostName: "build-box"), "repo-relative paths are the rule's own references, not leaks")
+        // Review M3 (2026-12-13): the cheap exotic gaps — a home path written
+        // without the slash, a percent-encoded path, and a trailing dot that
+        // must not mask a host name.
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("read ~leif/Development/_tob/log", hostName: "build-box"), "~username is a home path written without the slash")
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("read /Users%2ftester/Development/_tob/log", hostName: "build-box"), "a percent-encoded path decodes to a local path")
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("on build-box. the daemon double-fired", hostName: "build-box"), "a trailing dot does not mask the host name")
+        XCTAssertFalse(MorningLessons.leaksLocalMaterial("coverage is 100% clean on the box", hostName: "build-box"), "a stray percent sign is not an encoded path")
+        // Review round 2 (glm53 second family): a digit after the tilde is not
+        // a username — "~822 tests" is prose, not a home path (M1); and a
+        // double-encoded path decodes through to the prefix check (L1).
+        XCTAssertFalse(MorningLessons.leaksLocalMaterial("ran ~822 tests", hostName: "build-box"), "a digit after the tilde is prose, not a home path")
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("read /Users%252ftester/Development/_tob/log", hostName: "build-box"), "a double-encoded path decodes through to the prefix check")
+        XCTAssertEqual(MorningLessons.percentDecoded("a/%252Fb"), "a//b", "decoding reaches a fixpoint, bounded at three passes")
+    }
+
+    /// AC3: absent inputs mean the block is absent entirely — never an empty
+    /// header. Missing directories, empty directories, and directories with
+    /// only non-qualifying records all return nil.
+    func testMorningLessonsBlockIsAbsentWhenInputsAreAbsent() throws {
+        let (now, calendar) = lessonsNow()
+        // No .chough/bugs and no knowledge/journal at all.
+        let bare = try fixtureRepo([("README.md", "# repo\n")])
+        XCTAssertNil(MorningLessons.block(repoRoot: bare, now: now, calendar: calendar))
+        // The directories exist but hold nothing qualifying.
+        let empty = try fixtureRepo([
+            (".chough/bugs/2026-12-11-product-defect.md", """
+            ---
+            kind: bug
+            id: 2026-12-11-product-defect
+            status: open
+            classification: product-defect
+            ---
+            **What happened:** x
+
+            **Expected:** y
+            """),
+            ("knowledge/journal/2026-12-11-shipped.md", """
+            ---
+            id: 2026-12-11-shipped
+            title: shipped
+            date: 2026-12-11
+            kind: shipped
+            ---
+            # shipped
+            """),
+        ])
+        XCTAssertNil(MorningLessons.block(repoRoot: empty, now: now, calendar: calendar), "absent inputs mean an absent block, never an empty header")
+        // And when a block does exist, it always carries at least one lesson.
+        let withLessons = try fixtureRepo([(".chough/bugs/2026-12-12-process.md", openProcessBug)])
+        let block = try XCTUnwrap(MorningLessons.block(repoRoot: withLessons, now: now, calendar: calendar))
+        XCTAssertGreaterThanOrEqual(block.components(separatedBy: "\n").count, 2, block)
+    }
+
+    /// AC4: lenient parsing — malformed front matter and malformed bodies are
+    /// skipped, never a crash, and never half-rendered.
+    func testMorningLessonsSkipsMalformedEntriesWithoutCrashing() throws {
+        let (now, calendar) = lessonsNow()
+        let repo = try fixtureRepo([
+            // No front matter at all.
+            (".chough/bugs/no-front-matter.md", "# just a body\n\n**What happened:** x\n"),
+            // An unclosed fence: malformed, skipped.
+            (".chough/bugs/unclosed-fence.md", "---\nstatus: open\nclassification: process\n**What happened:** y\n"),
+            // Missing status and classification.
+            (".chough/bugs/no-status.md", "---\nkind: bug\n---\n**What happened:** z\n\n**Expected:** w\n"),
+            // Valid front matter, but no Expected section: the rule cannot be
+            // cited, so the bug is skipped.
+            (".chough/bugs/no-expected.md", """
+            ---
+            kind: bug
+            id: no-expected
+            status: open
+            classification: process
+            ---
+            **What happened:** a symptom with no expected
+            """),
+            // An empty file.
+            (".chough/bugs/empty.md", ""),
+            // A journal post with an unparseable date.
+            ("knowledge/journal/bad-date.md", "---\nid: bad-date\ntitle: bad date post\ndate: not-a-date\nkind: learned\n---\n# bad\n"),
+            // A journal post with no title.
+            ("knowledge/journal/no-title.md", "---\nid: no-title\ndate: 2026-12-11\nkind: learned\n---\n# no title\n"),
+            // The one well-formed record of each kind still renders.
+            (".chough/bugs/2026-12-12-process.md", openProcessBug),
+            ("knowledge/journal/2026-12-11-session-first-intent.md", learnedPost),
+        ])
+        let block = try XCTUnwrap(MorningLessons.block(repoRoot: repo, now: now, calendar: calendar))
+        XCTAssertEqual(block.components(separatedBy: "\n").count, 3, "header + the two well-formed lessons: \(block)")
+        XCTAssertTrue(block.contains("- Intent captures ran outside a chough session"), block)
+        XCTAssertTrue(block.contains("- Session-first intent is a house rule (2026-12-11)"), block)
+    }
+
+    /// AC5: the rest of the morning-facts surface is unchanged — the block never
+    /// leaks into the daemon's recorded output (state, log, status table), and
+    /// when the block is absent those surfaces keep their exact shape. Driven
+    /// through the real runner with the stub harness at the only seam that needs
+    /// one (REQ-daemon-7).
+    func testMorningLessonsBlockNeverLeaksIntoTheDashboardsRecordedOutput() throws {
+        let repo = try fixtureRepo([
+            (".chough/bugs/2026-12-12-process.md", openProcessBug),
+            ("knowledge/journal/2026-12-11-session-first-intent.md", learnedPost),
+        ])
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let seatsFile = dir.appendingPathComponent("tob.toml")
+        try """
+        [seats.librarian]
+        harness = "herdr"
+        template = "vault-librarian"
+        runtime = "pi"
+        model = "omlx/m"
+        provider = "test"
+
+        [daemon]
+        tick_seconds = 30
+
+        [[daemon.jobs]]
+        name = "morning-facts"
+        seat = "librarian"
+        schedule = "daily@10:00"
+        cwd = "\(repo.path)"
+        task = "daily facts roll-up"
+        """.write(to: seatsFile, atomically: true, encoding: .utf8)
+        try "[providers.test]\n".write(
+            to: dir.appendingPathComponent("providers.toml"), atomically: true, encoding: .utf8)
+        let env: [String: String] = ["TOB_CONFIG_HOME": dir.path]
+        let config = try DaemonConfig.load(env: env)
+        let stateURL = dir.appendingPathComponent("daemon-state.json")
+        let logURL = dir.appendingPathComponent("daemon.log")
+        let lockURL = dir.appendingPathComponent("daemon.lock")
+        _ = try DaemonCore.runDue(
+            config: config, env: env, harness: StubHarness(outcomes: [.done]),
+            stateURL: stateURL, logURL: logURL, lockURL: lockURL,
+            now: today(atHour: 10, minute: 5))
+        // The block is real for this repo…
+        let (now, calendar) = lessonsNow()
+        XCTAssertNotNil(MorningLessons.block(repoRoot: repo, now: now, calendar: calendar))
+        // …yet none of it reaches the daemon's recorded output: the state file,
+        // the log line, and the status table carry no lesson text and no header.
+        let stateText = try String(contentsOf: stateURL, encoding: .utf8)
+        let logText = try String(contentsOf: logURL, encoding: .utf8)
+        let table = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        for surface in [stateText, logText, table] {
+            XCTAssertFalse(surface.contains("process lessons"), surface)
+            XCTAssertFalse(surface.contains("Intent captures ran outside"), surface)
+            XCTAssertFalse(surface.contains("Session-first intent"), surface)
+        }
+        XCTAssertTrue(table.contains("morning-facts"), table)
+        XCTAssertTrue(table.contains("done"), table)
+    }
+
+    /// B1 (implementation review, 2026-12-13): the collector has a real
+    /// surface — `tob morning-lessons` prints the block for the tob workspace
+    /// (`TOB_WORKSPACE` override), plain text, exit 0 — the surface the
+    /// morning-facts seat's task calls. Absent or empty inputs print nothing
+    /// at all (never an empty header) and still exit 0: the honest-empty
+    /// contract the rest of the CLI keeps.
+    func testMorningLessonsCommandPrintsTheBlockForTheTobWorkspace() throws {
+        // The journal line's date is computed from the real now, so the pin
+        // stays inside the trailing-week window whenever the suite runs; the
+        // command's collector reads the real clock (Date()), not a fixed one.
+        let dayFormatter = DateFormatter()
+        dayFormatter.calendar = Calendar.current
+        dayFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dayFormatter.dateFormat = "yyyy-MM-dd"
+        let yesterday = dayFormatter.string(from: Date().addingTimeInterval(-86_400))
+        let repo = try fixtureRepo([
+            (".chough/bugs/2026-12-12-process-lesson.md", openProcessBug),
+            ("knowledge/journal/2026-12-12-yesterday.md", """
+            ---
+            id: 2026-12-12-yesterday
+            title: "Session-first intent is a house rule"
+            date: \(yesterday)
+            kind: learned
+            ---
+            # Session-first intent is a house rule
+
+            Story body that must never reach the block.
+            """),
+        ])
+        let env: [String: String] = ["HOME": repo.path, "TOB_WORKSPACE": repo.path]
+        let (status, stdout, stderr) = try runRealCommand(["morning-lessons"], environment: env)
+        XCTAssertEqual(status, 0, "the command exits 0 with lessons; stderr: \(stderr)")
+        XCTAssertTrue(stdout.contains("process lessons in force:"), stdout)
+        XCTAssertTrue(stdout.contains("- Intent captures ran outside a chough session and stranded criteria on a diverged branch -> Intent capture runs inside a chough session before hi runs"), stdout)
+        XCTAssertTrue(stdout.contains("- Session-first intent is a house rule (\(yesterday))"), stdout)
+
+        // Absent inputs: an empty workspace prints nothing at all — never an
+        // empty header — and still exits 0.
+        let empty = try fixtureRepo([])
+        let emptyEnv: [String: String] = ["HOME": empty.path, "TOB_WORKSPACE": empty.path]
+        let (emptyStatus, emptyStdout, emptyStderr) = try runRealCommand(["morning-lessons"], environment: emptyEnv)
+        XCTAssertEqual(emptyStatus, 0, "the command exits 0 with absent inputs; stderr: \(emptyStderr)")
+        XCTAssertEqual(emptyStdout, "", "absent inputs print nothing — never an empty header")
+    }
 }

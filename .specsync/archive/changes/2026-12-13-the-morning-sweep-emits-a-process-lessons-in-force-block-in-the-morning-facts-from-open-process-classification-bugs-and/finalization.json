@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-morning-sweep-emits-a-process-lessons-in-force-block-in-the-morning-facts-from-open-process-classification-bugs-and",
+  "implementation_commit": "df2b85e911f55d5fed7e02eaa0d9d300eaddcb74",
+  "implementation_tree": "f18983ce7eea3155d74674ff0ad86783bde5fd15",
+  "contract_digest": "1d0127784aba50c7b0cae824f50d5af87dd2b47bddd6e6a62cef33f864143c6c",
+  "workspace_digest": "b374fddbef4687618a108677ad11473bc525408d7ec7a820af7f6459ecb7c369",
+  "closing_digest": "2f480bc6d5a8fb345496f12e5d6963ab15bab5c19b8f5b98a9644ffa1fc850b0",
+  "review_digest": "0d58a22745d32f1b2265885153ba9987239a7def797d566cb039675eaf0cdbbc",
+  "finalization_digest": "5cae8945d5df45d1eb0aa8dcb253e4c0e44dbe5b894106c7a805fc55fc0d9c6e",
+  "timestamp": 1797188957
+}

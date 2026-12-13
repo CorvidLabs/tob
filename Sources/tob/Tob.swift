@@ -204,7 +204,8 @@ struct Tob: AsyncParsableCommand {
             Onboard.self,
             DaemonCommand.self,
             UpCommand.self,
-            UpdateCommand.self
+            UpdateCommand.self,
+            MorningLessonsCommand.self
         ]
     )
 
