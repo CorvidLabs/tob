@@ -36,7 +36,15 @@ struct UpdateCommand: AsyncParsableCommand {
     static func resolveConfig(
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) throws -> SelfUpdateConfig {
-        try SelfUpdateConfig.make(environment: environment)
+        var config = try SelfUpdateConfig.make(environment: environment)
+        // The TOB_UPDATE_API_BASE seam already implies a test context (it is
+        // loopback-only), and the platform gate would otherwise fire before
+        // any test fixture on a non-Apple-Silicon host can exercise the
+        // command surface. The real user path never sets the seam.
+        if environment["TOB_UPDATE_API_BASE"]?.isEmpty == false {
+            config.skipPlatformGuard = true
+        }
+        return config
     }
 
     @Flag(name: .long, help: "Install even when the latest release is not strictly newer (an intentional downgrade).")
