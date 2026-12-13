@@ -171,10 +171,25 @@ struct Onboard: AsyncParsableCommand {
       questID: result.outcomes.first { $0.step == .quest }?.questID ?? questValue,
       ledgerPath: ledgerPath,
       elapsedSeconds: Date().timeIntervalSince(startedAt)) { print(line) }
+    // The in-binary experience (TOB-19): a machine that only installed tob
+    // learns the chough-first cycle from the binary itself.
+    for line in Onboard.workflowTeaching() { print(line) }
     if let stoppedOn = result.stoppedOn, let hint = TobSurface.onboardRefusalHint(step: stoppedOn.rawValue) {
       print(TobSurface.render(hint))
     }
     if result.stoppedOn != nil { throw ExitCode(1) }
+  }
+
+  /// The session-first teaching lines `tob onboard` prints after the pass
+  /// summary (TOB-19, REQ-core-cli-update-1 AC4): the chough-first cycle a
+  /// CLI-only machine must learn from the binary — session before any hi
+  /// capture, captures inside the session, the checkpoint binds them.
+  static func workflowTeaching() -> [String] {
+    [
+      "onboard: workflow — chough first: open or resume the session before any hi capture (`chough session new <id> --objective \"…\"`; `chough init --objective \"…\" --intent-scope <family>` for a fresh repo)",
+      "onboard: workflow — run `hi` captures inside the session: a bare capture is a note an agent must redo; a session capture is a work order any agent can resume",
+      "onboard: workflow — bind with `chough checkpoint --criterion <id>`, then `chough next` before the first edit",
+    ]
   }
 
   // MARK: - the step executors

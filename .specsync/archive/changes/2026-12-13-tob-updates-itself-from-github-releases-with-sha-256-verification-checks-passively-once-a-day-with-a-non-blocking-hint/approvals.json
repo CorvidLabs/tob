@@ -1,0 +1,56 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797181896,
+      "digest": "8bc4a652f29d624a9086ec49f9773c8dc75edd48a52c4cb06d6feef181a5159c",
+      "note": "Approved by 0xLeif at the Chough gate \"q-19 scope approval: REQ-core-cli-update-1 (self-update SHA-256, explicit network, daily-stamp hint, in-binary chough-first guide/onboard; affected_paths core; new files SelfUpdate.swift + Update.swift + SelfUpdateTests.swift)\": \"both\" (pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~10:15 local — Leif's reply 'both' to the two scope-approval screens for q-19 (REQ-core-cli-update-1) and q-20 (REQ-core-morning-lessons-1); relayed by the GLM orchestrator seat). Relayed and recorded by pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob19-cli-selfupdate) at 2026-12-13T17:11:34Z through chough gate record e9463d8be1d0; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-updates-itself-from-github-releases-with-sha-256-verification-checks-passively-once-a-day-with-a-non-blocking-hint",
+        "title": "Tob updates itself from GitHub releases with SHA-256 verification, checks passively once a day with a non-blocking hint, and the in-binary guide and onboard carry the chough-first workflow so a CLI-only machine learns the cycle",
+        "description": "tob updates itself from GitHub releases with SHA-256 verification, checks passively once a day with a non-blocking hint, and the in-binary guide and onboard carry the chough-first workflow so a CLI-only machine learns the cycle",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/SelfUpdate.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/SelfUpdateTests.swift",
+          "scripts/install.sh"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: tob update fetches the latest GitHub release (api releases/latest), downloads the release asset for the running platform, verifies its SHA-256 against the release's checksum, and installs into the user's local bin directory (the install.sh logic), replacing the binary only after verification succeeds. AC2: explicit network only — offline or GitHub-unreachable exits non-zero with a plain message naming the failure; no silent retries; never touches oMLX or admin endpoints. AC3: the passive check reads a cached daily stamp (absent/stale = one network check), renders a non-blocking hint on tob --version / tob status when a newer release exists, and is silent when current or offline; the check never blocks the command path by more than a bounded timeout. AC4: tob guide chough and tob onboard teach the session-first intent rule (chough init/session first, hi captures inside the session); a CLI-only machine learns the cycle from the binary. AC5: behavior beyond the new surface is unchanged (same JSON keys/fields, same exit codes for existing commands); the full suite passes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "3d2b033de33cd4a678c137157323babe9a18ae6891698dd92f09de17d9a1a998"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "both",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~10:15 local — Leif's reply 'both' to the two scope-approval screens for q-19 (REQ-core-cli-update-1) and q-20 (REQ-core-morning-lessons-1); relayed by the GLM orchestrator seat",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob19-cli-selfupdate)"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797188867,
+      "digest": "ec07b852f18ba231aae4c2fa231613b2a59d9035649c0bd8e006e7f6fb18d7f3",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

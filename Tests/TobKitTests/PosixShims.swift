@@ -42,3 +42,14 @@ func builtTobExecutable(anchor: AnyClass) -> URL? {
     }
     return nil
 }
+
+/// `bind`/`listen` shims for test fixtures: Darwin and Glibc export the same
+/// POSIX names, so the call sites stay one spelling (SelfUpdateTests' fake
+/// release server, RawHTTPTests' fixture).
+#if canImport(Darwin)
+func posixBind(_ fd: Int32, _ addr: UnsafePointer<sockaddr>, _ len: socklen_t) -> Int32 { Darwin.bind(fd, addr, len) }
+func posixListen(_ fd: Int32, _ backlog: Int32) -> Int32 { Darwin.listen(fd, backlog) }
+#elseif canImport(Glibc)
+func posixBind(_ fd: Int32, _ addr: UnsafePointer<sockaddr>, _ len: socklen_t) -> Int32 { Glibc.bind(fd, addr, len) }
+func posixListen(_ fd: Int32, _ backlog: Int32) -> Int32 { Glibc.listen(fd, backlog) }
+#endif
