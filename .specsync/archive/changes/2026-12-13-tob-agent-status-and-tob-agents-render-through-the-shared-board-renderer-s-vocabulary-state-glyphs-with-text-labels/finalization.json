@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-agent-status-and-tob-agents-render-through-the-shared-board-renderer-s-vocabulary-state-glyphs-with-text-labels",
+  "implementation_commit": "42fa3927d56535c27a2686b7b37e1c49b6fbedef",
+  "implementation_tree": "5fcd9e029b5b333469c065a59feed89c134d50eb",
+  "contract_digest": "ac58342650aca58d235c28f7255f172113fc5930b608e6ed4aaddff5db9f7000",
+  "workspace_digest": "ab91c146c9a9832e590288ae54c22d943c87240b98c50f6ec9bbbe3d57e99656",
+  "closing_digest": "59a482820e4b2d34bd08a7ed8d7044dbafef5e99d61fd942f97d64591cef26bf",
+  "review_digest": "04a9a00eda91b77ccda80e7aadf33a90241ccfaa03e2d1f5470b1cefe8b7383c",
+  "finalization_digest": "2abbd08a97aed11b0e4da59cc83a644f713f0be2f1a93509981000863dea399c",
+  "timestamp": 1797126554
+}

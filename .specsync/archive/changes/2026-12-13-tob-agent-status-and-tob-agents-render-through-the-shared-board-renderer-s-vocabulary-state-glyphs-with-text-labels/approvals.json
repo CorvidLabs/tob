@@ -130,6 +130,13 @@
         "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-12 ~23:59 local — 'yes' to the scope-approval screen for REQ-core-board-4 (agent surfaces adopt the shared board vocabulary; 9-file scope matching the diff per both reviewers); relayed by the GLM orchestrator seat",
         "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-12-tob18-agent-vocabulary)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797126554,
+      "digest": "59a482820e4b2d34bd08a7ed8d7044dbafef5e99d61fd942f97d64591cef26bf",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],

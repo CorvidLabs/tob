@@ -7,11 +7,11 @@
   "title": "Tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
   "description": "tob agent status and tob agents render through the shared board renderer's vocabulary: state glyphs with text labels, tree/tabular alignment from BoardRenderer, never color-only, byte-stable plain output",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "b855d6f3e844b01046bf28236c69ce4548385211",
   "created_at": 1797118177,
-  "updated_at": 1797126342,
+  "updated_at": 1797126554,
   "affected_specs": [
     "core"
   ],
