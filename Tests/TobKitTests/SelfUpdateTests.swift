@@ -143,14 +143,49 @@ final class SelfUpdateTests: XCTestCase {
     }
 
     /// A real tar.gz whose single member is `tob` with the given bytes —
-    /// the release asset shape scripts/install.sh expects.
+    /// the release asset shape scripts/install.sh expects. Every fixture
+    /// binary carries the MH_MAGIC_64 prefix: the staged payload must be a
+    /// Mach-O image, not arbitrary bytes (review B1).
+    private static let machOPrefix = Data([0xCF, 0xFA, 0xED, 0xFE])
+
     private func makeAssetTarGz(tobContent: Data) throws -> Data {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("tob-selfupdate-asset-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let binary = dir.appendingPathComponent("tob")
-        try tobContent.write(to: binary)
+        try (Self.machOPrefix + tobContent).write(to: binary)
+        let out = dir.appendingPathComponent("asset.tar.gz")
+        let tar = try Shell.run("/usr/bin/tar", arguments: ["-czf", out.path, "-C", dir.path, "tob"])
+        XCTAssertEqual(tar.exitCode, 0, "fixture tar must succeed: \(tar.standardError)")
+        return try Data(contentsOf: out)
+    }
+
+    /// A mis-packaged asset whose `tob` member is a DIRECTORY (a `tob/`
+    /// prefix in the packaging step) — review B1's bricking shape.
+    private func makeAssetTarGzWithDirectoryMember() throws -> Data {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-selfupdate-assetdir-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: dir.appendingPathComponent("tob", isDirectory: true), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data("inner".utf8).write(to: dir.appendingPathComponent("tob/inner.txt"))
+        let out = dir.appendingPathComponent("asset.tar.gz")
+        let tar = try Shell.run("/usr/bin/tar", arguments: ["-czf", out.path, "-C", dir.path, "tob"])
+        XCTAssertEqual(tar.exitCode, 0, "fixture tar must succeed: \(tar.standardError)")
+        return try Data(contentsOf: out)
+    }
+
+    /// A mis-packaged asset whose `tob` member is a SYMLINK — review B1's
+    /// other bricking shape (`fileExists` follows links).
+    private func makeAssetTarGzWithSymlinkMember() throws -> Data {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-selfupdate-assetsym-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data("target".utf8).write(to: dir.appendingPathComponent("target"))
+        let link = try Shell.run("/bin/ln", arguments: ["-s", "target", dir.appendingPathComponent("tob").path])
+        XCTAssertEqual(link.exitCode, 0, "fixture symlink must succeed: \(link.standardError)")
         let out = dir.appendingPathComponent("asset.tar.gz")
         let tar = try Shell.run("/usr/bin/tar", arguments: ["-czf", out.path, "-C", dir.path, "tob"])
         XCTAssertEqual(tar.exitCode, 0, "fixture tar must succeed: \(tar.standardError)")
@@ -239,22 +274,25 @@ final class SelfUpdateTests: XCTestCase {
     /// directory with mode 755. Exactly three requests (release, asset,
     /// checksum): no silent retries.
     func testUpdateHappyPathFetchesVerifiesAndInstallsAtomically() async throws {
-        let asset = try makeAssetTarGz(tobContent: Data("new-binary-bytes".utf8))
+        let payload = Data("new-binary-bytes".utf8)
+        let asset = try makeAssetTarGz(tobContent: payload)
         let assetName = "tob-aarch64-apple-darwin.tar.gz"
         let assetFile = try tempDir("assetfile").appendingPathComponent(assetName)
         try asset.write(to: assetFile)
         let checksum = try sha256OfFile(assetFile)
+        // M1: the asset is served from the TAG-PINNED channel — the latest
+        // channel is not routed, so a latest-channel download 404s.
         let server = try FakeReleaseServer(routes: [
             "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v9.9.9\"}".utf8)),
-            "/download/\(assetName)": (200, asset),
-            "/download/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
+            "/download/v9.9.9/\(assetName)": (200, asset),
+            "/download/v9.9.9/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
         ])
         defer { server.stop() }
         let installDir = try tempDir("bindir")
         let config = SelfUpdateConfig(
             repo: "CorvidLabs/tob",
             apiBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
-            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)/download")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
             currentVersion: "0.6.0")
@@ -264,18 +302,56 @@ final class SelfUpdateTests: XCTestCase {
         XCTAssertEqual(result.version, "9.9.9", "the installed release is the fetched tag")
         let installed = installDir.appendingPathComponent("tob")
         XCTAssertTrue(FileManager.default.fileExists(atPath: installed.path), "the binary must be installed at \(installed.path)")
-        XCTAssertEqual(try Data(contentsOf: installed), Data("new-binary-bytes".utf8), "the installed binary is the verified asset's tob")
+        XCTAssertEqual(try Data(contentsOf: installed), Self.machOPrefix + payload, "the installed binary is the verified asset's tob")
         let attrs = try FileManager.default.attributesOfItem(atPath: installed.path)
         XCTAssertEqual(attrs[.posixPermissions] as? Int, 0o755, "the install must be mode 755 (install.sh parity)")
         // No staging leftovers: the atomic replace left nothing behind.
         let leftovers = try FileManager.default.contentsOfDirectory(atPath: installDir.path)
         XCTAssertEqual(leftovers, ["tob"], "only the installed binary remains, got \(leftovers)")
-        // Exactly the three expected requests — no retries, nothing else.
+        // Exactly the three expected requests — no retries, nothing else — and
+        // the asset came from the tag-pinned channel (M1: the bytes installed
+        // are the bytes of the tag the command reports).
         XCTAssertEqual(server.requests(), [
             "/repos/CorvidLabs/tob/releases/latest",
-            "/download/\(assetName)",
-            "/download/\(assetName).sha256",
-        ], "the flow must make exactly one bounded call per artifact")
+            "/download/v9.9.9/\(assetName)",
+            "/download/v9.9.9/\(assetName).sha256",
+        ], "the flow must make exactly one bounded call per artifact, tag-pinned")
+    }
+
+    /// B1: a bad release is survivable — the outgoing binary is kept as
+    /// `tob.prev` next to the install, with its original bytes.
+    func testOutgoingBinaryIsKeptAsPrev() async throws {
+        let payload = Data("new-binary-bytes".utf8)
+        let asset = try makeAssetTarGz(tobContent: payload)
+        let assetName = "tob-aarch64-apple-darwin.tar.gz"
+        let assetFile = try tempDir("assetfile").appendingPathComponent(assetName)
+        try asset.write(to: assetFile)
+        let checksum = try sha256OfFile(assetFile)
+        let server = try FakeReleaseServer(routes: [
+            "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v9.9.9\"}".utf8)),
+            "/download/v9.9.9/\(assetName)": (200, asset),
+            "/download/v9.9.9/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
+        ])
+        defer { server.stop() }
+        let installDir = try tempDir("bindir")
+        try Data("previous-binary-bytes".utf8).write(to: installDir.appendingPathComponent("tob"))
+        let config = SelfUpdateConfig(
+            repo: "CorvidLabs/tob",
+            apiBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            installDir: installDir,
+            timeout: 10,
+            currentVersion: "0.6.0")
+
+        _ = try await SelfUpdate.runUpdate(config: config)
+
+        XCTAssertEqual(
+            try Data(contentsOf: installDir.appendingPathComponent("tob.prev")),
+            Data("previous-binary-bytes".utf8),
+            "the outgoing binary must survive as tob.prev")
+        XCTAssertEqual(
+            try Data(contentsOf: installDir.appendingPathComponent("tob")),
+            Self.machOPrefix + payload)
     }
 
     // MARK: - Checksum mismatch refuses
@@ -288,8 +364,8 @@ final class SelfUpdateTests: XCTestCase {
         let wrongChecksum = String(repeating: "ab", count: 32)
         let server = try FakeReleaseServer(routes: [
             "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v9.9.9\"}".utf8)),
-            "/download/\(assetName)": (200, asset),
-            "/download/\(assetName).sha256": (200, Data("\(wrongChecksum)  \(assetName)\n".utf8)),
+            "/download/v9.9.9/\(assetName)": (200, asset),
+            "/download/v9.9.9/\(assetName).sha256": (200, Data("\(wrongChecksum)  \(assetName)\n".utf8)),
         ])
         defer { server.stop() }
         let installDir = try tempDir("bindir")
@@ -298,7 +374,7 @@ final class SelfUpdateTests: XCTestCase {
         let config = SelfUpdateConfig(
             repo: "CorvidLabs/tob",
             apiBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
-            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)/download")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
             installDir: installDir,
             timeout: 10,
             currentVersion: "0.6.0")
@@ -318,6 +394,199 @@ final class SelfUpdateTests: XCTestCase {
         XCTAssertEqual(entries, ["tob"], "a refused install leaves no staging files, got \(entries)")
     }
 
+    // MARK: - B1: the staged member must be a regular Mach-O file
+
+    /// A mis-packaged asset whose `tob` member is a directory must refuse
+    /// with `.install` and leave the old binary's bytes untouched — the old
+    /// code renamed the directory over the working binary (review B1).
+    func testDirectoryMemberRefusesAndLeavesTheOldBinaryInPlace() async throws {
+        let asset = try makeAssetTarGzWithDirectoryMember()
+        let assetName = "tob-aarch64-apple-darwin.tar.gz"
+        let assetFile = try tempDir("assetfile").appendingPathComponent(assetName)
+        try asset.write(to: assetFile)
+        let checksum = try sha256OfFile(assetFile)
+        let server = try FakeReleaseServer(routes: [
+            "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v9.9.9\"}".utf8)),
+            "/download/v9.9.9/\(assetName)": (200, asset),
+            "/download/v9.9.9/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
+        ])
+        defer { server.stop() }
+        let installDir = try tempDir("bindir")
+        let installed = installDir.appendingPathComponent("tob")
+        try Data("old-binary-bytes".utf8).write(to: installed)
+        let config = SelfUpdateConfig(
+            repo: "CorvidLabs/tob",
+            apiBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            installDir: installDir,
+            timeout: 10,
+            currentVersion: "0.6.0")
+
+        do {
+            _ = try await SelfUpdate.runUpdate(config: config)
+            XCTFail("a directory member must refuse the install")
+        } catch let error as SelfUpdateError {
+            guard case .install = error else {
+                return XCTFail("expected .install, got \(error)")
+            }
+        }
+        XCTAssertEqual(try Data(contentsOf: installed), Data("old-binary-bytes".utf8), "the old binary must be untouched after a refusal")
+        let entries = try FileManager.default.contentsOfDirectory(atPath: installDir.path)
+        XCTAssertEqual(entries, ["tob"], "a refused install leaves no staging or .prev files, got \(entries)")
+    }
+
+    /// A mis-packaged asset whose `tob` member is a symlink must refuse too
+    /// (`fileExists` follows links; the regular-file check must not).
+    func testSymlinkMemberRefusesAndLeavesTheOldBinaryInPlace() async throws {
+        let asset = try makeAssetTarGzWithSymlinkMember()
+        let assetName = "tob-aarch64-apple-darwin.tar.gz"
+        let assetFile = try tempDir("assetfile").appendingPathComponent(assetName)
+        try asset.write(to: assetFile)
+        let checksum = try sha256OfFile(assetFile)
+        let server = try FakeReleaseServer(routes: [
+            "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v9.9.9\"}".utf8)),
+            "/download/v9.9.9/\(assetName)": (200, asset),
+            "/download/v9.9.9/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
+        ])
+        defer { server.stop() }
+        let installDir = try tempDir("bindir")
+        let installed = installDir.appendingPathComponent("tob")
+        try Data("old-binary-bytes".utf8).write(to: installed)
+        let config = SelfUpdateConfig(
+            repo: "CorvidLabs/tob",
+            apiBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            installDir: installDir,
+            timeout: 10,
+            currentVersion: "0.6.0")
+
+        do {
+            _ = try await SelfUpdate.runUpdate(config: config)
+            XCTFail("a symlink member must refuse the install")
+        } catch let error as SelfUpdateError {
+            guard case .install = error else {
+                return XCTFail("expected .install, got \(error)")
+            }
+        }
+        XCTAssertEqual(try Data(contentsOf: installed), Data("old-binary-bytes".utf8), "the old binary must be untouched after a refusal")
+    }
+
+    /// A verified asset whose `tob` member is not a Mach-O image (the
+    /// "wrong artifact" class — a text file, a script, a data file) must
+    /// refuse: the published checksum proves the bytes, not that they are a
+    /// binary this machine can run.
+    func testNonMachOPayloadRefuses() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-selfupdate-assettext-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data("#!/bin/sh\necho not a binary\n".utf8).write(to: dir.appendingPathComponent("tob"))
+        let out = dir.appendingPathComponent("asset.tar.gz")
+        let tar = try Shell.run("/usr/bin/tar", arguments: ["-czf", out.path, "-C", dir.path, "tob"])
+        XCTAssertEqual(tar.exitCode, 0)
+        let asset = try Data(contentsOf: out)
+        let assetName = "tob-aarch64-apple-darwin.tar.gz"
+        let assetFile = try tempDir("assetfile").appendingPathComponent(assetName)
+        try asset.write(to: assetFile)
+        let checksum = try sha256OfFile(assetFile)
+        let server = try FakeReleaseServer(routes: [
+            "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v9.9.9\"}".utf8)),
+            "/download/v9.9.9/\(assetName)": (200, asset),
+            "/download/v9.9.9/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
+        ])
+        defer { server.stop() }
+        let installDir = try tempDir("bindir")
+        let installed = installDir.appendingPathComponent("tob")
+        try Data("old-binary-bytes".utf8).write(to: installed)
+        let config = SelfUpdateConfig(
+            repo: "CorvidLabs/tob",
+            apiBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            installDir: installDir,
+            timeout: 10,
+            currentVersion: "0.6.0")
+
+        do {
+            _ = try await SelfUpdate.runUpdate(config: config)
+            XCTFail("a non-Mach-O payload must refuse the install")
+        } catch let error as SelfUpdateError {
+            guard case .install = error else {
+                return XCTFail("expected .install, got \(error)")
+            }
+        }
+        XCTAssertEqual(try Data(contentsOf: installed), Data("old-binary-bytes".utf8), "the old binary must be untouched after a refusal")
+    }
+
+    // MARK: - M2: the downgrade guard
+
+    /// An update must be strictly newer: an older (or equal) release refuses
+    /// with a plain message naming both versions, and the old binary stays.
+    func testDowngradeRefusesWithPlainMessage() async throws {
+        let asset = try makeAssetTarGz(tobContent: Data("older-bytes".utf8))
+        let assetName = "tob-aarch64-apple-darwin.tar.gz"
+        let assetFile = try tempDir("assetfile").appendingPathComponent(assetName)
+        try asset.write(to: assetFile)
+        let checksum = try sha256OfFile(assetFile)
+        let server = try FakeReleaseServer(routes: [
+            "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v0.1.0\"}".utf8)),
+            "/download/v0.1.0/\(assetName)": (200, asset),
+            "/download/v0.1.0/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
+        ])
+        defer { server.stop() }
+        let installDir = try tempDir("bindir")
+        let installed = installDir.appendingPathComponent("tob")
+        try Data("current-binary-bytes".utf8).write(to: installed)
+        let config = SelfUpdateConfig(
+            repo: "CorvidLabs/tob",
+            apiBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            installDir: installDir,
+            timeout: 10,
+            currentVersion: "9.9.9")
+
+        do {
+            _ = try await SelfUpdate.runUpdate(config: config)
+            XCTFail("an older release must refuse the install")
+        } catch let error as SelfUpdateError {
+            guard case .notNewer(let detail) = error else {
+                return XCTFail("expected .notNewer, got \(error)")
+            }
+            XCTAssertTrue(detail.contains("9.9.9"), "the refusal names the running version, got: \(detail)")
+            XCTAssertTrue(detail.contains("0.1.0"), "the refusal names the latest release, got: \(detail)")
+        }
+        XCTAssertEqual(try Data(contentsOf: installed), Data("current-binary-bytes".utf8), "the old binary must be untouched after a refusal")
+    }
+
+    /// `--force` is the one way past the guard: an intentional downgrade
+    /// installs (the bytes verified, the report honest about the version).
+    func testForceInstallsAnIntentionalDowngrade() async throws {
+        let payload = Data("older-bytes".utf8)
+        let asset = try makeAssetTarGz(tobContent: payload)
+        let assetName = "tob-aarch64-apple-darwin.tar.gz"
+        let assetFile = try tempDir("assetfile").appendingPathComponent(assetName)
+        try asset.write(to: assetFile)
+        let checksum = try sha256OfFile(assetFile)
+        let server = try FakeReleaseServer(routes: [
+            "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v0.1.0\"}".utf8)),
+            "/download/v0.1.0/\(assetName)": (200, asset),
+            "/download/v0.1.0/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
+        ])
+        defer { server.stop() }
+        let installDir = try tempDir("bindir")
+        let config = SelfUpdateConfig(
+            repo: "CorvidLabs/tob",
+            apiBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(server.port)")!,
+            installDir: installDir,
+            timeout: 10,
+            currentVersion: "9.9.9")
+
+        let result = try await SelfUpdate.runUpdate(config: config, force: true)
+
+        XCTAssertEqual(result.version, "0.1.0", "the forced install reports the version it installed")
+        XCTAssertEqual(try Data(contentsOf: installDir.appendingPathComponent("tob")), Self.machOPrefix + payload)
+    }
+
     // MARK: - Offline: non-zero, plain message, names the failure
 
     /// AC2: an unreachable server is a plain network failure naming the host —
@@ -328,7 +597,7 @@ final class SelfUpdateTests: XCTestCase {
         let config = SelfUpdateConfig(
             repo: "CorvidLabs/tob",
             apiBaseURL: URL(string: "http://127.0.0.1:\(port)")!,
-            downloadBaseURL: URL(string: "http://127.0.0.1:\(port)/download")!,
+            downloadBaseURL: URL(string: "http://127.0.0.1:\(port)")!,
             installDir: installDir,
             timeout: 3,
             currentVersion: "0.6.0")
@@ -375,15 +644,16 @@ final class SelfUpdateTests: XCTestCase {
     /// The command surface on the happy path: the fake server through the
     /// command's own environment resolution, printing the installed version.
     func testUpdateCommandHappyPathInstallsAndReportsTheVersion() async throws {
-        let asset = try makeAssetTarGz(tobContent: Data("command-binary".utf8))
+        let payload = Data("command-binary".utf8)
+        let asset = try makeAssetTarGz(tobContent: payload)
         let assetName = "tob-aarch64-apple-darwin.tar.gz"
         let assetFile = try tempDir("assetfile").appendingPathComponent(assetName)
         try asset.write(to: assetFile)
         let checksum = try sha256OfFile(assetFile)
         let server = try FakeReleaseServer(routes: [
             "/repos/CorvidLabs/tob/releases/latest": (200, Data("{\"tag_name\":\"v9.9.9\"}".utf8)),
-            "/download/\(assetName)": (200, asset),
-            "/download/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
+            "/download/v9.9.9/\(assetName)": (200, asset),
+            "/download/v9.9.9/\(assetName).sha256": (200, Data("\(checksum)  \(assetName)\n".utf8)),
         ])
         defer { server.stop() }
         let installDir = try tempDir("bindir")
@@ -398,7 +668,32 @@ final class SelfUpdateTests: XCTestCase {
         XCTAssertNil(capture.error, "the happy path must not throw, got \(String(describing: capture.error))")
         XCTAssertTrue(capture.stdout.contains("Installed tob 9.9.9"), "the command reports the installed version, got: \(capture.stdout)")
         XCTAssertTrue(capture.stdout.contains(installDir.path), "the command names the install directory, got: \(capture.stdout)")
-        XCTAssertEqual(try Data(contentsOf: installDir.appendingPathComponent("tob")), Data("command-binary".utf8))
+        // M4: the test seam says so, loudly, on stderr — one line, and stdout
+        // stays clean for scripts.
+        XCTAssertTrue(capture.stderr.contains("test override active"), "the seam must announce itself on stderr, got: \(capture.stderr)")
+        XCTAssertTrue(capture.stderr.contains("http://127.0.0.1:\(server.port)"), "the announcement names the source, got: \(capture.stderr)")
+        XCTAssertEqual(try Data(contentsOf: installDir.appendingPathComponent("tob")), Self.machOPrefix + payload)
+    }
+
+    /// M4: the localhost test seam refuses non-loopback bases — a stale dev
+    /// or CI export can never silently install from a fake channel.
+    func testTestSeamRefusesNonLoopbackBase() throws {
+        XCTAssertThrowsError(
+            try SelfUpdateConfig.make(environment: ["TOB_UPDATE_API_BASE": "https://evil.example"]) ) { error in
+            guard case SelfUpdateError.config(let detail) = error else {
+                return XCTFail("expected .config, got \(error)")
+            }
+            XCTAssertTrue(detail.contains("loopback"), "the refusal says the seam is loopback-only, got: \(detail)")
+        }
+        XCTAssertThrowsError(
+            try SelfUpdateConfig.make(environment: ["TOB_UPDATE_API_BASE": "http://192.168.1.10:8080"]) ) { error in
+            guard case SelfUpdateError.config = error else {
+                return XCTFail("expected .config for a non-loopback LAN address, got \(error)")
+            }
+        }
+        // Loopback stays available for the tests.
+        XCTAssertNoThrow(try SelfUpdateConfig.make(environment: ["TOB_UPDATE_API_BASE": "http://127.0.0.1:8080"]))
+        XCTAssertNoThrow(try SelfUpdateConfig.make(environment: ["TOB_UPDATE_API_BASE": "http://localhost:8080"]))
     }
 
     // MARK: - Platform guard (install.sh parity)
@@ -526,6 +821,14 @@ final class SelfUpdateTests: XCTestCase {
         XCTAssertFalse(SelfUpdate.isNewerVersion("0.5.0", "0.6.0"))
         XCTAssertTrue(SelfUpdate.isNewerVersion("0.10.0", "0.9.0"), "component compare, not string compare")
         XCTAssertTrue(SelfUpdate.isNewerVersion("1.0", "0.99.99"))
+        // N1: a pre-release suffix is OLDER than the bare version (semver),
+        // never a string-compare win — the hint must not push an rc the user
+        // already has.
+        XCTAssertFalse(SelfUpdate.isNewerVersion("0.6.0-rc1", "0.6.0"), "0.6.0-rc1 is older than 0.6.0")
+        XCTAssertTrue(SelfUpdate.isNewerVersion("0.6.0", "0.6.0-rc1"), "the bare version is newer than its rc")
+        XCTAssertTrue(SelfUpdate.isNewerVersion("0.6.1-rc1", "0.6.0"), "a higher core wins before the suffix matters")
+        XCTAssertFalse(SelfUpdate.isNewerVersion("0.6.0-rc1", "0.6.0-rc1"), "equal prereleases are not newer")
+        XCTAssertTrue(SelfUpdate.isNewerVersion("0.6.0-rc2", "0.6.0-rc1"), "prereleases compare by suffix")
     }
 
     /// The hint emission path both `tob --version` and `tob status` use: the

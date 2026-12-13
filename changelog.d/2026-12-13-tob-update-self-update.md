@@ -24,3 +24,16 @@
   for a fresh repo), run the captures inside the session, bind them with
   `chough checkpoint --criterion <id>`, then `chough next` before the first
   edit — so a machine that only installed the CLI learns the cycle from it.
+- **Hardened** (review round 1): the installed member must be a regular file,
+  not a symlink or directory, and must carry a Mach-O magic number before the
+  rename — a mis-packaged asset can no longer brick the install; the outgoing
+  binary is kept as `tob.prev` beside the install, so a bad release is
+  survivable. Assets download from the tag-pinned channel
+  (`releases/download/<tag>/…`), so the reported version names the bytes
+  actually installed. An update must be strictly newer — a retracted or
+  rolled-back release refuses with a plain message naming both versions;
+  `--force` is the one way past the guard (an intentional downgrade). The
+  `TOB_UPDATE_API_BASE` test seam is loopback-only and announces itself on
+  stderr when active. Pre-release suffixes compare as older than the bare
+  version (semver), so the hint never pushes an rc you already have. The tar
+  extraction is bounded (120s).

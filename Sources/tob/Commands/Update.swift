@@ -20,25 +20,40 @@ struct UpdateCommand: AsyncParsableCommand {
         release asset for the running platform, verifies its SHA-256 against
         the published checksum, and installs into the user's local bin
         directory (~/.local/bin), replacing the binary only after verification
-        succeeds. Offline or unreachable GitHub exits non-zero with a plain
-        message; no silent retries. The passive daily hint (tob --version,
+        succeeds. The outgoing binary is kept as tob.prev beside the install,
+        so a bad release is survivable. An update must be strictly newer;
+        --force is the one way past the guard (an intentional downgrade).
+        Offline or unreachable GitHub exits non-zero with a plain message;
+        no silent retries. The passive daily hint (tob --version,
         tob status) never self-installs — the update is always explicit.
         """
     )
 
     /// The config the command runs with: the production targets with the
     /// install.sh environment overrides (TOB_REPO, TOB_INSTALL_DIR) and the
-    /// localhost test seam (TOB_UPDATE_API_BASE). Injectable for tests.
+    /// localhost test seam (TOB_UPDATE_API_BASE). Injectable for tests;
+    /// throws `SelfUpdateError.config` when the seam is not loopback.
     static func resolveConfig(
         environment: [String: String] = ProcessInfo.processInfo.environment
-    ) -> SelfUpdateConfig {
-        SelfUpdateConfig.make(environment: environment)
+    ) throws -> SelfUpdateConfig {
+        try SelfUpdateConfig.make(environment: environment)
     }
 
+    @Flag(name: .long, help: "Install even when the latest release is not strictly newer (an intentional downgrade).")
+    var force: Bool = false
+
     mutating func run() async throws {
-        let config = Self.resolveConfig()
         do {
-            let result = try await SelfUpdate.runUpdate(config: config)
+            let config = try Self.resolveConfig()
+            // M4: the localhost test seam says so, loudly — one stderr line,
+            // so a stale dev or CI export can never silently install from a
+            // fake channel. stdout stays clean for scripts.
+            if let override = ProcessInfo.processInfo.environment["TOB_UPDATE_API_BASE"],
+               !override.trimmingCharacters(in: .whitespaces).isEmpty {
+                FileHandle.standardError.write(Data(
+                    "tob update: TOB_UPDATE_API_BASE test override active — installing from a non-GitHub source (\(override))\n".utf8))
+            }
+            let result = try await SelfUpdate.runUpdate(config: config, force: force)
             print("Installed tob \(result.version) to \(result.installedPath)")
         } catch {
             // A refusal is a plain named reason on stderr (TOB-6); stdout

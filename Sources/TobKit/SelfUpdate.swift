@@ -28,6 +28,13 @@ public enum SelfUpdateError: Error, CustomStringConvertible {
     case checksumMismatch(expected: String, actual: String)
     /// Extraction or the atomic install failed. Names the path.
     case install(String)
+    /// The fetched release is not strictly newer than the running version
+    /// (review M2): the message names both versions; `--force` is the one way
+    /// past the guard.
+    case notNewer(String)
+    /// The configuration was refused (review M4): the localhost test seam
+    /// accepts loopback http(s) bases only.
+    case config(String)
 
     public var description: String {
         switch self {
@@ -37,6 +44,8 @@ public enum SelfUpdateError: Error, CustomStringConvertible {
         case .checksumMismatch(let expected, let actual):
             return "SHA-256 mismatch: published \(expected), downloaded \(actual) — refusing to install"
         case .install(let detail): return "install failed: \(detail)"
+        case .notNewer(let detail): return "no update: \(detail)"
+        case .config(let detail): return "configuration refused: \(detail)"
         }
     }
 }
@@ -108,21 +117,35 @@ public struct SelfUpdateConfig: Sendable {
 
     /// The production config: CorvidLabs/tob, the GitHub API, the release
     /// download base, `~/.local/bin` — the install.sh targets — with the
-    /// environment overrides above.
-    public static func make(environment: [String: String] = ProcessInfo.processInfo.environment) -> SelfUpdateConfig {
+    /// environment overrides above. Throws `SelfUpdateError.config` when the
+    /// test seam points anywhere but loopback (review M4).
+    public static func make(environment: [String: String] = ProcessInfo.processInfo.environment) throws -> SelfUpdateConfig {
         let repo = Self.trimmed(environment["TOB_REPO"]) ?? "CorvidLabs/tob"
         let installRaw = Self.trimmed(environment["TOB_INSTALL_DIR"]) ?? "~/.local/bin"
         let installDir = URL(fileURLWithPath: (installRaw as NSString).expandingTildeInPath, isDirectory: true)
         let apiBase: URL
         let downloadBase: URL
-        if let override = Self.trimmed(environment["TOB_UPDATE_API_BASE"]), let url = URL(string: override) {
+        if let override = Self.trimmed(environment["TOB_UPDATE_API_BASE"]) {
             // The test seam: one fake server answers both the release API and
-            // the asset downloads (the download path hangs off its base).
+            // the tag-pinned asset downloads (the download path hangs off its
+            // base). The seam is loopback-only (review M4): a stale dev or CI
+            // export can never silently install from a fake channel, because
+            // whoever sets this variable supplies the asset AND its checksum.
+            guard let url = URL(string: override),
+                  let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+                  let host = url.host?.lowercased(),
+                  host == "127.0.0.1" || host == "localhost" || host == "::1" else {
+                throw SelfUpdateError.config(
+                    "TOB_UPDATE_API_BASE is the test seam and accepts loopback http(s) URLs only (127.0.0.1, localhost, ::1) — got \(override)")
+            }
             apiBase = url
-            downloadBase = URL(string: override + "/download") ?? url
+            downloadBase = url
         } else {
             apiBase = URL(string: "https://api.github.com")!
-            downloadBase = URL(string: "https://github.com/\(repo)/releases/latest/download")!
+            // The tag-pinned download channel (review M1): runUpdate appends
+            // /download/<tag>/<asset>, so the verified tag and the installed
+            // bytes are the same object even if "latest" moves mid-flight.
+            downloadBase = URL(string: "https://github.com/\(repo)/releases")!
         }
         return SelfUpdateConfig(
             repo: repo,
@@ -157,6 +180,10 @@ public enum SelfUpdate {
     /// The passive check's bounded network timeout: a hint may never block a
     /// command path by more than this (AC3).
     public static let passiveTimeout: TimeInterval = 5
+
+    /// The bounded extraction timeout (review N2): a hung tar cannot block
+    /// `tob update` forever.
+    public static let tarTimeoutSeconds: TimeInterval = 120
 
     /// The release asset name for Apple Silicon macOS (install.sh parity).
     public static let assetName = "tob-aarch64-apple-darwin.tar.gz"
@@ -246,13 +273,27 @@ public enum SelfUpdate {
     /// -m 755` parity of install.sh, minus the in-place-overwrite trap).
     /// The old binary stays in place until the rename, so every failure path
     /// leaves it untouched.
-    public static func runUpdate(config: SelfUpdateConfig) async throws -> SelfUpdateInstallResult {
+    public static func runUpdate(config: SelfUpdateConfig, force: Bool = false) async throws -> SelfUpdateInstallResult {
         try platformGuard(repo: config.repo)
         let release = try await fetchLatestRelease(config: config)
-        let assetURL = config.downloadBaseURL.appendingPathComponent(assetName)
+        // M2: an update must be strictly newer. A retracted, rolled-back or
+        // behind-tag release refuses with a plain message naming both
+        // versions; `--force` is the one way past the guard.
+        guard force || SelfUpdate.isNewerVersion(release.version, config.currentVersion) else {
+            throw SelfUpdateError.notNewer(
+                "tob \(config.currentVersion) is at or ahead of the latest release (\(release.version)) — an update must be strictly newer (re-run with --force for an intentional downgrade)")
+        }
+        // M1: the tag-pinned channel — the bytes verified are the bytes of the
+        // tag the command reports, even if "latest" moves mid-flight.
+        let assetURL = config.downloadBaseURL
+            .appendingPathComponent("download")
+            .appendingPathComponent(release.tag)
+            .appendingPathComponent(assetName)
         let (assetData, _) = try await getData(
             getRequest(assetURL, config: config), naming: assetURL)
-        let checksumURL = URL(string: assetURL.absoluteString + ".sha256")!
+        guard let checksumURL = URL(string: assetURL.absoluteString + ".sha256") else {
+            throw SelfUpdateError.install("cannot build the checksum URL for \(assetName)")
+        }
         let (checksumData, _) = try await getData(
             getRequest(checksumURL, config: config), naming: checksumURL)
 
@@ -274,17 +315,45 @@ public enum SelfUpdate {
         defer { try? FileManager.default.removeItem(at: tmp) }
         let assetPath = tmp.appendingPathComponent(assetName)
         try assetData.write(to: assetPath)
-        let tar = try Shell.run("/usr/bin/tar", arguments: ["-xzf", assetPath.path, "-C", tmp.path])
+        // N2: the extraction is bounded — a hung tar cannot block forever.
+        let tar: Shell.Result
+        do {
+            tar = try Shell.run("/usr/bin/tar", arguments: ["-xzf", assetPath.path, "-C", tmp.path], timeout: Self.tarTimeoutSeconds)
+        } catch {
+            throw SelfUpdateError.install("tar could not extract \(assetName): \(error)")
+        }
         guard tar.exitCode == 0 else {
             throw SelfUpdateError.install("tar could not extract \(assetName) (exit \(tar.exitCode))")
         }
+        // B1: the only structural check on the extracted member used to be
+        // "something named tob exists" — fileExists follows symlinks and is
+        // true for a directory, so a mis-packaged asset (a `tob/` prefix, a
+        // universal-bundle layout) was renamed over the working binary with
+        // no rollback. Require a regular file, not a link, and a Mach-O image:
+        // the published checksum proves the bytes, not that they are a binary
+        // this machine can run.
         let extracted = tmp.appendingPathComponent("tob")
-        guard FileManager.default.fileExists(atPath: extracted.path) else {
-            throw SelfUpdateError.install("the release asset carries no 'tob' binary")
+        let resourceValues = try? extracted.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard resourceValues?.isSymbolicLink != true, resourceValues?.isRegularFile == true else {
+            throw SelfUpdateError.install("the release asset's 'tob' member is not a regular file — refusing to replace the installed binary")
+        }
+        guard Self.isMachOImage(at: extracted) else {
+            throw SelfUpdateError.install("the release asset's 'tob' member is not a Mach-O image — refusing to replace the installed binary")
         }
 
         try FileManager.default.createDirectory(at: config.installDir, withIntermediateDirectories: true)
         let finalURL = config.installDir.appendingPathComponent("tob")
+        // B1: a bad release stays survivable — the outgoing binary is kept as
+        // tob.prev beside the install before the rename consumes it.
+        if FileManager.default.fileExists(atPath: finalURL.path) {
+            let prevURL = config.installDir.appendingPathComponent("tob.prev")
+            do {
+                try? FileManager.default.removeItem(at: prevURL)
+                try FileManager.default.copyItem(at: finalURL, to: prevURL)
+            } catch {
+                throw SelfUpdateError.install("cannot keep the outgoing binary as tob.prev: \(error.localizedDescription)")
+            }
+        }
         let stagingURL = config.installDir.appendingPathComponent(".tob-\(UUID().uuidString).new")
         try FileManager.default.copyItem(at: extracted, to: stagingURL)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stagingURL.path)
@@ -302,6 +371,25 @@ public enum SelfUpdate {
         request.timeoutInterval = config.timeout
         request.setValue("tob/\(config.currentVersion)", forHTTPHeaderField: "User-Agent")
         return request
+    }
+
+    /// Whether the file at `url` starts with a Mach-O magic number (thin
+    /// 32/64-bit, either endianness, or a fat binary) — the "wrong artifact"
+    /// sanity check of review B1.
+    static func isMachOImage(at url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        guard let magic = try? handle.read(upToCount: 4), magic.count == 4 else { return false }
+        let bigEndianMagic = UInt32(magic[0]) << 24 | UInt32(magic[1]) << 16 | UInt32(magic[2]) << 8 | UInt32(magic[3])
+        let machOMagics: [UInt32] = [
+            0xCFFAEDFE, // MH_MAGIC_64, little-endian
+            0xCEFAEDFE, // MH_MAGIC, little-endian
+            0xFEEDFACF, // MH_MAGIC_64, big-endian
+            0xFEEDFACE, // MH_MAGIC, big-endian
+            0xCAFEBABE, // fat binary, big-endian
+            0xBEBAFECA, // fat binary, little-endian
+        ]
+        return machOMagics.contains(bigEndianMagic)
     }
 
     // MARK: - Daily stamp and the passive hint
@@ -383,7 +471,7 @@ public enum SelfUpdate {
             outcome = await passiveCheck(
                 stampURL: url, today: today, currentVersion: TobKit.version, fetch: fetch)
         } else {
-            let base = SelfUpdateConfig.make(environment: environment)
+            guard let base = try? SelfUpdateConfig.make(environment: environment) else { return nil }
             let config = SelfUpdateConfig(
                 repo: base.repo,
                 apiBaseURL: base.apiBaseURL,
@@ -402,20 +490,38 @@ public enum SelfUpdate {
 
     /// Whether `candidate` is a newer version than `current`: dotted
     /// components compared numerically (missing components read as zero), so
-    /// 0.10.0 beats 0.9.0. Non-numeric components fall back to string
-    /// comparison; equal versions are not newer.
+    /// 0.10.0 beats 0.9.0. A pre-release suffix is OLDER than the bare
+    /// version (semver: 0.6.0-rc1 < 0.6.0, review N1) — never a string-compare
+    /// win that would tell the user to "update" to an rc they already have.
+    /// Two prereleases compare by suffix; a non-numeric core falls back to
+    /// string comparison; equal versions are not newer.
     public static func isNewerVersion(_ candidate: String, _ current: String) -> Bool {
         let left = candidate.split(separator: ".").map(String.init)
         let right = current.split(separator: ".").map(String.init)
         for index in 0..<max(left.count, right.count) {
             let leftPart = index < left.count ? left[index] : "0"
             let rightPart = index < right.count ? right[index] : "0"
-            if let leftNumber = Int(leftPart), let rightNumber = Int(rightPart) {
+            let (leftCore, leftSuffix) = Self.splitVersionPart(leftPart)
+            let (rightCore, rightSuffix) = Self.splitVersionPart(rightPart)
+            if let leftNumber = leftCore, let rightNumber = rightCore {
                 if leftNumber != rightNumber { return leftNumber > rightNumber }
+                // Equal cores: the bare version beats its prerelease, and two
+                // prereleases compare by suffix.
+                if leftSuffix.isEmpty != rightSuffix.isEmpty { return leftSuffix.isEmpty }
+                if leftSuffix != rightSuffix { return leftSuffix > rightSuffix }
             } else if leftPart != rightPart {
                 return leftPart > rightPart
             }
         }
         return false
+    }
+
+    /// Split one dotted component into its numeric core and pre-release
+    /// suffix: "1-rc1" → (1, "rc1"), "0" → (0, "").
+    private static func splitVersionPart(_ part: String) -> (Int?, String) {
+        guard let dash = part.firstIndex(of: "-") else { return (Int(part), "") }
+        let core = String(part[part.startIndex..<dash])
+        let suffix = String(part[part.index(after: dash)...])
+        return (Int(core), suffix)
     }
 }
