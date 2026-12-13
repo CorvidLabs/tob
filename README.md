@@ -136,7 +136,7 @@ against the five-minute budget.
 ## Setup (optional, per feature)
 
 `tob` works out of the box for `env`, `projects`, `status`, `doctor`, `guide`,
-`state` and `log`. The other commands light up when their piece is present:
+`up` and `log`. The other commands light up when their piece is present:
 
 | Feature | Needs | Command |
 |---|---|---|
@@ -224,7 +224,7 @@ tob image 3d input.png --restyle "a shaded 3D-toy render of a baby bird"
 tob voice speak "hello world"
 
 tob omlx status --json    # local model server: memory, usage, live requests
-tob agent qwen status --json     # party DPS: combined generation tok/s of live seats + per-character averages (agent status flags are name-first)
+tob agent qwen4 status --json     # party DPS: combined generation tok/s of live seats + per-character averages (agent status flags are name-first)
 tob dashboard open        # the live HTML status page
 tob guide                 # copy-pasteable reference for chough/specsync/hi/models
 tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
@@ -250,7 +250,7 @@ tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 | `tob agent <name> do quest <id>` | Drive the quest's assigned worker seat through the quest goal (unknown quests print why; spawn-if-needed) |
 | `tob council party <party> "<message>"` | Advisor poll: fan the message out to the party's advisor seats in turn under one shared deadline (`--deadline`, default 600s), verdict files + disagreement line; a round with no verdict fails (exit 1) — no lead turn, no decision. `tob agent party` and `tob agent council` are not commands (they refuse and point here) |
 | `tob ledger <list\|verify\|ci-sync>` | The evidence ledger: list rows; verify re-walks the hash chain against the stored head hash; ci-sync reads green CI runs through `gh` and pays the authoring seat once per delivered work item. Only tob writes the ledger (no `add`) |
-| `tob providers <list\|test>` | Provider profiles from `providers.toml`: list (config-only, stable `--json`), test one (5s probe: /health pre-probe on oMLX, model list, key never printed; cross-origin redirects refused) |
+| `tob providers <list\|key\|test>` | Provider profiles from `providers.toml`: list (config-only, stable `--json`), key (store one profile's API key in its Keychain item, read from stdin — the key never touches argv), test one (5s probe: /health pre-probe on oMLX, model list, key never printed; cross-origin redirects refused) |
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
@@ -448,7 +448,9 @@ Pi extensions that shell out to `tob` install with `fledge run install`:
 - `/image [prompt]` — generate an image from a prompt with a local model
 - `/voice [text]` — speak text aloud with a picked voice
 - `/omlx` — the live oMLX dashboard in a Pi overlay
-- `/context`, `/usage` — how much of the model's context window this session uses
+
+(`/context` is not tob's — pi-context-view is the single `/context` provider;
+tob's extension for it was removed in #148.)
 
 See [docs/AGENTS.md](docs/AGENTS.md) for the agent-side details.
 
