@@ -1,0 +1,18 @@
+{
+  "timestamp": 1797182125,
+  "commit": "24d5de215130f93455357102bf4a42eaf2598c37",
+  "contract_digest": "1d0127784aba50c7b0cae824f50d5af87dd2b47bddd6e6a62cef33f864143c6c",
+  "execution_digest": "a45e63e0d7b9e2e605d65c29ba2a99712fb9ba1048ba5fc2a97d0051e45c340b",
+  "workspace_digest": "f897f3dad6004c45a01c906ce74f15336c6c271ff056c2402aaad6a28781bf4d",
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core --spec daemon",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-core-morning-lessons-1"
+  ]
+}

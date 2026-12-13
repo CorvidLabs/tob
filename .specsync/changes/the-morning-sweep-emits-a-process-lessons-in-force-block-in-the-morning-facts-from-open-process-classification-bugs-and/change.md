@@ -1,6 +1,6 @@
 ---
 id: the-morning-sweep-emits-a-process-lessons-in-force-block-in-the-morning-facts-from-open-process-classification-bugs-and
-state: draft
+state: verifying
 type: feature
 base_commit: a74ca448fdf7f93ad04d7a53fe759140ec347ffb
 ---

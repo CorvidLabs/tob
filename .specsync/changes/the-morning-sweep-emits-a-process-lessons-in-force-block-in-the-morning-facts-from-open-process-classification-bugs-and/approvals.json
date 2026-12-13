@@ -1,4 +1,47 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797182115,
+      "digest": "1d0127784aba50c7b0cae824f50d5af87dd2b47bddd6e6a62cef33f864143c6c",
+      "note": "Approved by 0xLeif at the Chough gate \"q-20 scope approval: REQ-core-morning-lessons-1 (morning-facts block from open process bugs + week's learned posts; rule-not-story; leak-safe; absent-when-absent; MorningLessons.swift collector, daemon untouched)\": \"both\" (pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~10:15 local — Leif's reply 'both' to the two scope-approval screens for q-19 (REQ-core-cli-update-1) and q-20 (REQ-core-morning-lessons-1); relayed by the GLM orchestrator seat). Relayed and recorded by pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob20-morning-lessons-2) at 2026-12-13T17:15:13Z through chough gate record e622134981aa; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-morning-sweep-emits-a-process-lessons-in-force-block-in-the-morning-facts-from-open-process-classification-bugs-and",
+        "title": "The morning sweep emits a 'process lessons in force' block in the morning facts from open process-classification bugs and the week's learned journal posts; each lesson cites its detection rule (symptom and expected), absent inputs mean an absent block",
+        "description": "The morning sweep emits a 'process lessons in force' block in the morning facts from open process-classification bugs and the week's learned journal posts; each lesson cites its detection rule (symptom and expected), absent inputs mean an absent block",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/MorningLessons.swift",
+          "Tests/TobKitTests/DaemonTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: the morning-facts job's output gains a 'process lessons in force' block listing one line per open process-classification bug (symptom -> expected detection rule) and one line per learned-kind journal post from the trailing week. AC2: each lesson cites the rule (symptom and expected), not the story — no narration, no file paths with user or host names. AC3: absent inputs (no open process bugs, no learned posts this week) mean the block is absent entirely, never an empty header. AC4: the block derives from the same records the repo already holds (.chough/bugs/ front matter classification + knowledge/journal front matter kind/date) read through lenient parsing; malformed entries are skipped, never a crash. AC5: the rest of the morning facts and the daemon's other jobs are unchanged; the full suite passes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "d2321f3386a654b4327abd9cd8f774f4c3d12dd0014944ecba9cd2205571b9fa"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "both",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~10:15 local — Leif's reply 'both' to the two scope-approval screens for q-19 (REQ-core-cli-update-1) and q-20 (REQ-core-morning-lessons-1); relayed by the GLM orchestrator seat",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob20-morning-lessons-2)"
+      }
+    }
+  ],
   "reopenings": []
 }
