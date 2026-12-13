@@ -507,10 +507,15 @@ private func sessionTps(cwd: String?, startedAt: Date?, env: [String: String], a
     return usage.generationTps
 }
 
-/// The party table for `tob agent status`: one row per live seat across both
-/// backends (name, backend, state, tok/s); a missing rate prints a dash,
-/// never a guess.
-public func renderPartyTable(_ seats: [PartySeat]) -> String {
+/// The party table for `tob agent status` (REQ-core-54's shape, REQ-core-board-4's
+/// vocabulary): one row per live seat across both backends (name, backend,
+/// state, tok/s). The state cell carries the shared BoardStatus glyph beside
+/// the state word — `BoardStatus.agentState` maps the backend's word; the
+/// glyph never stands alone and the word never depends on color. A missing
+/// rate prints a dash, never a guess. Color tints the state label and only
+/// when asked. Pure: the same seats and color request always render to the
+/// same bytes.
+public func renderPartyTable(_ seats: [PartySeat], color: Bool) -> String {
     var lines: [String] = []
     let herdrCount = seats.filter { $0.backend == "herdr" }.count
     let runeCount = seats.filter { $0.backend == "rune" }.count
@@ -518,10 +523,29 @@ public func renderPartyTable(_ seats: [PartySeat]) -> String {
     lines.append("  name              backend  state    tok/s")
     for seat in seats.sorted(by: { $0.backend < $1.backend || ($0.backend == $1.backend && $0.name < $1.name) }) {
         let rate = seat.tokPerSecond.map { formatTps($0) } ?? "-"
+        let status = BoardStatus.agentState(seat.state)
+        // The cell is the renderer's own row text for the state word: the
+        // glyph beside the label, colored when asked. The padding counts
+        // visible Characters (not UTF-16 code units — an astral glyph such
+        // as 🟢 is two code units but one Character), and a cell wider than
+        // the column keeps its full label — the label carries the meaning,
+        // so the row runs wide instead of truncating the word away. Both
+        // renders pad by the same count, so the escapes never shift the
+        // columns and the two are structurally identical.
+        let plainCell = BoardRenderer.render(rows: [BoardRow(label: seat.state, status: status)], color: false)
+        let padCount = max(0, 10 - plainCell.count)
+        let cell: String
+        if color {
+            let coloredCell = BoardRenderer.render(rows: [BoardRow(label: seat.state, status: status)], color: true)
+            cell = coloredCell + String(repeating: " ", count: padCount)
+        } else {
+            cell = plainCell + String(repeating: " ", count: padCount)
+        }
         lines.append(
             "  \(seat.name.padding(toLength: 16, withPad: " ", startingAt: 0)) "
             + "\(seat.backend.padding(toLength: 8, withPad: " ", startingAt: 0)) "
-            + "\(seat.state.padding(toLength: 10, withPad: " ", startingAt: 0)) "
+            + cell
+            + " "
             + "\(rate)"
         )
     }

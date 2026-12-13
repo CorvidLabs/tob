@@ -52,6 +52,30 @@ public enum BoardStatus: String, Equatable, Sendable {
     }
 }
 
+extension BoardStatus {
+    /// The board status an agent-state word maps to (REQ-core-board-4): the
+    /// words the backends report — herdr terminals (`hc ls`) and daemon rune
+    /// sessions (`HarnessStatus`) — land on the status they name. `working`,
+    /// `live`, `busy` and `running` are active; `idle`, `waiting` and `open`
+    /// wait; `done` and `finished` are done; `blocked`, `error`, `failed`,
+    /// `stopped` and `interrupted` are blocked. The match is case-insensitive.
+    ///
+    /// A word the vocabulary does not know maps to the neutral waiting status:
+    /// the glyph is the nearest honest board state and the caller's label — the
+    /// raw word — carries the meaning (the dashboard chip's fallback). The
+    /// mapping never invents a glyph for an unknown word, and it is pure: the
+    /// same word always maps to the same status.
+    public static func agentState(_ raw: String) -> BoardStatus {
+        switch raw.lowercased() {
+        case "working", "live", "busy", "running": return .active
+        case "idle", "waiting", "open": return .waiting
+        case "done", "finished": return .done
+        case "blocked", "error", "failed", "stopped", "interrupted": return .blocked
+        default: return .waiting
+        }
+    }
+}
+
 /// The shared quest-board renderer: pure functions over structured rows.
 ///
 /// The renderer takes rows (label, status, children) and returns the rendered
@@ -87,6 +111,19 @@ public enum BoardRenderer {
             }
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// The command layer's color decision minus the two things only the
+    /// process can answer — the terminal probe and the environment read — so
+    /// the wiring is pinned without a terminal (the seam shape `QuestList`
+    /// and the agent surfaces share). Color needs a terminal, and `NO_COLOR`
+    /// present and non-empty turns it off (no-color.org); an unset or empty
+    /// `NO_COLOR` is not a request, so a real terminal still gets color.
+    /// Its result is exactly the `color:` argument `render` takes.
+    public static func colorDecision(isTerminal: Bool, environment: [String: String]) -> Bool {
+        guard isTerminal else { return false }
+        if let noColor = environment["NO_COLOR"], !noColor.isEmpty { return false }
+        return true
     }
 
     /// One row's line: the status glyph beside the label, the label in the

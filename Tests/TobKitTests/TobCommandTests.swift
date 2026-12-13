@@ -1665,6 +1665,104 @@ extension TobCommandTests {
         XCTAssertNotNil(payload.characters.first?.sources)
     }
 
+    /// The `tob agents` render seam (REQ-core-board-4) over a constructed
+    /// live view: every one of the four board statuses renders its glyph
+    /// beside the `name — state (source)` label, an unknown state maps
+    /// honestly to the neutral glyph with the raw word as its label, and the
+    /// reason and cap lines stay byte-identical to the plain report. With
+    /// color disabled the render carries zero ANSI escapes; with color on it
+    /// differs only by escape codes; the same input renders to the same bytes.
+    func testAgentsLiveReportPairsEveryBoardStatusGlyphWithItsLabel() {
+        let live = AgentsLive(
+            rune: AgentsLiveSource(available: false, reason: "the tob daemon is not serving /tmp/x"),
+            herdr: AgentsLiveSource(available: true, agents: [
+                .init(name: "h-done", state: "done", source: "herdr"),
+                .init(name: "h-active", state: "working", source: "herdr"),
+                .init(name: "h-wait", state: "idle", source: "herdr"),
+                .init(name: "h-blocked", state: "blocked", source: "herdr"),
+                .init(name: "h-live", state: "live", source: "herdr"),
+                .init(name: "h-unknown", state: "weird-state", source: "herdr"),
+            ])
+        )
+        let text = live.report(cap: 6, color: false)
+        // The glyph AND the label, in every status — never the glyph alone.
+        XCTAssertTrue(text.contains("✅ h-done — done (herdr)"), "done pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("🟢 h-active — working (herdr)"), "active pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⬜ h-wait — idle (herdr)"), "waiting pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⛔ h-blocked — blocked (herdr)"), "blocked pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("🟢 h-live — live (herdr)"), "a live herdr terminal is active, got: \(text)")
+        // The unknown state maps honestly: the neutral glyph, the raw word
+        // as the label — no invented glyph.
+        XCTAssertTrue(text.contains("⬜ h-unknown — weird-state (herdr)"), "an unknown state keeps its raw word as the label, got: \(text)")
+        // The reason and cap lines are byte-identical to the plain report.
+        XCTAssertTrue(text.contains("· daemon-rune: the tob daemon is not serving /tmp/x"), "the unavailable source keeps its reason line, got: \(text)")
+        XCTAssertTrue(text.contains("cap 6, live 6, headroom 0"), "the cap line is unchanged, got: \(text)")
+        // Color disabled: zero ANSI escape bytes.
+        XCTAssertFalse(text.contains("\u{1B}"), "the no-color render carries no escapes, got: \(text)")
+        // Color on: the same render plus escape codes — glyphs, labels and
+        // alignment identical once the escapes are removed.
+        let colored = live.report(cap: 6, color: true)
+        XCTAssertTrue(colored.contains("\u{1B}"), "the color render carries escapes")
+        XCTAssertEqual(stripBoardANSI(colored), text, "color and no-color are structurally identical")
+        // The same input twice is byte-identical.
+        XCTAssertEqual(live.report(cap: 6, color: false), text, "the render is deterministic")
+        XCTAssertEqual(live.report(cap: 6, color: true), colored, "the color render is deterministic")
+        // The no-cap line is unchanged too.
+        XCTAssertTrue(live.report(cap: nil, color: false).contains("no cap set ([agents] max_live in the tob config), live 6"))
+    }
+
+    /// The `tob agent status` party-table seam (REQ-core-board-4) over
+    /// constructed seats: the state cell pairs the shared glyph with the state
+    /// word in every status, the table's shape (counts line, columns, dash for
+    /// a missing rate) is unchanged, color disabled means zero ANSI escapes,
+    /// color on differs only by escape codes, and the same seats render to the
+    /// same bytes.
+    func testRenderPartyTablePairsGlyphWithLabelPerState() {
+        let seats = [
+            PartySeat(name: "flint", backend: "herdr", state: "working", tokPerSecond: 150.7),
+            PartySeat(name: "w-done", backend: "herdr", state: "done", tokPerSecond: nil),
+            PartySeat(name: "w-blocked", backend: "rune", state: "blocked", tokPerSecond: nil),
+            PartySeat(name: "w-verb", backend: "rune", state: "idle", tokPerSecond: nil),
+            PartySeat(name: "w-mystery", backend: "rune", state: "weird-state", tokPerSecond: nil),
+        ]
+        let text = renderPartyTable(seats, color: false)
+        // The table's shape is unchanged: the counts line and the columns.
+        XCTAssertTrue(text.contains("party: 5 live seat(s) (herdr 2, rune 3)"), "the counts line is unchanged, got: \(text)")
+        XCTAssertTrue(text.contains("  name              backend  state    tok/s"), "the header is unchanged, got: \(text)")
+        // The state cell pairs the glyph with the state word — never glyph alone.
+        XCTAssertTrue(text.contains("🟢 working"), "working pairs the active glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("✅ done"), "done pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⛔ blocked"), "blocked pairs the glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⬜ idle"), "idle pairs the waiting glyph with its label, got: \(text)")
+        XCTAssertTrue(text.contains("⬜ weird-state"), "an unknown state keeps its raw word beside the neutral glyph, got: \(text)")
+        // The rate column is unchanged: a formatted rate, a dash for missing.
+        XCTAssertTrue(text.contains("150.70"), "the rate is formatted, got: \(text)")
+        let seatLines = text.components(separatedBy: "\n").filter { $0.contains("w-") }
+        XCTAssertTrue(seatLines.count == 4, "the four missing-rate seats render, got: \(seatLines)")
+        XCTAssertTrue(seatLines.allSatisfy { $0.hasSuffix("-") }, "a missing rate still prints a dash, got: \(seatLines)")
+        XCTAssertFalse(text.contains("nil"), "the missing rate never prints a nil placeholder, got: \(text)")
+        // Color disabled: zero ANSI escape bytes.
+        XCTAssertFalse(text.contains("\u{1B}"), "the no-color render carries no escapes, got: \(text)")
+        // Color on: the same render plus escape codes — glyphs, labels and
+        // alignment identical once the escapes are removed.
+        let colored = renderPartyTable(seats, color: true)
+        XCTAssertTrue(colored.contains("\u{1B}"), "the color render carries escapes")
+        XCTAssertEqual(stripBoardANSI(colored), text, "color and no-color are structurally identical")
+        // The same seats twice are byte-identical.
+        XCTAssertEqual(renderPartyTable(seats, color: false), text, "the render is deterministic")
+        XCTAssertEqual(renderPartyTable(seats, color: true), colored, "the color render is deterministic")
+    }
+
+    /// Remove the ANSI escape sequences the board renderer emits (the four
+    /// status colors plus the reset) so the structural text can be compared.
+    private func stripBoardANSI(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{1B}[31m", with: "")
+            .replacingOccurrences(of: "\u{1B}[32m", with: "")
+            .replacingOccurrences(of: "\u{1B}[36m", with: "")
+            .replacingOccurrences(of: "\u{1B}[2m", with: "")
+            .replacingOccurrences(of: "\u{1B}[0m", with: "")
+    }
+
     // MARK: - board-vocabulary test helpers
 
     /// Set the given environment variables for `body` (a `nil` value unsets),

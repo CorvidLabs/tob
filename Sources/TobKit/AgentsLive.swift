@@ -134,13 +134,25 @@ extension AgentsLive {
         return AgentsLive(rune: rune, herdr: herdr)
     }
 
-    /// The plain multi-line report `tob agents` prints: one row per live
-    /// agent (name, state, source), then each unavailable source's reason,
-    /// then the cap line when a cap is set.
-    public func report(cap: Int?) -> String {
+    /// The board report `tob agents` prints (REQ-core-board-4): one row per
+    /// live agent — the shared BoardStatus glyph beside `name — state
+    /// (source)`, the state word mapped onto the shared vocabulary through
+    /// `BoardStatus.agentState` — then each unavailable source's reason, then
+    /// the cap line. The reason and cap lines are byte-identical to the plain
+    /// report; only the state vocabulary is new. Color tints each row's label
+    /// and only when asked. Pure: the same live view and color request always
+    /// render to the same bytes.
+    public func report(cap: Int?, color: Bool) -> String {
+        var rows: [BoardRow] = []
+        for agent in rune.agents {
+            rows.append(BoardRow(label: "\(agent.name) — \(agent.state) (daemon-rune)", status: .agentState(agent.state)))
+        }
+        for agent in herdr.agents {
+            rows.append(BoardRow(label: "\(agent.name) — \(agent.state) (herdr)", status: .agentState(agent.state)))
+        }
         var lines: [String] = []
-        for agent in rune.agents { lines.append("● \(agent.name) — \(agent.state) (daemon-rune)") }
-        for agent in herdr.agents { lines.append("● \(agent.name) — \(agent.state) (herdr)") }
+        let board = BoardRenderer.render(rows: rows, color: color)
+        if !board.isEmpty { lines.append(board) }
         if let reason = rune.reason { lines.append("· daemon-rune: \(reason)") }
         if let reason = herdr.reason { lines.append("· herdr: \(reason)") }
         if let cap {
