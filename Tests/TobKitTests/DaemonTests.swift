@@ -1581,6 +1581,13 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(MorningLessons.leaksLocalMaterial("on build-box.local the daemon double-fired", hostName: "build-box"))
         XCTAssertFalse(MorningLessons.leaksLocalMaterial("capture intent inside a chough session before hi runs", hostName: "build-box"))
         XCTAssertFalse(MorningLessons.leaksLocalMaterial("run tools/lint_limits.py then swift test", hostName: "build-box"), "repo-relative paths are the rule's own references, not leaks")
+        // Review M3 (2026-12-13): the cheap exotic gaps — a home path written
+        // without the slash, a percent-encoded path, and a trailing dot that
+        // must not mask a host name.
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("read ~leif/Development/_tob/log", hostName: "build-box"), "~username is a home path written without the slash")
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("read /Users%2ftester/Development/_tob/log", hostName: "build-box"), "a percent-encoded path decodes to a local path")
+        XCTAssertTrue(MorningLessons.leaksLocalMaterial("on build-box. the daemon double-fired", hostName: "build-box"), "a trailing dot does not mask the host name")
+        XCTAssertFalse(MorningLessons.leaksLocalMaterial("coverage is 100% clean on the box", hostName: "build-box"), "a stray percent sign is not an encoded path")
     }
 
     /// AC3: absent inputs mean the block is absent entirely — never an empty
@@ -1716,5 +1723,50 @@ final class DaemonTests: XCTestCase {
         }
         XCTAssertTrue(table.contains("morning-facts"), table)
         XCTAssertTrue(table.contains("done"), table)
+    }
+
+    /// B1 (implementation review, 2026-12-13): the collector has a real
+    /// surface — `tob morning-lessons` prints the block for the tob workspace
+    /// (`TOB_WORKSPACE` override), plain text, exit 0 — the surface the
+    /// morning-facts seat's task calls. Absent or empty inputs print nothing
+    /// at all (never an empty header) and still exit 0: the honest-empty
+    /// contract the rest of the CLI keeps.
+    func testMorningLessonsCommandPrintsTheBlockForTheTobWorkspace() throws {
+        // The journal line's date is computed from the real now, so the pin
+        // stays inside the trailing-week window whenever the suite runs; the
+        // command's collector reads the real clock (Date()), not a fixed one.
+        let dayFormatter = DateFormatter()
+        dayFormatter.calendar = Calendar.current
+        dayFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dayFormatter.dateFormat = "yyyy-MM-dd"
+        let yesterday = dayFormatter.string(from: Date().addingTimeInterval(-86_400))
+        let repo = try fixtureRepo([
+            (".chough/bugs/2026-12-12-process-lesson.md", openProcessBug),
+            ("knowledge/journal/2026-12-12-yesterday.md", """
+            ---
+            id: 2026-12-12-yesterday
+            title: "Session-first intent is a house rule"
+            date: \(yesterday)
+            kind: learned
+            ---
+            # Session-first intent is a house rule
+
+            Story body that must never reach the block.
+            """),
+        ])
+        let env: [String: String] = ["HOME": repo.path, "TOB_WORKSPACE": repo.path]
+        let (status, stdout, stderr) = try runRealCommand(["morning-lessons"], environment: env)
+        XCTAssertEqual(status, 0, "the command exits 0 with lessons; stderr: \(stderr)")
+        XCTAssertTrue(stdout.contains("process lessons in force:"), stdout)
+        XCTAssertTrue(stdout.contains("- Intent captures ran outside a chough session and stranded criteria on a diverged branch -> Intent capture runs inside a chough session before hi runs"), stdout)
+        XCTAssertTrue(stdout.contains("- Session-first intent is a house rule (\(yesterday))"), stdout)
+
+        // Absent inputs: an empty workspace prints nothing at all — never an
+        // empty header — and still exits 0.
+        let empty = try fixtureRepo([])
+        let emptyEnv: [String: String] = ["HOME": empty.path, "TOB_WORKSPACE": empty.path]
+        let (emptyStatus, emptyStdout, emptyStderr) = try runRealCommand(["morning-lessons"], environment: emptyEnv)
+        XCTAssertEqual(emptyStatus, 0, "the command exits 0 with absent inputs; stderr: \(emptyStderr)")
+        XCTAssertEqual(emptyStdout, "", "absent inputs print nothing — never an empty header")
     }
 }

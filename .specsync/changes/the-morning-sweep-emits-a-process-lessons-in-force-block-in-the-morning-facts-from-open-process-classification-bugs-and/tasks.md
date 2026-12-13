@@ -47,3 +47,29 @@ artifact: tasks
   the seat writes is a config step, not a code step — the daemon is
   domain-agnostic (REQ-daemon-1) and the seam above is what the morning-facts
   output path takes the block from.
+- 2026-12-13 · review-fix round (qwen4 review): B1 — added the
+  `tob morning-lessons` command (Sources/tob/Commands/MorningLessons.swift,
+  registered in Sources/tob/Tob.swift, declared in specs/core/core.spec.md's
+  files list): prints `MorningLessons.block` for the tob workspace
+  (TOB_WORKSPACE, else ~/Development/_tob), plain text, exit 0; absent or
+  empty inputs print nothing, exit 0. New pin drives the real binary over real
+  fixture files (red: unknown subcommand, exit 64; green: passed). The delta's
+  mechanism-agnostic AC1 wording matches the wired system and was not amended.
+- 2026-12-13 · review-fix round: M3 — the leak guard closes the three exotic
+  gaps the review named (`~username` without the slash, percent-encoded paths,
+  trailing-dot host tokens): 3 true pins + 1 false guard, red-first, ~32 lines
+  of implementation. M1 — honest limitation noted in context.md (no bug carries
+  `classification: process` in chough's current vocabulary; the bug half is
+  inert on real data until one does; the journal half is live, verified with
+  the real binary over this repo's records). M2/M5/M6 — accepted as noted in
+  testing.md; the suite run is recorded via `chough evidence add` (TOB-20,
+  product-test, passed).
+- 2026-12-13 · review-fix round checks: filter 6/6 exit 0; full suite 822
+  tests, 1 skipped, 0 failures, exit 0; lint clean; `chough cases check` exit
+  0; live smoke over this repo's records → two-line journal block, exit 0.
+- 2026-12-13 · correction to the open thread above (review B1): the wiring is
+  no longer only a config step — the code surface now exists
+  (`tob morning-lessons`). What remains for the orchestrator is the config
+  step: the morning-facts seat's task text (the user's tob.toml, outside this
+  checkout) should call `tob morning-lessons` when producing the morning
+  facts.

@@ -67,3 +67,53 @@ strings):
   (`status: open`, `classification: process`); chough's current bug vocabulary
   carries no `process` value, so bug lines appear as soon as a bug is recorded
   with it — until then, bug absence is the AC3 absent-input shape.
+
+## Review-fix round (2026-12-13, worker — qwen4 review B1/M3)
+
+Red-first, same file (Tests/TobKitTests/DaemonTests.swift):
+
+- New pin `testMorningLessonsCommandPrintsTheBlockForTheTobWorkspace` (B1):
+  drives the real built `tob` binary over real fixture files with
+  `TOB_WORKSPACE` set — the command prints the header, the open process bug's
+  rule line, and the learned post's line, exit 0; an empty workspace prints
+  nothing at all and exits 0 (never an empty header). Red: the subcommand did
+  not exist — `Error: Unexpected argument 'morning-lessons'`, exit 64, 5
+  assertion failures. Green: passed.
+- M3 leak-guard pins (3 true + 1 false guard) added to
+  `testMorningLessonsOmitsLinesCarryingLocalPathsOrHostNames`: `~username/…`
+  (a home path written without the slash), a percent-encoded path
+  (`/Users%2ftester/…` decodes to a local path), and a trailing-dot host token
+  (`build-box.` is still build-box); a stray `%` is not an encoded path. Red:
+  3 failures against the old guard. Green: passed. Implementation: ~32 lines in
+  `MorningLessons.swift` (tilde rule, `percentDecoded`, trailing-dot strip) —
+  within the review's ~40-line budget.
+- Red run: `swift test --filter DaemonTests/testMorningLessons` → Executed 6
+  tests, with 8 failures, exit 1 (2026-12-13T18:02Z).
+- Green run: same filter → Executed 6 tests, 0 failures, exit 0.
+- Full suite: `swift test` → 822 tests, 1 skipped, 0 failures, exit 0
+  (2026-12-13, review-fix round).
+- Lint: `python3 tools/lint_limits.py` → clean, exit 0.
+- `chough cases check` → exit 0, valid.
+- Live smoke (real binary, this repo's own records): `tob morning-lessons`
+  with `TOB_WORKSPACE` set to this repo → the two-line journal block
+  (2026-12-06, 2026-12-12 posts), exit 0; no bug lines (see the M1 note in
+  context.md).
+
+### Review acknowledgements (accepted, no code change)
+
+- M2 (CRLF/BOM records silently skipped): accepted as a safe-direction
+  limitation — a CRLF or BOM record drops (front matter unrecognized), never
+  crashes (AC4 holds); every record this repo writes is LF. The review's fix
+  (`.newlines` split + BOM strip + one pin each) is not taken in this round.
+- M5 (change id is a whole sentence truncated mid-conjunction): accepted — the
+  id is the ledger key and the change is canonicalized; do not rename
+  mid-flight. Lesson recorded: change ids should be short slugs, not the
+  intent sentence.
+- M6 (verification artifact names only `specsync check`): the native gate
+  record is specsync-only by construction — SpecSync's change check runs only
+  `specsync check --spec core --spec daemon` (chough's own warning: "Native
+  verification runs none of the project's commands"). The suite run AC5 names
+  is recorded here and via `chough evidence add` (criterion TOB-20,
+  product-test, passed): `swift test` → 822 tests, 1 skipped, 0 failures,
+  exit 0 (2026-12-13). The machine-generated verification.json /
+  verification-attempts.json carry SpecSync's digests and are not hand-edited.

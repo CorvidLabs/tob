@@ -12,7 +12,10 @@ artifact: plan
 ## Approach
 Red-first: pin the block assembly from fixture bugs + journal posts (rule lines,
 leak-refusal, absent-inputs-absent-block, lenient skip), then implement the
-collector in the daemon's morning-facts path.
+collector and expose it through a real entry point. (Corrected 2026-12-13 after
+review B1: the collector is **not** implemented in the daemon's morning-facts
+path — the daemon stays domain-free (REQ-daemon-1); the block is exposed by
+`tob morning-lessons`, the surface the morning-facts seat's task calls.)
 
 ## Out of scope
 Any new bug/journal authoring surface; the morning schedule itself; site's

@@ -22,11 +22,11 @@ import Glibc
  * other jobs are unchanged (AC5): the block is data for the morning sweep's
  * output, never a change to what the daemon records.
  *
- * `block(repoRoot:now:calendar:)` is the seam the morning-facts job's output
- * path takes from: the morning sweep asks for the block, and a nil answer
- * means the morning facts carry no lessons section at all. The daemon core is
+ * `block(repoRoot:now:calendar:)` is the seam `tob morning-lessons` prints:
+ * the morning-facts seat's task calls the command, and a nil answer means the
+ * morning facts carry no lessons section at all. The daemon core is
  * deliberately untouched (REQ-daemon-1: jobs are config, the daemon knows no
- * domain), so the seam lives beside the collector.
+ * domain), so the seam lives beside the collector and the command exposes it.
  */
 public enum MorningLessons {
 
@@ -224,28 +224,61 @@ public enum MorningLessons {
     }
 
     /// The leak guard (AC2; the 2026-11-22 leak-guard lesson): true when the
-    /// line carries a local path or a host name — a tilde path, a user or
-    /// temp-directory absolute path, an mDNS `.local` name, or the machine's
-    /// host name as a whole word. Repo-relative references (`.chough/bugs/`,
-    /// `tools/lint_limits.py`) are the rule's own vocabulary and never leaks.
-    /// The host name is injected so the guard is a pure predicate over the
-    /// records it guards; a host name under four characters is not matched as
-    /// a word, because a short host name colliding with a common word is the
-    /// known false-positive family (the 2026-11-22 bug: the host name was the
-    /// project's own directory name).
+    /// line carries a local path or a host name — a tilde path (with or
+    /// without the slash), a user or temp-directory absolute path (checked
+    /// after percent-decoding), an mDNS `.local` name, or the machine's host
+    /// name as a whole word (a trailing dot does not mask it). Repo-relative
+    /// references (`.chough/bugs/`, `tools/lint_limits.py`) are the rule's own
+    /// vocabulary and never leaks. The host name is injected so the guard is a
+    /// pure predicate over the records it guards; a host name under four
+    /// characters is not matched as a word, because a short host name colliding
+    /// with a common word is the known false-positive family (the 2026-11-22
+    /// bug: the host name was the project's own directory name).
     static func leaksLocalMaterial(_ line: String, hostName: String) -> Bool {
-        if line.contains("~/") { return true }
-        let lower = line.lowercased()
+        // A tilde path: `~/…`, or `~username/…` — a tilde followed by a letter
+        // or digit is a home path written without the slash (review M3).
+        let characters = Array(line)
+        for (offset, character) in characters.enumerated() where character == "~" {
+            let next = offset + 1 < characters.count ? characters[offset + 1] : nil
+            if let next, next == "/" || next.isLetter || next.isNumber { return true }
+        }
+        // Percent-decode before the prefix check: %2F is a slash, so an
+        // encoded path cannot slip past the prefixes (review M3).
+        let decoded = percentDecoded(line.lowercased())
         for prefix in ["/users/", "/home/", "/private/", "/tmp/", "/var/folders/"] {
-            if lower.contains(prefix) { return true }
+            if decoded.contains(prefix) { return true }
         }
         let host = hostName.trimmingCharacters(in: .whitespaces).lowercased()
         for token in tokens(of: line) {
-            let tokenLower = token.lowercased()
+            // A trailing dot does not mask a host name or an mDNS suffix
+            // (review M3: "build-box." is still build-box).
+            var tokenLower = token.lowercased()
+            while tokenLower.hasSuffix(".") { tokenLower.removeLast() }
             if tokenLower.hasSuffix(".local") { return true }
             if host.count >= 4, tokenLower == host { return true }
         }
         return false
+    }
+
+    /// Percent-decode `%XX` escapes (hex, either case) to their characters; a
+    /// `%` not followed by two hex digits — or an escape that is not a valid
+    /// scalar — stays literal (review M3).
+    static func percentDecoded(_ text: String) -> String {
+        let characters = Array(text)
+        var output = ""
+        var index = 0
+        while index < characters.count {
+            if characters[index] == "%", index + 2 < characters.count,
+               let hex = Int(String(characters[index + 1 ... index + 2]), radix: 16),
+               let scalar = Unicode.Scalar(UInt32(hex)) {
+                output.unicodeScalars.append(scalar)
+                index += 3
+            } else {
+                output.append(characters[index])
+                index += 1
+            }
+        }
+        return output
     }
 
     /// The line's tokens: runs of letters, digits, dots and hyphens — the
