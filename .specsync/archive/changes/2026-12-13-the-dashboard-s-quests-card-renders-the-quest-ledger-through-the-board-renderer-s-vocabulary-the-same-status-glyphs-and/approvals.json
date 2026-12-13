@@ -42,6 +42,13 @@
         "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~03:00 local — 'I approve' to the scope-approval screen for REQ-dashboard-6 (dashboard Quests card through the shared board vocabulary; byte-identical to quest list, absent when empty, escaped; qwen4 no-code-defect + glm53 no-code-defect reviews cited); relayed by the GLM orchestrator seat",
         "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob18-dashboard-quests-card)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797139190,
+      "digest": "3dbcdc7d34bc26fc7f36a77b3e240eba62cdaf371a2b3b8681d0456b9c774b81",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

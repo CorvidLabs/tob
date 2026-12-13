@@ -7,11 +7,11 @@
   "title": "The dashboard's quests card renders the quest ledger through the board renderer's vocabulary: the same status glyphs and labels as quest list, HTML-escaped, tree structure preserved, card absent when no quests exist",
   "description": "The dashboard's quests card renders the quest ledger through the board renderer's vocabulary: the same status glyphs and labels as quest list, HTML-escaped, tree structure preserved, card absent when no quests exist",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "1a6c073d269811121908283d0f7f1578e97158a7",
   "created_at": 1797131607,
-  "updated_at": 1797139029,
+  "updated_at": 1797139192,
   "affected_specs": [
     "dashboard"
   ],
