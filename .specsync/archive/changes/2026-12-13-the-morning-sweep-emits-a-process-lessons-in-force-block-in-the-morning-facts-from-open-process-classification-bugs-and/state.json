@@ -7,11 +7,11 @@
   "title": "The morning sweep emits a 'process lessons in force' block in the morning facts from open process-classification bugs and the week's learned journal posts; each lesson cites its detection rule (symptom and expected), absent inputs mean an absent block",
   "description": "The morning sweep emits a 'process lessons in force' block in the morning facts from open process-classification bugs and the week's learned journal posts; each lesson cites its detection rule (symptom and expected), absent inputs mean an absent block",
   "kind": "feature",
-  "state": "verifying",
+  "state": "archived",
   "canonical_applied": true,
   "base_commit": "a74ca448fdf7f93ad04d7a53fe759140ec347ffb",
   "created_at": 1797177393,
-  "updated_at": 1797188772,
+  "updated_at": 1797188960,
   "affected_specs": [
     "core"
   ],

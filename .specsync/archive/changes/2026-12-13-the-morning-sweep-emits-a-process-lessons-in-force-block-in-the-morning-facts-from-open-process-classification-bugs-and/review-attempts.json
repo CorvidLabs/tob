@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "the-morning-sweep-emits-a-process-lessons-in-force-block-in-the-morning-facts-from-open-process-classification-bugs-and",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "df2b85e911f55d5fed7e02eaa0d9d300eaddcb74",
+      "contract_digest": "1d0127784aba50c7b0cae824f50d5af87dd2b47bddd6e6a62cef33f864143c6c",
+      "execution_digest": "b0ea3ce06b4329475ed6414dca57f68aab53eadc27cbaecb3c1cf1cc27644a3e",
+      "workspace_digest": "b374fddbef4687618a108677ad11473bc525408d7ec7a820af7f6459ecb7c369",
+      "timestamp": 1797188936,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "both approve",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~11:30 local — Leif's typed reply 'both approve' to the orchestrator's two accept-gate screens; this q-19 review gate landed on this checkout's active session by mistake (the q-19 session's own copy already closed it through its ship); Leif's words cover it — pass; relayed by the GLM orchestrator seat",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat)"
+      }
+    }
+  ]
+}
