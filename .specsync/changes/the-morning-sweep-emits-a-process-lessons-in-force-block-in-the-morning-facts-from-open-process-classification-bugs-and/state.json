@@ -10,13 +10,15 @@
   "state": "draft",
   "base_commit": "a74ca448fdf7f93ad04d7a53fe759140ec347ffb",
   "created_at": 1797177393,
-  "updated_at": 1797177407,
+  "updated_at": 1797181080,
   "affected_specs": [
     "core"
   ],
   "affected_paths": [
-    "Sources/TobKit/Daemon.swift",
-    "Tests/TobKitTests/DaemonTests.swift"
+    "Tests/TobKitTests/DaemonTests.swift",
+    "Sources/TobKit/MorningLessons.swift",
+    "changelog.d/2026-12-13-morning-lessons.md",
+    "specs/core/core.spec.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,

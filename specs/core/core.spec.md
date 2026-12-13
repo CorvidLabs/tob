@@ -29,6 +29,7 @@ files:
   - Sources/tob/Commands/AgentStatus.swift
   - Sources/tob/Commands/Quest.swift
   - Sources/TobKit/BoardRenderer.swift
+  - Sources/TobKit/MorningLessons.swift
   - Sources/tob/Commands/VaultLedger.swift
   - Sources/tob/Commands/ImageVoice.swift
   - Sources/TobKit/RawHTTP.swift
