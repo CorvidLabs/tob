@@ -4,6 +4,7 @@ version: 1
 status: draft
 files:
   - Sources/TobKit/Dashboard.swift
+  - Sources/TobKit/DashboardQuests.swift
   - Sources/TobKit/DashboardUsageTrend.swift
   - Sources/TobKit/DashboardParty.swift
 

@@ -1,4 +1,48 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797139021,
+      "digest": "5c8e202b61db988ee30a0b34d25961d2fb7a33851b1584d6f1e92e14d951d762",
+      "note": "Approved by 0xLeif at the Chough gate \"Scope approval (definition approval) for q-18-4's SpecSync change: REQ-dashboard-6 — the dashboard's Quests card renders the quest ledger through the shared board vocabulary (glyph+label matching tob quest list byte-identically, absent when empty, esc()-escaped, page otherwise unchanged). Review round 1: no blocking code defect; record findings fixed (affected_paths committed, trailing newline, case bound — runs after materialization). glm53 second family in flight.\": \"I approve\" (pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~03:00 local — 'I approve' to the scope-approval screen for REQ-dashboard-6 (dashboard Quests card through the shared board vocabulary; byte-identical to quest list, absent when empty, escaped; qwen4 no-code-defect + glm53 no-code-defect reviews cited); relayed by the GLM orchestrator seat). Relayed and recorded by pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob18-dashboard-quests-card) at 2026-12-13T05:17:00Z through chough gate record 5c865c5cc06b; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-dashboard-s-quests-card-renders-the-quest-ledger-through-the-board-renderer-s-vocabulary-the-same-status-glyphs-and",
+        "title": "The dashboard's quests card renders the quest ledger through the board renderer's vocabulary: the same status glyphs and labels as quest list, HTML-escaped, tree structure preserved, card absent when no quests exist",
+        "description": "The dashboard's quests card renders the quest ledger through the board renderer's vocabulary: the same status glyphs and labels as quest list, HTML-escaped, tree structure preserved, card absent when no quests exist",
+        "kind": "feature",
+        "affected_specs": [
+          "dashboard"
+        ],
+        "affected_paths": [
+          "Sources/TobKit/Dashboard.swift",
+          "Sources/TobKit/DashboardQuests.swift",
+          "Tests/TobKitTests/DashboardTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: the dashboard's quests card renders each quest and subquest with the shared BoardStatus glyph AND text label (done ✅, active 🟢, waiting ⬜, blocked ⛔) matching what tob quest list shows for the same ledger — never glyph alone, never color-only. AC2: the card is absent (not an empty shell) when the ledger holds no quests. AC3: all dynamic text is HTML-escaped through the dashboard's esc() seam; the board vocabulary's tree characters render correctly in the page (or their HTML-safe equivalent, pinned). AC4: the collect pass reads the same quest root tob quest list reads; a missing/unreadable ledger renders the absent card, never a crash. AC5: the rest of the dashboard page is unchanged (same panels, same data); full test suite passes."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "dashboard": "d28ef069556a70ab32af3adc09f73385bcbc33b03e14b9000a2b7da0ad819718"
+      },
+      "approved_delta_bases": {},
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I approve",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~03:00 local — 'I approve' to the scope-approval screen for REQ-dashboard-6 (dashboard Quests card through the shared board vocabulary; byte-identical to quest list, absent when empty, escaped; qwen4 no-code-defect + glm53 no-code-defect reviews cited); relayed by the GLM orchestrator seat",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob18-dashboard-quests-card)"
+      }
+    }
+  ],
   "reopenings": []
 }

@@ -1,25 +1,23 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "the-dashboard-s-quests-card-renders-the-quest-ledger-through-the-board-renderer-s-vocabulary-the-same-status-glyphs-and",
   "slug": "the-dashboard-s-quests-card-renders-the-quest-ledger-through-the-board-renderer-s-vocabulary-the-same-status-glyphs-and",
   "title": "The dashboard's quests card renders the quest ledger through the board renderer's vocabulary: the same status glyphs and labels as quest list, HTML-escaped, tree structure preserved, card absent when no quests exist",
   "description": "The dashboard's quests card renders the quest ledger through the board renderer's vocabulary: the same status glyphs and labels as quest list, HTML-escaped, tree structure preserved, card absent when no quests exist",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "1a6c073d269811121908283d0f7f1578e97158a7",
   "created_at": 1797131607,
-  "updated_at": 1797134431,
+  "updated_at": 1797139021,
   "affected_specs": [
     "dashboard"
   ],
   "affected_paths": [
     "Sources/TobKit/Dashboard.swift",
     "Sources/TobKit/DashboardQuests.swift",
-    "Sources/TobKit/BoardRenderer.swift",
-    "Tests/TobKitTests/DashboardTests.swift",
-    "Tests/TobKitTests/BoardRendererTests.swift"
+    "Tests/TobKitTests/DashboardTests.swift"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
