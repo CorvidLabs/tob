@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "tob-updates-itself-from-github-releases-with-sha-256-verification-checks-passively-once-a-day-with-a-non-blocking-hint",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "53501e27bf79296247bc343665c99845e66b71c6",
+      "contract_digest": "8bc4a652f29d624a9086ec49f9773c8dc75edd48a52c4cb06d6feef181a5159c",
+      "execution_digest": "6b2d781eea7be3c8acc005dd987d5e9d3081f0a7e9e09c6195b840b1c65bdb90",
+      "workspace_digest": "9d8deabba70b73048ee27c3cb88a009db2651a240e24a681c84844610342d7f4",
+      "timestamp": 1797188855,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "both approve",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~11:30 local, message immediately following the orchestrator's two accept-gate screens (q-19 scope correction + accept, q-20 accept): Leif's typed reply 'both approve' approving both the corrected scope record (SelfUpdate.swift, Update.swift, Onboard.swift, SelfUpdateTests.swift, Tob.swift; install.sh untouched — record fix, not diff change) and the implementation-accept ship; relayed by the GLM orchestrator seat, confirmed by Leif directly in the same chat",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob19-cli-selfupdate)"
+      }
+    }
+  ]
+}

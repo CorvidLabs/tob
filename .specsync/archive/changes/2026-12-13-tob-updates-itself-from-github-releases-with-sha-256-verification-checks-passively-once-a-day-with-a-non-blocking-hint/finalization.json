@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-updates-itself-from-github-releases-with-sha-256-verification-checks-passively-once-a-day-with-a-non-blocking-hint",
+  "implementation_commit": "53501e27bf79296247bc343665c99845e66b71c6",
+  "implementation_tree": "fd06abbb48df4a7a726af611ad71e47e7ed48967",
+  "contract_digest": "8bc4a652f29d624a9086ec49f9773c8dc75edd48a52c4cb06d6feef181a5159c",
+  "workspace_digest": "9d8deabba70b73048ee27c3cb88a009db2651a240e24a681c84844610342d7f4",
+  "closing_digest": "ec07b852f18ba231aae4c2fa231613b2a59d9035649c0bd8e006e7f6fb18d7f3",
+  "review_digest": "bb8ad4ee95fa44379bb30bb887b2aff6b14ac26711de483d07562bf2727569d0",
+  "finalization_digest": "b33e517b3d0d43edd061aa95ee2c136d57255d4b4676c90a6396f316ee3c0ece",
+  "timestamp": 1797188867
+}

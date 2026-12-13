@@ -1,6 +1,6 @@
 ---
 id: tob-updates-itself-from-github-releases-with-sha-256-verification-checks-passively-once-a-day-with-a-non-blocking-hint
-state: verifying
+state: archived
 type: feature
 base_commit: a74ca448fdf7f93ad04d7a53fe759140ec347ffb
 ---

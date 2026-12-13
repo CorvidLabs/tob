@@ -43,6 +43,13 @@
         "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-13 ~10:15 local — Leif's reply 'both' to the two scope-approval screens for q-19 (REQ-core-cli-update-1) and q-20 (REQ-core-morning-lessons-1); relayed by the GLM orchestrator seat",
         "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, session 2026-12-13-tob19-cli-selfupdate)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797188867,
+      "digest": "ec07b852f18ba231aae4c2fa231613b2a59d9035649c0bd8e006e7f6fb18d7f3",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
