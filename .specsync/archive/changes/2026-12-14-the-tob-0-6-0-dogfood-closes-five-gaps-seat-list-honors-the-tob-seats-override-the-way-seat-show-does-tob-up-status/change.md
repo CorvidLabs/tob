@@ -1,6 +1,6 @@
 ---
 id: the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 8eaa872ca9a2916df48f104c575f1f840449b21d
 ---

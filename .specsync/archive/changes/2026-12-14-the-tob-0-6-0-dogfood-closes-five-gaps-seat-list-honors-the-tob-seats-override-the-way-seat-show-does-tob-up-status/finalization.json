@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status",
+  "implementation_commit": "7495eb179226e02b1c7b822d678bbb215d72dbdf",
+  "implementation_tree": "beb583d40d61612d88c91ea7475705adaa376cac",
+  "contract_digest": "8581c13c050065a68a20cf87305449bef2482e84e1f08d6d2895877073530f12",
+  "workspace_digest": "42a1273584efc8843520db575f3e4675674c5243a5b241df04253a44fb33d73e",
+  "closing_digest": "9e155ea66842755f769f10b2ed54b6a1e5bf222ac13e9ab90b1152e1dc66aec9",
+  "review_digest": "afc806d53a10cd508e83b4d723d1eea90ae0da78d74df9c7cce89851fbb44eec",
+  "finalization_digest": "f2a8a3c60785cd55f44ed119ab4796af73d1913d08d44e652e9cd7be30a04feb",
+  "timestamp": 1797266365
+}

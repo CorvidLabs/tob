@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "7495eb179226e02b1c7b822d678bbb215d72dbdf",
+      "contract_digest": "8581c13c050065a68a20cf87305449bef2482e84e1f08d6d2895877073530f12",
+      "execution_digest": "7344d38152505b66b46914d79ec91b3094d2814795d099e2980306a9ef893089",
+      "workspace_digest": "42a1273584efc8843520db575f3e4675674c5243a5b241df04253a44fb33d73e",
+      "timestamp": 1797266356,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Pass. The implementation matches the approved scope. Ship it.",
+        "where": "Grok chat, 2026-12-14, q-21 implementation review. Leif selected that sentence. Relayed by grok.",
+        "recorded_by": "grok"
+      }
+    }
+  ]
+}

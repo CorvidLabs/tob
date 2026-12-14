@@ -62,6 +62,13 @@
         "where": "Grok chat, 2026-12-14, q-21 scope question. Leif selected that sentence. Relayed by grok.",
         "recorded_by": "grok"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797266364,
+      "digest": "9e155ea66842755f769f10b2ed54b6a1e5bf222ac13e9ab90b1152e1dc66aec9",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
