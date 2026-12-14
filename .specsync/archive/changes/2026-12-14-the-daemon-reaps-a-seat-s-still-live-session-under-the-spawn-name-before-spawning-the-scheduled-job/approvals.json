@@ -126,6 +126,13 @@
         "daemon": "554e2b82fa09bd3a107783efb3745e2d5c5417bd9b11c4ffa5732585f910cee1"
       },
       "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797215565,
+      "digest": "4b41fb7e8fe202fd8e1d7119fc20686fb3ae5204d1b977429e19834edb458eba",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],

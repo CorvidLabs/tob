@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "f217410daea7fb27408775522b99a42d4e184f5b",
+      "contract_digest": "fc10940bdf7ee4d7b4d820a54e80d12f14da3ebce4b5611f8200dea5e6fecb93",
+      "execution_digest": "122b9ccea020e4cc93cb1c360c59a0a3c816164b06859366e95ff31d1c9e564c",
+      "workspace_digest": "a6d8eb252a5f270de056306e2e45272e392618d06732cfca2c81c25d6b1eb21a",
+      "timestamp": 1797215553,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "ship it",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-14 ~19:10 local — Leif's 'ship it' replying to my ship-gate ask (review gate for the daemon reap-before-spawn change; both reviewer families PASS, findings closed, 854 tests 0 failures). Closes only this session's review gate.",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, tob daemon reap fix)"
+      }
+    }
+  ]
+}

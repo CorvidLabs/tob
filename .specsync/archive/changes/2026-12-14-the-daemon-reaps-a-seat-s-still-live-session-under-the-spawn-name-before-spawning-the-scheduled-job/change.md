@@ -1,6 +1,6 @@
 ---
 id: the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job
-state: verifying
+state: archived
 type: bug_fix
 base_commit: 8eaa872ca9a2916df48f104c575f1f840449b21d
 ---
