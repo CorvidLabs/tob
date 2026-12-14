@@ -366,6 +366,8 @@ final class DaemonTests: XCTestCase {
         XCTAssertEqual(results.first?.reason, "spawn-failed")
         XCTAssertTrue((results.first?.detail?.contains("hc exited 1")) == true)
         XCTAssertTrue((results.first?.detail?.contains("permission")) == true)
+        // Sanitization's negative: the raw hc output never reaches the detail.
+        XCTAssertTrue((results.first?.detail?.contains("{")) != true)
         XCTAssertEqual(harness.kills, ["t-stale-librarian"])
         // The spawn never ran: the name is still held.
         XCTAssertTrue(harness.spawns.isEmpty)
@@ -374,6 +376,21 @@ final class DaemonTests: XCTestCase {
         XCTAssertTrue(state.contains("\"outcome\":\"error\""))
         let log = try String(contentsOf: logURL, encoding: .utf8)
         XCTAssertTrue(log.contains("spawn-failed"))
+    }
+
+    func testRunnerReapsEveryStaleSessionUnderTheSpawnNameBeforeSpawning() throws {
+        let job = DaemonJob(name: "night-dogfood", seat: "librarian", schedule: "daily@02:00", cwd: "", task: "t")
+        let (runner, _, _, harness) = try makeRunner(jobs: [job], outcomes: [.done])
+        // Two stale refs under the same spawn name: the reap loop covers both.
+        harness.setLiveSessions([
+            staleSession(forSeat: "librarian"),
+            SessionRef(address: "t-stale-librarian-2", state: "live", name: "tob-librarian", template: nil),
+        ])
+        let results = try runner.runOnce(now: today(atHour: 2, minute: 1))
+        XCTAssertEqual(results.first?.outcome, "done")
+        XCTAssertTrue(harness.kills.contains("t-stale-librarian"))
+        XCTAssertTrue(harness.kills.contains("t-stale-librarian-2"))
+        XCTAssertEqual(harness.spawns.count, 1)
     }
 
     // MARK: - runner (REQ-daemon-1, -6)
