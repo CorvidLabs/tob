@@ -240,7 +240,10 @@ struct SeatList: AsyncParsableCommand {
         let home = SeatConfig.homeDirectory
         let seats: [Seat]
         do {
-            seats = try SeatConfig.seats(inHome: home)
+            // q-21-1 (dogfood 2026-12-14): honor the TOB_SEATS override the
+            // way `seat show` does — list and show resolve the same roster
+            // (REQ-core-25).
+            seats = try SeatConfig.seats(inHome: home, env: ProcessInfo.processInfo.environment["TOB_SEATS"])
         } catch {
             seats = []
         }

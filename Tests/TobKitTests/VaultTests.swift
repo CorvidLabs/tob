@@ -1,5 +1,6 @@
 import XCTest
 import Foundation
+@testable import tob
 @testable import TobKit
 
 final class VaultTests: XCTestCase {
@@ -634,5 +635,57 @@ final class VaultTests: XCTestCase {
             XCTAssertTrue(printed.hasPrefix("agents/"), "the printed line should be relative, got: \(printed)")
             XCTAssertFalse(printed.contains("/private"), "the printed line must not leak the resolved /private path, got: \(printed)")
         }
+    }
+
+    /// q-21-3 (dogfood 2026-12-14, REQ-vault-7): `tob vault init` must leave
+    /// `agents/` as a git repository so `tob vault sync` works on a fresh
+    /// vault — before the fix init did not git init and sync died with
+    /// "fatal: not a git repository".
+    func testVaultInitMakesAgentsAGitRepoSoSyncWorks() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-vault-init-git-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
+        if let prior = getenv("TOB_VAULT").map({ String(cString: $0) }) { previouslySet["TOB_VAULT"] = prior } else { previouslyUnset.append("TOB_VAULT") }
+        defer {
+            for (name, value) in previouslySet { setenv(name, value, 1) }
+            for name in previouslyUnset { unsetenv(name) }
+        }
+        setenv("TOB_VAULT", root.path, 1)
+
+        var initCommand = VaultInit()
+        try initCommand.run()
+        let agents = root.appendingPathComponent("agents", isDirectory: true)
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: agents.appendingPathComponent(".git").path),
+            "vault init must leave agents/ as a git repo so sync works (REQ-vault-7)"
+        )
+
+        // A second init is idempotent: it neither re-inits nor overwrites.
+        var secondInit = VaultInit()
+        try secondInit.run()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: agents.appendingPathComponent(".git").path))
+
+        // Sync commits inside the init-created repo (the dogfood's failing path).
+        _ = try Shell.run("/usr/bin/git", arguments: ["-C", agents.path, "config", "user.email", "tob@local"])
+        _ = try Shell.run("/usr/bin/git", arguments: ["-C", agents.path, "config", "user.name", "Tob"])
+        let note = agents.appendingPathComponent("inbox/2026-12-14-a-note.md", isDirectory: false)
+        try Vault.noteContent(title: "A note", date: "2026-12-14").write(to: note, atomically: true, encoding: .utf8)
+        let result = try VaultSync.run(agentsDir: agents)
+        XCTAssertTrue(result.committed, "sync must commit inside the init-created repo, got: \(result.output)")
+    }
+
+    /// q-21-3: the helper inits a fresh dir once and never re-inits an existing
+    /// repo (the command-path test above pins the user-visible behavior).
+    func testEnsureGitRepoInitsOnceAndNeverReInits() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tob-ensure-git-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let agents = dir.appendingPathComponent("agents", isDirectory: true)
+        try FileManager.default.createDirectory(at: agents, withIntermediateDirectories: true)
+        XCTAssertTrue(try Vault.ensureGitRepo(agentsDir: agents), "a fresh agents/ dir is initialized")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: agents.appendingPathComponent(".git").path))
+        XCTAssertFalse(try Vault.ensureGitRepo(agentsDir: agents), "an existing repo is never re-initialized")
     }
 }

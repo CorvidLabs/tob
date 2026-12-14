@@ -35,8 +35,11 @@ public enum SeatConfig {
         try SeatsConfig.resolve(name: name, inHome: home, env: env)
     }
 
-    /// Every seat declared in the roster, in config order.
-    public static func seats(inHome home: URL = homeDirectory) throws -> [Seat] {
-        try SeatsConfig.seats(inHome: home, env: nil)
+    /// Every seat declared in the roster, in config order. `env` is the
+    /// `TOB_SEATS` file override, passed by the caller that owns the process
+    /// environment — the same resolution `resolve` uses, so `seat list` and
+    /// `seat show` read the same roster (q-21-1, REQ-core-25).
+    public static func seats(inHome home: URL = homeDirectory, env: String? = nil) throws -> [Seat] {
+        try SeatsConfig.seats(inHome: home, env: env)
     }
 }

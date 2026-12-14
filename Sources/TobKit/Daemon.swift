@@ -540,7 +540,13 @@ public enum DaemonCore {
         let state = DaemonState.load(url: stateURL)
         let formatter = ISO8601DateFormatter()
         func column(_ value: String, _ width: Int) -> String {
-            value.count >= width ? value : value + String(repeating: " ", count: width - value.count)
+            guard value.count < width else {
+                // q-21-4 (dogfood 2026-12-14, REQ-daemon-4): an overflowing
+                // value gets one separating space, never glues onto the next
+                // column ("…-columnqwen4-worker", "…15:53:20Zrunning").
+                return value + " "
+            }
+            return value + String(repeating: " ", count: width - value.count)
         }
         var lines = [column("JOB", 20) + column("SEAT", 18) + column("SCHEDULE", 14) + column("LAST RUN", 22) + "OUTCOME"]
         for job in config.jobs.sorted(by: { $0.name < $1.name }) {

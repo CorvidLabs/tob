@@ -1775,4 +1775,32 @@ final class DaemonTests: XCTestCase {
         XCTAssertEqual(emptyStatus, 0, "the command exits 0 with absent inputs; stderr: \(emptyStderr)")
         XCTAssertEqual(emptyStdout, "", "absent inputs print nothing — never an empty header")
     }
+
+    /// q-21-4 (dogfood 2026-12-14, REQ-daemon-4): a job name longer than its
+    /// column must not run into SEAT, and a `running since …` cell (longer
+    /// than the LAST RUN column) must not glue onto its `running` outcome —
+    /// every column stays separated. Short-value tables render as before
+    /// (the existing status-table tests pin that).
+    func testStatusTableKeepsColumnsSeparateWhenValuesOverflowTheirWidth() throws {
+        let dir = tempRoot
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stateURL = dir.appendingPathComponent("state.json")
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded())
+        var state = DaemonState()
+        state.running["a-very-long-job-name-that-overflows-the-column"] = now
+        try state.save(url: stateURL)
+        let config = DaemonConfig(jobs: [DaemonJob(name: "a-very-long-job-name-that-overflows-the-column", seat: "qwen4-worker", schedule: "daily@10:00", cwd: "", task: "t")])
+        let table = DaemonCore.statusTable(config: config, stateURL: stateURL)
+        let row = table.split(separator: "\n", omittingEmptySubsequences: true).first { $0.contains("a-very-long-job-name") }
+        XCTAssertNotNil(row, "the overflowing job still gets a row")
+        let line = row.map(String.init) ?? ""
+        XCTAssertTrue(
+            line.contains("a-very-long-job-name-that-overflows-the-column qwen4-worker"),
+            "a long job name must not run into the seat, got: \(line)"
+        )
+        XCTAssertTrue(
+            line.hasSuffix(" running"),
+            "the running outcome must stay separated from the 'running since …' cell, got: \(line)"
+        )
+    }
 }

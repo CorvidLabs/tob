@@ -1918,4 +1918,86 @@ extension TobCommandTests {
         if let fakeHc { env["TOB_HC"] = fakeHc }
         return env
     }
+
+    // MARK: - q-21-1: seat list honors the TOB_SEATS override (dogfood 2026-12-14)
+
+    /// `tob seat list` must honor the `TOB_SEATS` override the way
+    /// `tob seat show` does (REQ-core-25): with the override pinned to a
+    /// roster outside the config home, list prints that roster's seat —
+    /// never the config home's roster or an empty state while an override is
+    /// in effect. Before the fix `SeatConfig.seats` hardcoded `env: nil` and
+    /// list read the default home (the dogfood's "no seats configured" while
+    /// show read the pinned file).
+    func testSeatListHonorsTheTOBSeatsOverrideLikeSeatShow() throws {
+        let dir = NSTemporaryDirectory() + "tob-seat-list-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: dir) }
+        let seatsFile = dir + "/roster.toml"
+        try """
+        [seats.q21-override-seat]
+        runtime = "herdr"
+        model = "q21-test-model"
+        provider = "omlx"
+        harness = "herdr"
+        """.write(toFile: seatsFile, atomically: true, encoding: .utf8)
+
+        let listed = try q21WithEnv(["TOB_SEATS": seatsFile]) {
+            var command = SeatList()
+            try command.run()
+        }
+        XCTAssertTrue(
+            listed.contains("q21-override-seat"),
+            "seat list must print the override roster's seat, got: \(listed)"
+        )
+        XCTAssertFalse(
+            listed.contains("no seats configured"),
+            "an in-effect override must not report the default home as empty, got: \(listed)"
+        )
+    }
+
+    /// Env + stdout-capture harness for the q-21-1 pin (the PartyCastTests
+    /// pattern): sets each var (nil unsets), restores the process's prior
+    /// environment afterwards, and captures what the body prints.
+    private func q21WithEnv(_ vars: [String: String?], _ body: () throws -> Void) throws -> String {
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
+        for (name, value) in vars {
+            if let prior = getenv(name).map({ String(cString: $0) }) {
+                previouslySet[name] = prior
+            } else {
+                previouslyUnset.append(name)
+            }
+            if let value { setenv(name, value, 1) } else { unsetenv(name) }
+        }
+        defer {
+            for (name, value) in previouslySet { setenv(name, value, 1) }
+            for name in previouslyUnset { unsetenv(name) }
+        }
+        var fds = [Int32](arrayLiteral: -1, -1)
+        let pipeResult = fds.withUnsafeMutableBufferPointer { pipe($0.baseAddress!) }
+        precondition(pipeResult == 0, "could not create the capture pipe")
+        fflush(stdout)
+        let savedStdout = dup(STDOUT_FILENO)
+        precondition(savedStdout >= 0, "could not save stdout")
+        defer {
+            dup2(savedStdout, STDOUT_FILENO)
+            close(savedStdout)
+            if fds[1] != -1 { close(fds[1]) }
+            if fds[0] != -1 { close(fds[0]) }
+        }
+        let dupResult = dup2(fds[1], STDOUT_FILENO)
+        precondition(dupResult >= 0, "could not redirect stdout into the capture pipe")
+        do {
+            try body()
+            fflush(stdout)
+            dup2(savedStdout, STDOUT_FILENO)
+            close(fds[1])
+            fds[1] = -1
+            let data = try FileHandle(fileDescriptor: fds[0], closeOnDealloc: false).readDataToEndOfFile()
+            return String(data: data, encoding: .utf8) ?? ""
+        } catch {
+            dup2(savedStdout, STDOUT_FILENO)
+            throw error
+        }
+    }
 }

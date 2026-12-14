@@ -289,7 +289,12 @@ extension UpCommand {
                 lines.append("scheduled jobs: " + jobs.map { "\($0.name) (\($0.seat) @ \($0.schedule))" }.joined(separator: ", "))
             }
         } catch {
-            lines.append("scheduled jobs: none readable — \(error.localizedDescription)")
+            // q-21-2 (dogfood 2026-12-14): DaemonError carries a plain
+            // description ("daemon config not found: …");
+            // localizedDescription's "The operation could not be completed.
+            // (… error 0.)" placeholder must never reach a user-facing
+            // summary (TOB-6).
+            lines.append("scheduled jobs: none readable — \(DaemonCore.plain(error))")
         }
 
         // Readiness (PR #113): a settle poll that ends with the daemon not

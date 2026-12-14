@@ -36,6 +36,7 @@ files:
   - Sources/TobKit/RawHTTP.swift
   - Tests/TobKitTests/RawHTTPTests.swift
   - Sources/tob/Commands/Harness.swift
+  - Sources/tob/Commands/Up.swift
   - Sources/tob/Commands/Update.swift
   - Sources/TobKit/SelfUpdate.swift
   - Sources/tob/Commands/AgentsCommand.swift

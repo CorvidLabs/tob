@@ -129,4 +129,39 @@ final class UpCommandTests: XCTestCase {
             XCTAssertEqual(code.rawValue, 1, "run() exits non-zero when the daemon is not running")
         }
     }
+
+    /// q-21-2 (dogfood 2026-12-14, TOB-6): the readiness summary's
+    /// scheduled-jobs line prints DaemonError's plain description — never
+    /// `localizedDescription`'s "The operation could not be completed.
+    /// (TobKit.DaemonError error 0.)" — when the daemon config is missing
+    /// (DaemonError.missingConfig, error 0).
+    func testUpStatusPrintsPlainDaemonDescriptionForMissingConfig() throws {
+        let configHome = sandbox.path + "/q21-config"
+        try FileManager.default.createDirectory(atPath: configHome, withIntermediateDirectories: true)
+        let missingConfig = configHome + "/tob.toml"
+        var previouslySet: [String: String] = [:]
+        var previouslyUnset: [String] = []
+        for name in ["TOB_SEATS", "TOB_CONFIG_HOME"] {
+            if let prior = getenv(name).map({ String(cString: $0) }) { previouslySet[name] = prior } else { previouslyUnset.append(name) }
+        }
+        defer {
+            for (name, value) in previouslySet { setenv(name, value, 1) }
+            for name in previouslyUnset { unsetenv(name) }
+        }
+        // Pin the seats file at a path that does not exist: DaemonConfig.load
+        // throws DaemonError.missingConfig — the plain description must reach
+        // the summary line, not localizedDescription's placeholder.
+        setenv("TOB_SEATS", missingConfig, 1)
+        unsetenv("TOB_CONFIG_HOME")
+        let (summary, _) = try UpCommand.readiness(failures: [], settleSeconds: 0)
+        XCTAssertTrue(
+            summary.contains("scheduled jobs: none readable — daemon config not found"),
+            "the summary must name the missing daemon config plainly, got: \(summary)"
+        )
+        XCTAssertFalse(
+            summary.contains("The operation could not be completed"),
+            "localizedDescription's placeholder must never reach the summary, got: \(summary)"
+        )
+        XCTAssertFalse(summary.contains("error 0"), "…nor the bare enum index, got: \(summary)")
+    }
 }

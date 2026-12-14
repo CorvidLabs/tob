@@ -259,6 +259,9 @@ tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 | `tob omlx usage [--range <r>] [--json]` | Record one idempotent JSON row per (day, model) into the daily usage history (`$TOB_USAGE` overrides the directory) |
 | `tob dashboard <install\|open\|run\|uninstall>` | The live one-screen HTML status page |
 | `tob guide [topic]` | Copy-pasteable reference (hi, specsync, chough, models) |
+| `tob up [status]` | Boot the self-driving Mac: daemon under a launchd keepalive, dashboard agent, one-screen readiness summary. Idempotent; `status` prints the summary without starting anything |
+| `tob update [--force]` | Update tob from the latest GitHub release (SHA-256 verified, explicit network only). Installs into `~/.local/bin` only after the checksum matches; `--force` is an intentional downgrade. The daily hint on `tob --version` and `tob status` never installs by itself |
+| `tob morning-lessons` | Print the 'process lessons in force' block for the morning facts (open process bugs + the week's learned posts) |
 ### Award sources and the unverified marker
 
 `tob agent status` computes XP from evidence: scorecard rows and the
@@ -364,6 +367,7 @@ task = "file the deltas; never trash"
 - `tob daemon --once` — evaluate due jobs once and exit (non-zero if a job
   failed).
 - `tob daemon status` — the job table with each job's last run and outcome.
+- `tob up` — one-command boot: this daemon under a launchd keepalive, the dashboard agent, and a one-screen readiness summary. Running it twice starts nothing twice. `tob up status` prints the summary without starting anything.
 
 Guarantees: one instance at a time (`~/.local/state/tob/daemon.lock`,
 PID-checked, 24h stale reclaim); a daily job whose time passed while the

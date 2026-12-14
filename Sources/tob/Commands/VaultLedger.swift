@@ -54,6 +54,14 @@ struct VaultInit: AsyncParsableCommand {
         if created.isEmpty {
             print("nothing to create: \(root.path) already holds the vault layout")
         }
+        // q-21-3 (dogfood 2026-12-14, REQ-vault-7): agents/ must be a git repo
+        // so `tob vault sync` works — init leaves one behind. Idempotent: an
+        // existing repo is never re-initialized, and the init is not one of the
+        // printed created paths.
+        let agents = Vault.agentsDirectory(root: root)
+        if try Vault.ensureGitRepo(agentsDir: agents) {
+            print("initialized git repo \(agents.path)")
+        }
     }
 }
 

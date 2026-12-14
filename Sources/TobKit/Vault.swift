@@ -323,6 +323,22 @@ public enum Vault {
         return created
     }
 
+    /// Initialize `agents/` as a git repository (REQ-vault-7, q-21-3): a fresh
+    /// vault's `agents/` is not a repo, so `tob vault sync` died with "fatal:
+    /// not a git repository". Returns true when this call created the repo;
+    /// an existing repo is never re-initialized.
+    public static func ensureGitRepo(agentsDir: URL) throws -> Bool {
+        guard !FileManager.default.fileExists(atPath: agentsDir.appendingPathComponent(".git").path) else {
+            return false
+        }
+        try FileManager.default.createDirectory(at: agentsDir, withIntermediateDirectories: true)
+        let result = try Shell.run("git", arguments: ["-C", agentsDir.path, "init", "-q"])
+        guard result.exitCode == 0 else {
+            throw VaultError.git("git init failed in \(agentsDir.path): \(result.standardError.trimmingCharacters(in: .whitespacesAndNewlines))")
+        }
+        return true
+    }
+
     /// The root README.md content: the layout and the agent rule.
     public static func readmeContent() -> String {
         """
