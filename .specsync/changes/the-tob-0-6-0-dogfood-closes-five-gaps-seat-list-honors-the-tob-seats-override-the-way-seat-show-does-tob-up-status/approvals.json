@@ -1,0 +1,68 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797264669,
+      "digest": "8581c13c050065a68a20cf87305449bef2482e84e1f08d6d2895877073530f12",
+      "note": "Approved by leif at the Chough gate \"Scope approval of the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status (q-21 dogfood fixes: seat list TOB_SEATS, up status plain description, vault init git init, daemon status columns, README rows)\": \"Yes. That scope is the change. Record these words.\" (Grok chat, 2026-12-14, q-21 scope question. Leif selected that sentence. Relayed by grok.). Relayed and recorded by grok at 2026-12-14T16:11:08Z through chough gate record 51b32c484b0f; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status",
+        "title": "The tob 0.6.0 dogfood closes five gaps: seat list honors the TOB_SEATS override the way seat show does, tob up status prints DaemonError's plain description instead of error 0, tob vault init makes agents/ a git repo so a fresh vault can tob vault sync, tob daemon status keeps JOB SEAT and state in separate columns on long job names, and the README names tob up, tob update and tob morning-lessons in the binary's own words",
+        "description": "The tob 0.6.0 dogfood closes five gaps: seat list honors the TOB_SEATS override the way seat show does, tob up status prints DaemonError's plain description instead of error 0, tob vault init makes agents/ a git repo so a fresh vault can tob vault sync, tob daemon status keeps JOB SEAT and state in separate columns on long job names, and the README names tob up, tob update and tob morning-lessons in the binary's own words",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "core",
+          "daemon",
+          "vault"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/Daemon.swift",
+          "Sources/TobKit/Seat.swift",
+          "Sources/TobKit/Vault.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Sources/tob/Commands/Up.swift",
+          "Sources/tob/Commands/VaultLedger.swift",
+          "Tests/TobKitTests/DaemonTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "Tests/TobKitTests/UpCommandTests.swift",
+          "Tests/TobKitTests/VaultTests.swift",
+          "knowledge/journal/2026-12-14-morning-hygiene-sweep.md",
+          "knowledge/journal/2026-12-14-readme-stranger-lens-recheck-tob-0-6-0.md",
+          "knowledge/journal/2026-12-14-tob-dogfood-pass.md",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: with TOB_SEATS pinned to a roster outside the config home, tob seat list prints that roster's seats (the same seats tob seat show resolves) instead of the default home's empty state; with no override it still prints the default-home empty-state line. AC2: tob up status with no daemon config prints 'scheduled jobs: none readable — daemon config not found: <path> (…)' — DaemonError's plain description — and never 'The operation could not be completed. (TobKit.DaemonError error 0.)'. AC3: after tob vault init on a fresh root, agents/ is a git repository and tob vault sync commits inside it (no 'fatal: not a git repository'); a second init neither re-inits nor overwrites. AC4: tob daemon status with a job name longer than its column keeps JOB, SEAT, SCHEDULE, LAST RUN and OUTCOME separated — no value glued to the next column, and a 'running since …' cell keeps its 'running' outcome separate. AC5: the README rows for tob up, tob update and tob morning-lessons match those commands' --help abstracts and usage. AC6: each fix ships a test that fails before the fix and passes after; the full suite and lint pass."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "76f8d69a32880b01f5609e955d53e8b1871be840fbe6cdd45831fc0ea6fcc9ed",
+        "daemon": "f5da15e0a5b19d7161aebb2ba142c1b4fa29f94b13eec718fd2eb7f12073b465",
+        "vault": "b928c9e70508245217f824d371f94951cc1e1b6a95ec153a09f305a18ab02670"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-25": "cf53dd95ce31baa9206f2ac5de7b57b1bde760f8199fc74ab05045b7d0f3b04f",
+        "daemon: REQUIREMENT REQ-daemon-4": "1d67cce81e8093dbdba2d589ebab15d969100d9687d83c41eb0a1bc51619ac7a",
+        "vault: REQUIREMENT REQ-vault-7": "c2b3b63e8758163b498b664ff72090b6ed5f6daf52236fcb4f0d70a8f53bcc38"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes. That scope is the change. Record these words.",
+        "where": "Grok chat, 2026-12-14, q-21 scope question. Leif selected that sentence. Relayed by grok.",
+        "recorded_by": "grok"
+      }
+    }
+  ],
+  "reopenings": []
+}

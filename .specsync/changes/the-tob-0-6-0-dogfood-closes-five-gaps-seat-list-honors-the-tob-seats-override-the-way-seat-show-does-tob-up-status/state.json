@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status",
+  "slug": "the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status",
+  "title": "The tob 0.6.0 dogfood closes five gaps: seat list honors the TOB_SEATS override the way seat show does, tob up status prints DaemonError's plain description instead of error 0, tob vault init makes agents/ a git repo so a fresh vault can tob vault sync, tob daemon status keeps JOB SEAT and state in separate columns on long job names, and the README names tob up, tob update and tob morning-lessons in the binary's own words",
+  "description": "The tob 0.6.0 dogfood closes five gaps: seat list honors the TOB_SEATS override the way seat show does, tob up status prints DaemonError's plain description instead of error 0, tob vault init makes agents/ a git repo so a fresh vault can tob vault sync, tob daemon status keeps JOB SEAT and state in separate columns on long job names, and the README names tob up, tob update and tob morning-lessons in the binary's own words",
+  "kind": "bug_fix",
+  "state": "verifying",
+  "canonical_applied": true,
+  "base_commit": "8eaa872ca9a2916df48f104c575f1f840449b21d",
+  "created_at": 1797262744,
+  "updated_at": 1797265503,
+  "affected_specs": [
+    "vault",
+    "core",
+    "daemon"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/Seat.swift",
+    "Sources/tob/Commands/Harness.swift",
+    "Sources/tob/Commands/Up.swift",
+    "Sources/TobKit/Vault.swift",
+    "Sources/tob/Commands/VaultLedger.swift",
+    "Sources/TobKit/Daemon.swift",
+    "README.md",
+    "Tests/TobKitTests/TobCommandTests.swift",
+    "Tests/TobKitTests/UpCommandTests.swift",
+    "Tests/TobKitTests/VaultTests.swift",
+    "Tests/TobKitTests/DaemonTests.swift",
+    "knowledge/journal/2026-12-14-morning-hygiene-sweep.md",
+    "knowledge/journal/2026-12-14-readme-stranger-lens-recheck-tob-0-6-0.md",
+    "knowledge/journal/2026-12-14-tob-dogfood-pass.md",
+    "specs/core/core.spec.md"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "AC1: with TOB_SEATS pinned to a roster outside the config home, tob seat list prints that roster's seats (the same seats tob seat show resolves) instead of the default home's empty state; with no override it still prints the default-home empty-state line. AC2: tob up status with no daemon config prints 'scheduled jobs: none readable — daemon config not found: <path> (…)' — DaemonError's plain description — and never 'The operation could not be completed. (TobKit.DaemonError error 0.)'. AC3: after tob vault init on a fresh root, agents/ is a git repository and tob vault sync commits inside it (no 'fatal: not a git repository'); a second init neither re-inits nor overwrites. AC4: tob daemon status with a job name longer than its column keeps JOB, SEAT, SCHEDULE, LAST RUN and OUTCOME separated — no value glued to the next column, and a 'running since …' cell keeps its 'running' outcome separate. AC5: the README rows for tob up, tob update and tob morning-lessons match those commands' --help abstracts and usage. AC6: each fix ships a test that fails before the fix and passes after; the full suite and lint pass."
+  ],
+  "selected_artifacts": [
+    "context",
+    "testing",
+    "tasks",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}
