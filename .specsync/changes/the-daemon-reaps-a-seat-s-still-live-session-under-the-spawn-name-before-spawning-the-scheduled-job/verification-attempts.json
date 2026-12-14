@@ -54,6 +54,24 @@
       "requirement_ids": [
         "REQ-daemon-reap-1"
       ]
+    },
+    {
+      "timestamp": 1797215502,
+      "commit": "6127b709e5cec7fff3e34982fd51293315fc103c",
+      "contract_digest": "fc10940bdf7ee4d7b4d820a54e80d12f14da3ebce4b5611f8200dea5e6fecb93",
+      "execution_digest": "122b9ccea020e4cc93cb1c360c59a0a3c816164b06859366e95ff31d1c9e564c",
+      "workspace_digest": "a6d8eb252a5f270de056306e2e45272e392618d06732cfca2c81c25d6b1eb21a",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core --spec daemon",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-daemon-reap-1"
+      ]
     }
   ]
 }

@@ -11,7 +11,7 @@
   "canonical_applied": true,
   "base_commit": "8eaa872ca9a2916df48f104c575f1f840449b21d",
   "created_at": 1797212056,
-  "updated_at": 1797213522,
+  "updated_at": 1797215503,
   "affected_specs": [
     "daemon"
   ],
@@ -20,7 +20,9 @@
     "Tests/TobKitTests",
     "INTENT.md",
     "hi/daemon.md",
-    "knowledge/journal/2026-12-13-readme-stranger-lens-recheck-tob-0-6-0-pass-3.md"
+    "changelog.d/2026-12-14-daemon-reap-before-spawn.md",
+    "knowledge/journal/2026-12-13-readme-stranger-lens-recheck-tob-0-6-0-pass-3.md",
+    "specs/daemon"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
