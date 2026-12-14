@@ -1,0 +1,18 @@
+{
+  "timestamp": 1797213518,
+  "commit": "e7b707a01a786741c21a2b2274da3e55d4b05c93",
+  "contract_digest": "5eae4fa8ffe9a08a2803ac2da54ad1d728b9d1d88656c9157b6322aa302b3e95",
+  "execution_digest": "cb79d4fd8f3b9bef60b71afc988dee5c5a905832f723c7a7fee74bd792bb064e",
+  "workspace_digest": "61516d43104b947438e471151703da01a18594945886b40bd4ca1b5743885929",
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core --spec daemon",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-daemon-reap-1"
+  ]
+}

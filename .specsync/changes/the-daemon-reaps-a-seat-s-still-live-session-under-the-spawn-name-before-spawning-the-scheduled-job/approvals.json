@@ -46,6 +46,45 @@
         "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-14 ~18:40 local — Leif's reply to my report of the daemon spawn-failed root cause and proposed fix scope (kill-and-respawn or per-slot names + surface name_taken); this record closes only this session's scope gate, not the inactive q-18-1 review gate also in the list",
         "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, tob daemon reap fix)"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1797213509,
+      "digest": "5eae4fa8ffe9a08a2803ac2da54ad1d728b9d1d88656c9157b6322aa302b3e95",
+      "note": "relayed=pi chat; decided-by=leif; words=i approve; where=pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-14 ~18:40 local — Leif's 'i approve' covers the daemon reap-before-spawn change (scope gate #2 recorded with the same citation); this re-approval covers only the delta-heading correction Modified→Added, same body; recorded-by=pi agent (GLM-5.3-Flash orchestrator seat, tob daemon reap fix)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
+        "title": "The daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
+        "description": "the daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "INTENT.md",
+          "Sources/TobKit/DaemonRunner.swift",
+          "Tests/TobKitTests",
+          "hi/daemon.md",
+          "knowledge/journal/2026-12-13-readme-stranger-lens-recheck-tob-0-6-0-pass-3.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: before spawning a seat's scheduled job, the daemon finds a live session named tob-<seat> and tears it down through the seat's harness (idempotent kill). AC2: if the reap fails, the slot settles error with the sanitized reason; no crash, no unhandled throw. AC3: the spawn then proceeds under the freed name and the scheduled slot runs."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "554e2b82fa09bd3a107783efb3745e2d5c5417bd9b11c4ffa5732585f910cee1"
+      },
+      "approved_delta_bases": {}
     }
   ],
   "reopenings": []

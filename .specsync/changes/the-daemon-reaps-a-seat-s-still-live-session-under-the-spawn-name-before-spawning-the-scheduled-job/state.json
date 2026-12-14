@@ -7,10 +7,11 @@
   "title": "The daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
   "description": "the daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
   "kind": "bug_fix",
-  "state": "approved",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "8eaa872ca9a2916df48f104c575f1f840449b21d",
   "created_at": 1797212056,
-  "updated_at": 1797212213,
+  "updated_at": 1797213519,
   "affected_specs": [
     "daemon"
   ],
