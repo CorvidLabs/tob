@@ -140,6 +140,28 @@ public struct DaemonRunner<H: Harness> where H.SessionID == String, H.SpawnOptio
             sessionTag: "tob-daemon-\(job.name)"
         )
         let cwdURL = job.cwd.isEmpty ? nil : URL(fileURLWithPath: (job.cwd as NSString).expandingTildeInPath, isDirectory: true)
+        // Reap-before-spawn (REQ-daemon-reap-1, DAEMON-9): the spawn name is
+        // fixed per seat (tob-<seat>), so a prior still-live session under it
+        // makes hc refuse the spawn and every later slot for the seat errors
+        // spawn-failed (the 2026-12-10..13 bonsai/weekly-facts run). Tear the
+        // stale session down first — idempotent at the backend — and treat a
+        // reap failure like any other machine-side spawn failure (DAEMON-10).
+        let spawnName = AgentCommandHarness.spawnName(for: seat)
+        do {
+            let stale = try harness.ls().filter {
+                $0.state.lowercased() == "live" && $0.name == spawnName
+            }
+            for ref in stale {
+                try harness.kill(ref.address)
+            }
+            if !stale.isEmpty {
+                FileHandle.standardError.write(Data("tob daemon: job \(job.name) reaped \(stale.count) stale session(s) under \(spawnName) before spawn\n".utf8))
+            }
+        } catch {
+            let reason = sanitizedReason(error)
+            FileHandle.standardError.write(Data("tob daemon: job \(job.name) spawn-failed: \(reason)\n".utf8))
+            return DaemonJobResult(job: job.name, seat: job.seat, schedule: job.schedule, outcome: "error", reason: "spawn-failed", detail: reason)
+        }
         let sessionID: H.SessionID
         let turn: H.TurnHandle
         do {

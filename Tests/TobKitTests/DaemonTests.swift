@@ -31,12 +31,25 @@ final class StubHarness: Harness, @unchecked Sendable {
     private var outcomes: [Outcome]
     private var spawnError: Error?
     private var waitError: Error?
+    private var _liveSessions: [SessionRef]
 
-    init(outcomes: [Outcome] = [.done], spawnError: Error? = nil, killError: Error? = nil, waitError: Error? = nil) {
+    init(outcomes: [Outcome] = [.done], spawnError: Error? = nil, killError: Error? = nil, waitError: Error? = nil, liveSessions: [SessionRef] = []) {
         self.outcomes = outcomes
         self.spawnError = spawnError
         self.killError = killError
         self.waitError = waitError
+        self._liveSessions = liveSessions
+    }
+
+    /// Sessions the stub reports live (used by the daemon's reap-before-spawn pin).
+    func setLiveSessions(_ refs: [SessionRef]) {
+        lock.lock(); defer { lock.unlock() }
+        _liveSessions = refs
+    }
+
+    var liveSessions: [SessionRef] {
+        lock.lock(); defer { lock.unlock() }
+        return _liveSessions
     }
 
     var kills: [String] {
@@ -73,7 +86,7 @@ final class StubHarness: Harness, @unchecked Sendable {
         return outcomes[index]
     }
 
-    func ls() throws -> [SessionRef] { [] }
+    func ls() throws -> [SessionRef] { liveSessions }
 
     func kill(_ session: SessionID) throws {
         lock.lock()
@@ -307,6 +320,77 @@ final class DaemonTests: XCTestCase {
         try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: lockURL.path)
         let lock = try DaemonLock.acquire(url: lockURL)
         lock.release()
+    }
+
+    // MARK: - reap-before-spawn (REQ-daemon-reap-1, DAEMON-9/DAEMON-10)
+
+    /// The seed session the stub reports live under the daemon's spawn name:
+    /// the collision the 2026-12-10..13 spawn-failed run came from.
+    private func staleSession(forSeat seat: String) -> SessionRef {
+        SessionRef(address: "t-stale-\(seat)", state: "live", name: "tob-\(seat)", template: nil)
+    }
+
+    func testRunnerReapsAStillLiveSessionUnderTheSpawnNameBeforeSpawning() throws {
+        let job = DaemonJob(name: "night-dogfood", seat: "librarian", schedule: "daily@02:00", cwd: "", task: "t")
+        let (runner, _, _, harness) = try makeRunner(jobs: [job], outcomes: [.done])
+        harness.setLiveSessions([staleSession(forSeat: "librarian")])
+        let results = try runner.runOnce(now: today(atHour: 2, minute: 1))
+        XCTAssertEqual(results.first?.outcome, "done")
+        // AC1: the stale session was killed first (before the spawn; the runner's
+        // post-job teardown of its own session follows).
+        XCTAssertEqual(harness.kills.first, "t-stale-librarian")
+        XCTAssertEqual(harness.spawns.count, 1)
+        XCTAssertEqual(harness.spawns.first?.name, "tob-librarian")
+    }
+
+    func testRunnerSpawnsDirectlyWhenNoSessionHoldsTheSpawnName() throws {
+        let job = DaemonJob(name: "night-dogfood", seat: "librarian", schedule: "daily@02:00", cwd: "", task: "t")
+        let (runner, _, _, harness) = try makeRunner(jobs: [job], outcomes: [.done])
+        // A live session with a DIFFERENT name must not be touched (AC1's negative).
+        harness.setLiveSessions([SessionRef(address: "t-other", state: "live", name: "other-name", template: nil)])
+        let results = try runner.runOnce(now: today(atHour: 2, minute: 1))
+        XCTAssertEqual(results.first?.outcome, "done")
+        // The other-name session is never touched (AC1's negative); the only kill
+        // is the runner's own post-job teardown.
+        XCTAssertTrue(!harness.kills.contains("t-other"))
+        XCTAssertEqual(harness.spawns.count, 1)
+    }
+
+    func testRunnerSettlesSlotErrorWhenTheReapFailsAndStillSpawnsNot() throws {
+        let job = DaemonJob(name: "night-dogfood", seat: "librarian", schedule: "daily@02:00", cwd: "", task: "t")
+        let (runner, stateURL, logURL, harness) = try makeRunner(jobs: [job], outcomes: [.done], killError: HarnessError.hcExitedNonZero(executable: "hc", exitCode: 1, output: "{\"kind\":\"permission\"}"))
+        harness.setLiveSessions([staleSession(forSeat: "librarian")])
+        let results = try runner.runOnce(now: today(atHour: 2, minute: 1))
+        // AC2: reap failure settles the slot error with the sanitized reason, no crash.
+        XCTAssertEqual(results.first?.outcome, "error")
+        XCTAssertEqual(results.first?.reason, "spawn-failed")
+        XCTAssertTrue((results.first?.detail?.contains("hc exited 1")) == true)
+        XCTAssertTrue((results.first?.detail?.contains("permission")) == true)
+        // Sanitization's negative: the raw hc output never reaches the detail.
+        XCTAssertTrue((results.first?.detail?.contains("{")) != true)
+        XCTAssertEqual(harness.kills, ["t-stale-librarian"])
+        // The spawn never ran: the name is still held.
+        XCTAssertTrue(harness.spawns.isEmpty)
+        // The state records the error and the log carries the machine-side line.
+        let state = try String(contentsOf: stateURL, encoding: .utf8)
+        XCTAssertTrue(state.contains("\"outcome\":\"error\""))
+        let log = try String(contentsOf: logURL, encoding: .utf8)
+        XCTAssertTrue(log.contains("spawn-failed"))
+    }
+
+    func testRunnerReapsEveryStaleSessionUnderTheSpawnNameBeforeSpawning() throws {
+        let job = DaemonJob(name: "night-dogfood", seat: "librarian", schedule: "daily@02:00", cwd: "", task: "t")
+        let (runner, _, _, harness) = try makeRunner(jobs: [job], outcomes: [.done])
+        // Two stale refs under the same spawn name: the reap loop covers both.
+        harness.setLiveSessions([
+            staleSession(forSeat: "librarian"),
+            SessionRef(address: "t-stale-librarian-2", state: "live", name: "tob-librarian", template: nil),
+        ])
+        let results = try runner.runOnce(now: today(atHour: 2, minute: 1))
+        XCTAssertEqual(results.first?.outcome, "done")
+        XCTAssertTrue(harness.kills.contains("t-stale-librarian"))
+        XCTAssertTrue(harness.kills.contains("t-stale-librarian-2"))
+        XCTAssertEqual(harness.spawns.count, 1)
     }
 
     // MARK: - runner (REQ-daemon-1, -6)

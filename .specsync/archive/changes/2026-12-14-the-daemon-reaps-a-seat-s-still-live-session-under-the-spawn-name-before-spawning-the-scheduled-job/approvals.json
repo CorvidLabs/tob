@@ -1,0 +1,165 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797212213,
+      "digest": "5eae4fa8ffe9a08a2803ac2da54ad1d728b9d1d88656c9157b6322aa302b3e95",
+      "note": "Approved by leif at the Chough gate \"daemon reap-before-spawn scope approval: kill-and-respawn the seat's still-live session under its tob-owned spawn name before spawning the scheduled job (REQ-daemon-reap-1, DAEMON-9/DAEMON-10); per-slot names and the hc name_taken kind are out of scope\": \"i approve\" (pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-14 ~18:40 local — Leif's reply to my report of the daemon spawn-failed root cause and proposed fix scope (kill-and-respawn or per-slot names + surface name_taken); this record closes only this session's scope gate, not the inactive q-18-1 review gate also in the list). Relayed and recorded by pi agent (GLM-5.3-Flash orchestrator seat, tob daemon reap fix) at 2026-12-14T01:36:52Z through chough gate record 2330e82130f9; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
+        "title": "The daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
+        "description": "the daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "INTENT.md",
+          "Sources/TobKit/DaemonRunner.swift",
+          "Tests/TobKitTests",
+          "hi/daemon.md",
+          "knowledge/journal/2026-12-13-readme-stranger-lens-recheck-tob-0-6-0-pass-3.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: before spawning a seat's scheduled job, the daemon finds a live session named tob-<seat> and tears it down through the seat's harness (idempotent kill). AC2: if the reap fails, the slot settles error with the sanitized reason; no crash, no unhandled throw. AC3: the spawn then proceeds under the freed name and the scheduled slot runs."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "3f1371736862e8b878c95c5c4d6c7eef564f11ba05a995a85c69346a6fbcf16b"
+      },
+      "approved_delta_bases": {
+        "daemon: REQUIREMENT REQ-daemon-reap-1": "b1523ba6780f22d4531d1b0cb14720fdc0e7dbe8ea0dd4ba214c8d1ca1b55875"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "i approve",
+        "where": "pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-14 ~18:40 local — Leif's reply to my report of the daemon spawn-failed root cause and proposed fix scope (kill-and-respawn or per-slot names + surface name_taken); this record closes only this session's scope gate, not the inactive q-18-1 review gate also in the list",
+        "recorded_by": "pi agent (GLM-5.3-Flash orchestrator seat, tob daemon reap fix)"
+      }
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1797213509,
+      "digest": "5eae4fa8ffe9a08a2803ac2da54ad1d728b9d1d88656c9157b6322aa302b3e95",
+      "note": "relayed=pi chat; decided-by=leif; words=i approve; where=pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-14 ~18:40 local — Leif's 'i approve' covers the daemon reap-before-spawn change (scope gate #2 recorded with the same citation); this re-approval covers only the delta-heading correction Modified→Added, same body; recorded-by=pi agent (GLM-5.3-Flash orchestrator seat, tob daemon reap fix)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
+        "title": "The daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
+        "description": "the daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "INTENT.md",
+          "Sources/TobKit/DaemonRunner.swift",
+          "Tests/TobKitTests",
+          "hi/daemon.md",
+          "knowledge/journal/2026-12-13-readme-stranger-lens-recheck-tob-0-6-0-pass-3.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: before spawning a seat's scheduled job, the daemon finds a live session named tob-<seat> and tears it down through the seat's harness (idempotent kill). AC2: if the reap fails, the slot settles error with the sanitized reason; no crash, no unhandled throw. AC3: the spawn then proceeds under the freed name and the scheduled slot runs."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "554e2b82fa09bd3a107783efb3745e2d5c5417bd9b11c4ffa5732585f910cee1"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "definition",
+      "actor": "leif",
+      "timestamp": 1797215498,
+      "digest": "fc10940bdf7ee4d7b4d820a54e80d12f14da3ebce4b5611f8200dea5e6fecb93",
+      "note": "relayed=pi chat; decided-by=leif; words=yes; where=pi chat session 01a26abf-ffc9-7183-8cd3-baf23b3f5b45, 2026-12-14 ~19:05 local — Leif's fresh 'yes' replying to my ask to re-approve the moved change (corrected delta heading Modified→Added with identical body; affected_paths expanded to the changelog fragment and materialized spec files). His earlier 'i approve' (~18:40) covered the original scope gate; this record closes the moved change's definition gate.; recorded-by=pi agent (GLM-5.3-Flash orchestrator seat, tob daemon reap fix)",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
+        "title": "The daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
+        "description": "the daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
+        "kind": "bug_fix",
+        "affected_specs": [
+          "daemon"
+        ],
+        "affected_paths": [
+          "INTENT.md",
+          "Sources/TobKit/DaemonRunner.swift",
+          "Tests/TobKitTests",
+          "changelog.d/2026-12-14-daemon-reap-before-spawn.md",
+          "hi/daemon.md",
+          "knowledge/journal/2026-12-13-readme-stranger-lens-recheck-tob-0-6-0-pass-3.md",
+          "specs/daemon"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "AC1: before spawning a seat's scheduled job, the daemon finds a live session named tob-<seat> and tears it down through the seat's harness (idempotent kill). AC2: if the reap fails, the slot settles error with the sanitized reason; no crash, no unhandled throw. AC3: the spawn then proceeds under the freed name and the scheduled slot runs."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "daemon": "554e2b82fa09bd3a107783efb3745e2d5c5417bd9b11c4ffa5732585f910cee1"
+      },
+      "approved_delta_bases": {}
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797215565,
+      "digest": "4b41fb7e8fe202fd8e1d7119fc20686fb3ae5204d1b977429e19834edb458eba",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
+      "actor": "0xLeif",
+      "reason": "the delta's operation heading was corrected (Modified to Added, body unchanged) and the affected_paths needed the workflow-required outputs (changelog fragment, materialized spec files); Leif gave a fresh approval for the moved change in pi chat 2026-12-14",
+      "timestamp": 1797215483,
+      "from_state": "verifying",
+      "to_state": "draft",
+      "cancelled_approvals": 2,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": true,
+      "applied_items": [
+        {
+          "module": "daemon",
+          "operation": "added",
+          "target": "requirement",
+          "key": "REQ-daemon-reap-1",
+          "content": "Before spawning a seat's scheduled job, the daemon SHALL tear down any still-live\nsession under the seat's tob-owned spawn name (idempotent), so a stuck prior worker\ncannot starve the seat's schedule; a reap failure settles the slot as error with a\nsanitized reason and never crashes the daemon.\n\n#### Acceptance Criteria\n\n- AC1: live session named tob-<seat> is killed through the harness before spawn.\n- AC2: reap failure settles the slot error with the sanitized reason; no crash.\n- AC3: with the name freed, the spawn proceeds and the slot runs.\n\n#### Source\n\nRoot-cause investigation 2026-12-14 (daemon spawn-failed since 12-10); criteria\nDAEMON-9/DAEMON-10 in hi/daemon.md; Leif's scope approval in pi chat."
+        }
+      ],
+      "applied_modules": [
+        "daemon"
+      ]
+    }
+  ]
+}
