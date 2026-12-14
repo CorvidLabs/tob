@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
   "slug": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
   "title": "The daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
   "description": "the daemon reaps a seat's still-live session under the spawn name before spawning the scheduled job",
   "kind": "bug_fix",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "8eaa872ca9a2916df48f104c575f1f840449b21d",
   "created_at": 1797212056,
-  "updated_at": 1797212096,
+  "updated_at": 1797212213,
   "affected_specs": [
     "daemon"
   ],
@@ -18,7 +18,8 @@
     "Sources/TobKit/DaemonRunner.swift",
     "Tests/TobKitTests",
     "INTENT.md",
-    "hi/daemon.md"
+    "hi/daemon.md",
+    "knowledge/journal/2026-12-13-readme-stranger-lens-recheck-tob-0-6-0-pass-3.md"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
