@@ -282,7 +282,7 @@ public enum AgentCommandHarness {
     /// Whether the Herdr install this conductor can shell to is present on this
     /// machine (the Herdr backend's own presence precondition; absence is the
     /// state the rune default answers).
-    static func herdrInstallPresent(in environment: [String: String]) -> Bool {
+    public static func herdrInstallPresent(in environment: [String: String]) -> Bool {
         if let override = environment["TOB_HC"], !override.isEmpty, Self.isExecutableFile(atPath: override) { return true }
         if let path = environment["PATH"], !path.isEmpty, let fromPath = Self.executableOnPath("hc", environment: environment) { return true }
         let home = TobKit.resolvedHomeDirectory(in: environment)
@@ -532,6 +532,10 @@ public enum AgentDrivingError: Error, CustomStringConvertible {
     case seatWithoutTemplate(seat: String)
     case templateUnresolved(seat: String, template: String, reason: String)
     case mixedCouncilBackend(seats: [String], backends: [String])
+    /// q-14-2 report channel: a rune-bound seat's sessions are daemon-owned —
+    /// there is no process-local address space to send an address into when
+    /// the daemon is not serving.
+    case addressNeedsDaemon(seat: String, address: String)
 
     public var description: String {
         switch self {
@@ -545,6 +549,8 @@ public enum AgentDrivingError: Error, CustomStringConvertible {
             return "agent: seat \(seat) cannot launch its agent runtime from template \(template) — \(reason) (no session was started)"
         case .mixedCouncilBackend(let seats, let backends):
             return "mixed council — seats \(seats.joined(separator: ", ")) resolve to backends \(backends.joined(separator: ", ")) — one harness per round is the trait's current shape (a round through two backends is future work)"
+        case .addressNeedsDaemon(let seat, let address):
+            return "seat \(seat) is rune-bound — its sessions are daemon-owned, so address \(address) cannot be reached from this process (start the daemon with: tob daemon run, or send to a herdr terminal address)"
         }
     }
 }
