@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the",
   "slug": "retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the",
   "title": "Retire the raw hc passthrough (TOB-15): remove tob's hc subcommand now that the native verbs cover the seat loop, the report channel and the task family; an invocation that still names hc is refused with one plain line pointing at tob agent / tob task / tob harness run, never forwarded; the hc binary dependency stays for HerdrHarness, AgentsLive, PartyDps, Dashboard and the surfaces that remain on hc",
   "description": "Retire the raw hc passthrough (TOB-15): remove tob's hc subcommand now that the native verbs cover the seat loop, the report channel and the task family; an invocation that still names hc is refused with one plain line pointing at tob agent / tob task / tob harness run, never forwarded; the hc binary dependency stays for HerdrHarness, AgentsLive, PartyDps, Dashboard and the surfaces that remain on hc",
   "kind": "refactor",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "8e254695294c91d03989e8d8c5232717ecc67459",
   "created_at": 1797484943,
-  "updated_at": 1797485016,
+  "updated_at": 1797519346,
   "affected_specs": [
     "core"
   ],

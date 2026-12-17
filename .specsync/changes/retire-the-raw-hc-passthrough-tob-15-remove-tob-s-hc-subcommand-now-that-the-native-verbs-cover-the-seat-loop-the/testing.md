@@ -39,3 +39,9 @@ Coverage:
   `swift test --filter HcRetirementTests`; `chough cases check` exit 0
   (valid), `chough cases run TC-core-hc-passthrough-retired` outcome: passed
   (exit 0, observation `2026-12-17-tc-core-hc-passthrough-retired`).
+
+## Requirement evidence
+
+| Requirement | Evidence |
+|-------------|----------|
+| REQ-core-9 | `swift test` full suite 906/0 at eea30c2 and the real binary, orchestrator-verified 2026-12-17: `tob guide` still lists the four topics (hi, specsync, chough, models) and states tob does not forward chough/specsync/hi; `tob guide models` prints the orchestra summary with the seated templates and the launch block teaching `tob harness run <seat> "<task>"`, carrying the line that the raw `hc` passthrough is retired (hc stays installed for the surfaces that remain on it) and the pointer to `tob omlx status` and `docs/MODELS.md`. Pinned by the TobHelpSurfaceTests/guide coverage in the suite. |

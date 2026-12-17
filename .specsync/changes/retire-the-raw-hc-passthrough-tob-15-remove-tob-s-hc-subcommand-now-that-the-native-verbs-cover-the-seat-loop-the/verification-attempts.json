@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "timestamp": 1797519316,
+      "commit": "eea30c2616c276b451cccd5aa5832bfb1e038a26",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "tasks.md contains incomplete tasks: finish the 1 open task in `.specsync/changes/retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the/tasks.md` (line 49: \"One honest commit on 'feat/tob-retire-hc-passthrough'; stop at the\") and mark it `[x]`, then re-run `specsync change check retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the`"
+    },
+    {
+      "timestamp": 1797519328,
+      "commit": "eea30c2616c276b451cccd5aa5832bfb1e038a26",
+      "contract_digest": "",
+      "workspace_digest": "",
+      "passed": false,
+      "commands": [],
+      "requirement_ids": [],
+      "refusal": "verification cannot start: no requirement evidence for REQ-core-9; add a row for it to the `## Requirement evidence` table in .specsync/changes/retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the/testing.md"
+    },
+    {
+      "timestamp": 1797519345,
+      "commit": "eea30c2616c276b451cccd5aa5832bfb1e038a26",
+      "contract_digest": "e58457ab73e62f5dd522a668f4735ab77b895dce597bf5f953fdb0e4c695f05b",
+      "execution_digest": "c04254b4729edfc9846301d92f4eed64d23d9ff91c49f8309624f83a6e6d41f4",
+      "workspace_digest": "a1ab60de3965ce8cb63a073d232a4ef33b32ed4189cc6c63b49b48401c771ccc",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-1",
+        "REQ-core-14",
+        "REQ-core-9"
+      ]
+    }
+  ]
+}

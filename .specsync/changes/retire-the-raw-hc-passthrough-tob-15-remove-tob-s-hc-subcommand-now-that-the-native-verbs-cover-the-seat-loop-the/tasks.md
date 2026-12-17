@@ -46,7 +46,12 @@ artifact: tasks
       (exit 1: "expected approved or implementing or verifying") — leaving
       draft is the human scope gate this worker stops at, so the check is
       queued for after Leif's approval and `chough change start`.
-- [ ] One honest commit on `feat/tob-retire-hc-passthrough`; stop at the
-      human scope gate — no gate opened or closed, no approval recorded,
-      report to the dispatch address with the exit codes and `chough next`
-      state. (Committing; gate untouched.)
+- [x] One honest commit on `feat/tob-retire-hc-passthrough` (eea30c2,
+      orchestrator-verified: build 0, lint clean, HcRetirementTests 6/6,
+      case TC-core-hc-passthrough-retired green, real binary refuses
+      `tob hc ls` exit 1); stopped at the human scope gate — no gate opened
+      or closed by the worker, no approval recorded by the worker. Leif
+      approved the scope 2026-12-17 07:04 America/Denver (pi chat session
+      01a281a3, structured interview answers, relayed by the orchestrator);
+      residue migration (scripts/live-suite.sh, fledge.toml [tasks.hc])
+      approved to follow in this session's work.
