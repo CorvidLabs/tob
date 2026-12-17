@@ -1,0 +1,22 @@
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-hc-passthrough-retired"
+title = "tob hc is retired: an invocation naming hc refuses plainly, names the replacement verbs, and never forwards"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-15"]
+requirements = ["REQ-core-11"]
+paths = ["Sources/tob/Commands/Harness.swift", "Sources/tob/Tob.swift", "Tests/TobKitTests/HcRetirementTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the hc-retirement tests: the pure refusal seam, the registered tree without hc, the root help, and the real binary refusing tob hc ls / tob hc -- --help / a claimed hc invocation against a fake hc that records its argv"]
+expected = ["exit 0", "tob hc ... exits 1 with one plain refusal line on stderr naming tob agent, tob task, tob harness run", "stdout stays empty", "the fake hc is never invoked (its argv log never appears)", "no usage:hc ledger row is written"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "HcRetirementTests"]
+expect_output = ["Executed 6 tests, with 0 failures"]

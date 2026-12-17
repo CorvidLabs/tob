@@ -165,6 +165,7 @@ struct Tob: AsyncParsableCommand {
             return
         }
         do {
+            try HcRetirement.refuseIfNamed(arguments)
             let command = try Tob.parseAsRoot(arguments)
             var runnable = command
             if var asyncCommand = runnable as? AsyncParsableCommand {
@@ -187,8 +188,8 @@ struct Tob: AsyncParsableCommand {
         discussion: """
         TOB's value-add layer: durable cross-project memory (context), a workspace
         dashboard (status/doctor), local image and voice, and an environment
-        snapshot. `tob hc` forwards to Herdr Core (`hc`) unchanged. chough,
-        specsync, and hi are not forwarded — run those binaries directly.
+        snapshot. The raw `hc` passthrough is retired — `tob hc …` refuses plainly; tob agent,
+        tob task and tob harness run replace it. chough, specsync, and hi: not forwarded — run them directly.
         TobKit links Scribe and Plugin on macOS.
         """,
         version: TobKit.version,
@@ -204,7 +205,6 @@ struct Tob: AsyncParsableCommand {
             Guide.self,
             Image.self,
             Voice.self,
-            Hc.self,
             Harness.self,
             TaskCommand.self,
             AgentsCommand.self,
@@ -782,12 +782,12 @@ struct Guide: AsyncParsableCommand {
         }
         print(TobKit.orchestraSummary(for: roster))
         print()
-        print("Launch (tob hc forwards to hc; both are the same Herdr Core):")
+        print("Launch (tob's own verbs — the raw hc passthrough is retired; hc stays installed for the surfaces that remain on it):")
         for member in roster.members {
-            print("  tob hc run --bg --name w-<issue> --cwd <checkout> \(member.template) \"<task>\"")
+            print("  tob harness run <seat> \"<task>\" --cwd <checkout>   # seat template: \(member.template)")
         }
         print()
-        print("Pi's subagent package is off. Start agents with hc or tob hc.")
+        print("Pi's subagent package is off. Start agents with tob harness run, tob task and tob agent — or hc directly for the surfaces that stay on it (attach, keys).")
         print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")
         if let general = roster.members.first(where: { $0.seat.lowercased().contains("default") }) {
             print("Pi's default chat model is omlx/\(general.modelID). Herdr templates pin their own models.")
