@@ -57,6 +57,13 @@
         "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, Leif's typed reply, 2026-12-16 20:32 America/Denver",
         "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797483931,
+      "digest": "9f116d72b52e7135719b20fafc4bb46f8f922b502ce4ee60577414b8e54d65d0",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []

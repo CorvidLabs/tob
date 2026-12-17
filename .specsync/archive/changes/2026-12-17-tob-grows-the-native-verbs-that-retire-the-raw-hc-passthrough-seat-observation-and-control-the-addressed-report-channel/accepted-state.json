@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "tob-grows-the-native-verbs-that-retire-the-raw-hc-passthrough-seat-observation-and-control-the-addressed-report-channel",
+  "slug": "tob-grows-the-native-verbs-that-retire-the-raw-hc-passthrough-seat-observation-and-control-the-addressed-report-channel",
+  "title": "Tob grows the native verbs that retire the raw hc passthrough: seat observation and control, the addressed report channel, the task family with a session-scoped checkout writer hold, and the XP hooks for them",
+  "description": "tob grows the native verbs that retire the raw hc passthrough: seat observation and control, the addressed report channel, the task family with a session-scoped checkout writer hold, and the XP hooks for them",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "5202e95f89e212b6b86bc93b0df5c1e6f765a4d3",
+  "created_at": 1797472484,
+  "updated_at": 1797483931,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/TobKit/AgentCommandHarness.swift",
+    "Sources/TobKit/AgentsLive.swift",
+    "Sources/TobKit/GitWriterGuard.swift",
+    "Sources/TobKit/Harness.swift",
+    "Sources/TobKit/HerdrHarness.swift",
+    "Sources/tob/Commands/Agent.swift",
+    "Sources/tob/Commands/AgentSession.swift",
+    "Sources/tob/Commands/AgentsCommand.swift",
+    "Sources/tob/Commands/Task.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/AgentUnknownSeatTests.swift",
+    "Tests/TobKitTests/NativeVerbsTests.swift",
+    "changelog.d/2026-12-16-q-14-2-native-verbs.md",
+    "specs/core/core.spec.md",
+    ".chough/cases/core.native-verbs.cases.toml"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "Every new verb works through the real command handler against the fake hc: correct exit codes (0/1/2/3/9/124), honest refusal lines, and no side effect on a refusal (an addressed send never spawns, rm never removes a live terminal). Two concurrent 'tob task run --bg' into one checkout: the second refuses while the first session is live; a settled hold is pruned by the next run. An idle session's session-level wait answers at once with .done on both surfaces. hc not_found refuses plainly, never as a raw JSON blob. 'agents --json' never prints an empty object on an encode failure. XP: task run/stop/rm, agent interrupt/rm and harness run pay; reads and waits never pay. Full suite green (895 tests, 0 failures at the recorded run) and fledge lint clean."
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "design",
+    "research"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}

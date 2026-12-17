@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "tob-grows-the-native-verbs-that-retire-the-raw-hc-passthrough-seat-observation-and-control-the-addressed-report-channel",
+  "implementation_commit": "0cfb0ef7ac99bfeb18e39a95a9ed5da9a4404eeb",
+  "implementation_tree": "43f3e78babbb6cd513e95bdd9dc963ff99deb98b",
+  "contract_digest": "a8b34feaeca2c4467fe978d85d6febe35faf0db76c2d41f1a01ae48ac285c331",
+  "workspace_digest": "10c70069a28acebfee3714bba9ba4a47b158a7943f866ac98a19e4c5b5c11590",
+  "closing_digest": "9f116d72b52e7135719b20fafc4bb46f8f922b502ce4ee60577414b8e54d65d0",
+  "review_digest": "9e7eb0d06a2e82d134daca1be06d90d769dc0a32847cfc63bd4bc536f7d8f286",
+  "finalization_digest": "76ac9bfdcd0d91dfc2bf494a6a9964830659832004d8607db85eff9acf3daabd",
+  "timestamp": 1797483931
+}
