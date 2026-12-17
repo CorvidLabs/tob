@@ -7,11 +7,11 @@
   "title": "Migrate the tob hc residue in house tooling",
   "description": "migrate the tob hc residue in house tooling",
   "kind": "feature",
-  "state": "verifying",
+  "state": "accepted",
   "canonical_applied": true,
   "base_commit": "8cc42d0416e1e3145e6a708632fd94055bb8d882",
   "created_at": 1797519873,
-  "updated_at": 1797523806,
+  "updated_at": 1797524444,
   "affected_specs": [
     "core"
   ],

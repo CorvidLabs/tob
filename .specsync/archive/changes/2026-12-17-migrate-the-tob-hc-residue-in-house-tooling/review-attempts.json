@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "migrate-the-tob-hc-residue-in-house-tooling",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "9aebefeab35aa0969c0f9489e49743c7a18aeb15",
+      "contract_digest": "ef6454d8e543627ab9812e99791ccad448251b1da5b74ddd2574caef1e2e85f8",
+      "execution_digest": "18547dd15510e1385fdf07ba8298d135b91a5b4c11e7e322baa9216b7ed4d22d",
+      "workspace_digest": "9ef182954217a8be69704bc91130bac98f6a362c328783a7ad849f78be98fc9e",
+      "timestamp": 1797524435,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "I accept both.. an agent is working to release chough 0.6.6 FYI",
+        "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, Leif's typed reply to the two-gate report, 2026-12-17 09:16 America/Denver",
+        "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
+      }
+    }
+  ]
+}

@@ -44,6 +44,13 @@
         "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, structured interview answers naming exactly this residue migration, 2026-12-17 07:04 America/Denver",
         "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797524444,
+      "digest": "af05f6b82a933e204122d0ec7b55a1aec418d1568467c29e54024eadd889f01d",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
