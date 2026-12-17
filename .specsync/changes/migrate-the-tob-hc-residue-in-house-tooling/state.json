@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "migrate-the-tob-hc-residue-in-house-tooling",
   "slug": "migrate-the-tob-hc-residue-in-house-tooling",
   "title": "Migrate the tob hc residue in house tooling",
   "description": "migrate the tob hc residue in house tooling",
   "kind": "feature",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "8cc42d0416e1e3145e6a708632fd94055bb8d882",
   "created_at": 1797519873,
-  "updated_at": 1797522937,
+  "updated_at": 1797523803,
   "affected_specs": [
     "core"
   ],

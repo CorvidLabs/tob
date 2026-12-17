@@ -1,6 +1,6 @@
 ---
 id: migrate-the-tob-hc-residue-in-house-tooling
-state: draft
+state: verifying
 type: feature
 base_commit: 8cc42d0416e1e3145e6a708632fd94055bb8d882
 ---

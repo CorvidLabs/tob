@@ -744,6 +744,8 @@ Acceptance Criteria:
 - One command runs all steps; each step prints a pass/fail line.
 - The suite's temp-root overrides keep the real quests/parties/ledger untouched (test: run with a sentinel in the real paths' place and assert untouched).
 - A stop removes only run-tagged sessions, named, with counts before/after.
+- The herdr leg's before/after counts come from `tob agents --json` (the raw
+  `hc` terminal list is retired, TOB-15, q-14-3).
 - Poll steps report honest verdicts or honest timeouts, never invented ones.
 - Non-zero exit names the failing step; README documents running and reading it.
 
