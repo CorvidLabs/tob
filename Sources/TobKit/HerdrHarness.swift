@@ -33,6 +33,17 @@ public enum HarnessError: Error, Equatable, CustomStringConvertible {
             return "harness: could not decode hc \(executable) \(arguments.joined(separator: " ")) output: \(output)"
         }
     }
+
+    /// Whether this hc failure is the backend's not_found (REVIEW-q142 F5):
+    /// a typoed or gone target (`hc` exits 3 with
+    /// `{"error":{"kind":"not_found"…}}`). The command layers map it to a
+    /// plain TOB-6 refusal line instead of passing the raw JSON blob through.
+    public static func isNotFound(_ error: Error) -> Bool {
+        if case HarnessError.hcExitedNonZero(_, _, let output) = error {
+            return output.contains("not_found")
+        }
+        return false
+    }
 }
 
 /// The `herdr` backend: a `Harness` that shells out through the `HcClient`.
@@ -237,8 +248,21 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
         }
         let decoded = try JSONDecoder().decode(HarnessWaitResult.self, from: Data(result.standardOutput.utf8))
+        // REVIEW-q142 F4: at the SESSION level an idle terminal is a settled
+        // answer, not an unobserved turn. "Wait until it stops working": a
+        // session hc reports as idle has stopped working, and the promise the
+        // agent/task surfaces make is that it answers at once with `.done`.
+        // The turn-level mapping (working/idle -> unobserved) is kept for the
+        // turn waits, where idle means "this turn's outcome is unknown".
+        let mapped = Self.outcome(from: decoded, turn: nil)
+        let sessionOutcome: Outcome
+        if mapped == .unobserved, decoded.ended == true, decoded.status == "idle" {
+            sessionOutcome = .done
+        } else {
+            sessionOutcome = mapped
+        }
         return HarnessSessionWait(
-            outcome: Self.outcome(from: decoded, turn: nil),
+            outcome: sessionOutcome,
             ended: decoded.ended ?? false,
             exitCode: decoded.exitCode,
             status: decoded.status,

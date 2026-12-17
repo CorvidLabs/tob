@@ -7,7 +7,7 @@ import Foundation
 /// with the holder named.
 public enum GitWriterGuard {
 
-    public struct Holder: Equatable, Codable {
+    public struct Holder: Equatable, Codable, Sendable {
         public let pid: Int32
         public let cwd: String
         public let recordedAt: Date
@@ -16,15 +16,52 @@ public enum GitWriterGuard {
         /// boot whose pid a live process has reused must not refuse — pid
         /// reuse across boots is exactly the false-refusal case.
         public let bootID: String?
+
+        public init(pid: Int32, cwd: String, recordedAt: Date, bootID: String?) {
+            self.pid = pid
+            self.cwd = cwd
+            self.recordedAt = recordedAt
+            self.bootID = bootID
+        }
+    }
+
+    /// A session-scoped hold (REVIEW-q142 F1): the record of a task session
+    /// that outlives the process that spawned it. A `task run --bg` launcher
+    /// exits right after the spawn, so a pid-keyed record would be pruned the
+    /// moment the command returned while the spawned terminal keeps writing
+    /// the checkout. The hold is keyed by the session's name or address
+    /// instead; its liveness is the session's terminal, which the guard
+    /// cannot ask about — the task command layer prunes a settled hold
+    /// (terminal gone) before the next claim and refuses while it is live.
+    public struct SessionHolder: Equatable, Codable, Sendable {
+        /// The spawning process's pid — informational only: a `--bg`
+        /// launcher is dead by the time anyone reads the record.
+        public let pid: Int32
+        public let cwd: String
+        /// The holding session's name or address (the task family's label).
+        public let session: String
+        public let recordedAt: Date
+        public let bootID: String?
+
+        public init(pid: Int32, cwd: String, session: String, recordedAt: Date, bootID: String?) {
+            self.pid = pid
+            self.cwd = cwd
+            self.session = session
+            self.recordedAt = recordedAt
+            self.bootID = bootID
+        }
     }
 
     public enum GuardError: Error, CustomStringConvertible {
         case held(Holder, checkout: String)
+        case heldBySession(SessionHolder, checkout: String)
 
         public var description: String {
             switch self {
             case .held(let holder, let checkout):
                 return "checkout \(checkout) is held by another live agent (pid \(holder.pid), cwd \(holder.cwd), since \(holder.recordedAt)) — give the worker its own worktree (one writer per checkout)"
+            case .heldBySession(let holder, let checkout):
+                return "checkout \(checkout) is held by live task session '\(holder.session)' (pid \(holder.pid), since \(holder.recordedAt)) — wait for it (tob task wait), stop it (tob task stop), or give the task its own worktree (one writer per checkout)"
             }
         }
     }
@@ -75,12 +112,39 @@ public enum GitWriterGuard {
 #endif
     }
 
+    /// The session-hold record file name for one session label (F1).
+    static func sessionRecordName(session: String) -> String {
+        let slug = String(session.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" ? $0 : "_" })
+        return "session-\(slug).json"
+    }
+
+    /// Decode one session-hold record (shared by the listing and pruning).
+    static func decodeSessionHolder(_ data: Data) -> SessionHolder? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(SessionHolder.self, from: data)
+    }
+
     /// Record one holder per live agent: pid + cwd + timestamp. A record whose
     /// pid is dead (or past the staleness bound) is ignored and removed.
+    /// Session-scoped holds (`session-*.json`, F1) are NOT pid holders: their
+    /// liveness is the holding session's terminal, which only the command
+    /// layer can ask about — they are listed by `sessionHolders` and pruned
+    /// there (a stale or unreadable one is removed here as a backstop).
     static func liveHolders(in dir: URL, selfPid: Int32) -> [Holder] {
         guard let entries = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return [] }
         var live: [Holder] = []
         for entry in entries {
+            if entry.lastPathComponent.hasPrefix("session-") {
+                if let data = try? Data(contentsOf: entry),
+                   let holder = decodeSessionHolder(data),
+                   holder.recordedAt > Date().addingTimeInterval(-staleAfter),
+                   holder.bootID == nil || holder.bootID == currentBootID() {
+                    continue
+                }
+                try? FileManager.default.removeItem(at: entry)
+                continue
+            }
             guard entry.pathExtension == "json",
                   let data = try? Data(contentsOf: entry) else {
                 try? FileManager.default.removeItem(at: entry)
@@ -140,6 +204,58 @@ public enum GitWriterGuard {
     public static func release(cwd: URL, environment: [String: String], selfPid: Int32 = ProcessInfo.processInfo.processIdentifier) {
         guard let gitDir = gitDirectory(forCwd: cwd, environment: environment) else { return }
         let recordURL = holdersDirectory(gitDir: gitDir).appendingPathComponent("\(selfPid).json", isDirectory: false)
+        try? FileManager.default.removeItem(at: recordURL)
+    }
+
+    // MARK: - session-scoped holds (REVIEW-q142 F1)
+
+    /// The live session-scoped holds for a checkout, oldest first. A record
+    /// that cannot be decoded, is past the staleness bound, or was written
+    /// under a different boot is removed and skipped. Liveness of the
+    /// SESSION itself (is the terminal still running?) is the command
+    /// layer's call — it alone can ask the backend.
+    public static func sessionHolders(cwd: URL, environment: [String: String]) -> [SessionHolder] {
+        guard let gitDir = gitDirectory(forCwd: cwd, environment: environment) else { return [] }
+        let dir = holdersDirectory(gitDir: gitDir)
+        guard let entries = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return [] }
+        var holders: [SessionHolder] = []
+        for entry in entries where entry.lastPathComponent.hasPrefix("session-") && entry.pathExtension == "json" {
+            guard let data = try? Data(contentsOf: entry), let holder = decodeSessionHolder(data),
+                  holder.recordedAt > Date().addingTimeInterval(-staleAfter),
+                  holder.bootID == nil || holder.bootID == currentBootID() else {
+                try? FileManager.default.removeItem(at: entry)
+                continue
+            }
+            holders.append(holder)
+        }
+        return holders.sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    /// Move this process's pid record onto a session label (F1): the spawned
+    /// terminal outlives the launcher, so the hold must too. The session
+    /// record is written BEFORE the pid record is removed, so a concurrent
+    /// claimer can never see a checkout with neither record.
+    public static func relabel(cwd: URL, environment: [String: String], session: String, selfPid: Int32 = ProcessInfo.processInfo.processIdentifier) throws {
+        guard let gitDir = gitDirectory(forCwd: cwd, environment: environment) else { return }
+        let dir = holdersDirectory(gitDir: gitDir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let record: [String: Any] = [
+            "pid": Int(selfPid),
+            "cwd": cwd.path,
+            "session": session,
+            "recordedAt": ISO8601DateFormatter().string(from: Date()),
+            "bootID": currentBootID(),
+        ]
+        let payload = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
+        try payload.write(to: dir.appendingPathComponent(sessionRecordName(session: session), isDirectory: false), options: .atomic)
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent("\(selfPid).json", isDirectory: false))
+    }
+
+    /// Remove one session-scoped hold (the command layer prunes a hold whose
+    /// session has settled or exited — F1).
+    public static func pruneSession(cwd: URL, environment: [String: String], session: String) {
+        guard let gitDir = gitDirectory(forCwd: cwd, environment: environment) else { return }
+        let recordURL = holdersDirectory(gitDir: gitDir).appendingPathComponent(sessionRecordName(session: session), isDirectory: false)
         try? FileManager.default.removeItem(at: recordURL)
     }
 }

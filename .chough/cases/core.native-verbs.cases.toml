@@ -1,0 +1,102 @@
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-task-bg-writer-hold"
+title = "two concurrent task run --bg into one checkout: the second refuses"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-15"]
+requirements = ["REQ-core-56"]
+paths = ["Sources/tob/Commands/Task.swift", "Sources/TobKit/GitWriterGuard.swift", "Tests/TobKitTests/NativeVerbsTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the concurrent-background-task-runs test against the fake hc"]
+expected = ["exit 0", "first run backgrounds", "second run refuses naming the holding session"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testTwoConcurrentBackgroundTaskRunsIntoOneCheckoutTheSecondRefuses"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-task-cap-before-guard"
+title = "task run at the cap refuses before the writer guard is claimed"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-12", "TOB-15"]
+requirements = ["REQ-core-62"]
+paths = ["Sources/tob/Commands/Task.swift", "Sources/TobKit/AgentsLive.swift", "Tests/TobKitTests/NativeVerbsTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the cap-ordering and headroom tests against the fake hc"]
+expected = ["exit non-zero naming N of M", "no holder record left behind", "headroom under the cap proceeds"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testTaskRunRefusesAtTheCapBeforeTheWriterGuard"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-agent-idle-wait-done"
+title = "an idle session's session-level wait answers done at once"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-15"]
+requirements = ["REQ-core-24"]
+paths = ["Sources/TobKit/HerdrHarness.swift", "Sources/tob/Commands/AgentSession.swift", "Tests/TobKitTests/NativeVerbsTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the idle-wait tests on both surfaces against the fake hc"]
+expected = ["exit 0", "done, not unobserved"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testAgentWaitOnAnIdleSessionAnswersDoneAtOnce"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-task-not-found-plain-refusal"
+title = "hc not_found refuses plainly on the task verbs, never the raw blob"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-6", "TOB-15"]
+requirements = ["REQ-core-29"]
+paths = ["Sources/tob/Commands/Task.swift", "Sources/tob/Commands/AgentSession.swift", "Tests/TobKitTests/NativeVerbsTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the not-found mapping tests against the fake hc"]
+expected = ["exit 1", "one-line refusal naming the target", "no raw JSON in the output"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testTaskVerbsMapHcNotFoundToAPlainRefusal"]
+expect_output = ["Executed 1 test, with 0 failures"]
+
+[[case]]
+id = "TC-core-native-verbs-xp-keys"
+title = "the new paying verbs key their XP rows and the reads stay unpaid"
+status = "active"
+track = "functional"
+method = "automated"
+criteria = ["TOB-10", "TOB-15"]
+requirements = ["REQ-core-41"]
+paths = ["Sources/tob/Tob.swift", "Tests/TobKitTests/NativeVerbsTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = []
+steps = ["run the XP key tests"]
+expected = ["exit 0", "task run/stop/rm and agent interrupt/rm pay", "reads and waits never pay"]
+
+[case.bind]
+adapter = "command"
+argv = ["swift", "test", "--filter", "testWorkItemKeysTheNewPayingVerbs"]
+expect_output = ["Executed 1 test, with 0 failures"]

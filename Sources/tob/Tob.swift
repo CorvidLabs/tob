@@ -104,13 +104,15 @@ struct Tob: AsyncParsableCommand {
         // q-14-2 (Leif, 2026-12-16): the session-control verbs that change
         // state pay like agent-stop does; the seat launches through the trait
         // (`tob harness run`) pay as usage:harness-run:<seat> — the pre-existing
-        // pay gap the inventory step 4 settled. The observation reads (agent
-        // read/wait, task read/wait/rm, agents) are not here: reads never pay
-        // (TOB-10). The task-run target is the command prose, keyed by the
-        // existing shortHash rule below.
+        // pay gap the inventory step 4 settled. `task rm` pays like `agent rm`
+        // (REVIEW-q142 F3): a removal changes state, it is not an observation
+        // read. The observation reads (agent read/wait, task read/wait,
+        // agents) are not here: reads never pay (TOB-10). The task-run target
+        // is the command prose, keyed by the existing shortHash rule below.
         if let harnessRun = command as? HarnessRun { return Tob.UsageWorkItem(verb: "harness-run", target: harnessRun.seat) }
         if let taskRun = command as? TaskRun { return Tob.UsageWorkItem(verb: "task-run", target: taskRun.command.joined(separator: " ")) }
         if let taskStop = command as? TaskStop { return Tob.UsageWorkItem(verb: "task-stop", target: taskStop.target) }
+        if let taskRm = command as? TaskRm { return Tob.UsageWorkItem(verb: "task-rm", target: taskRm.target) }
         if let agentInterrupt = command as? AgentInterrupt { return Tob.UsageWorkItem(verb: "agent-interrupt", target: agentInterrupt.parent.seatName ?? "-") }
         if let agentRm = command as? AgentRm { return Tob.UsageWorkItem(verb: "agent-rm", target: agentRm.parent.seatName ?? "-") }
         return nil

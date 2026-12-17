@@ -13,8 +13,17 @@ import TobKit
  turn-less shape).
 
  The family honors the same `[agents] max_live` cap (fail closed, refused
- before the guard is claimed) and the same GitWriterGuard (one writer per
- checkout) that `tob harness run` does, so it is never a cap-shaped hole.
+ before the guard is claimed) and the same one-writer-per-checkout guard
+ (REQ-core-56) as `tob harness run` — scoped honestly (REVIEW-q142 F1): a
+ foreground run holds the checkout for the run's duration; a `--bg` run, and
+ a foreground run whose wait bound fired (124, the task is still alive to
+ wait on again), hold the checkout under the session's name/address until the
+ session settles or exits. A second task run into that checkout is refused
+ while the hold is live, and a settled hold is pruned by the next task run
+ into the checkout (the backend answers the session's liveness). Known limit:
+ `tob harness run` claims the same pid-keyed guard but does not consult task
+ session holds, and the cap's check-then-spawn race is the pre-existing
+ harness-run pattern.
 
  - `run`: spawn the command session; `--bg` comes back at once, the foreground
    waits for the command's exit and passes its exit code through (124 = the
@@ -30,9 +39,10 @@ import TobKit
  daemon backend needs `--name` (daemon sessions are addressed by name) and
  `--bg` (it reports state instead of watching an exit).
 
- XP (q-14-2 step 4): `task run` and `task stop` pay (`usage:task-run:<hash>`
- keyed off the command, `usage:task-stop:<target>`); the reads, the wait and
- `rm` never pay (TOB-10).
+ XP (q-14-2 step 4, REVIEW-q142 F3): `task run`, `task stop` and `task rm`
+ pay (`usage:task-run:<hash>` keyed off the command, `usage:task-stop:<target>`,
+ `usage:task-rm:<target>` — rm removes state, like `agent rm`, so it pays
+ too); the reads and the wait never pay (TOB-10).
  */
 struct TaskCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
@@ -154,28 +164,94 @@ struct TaskRun: AsyncParsableCommand {
                 guard bg else { throw TaskRefusal.daemonForeground }
             }
             let cwdURL = cwd.map { URL(fileURLWithPath: $0) } ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            // One writer per checkout (REQ-core-56), the harness run's own
-            // guard: refuse a checkout another live agent already holds. The
-            // record is released when the run ends.
+            try Self.claimWriterGuard(cwdURL: cwdURL, backend: backend, environment: env)
+            let result: TaskLaunchResult
             do {
-                try GitWriterGuard.claim(cwd: cwdURL, environment: env)
-            } catch let error as GitWriterGuard.GuardError {
-                FileHandle.standardError.write(Data("task run refused: \(error)\n".utf8))
-                throw ExitCode(1)
+                result = try await Self.launch(
+                    backend: backend,
+                    commandText: commandText,
+                    cwdURL: cwdURL,
+                    name: name?.trimmingCharacters(in: .whitespaces),
+                    bg: bg,
+                    rm: rm,
+                    timeout: timeout
+                )
+            } catch {
+                GitWriterGuard.release(cwd: cwdURL, environment: env)
+                throw error
             }
-            defer { GitWriterGuard.release(cwd: cwdURL, environment: env) }
-            try await Self.launch(
-                backend: backend,
-                commandText: commandText,
-                cwdURL: cwdURL,
-                name: name?.trimmingCharacters(in: .whitespaces),
-                bg: bg,
-                rm: rm,
-                timeout: timeout
-            )
+            try Self.disposeWriterHold(result: result, cwdURL: cwdURL, environment: env)
         } catch let refusal as TaskRefusal {
             FileHandle.standardError.write(Data("task run refused: \(refusal)\n".utf8))
             throw ExitCode(1)
+        }
+    }
+
+    /// One writer per checkout (REQ-core-56), the harness run's own guard —
+    /// and the session hold F1 adds on top: a settled session hold is pruned
+    /// first (the backend answers liveness), then the pid record is claimed,
+    /// then a LIVE session hold refuses the run (the check rides after the
+    /// claim so a concurrent foreground claimant can never slip between the
+    /// two records).
+    static func claimWriterGuard(cwdURL: URL, backend: TaskBackendResolution.Backend, environment: [String: String]) throws {
+        pruneSettledSessionHolds(cwdURL: cwdURL, backend: backend, environment: environment)
+        do {
+            try GitWriterGuard.claim(cwd: cwdURL, environment: environment)
+        } catch let error as GitWriterGuard.GuardError {
+            FileHandle.standardError.write(Data("task run refused: \(error)\n".utf8))
+            throw ExitCode(1)
+        }
+        if let holder = GitWriterGuard.sessionHolders(cwd: cwdURL, environment: environment).first {
+            GitWriterGuard.release(cwd: cwdURL, environment: environment)
+            FileHandle.standardError.write(Data("task run refused: \(GitWriterGuard.GuardError.heldBySession(holder, checkout: cwdURL.path))\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+
+    /// The hold's life follows the task, not this process (F1): a settled
+    /// foreground run releases the record; a backgrounded task — or a
+    /// foreground one whose wait bound fired, the task still running —
+    /// relabels it onto the session so the checkout stays held until the
+    /// session settles or exits (then 124, hc's own convention).
+    static func disposeWriterHold(result: TaskLaunchResult, cwdURL: URL, environment: [String: String]) throws {
+        switch result {
+        case .backgrounded(let label), .stillRunning(let label):
+            do {
+                try GitWriterGuard.relabel(cwd: cwdURL, environment: environment, session: label)
+            } catch {
+                // Honest degradation: the task is already spawned and must
+                // not be failed by a record-write problem, but the lost
+                // hold is said once on stderr.
+                FileHandle.standardError.write(Data("task run: could not record the writer hold for \(label): \(error) — the checkout stays unguarded until the session ends\n".utf8))
+                GitWriterGuard.release(cwd: cwdURL, environment: environment)
+            }
+            if case .stillRunning = result { throw ExitCode(124) }
+        case .settled(let code):
+            GitWriterGuard.release(cwd: cwdURL, environment: environment)
+            // The settled run's own exit code passes through (scripting sees
+            // the real code, hc exec's own convention).
+            if code != 0 { throw ExitCode(code) }
+        }
+    }
+
+    /// Prune the checkout's session holds whose session has settled or exited
+    /// (F1): the backend's live terminal list answers the liveness. When the
+    /// backend cannot be asked, nothing is pruned — the hold check below then
+    /// refuses fail closed instead of guessing the session is gone.
+    static func pruneSettledSessionHolds(cwdURL: URL, backend: TaskBackendResolution.Backend, environment: [String: String]) {
+        let holders = GitWriterGuard.sessionHolders(cwd: cwdURL, environment: environment)
+        guard !holders.isEmpty else { return }
+        let refs: [SessionRef]?
+        switch backend {
+        case .herdr(let harness): refs = try? harness.ls()
+        case .runeDaemon(let proxy): refs = try? proxy.ls()
+        }
+        guard let refs else { return }
+        let liveLabels = Set(refs.filter { $0.state.lowercased() == "live" }.flatMap { ref -> [String] in
+            [ref.address] + (ref.name.map { [$0] } ?? [])
+        })
+        for holder in holders where !liveLabels.contains(holder.session) {
+            GitWriterGuard.pruneSession(cwd: cwdURL, environment: environment, session: holder.session)
         }
     }
 
@@ -203,9 +279,18 @@ struct TaskRun: AsyncParsableCommand {
         }
     }
 
-    /// The spawn through the trait plus the report/wait leg. The plain command
-    /// run carries no template: the launch settles `.noTurn` and the
+    /// The spawn through the trait plus the report/wait leg, and what the
+    /// caller must do with the checkout hold (F1): a backgrounded task — or a
+    /// foreground one whose wait bound fired, the task still running — keeps
+    /// the hold under the session label; a settled run releases it. The plain
+    /// command run carries no template: the launch settles `.noTurn` and the
     /// foreground waits the SESSION (`hc wait`), not a launch turn.
+    enum TaskLaunchResult {
+        case backgrounded(label: String)
+        case stillRunning(label: String)
+        case settled(exitCode: Int32)
+    }
+
     static func launch(
         backend: TaskBackendResolution.Backend,
         commandText: String,
@@ -214,23 +299,39 @@ struct TaskRun: AsyncParsableCommand {
         bg: Bool,
         rm: Bool,
         timeout: Double?
-    ) async throws {
+    ) async throws -> TaskLaunchResult {
         switch backend {
         case .herdr(let harness):
             let options = HarnessSpawnOptions(background: true, timeout: timeout, sessionTag: name, rm: rm)
             let (sessionID, _) = try await AgentCommandHarness.offCooperativePool {
                 try harness.spawn(name: name, task: commandText, cwd: cwdURL, options: options)
             }
+            let label = name ?? sessionID
             guard !bg else {
-                let label = name ?? sessionID
                 print("\(label) started (\(sessionID))")
                 print("read: tob task read \(label) · wait: tob task wait \(label) · stop: tob task stop \(label)")
-                return
+                return .backgrounded(label: label)
             }
             let probe = try await AgentCommandHarness.offCooperativePool {
                 try harness.waitIdle(sessionID, timeout: timeout)
             }
-            try Self.reportSettled(harness: harness, sessionID: sessionID, label: name ?? sessionID, probe: probe, timeout: timeout)
+            guard probe.ended else {
+                let bound = timeout.map { "after \(Int($0))s" } ?? "within hc's wait bound"
+                print("task \(label) still running \(bound) — wait again: tob task wait \(label), stop it: tob task stop \(label)")
+                return .stillRunning(label: label)
+            }
+            if let transcript = try? harness.read(sessionID), !transcript.text.isEmpty {
+                AgentRead.printTranscript(transcript.text)
+            }
+            let code = Self.exitPolicy(exitCode: probe.exitCode, outcome: probe.outcome)
+            if code != 0 {
+                if let exitCode = probe.exitCode, exitCode > 0 {
+                    print("task \(label) exited with code \(exitCode)")
+                } else {
+                    print("task \(label): \(Self.settleStory(outcome: probe.outcome))")
+                }
+            }
+            return .settled(exitCode: code)
         case .runeDaemon(let proxy):
             let options = HarnessSpawnOptions(background: true, timeout: timeout, sessionTag: name)
             let (sessionID, _) = try await AgentCommandHarness.offCooperativePool {
@@ -238,31 +339,8 @@ struct TaskRun: AsyncParsableCommand {
             }
             print("\(sessionID) started (daemon rune)")
             print("state: tob daemon rune status · stop: tob task stop \(sessionID)")
+            return .backgrounded(label: name ?? sessionID)
         }
-    }
-
-    /// The foreground settle report: the command's own exit code passes
-    /// through (scripting sees the real code, hc exec's own convention), 124
-    /// is the honest "still running" (hc's convention — the task is alive to
-    /// wait on again), and the command's output rides with the report.
-    static func reportSettled(harness: HerdrHarness, sessionID: String, label: String, probe: HarnessSessionWait, timeout: Double?) throws {
-        guard probe.ended else {
-            let bound = timeout.map { "after \(Int($0))s" } ?? "within hc's wait bound"
-            print("task \(label) still running \(bound) — wait again: tob task wait \(label), stop it: tob task stop \(label)")
-            throw ExitCode(124)
-        }
-        if let transcript = try? harness.read(sessionID), !transcript.text.isEmpty {
-            AgentRead.printTranscript(transcript.text)
-        }
-        let code = Self.exitPolicy(exitCode: probe.exitCode, outcome: probe.outcome)
-        if code != 0 {
-            if let exitCode = probe.exitCode, exitCode > 0 {
-                print("task \(label) exited with code \(exitCode)")
-            } else {
-                print("task \(label): \(Self.settleStory(outcome: probe.outcome))")
-            }
-        }
-        if code != 0 { throw ExitCode(code) }
     }
 
     /// The settled task's process exit code (pure, so tests pin it): the
@@ -320,6 +398,11 @@ struct TaskRead: AsyncParsableCommand {
         } catch let refusal as TaskRefusal {
             FileHandle.standardError.write(Data("task read: \(refusal)\n".utf8))
             throw ExitCode(1)
+        } catch let error as HarnessError where HarnessError.isNotFound(error) {
+            // F5 (REVIEW-q142): hc's not_found is the likely daily failure (a
+            // typoed name) — a plain TOB-6 line, never the raw JSON blob.
+            FileHandle.standardError.write(Data("task read: no task session named \"\(target)\" — list what exists: tob agents --all\n".utf8))
+            throw ExitCode(1)
         }
     }
 }
@@ -368,6 +451,9 @@ struct TaskWait: AsyncParsableCommand {
         } catch let refusal as TaskRefusal {
             FileHandle.standardError.write(Data("task wait: \(refusal)\n".utf8))
             throw ExitCode(1)
+        } catch let error as HarnessError where HarnessError.isNotFound(error) {
+            FileHandle.standardError.write(Data("task wait: no task session named \"\(target)\" — list what exists: tob agents --all\n".utf8))
+            throw ExitCode(1)
         }
     }
 }
@@ -398,6 +484,9 @@ struct TaskStop: AsyncParsableCommand {
         } catch let refusal as TaskRefusal {
             FileHandle.standardError.write(Data("task stop: \(refusal)\n".utf8))
             throw ExitCode(1)
+        } catch let error as HarnessError where HarnessError.isNotFound(error) {
+            FileHandle.standardError.write(Data("task stop: no task session named \"\(target)\" — list what exists: tob agents --all\n".utf8))
+            throw ExitCode(1)
         }
     }
 }
@@ -405,7 +494,8 @@ struct TaskStop: AsyncParsableCommand {
 // MARK: task rm
 
 /// `tob task rm <target>` — remove a FINISHED task terminal (hc rm); hc
-/// refuses a live one and the refusal passes through (stop it first). Herdr
+/// refuses a live one and the refusal passes through (stop it first). Pays
+/// `usage:task-rm:<target>` (F3: it removes state, like `agent rm`). Herdr
 /// only: daemon-owned rune sessions are reaped by the daemon.
 struct TaskRm: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "rm", abstract: "Remove a finished task terminal (hc rm); a live terminal is refused — stop it first.")
@@ -426,6 +516,9 @@ struct TaskRm: AsyncParsableCommand {
             print("removed \(target)")
         } catch let refusal as TaskRefusal {
             FileHandle.standardError.write(Data("task rm: \(refusal)\n".utf8))
+            throw ExitCode(1)
+        } catch let error as HarnessError where HarnessError.isNotFound(error) {
+            FileHandle.standardError.write(Data("task rm: no task session named \"\(target)\" — list what exists: tob agents --all\n".utf8))
             throw ExitCode(1)
         }
     }

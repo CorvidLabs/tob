@@ -16,7 +16,11 @@
   one-off non-seat command runs (the cargo/test/CI runs) that used to go through the
   raw `hc run` passthrough. `task run` honors the same `[agents] max_live` cap
   (fail closed, refused before the writer guard is claimed) and the same
-  one-writer-per-checkout guard as `tob harness run`; the foreground wait passes the
+  one-writer-per-checkout guard as `tob harness run`: a backgrounded task — or a
+  foreground one whose wait bound fired — holds the checkout under the session's
+  name/address until the session settles or exits, and a second task run into that
+  checkout is refused while the hold is live (a settled hold is pruned by the next
+  run); the foreground wait passes the
   command's own exit code through (124 = still running). Backend: herdr when the
   Herdr install is present, the daemon-owned rune backend when the tob daemon is
   serving (needs `--name` and `--bg`), an honest refusal when neither answers.
@@ -26,7 +30,13 @@
   cap).
 - **Changed (XP)**: `tob harness run` now pays `usage:harness-run:<seat>` (the
   pre-existing pay gap the q-14-1 inventory settled), and the new state-changing verbs
-  pay: `task run` (`usage:task-run:<hash-of-command>`), `task stop`,
-  `agent interrupt`, `agent rm`. The observation reads and waits never pay (TOB-10).
+  pay: `task run` (`usage:task-run:<hash-of-command>`), `task stop`, `task rm`
+  (a removal changes state, like `agent rm`), `agent interrupt`, `agent rm`. The
+  observation reads and waits never pay (TOB-10).
+- **Changed (refusals)**: hc's `not_found` failure on a task or agent-session verb
+  is a plain one-line refusal naming the target and `tob agents --all`, never the raw
+  hc JSON blob; `agents --json` refuses plainly on an encode failure instead of
+  printing `{}`; a session-level wait on an idle terminal answers at once with
+  `.done`, as promised.
 - **Added**: `hc run --rm` pass-through on the harness spawn options (the task
   family's `--rm`; the default keeps every existing launch byte-identical).

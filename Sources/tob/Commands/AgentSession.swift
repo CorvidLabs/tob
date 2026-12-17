@@ -16,8 +16,8 @@ import TobKit
    honest 124 (hc's own convention: the session is still there to wait on).
  - `interrupt`: the stop key — the current turn stops, the session keeps
    running (`tob agent <name> stop` remains the blunt teardown).
- - `rm`: the finished terminal(s) of the seat; a live one is stopped first,
-   never removed.
+ - `rm`: the finished terminal(s) of the seat; a live one is refused — stop
+   it first, the verb never stops a session to remove it.
 
  Reads and waits never pay XP (TOB-10); interrupt and rm do (they change
  state, like `agent stop`). The rune backend has no cross-process turn wait
@@ -93,6 +93,11 @@ struct AgentRead: AsyncParsableCommand {
         } catch let refusal as AgentSessionRefusal {
             FileHandle.standardError.write(Data("agent read: \(refusal)\n".utf8))
             throw ExitCode(1)
+        } catch let error as HarnessError where HarnessError.isNotFound(error) {
+            // F5 (REVIEW-q142): the addressed terminal vanished between the
+            // ls and the read — a plain line, never the raw hc JSON blob.
+            FileHandle.standardError.write(Data("agent read: the session terminal is gone (hc not_found) — list what exists: tob agents --all\n".utf8))
+            throw ExitCode(1)
         }
     }
 
@@ -146,6 +151,9 @@ struct AgentWait: AsyncParsableCommand {
             try Self.settleReport(address: live.address, seatName: seat.name, probe: probe, wait: wait)
         } catch let refusal as AgentSessionRefusal {
             FileHandle.standardError.write(Data("agent wait: \(refusal)\n".utf8))
+            throw ExitCode(1)
+        } catch let error as HarnessError where HarnessError.isNotFound(error) {
+            FileHandle.standardError.write(Data("agent wait: the session terminal is gone (hc not_found) — list what exists: tob agents --all\n".utf8))
             throw ExitCode(1)
         }
     }
@@ -204,15 +212,19 @@ struct AgentInterrupt: AsyncParsableCommand {
         } catch let refusal as AgentSessionRefusal {
             FileHandle.standardError.write(Data("agent interrupt: \(refusal)\n".utf8))
             throw ExitCode(1)
+        } catch let error as HarnessError where HarnessError.isNotFound(error) {
+            FileHandle.standardError.write(Data("agent interrupt: the session terminal is gone (hc not_found) — list what exists: tob agents --all\n".utf8))
+            throw ExitCode(1)
         }
     }
 }
 
 /// `tob agent <name> rm` — remove the seat's FINISHED session terminal(s)
-/// (hc rm): the cleanup hygiene after `agent stop`. A live session is stopped
-/// first, never removed. Pays `usage:agent-rm:<seat>`.
+/// (hc rm): the cleanup hygiene after `agent stop`. A live session is
+/// REFUSED, never removed — stop it first (`tob agent <name> stop`). Pays
+/// `usage:agent-rm:<seat>`.
 struct AgentRm: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "rm", abstract: "Remove the seat's finished session terminal(s) (hc rm); a live session is stopped first, never removed.")
+    static let configuration = CommandConfiguration(commandName: "rm", abstract: "Remove the seat's finished session terminal(s) (hc rm); a live one is refused — stop it first, never removed.")
 
     @ParentCommand var parent: Agent
 
@@ -245,6 +257,9 @@ struct AgentRm: AsyncParsableCommand {
             }
         } catch let refusal as AgentSessionRefusal {
             FileHandle.standardError.write(Data("agent rm: \(refusal)\n".utf8))
+            throw ExitCode(1)
+        } catch let error as HarnessError where HarnessError.isNotFound(error) {
+            FileHandle.standardError.write(Data("agent rm: a session terminal vanished before it could be removed (hc not_found) — list what exists: tob agents --all\n".utf8))
             throw ExitCode(1)
         }
     }

@@ -88,8 +88,10 @@ final class NativeVerbsTests: XCTestCase {
     }
 
     /// The fake `hc`: records every argv line, answers canned JSON per
-    /// `FAKE_HC_MODE` (ok / exit3 / hang / interrupt-still / ls-empty /
-    /// ls-fail). The shapes are the live hc captures of 2026-12-16.
+    /// `FAKE_HC_MODE` (ok / exit3 / hang / idle / notfound / interrupt-still /
+    /// ls-empty / ls-fail / ls-live-build1 / finished-only). The shapes are the
+    /// live hc captures of 2026-12-16 (the idle and not_found shapes are the
+    /// documented hc error/status contract — REVIEW-q142 F4/F5).
     private var fakeHcScript: String {
         """
         #!/bin/bash
@@ -109,6 +111,8 @@ final class NativeVerbsTests: XCTestCase {
               fi
             elif [ "$FAKE_HC_MODE" = "ls-empty" ]; then
               printf '{"terminals":[],"hidden_finished":0}\\n'
+            elif [ "$FAKE_HC_MODE" = "ls-live-build1" ]; then
+              printf '{"terminals":[{"address":"t9f","state":"live","name":"build1","template":null}],"hidden_finished":0}\\n'
             else
               printf '{"terminals":[{"address":"t9f","state":"live","name":"tob-flint","template":null}],"hidden_finished":0}\\n'
             fi
@@ -123,10 +127,14 @@ final class NativeVerbsTests: XCTestCase {
             case "$FAKE_HC_MODE" in
               exit3) printf '{"children":[],"ended":true,"exit_code":3,"reason":"exit","status":null,"turn":3}\\n' ;;
               hang) printf '{"children":[],"ended":false,"exit_code":null,"reason":"timeout","status":null,"turn":3}\\n' ;;
+              idle) printf '{"children":[],"ended":true,"exit_code":null,"reason":"status","status":"idle","turn":3}\\n' ;;
+              notfound) echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3 ;;
               *) printf '{"children":[],"ended":true,"exit_code":0,"reason":"exit","status":null,"turn":3}\\n' ;;
             esac
             ;;
-          read) printf '{"complete":true,"how":"screen","text":"PASS — all fixes verified.","why":null}\\n' ;;
+          read)
+            if [ "$FAKE_HC_MODE" = "notfound" ]; then echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3; fi
+            printf '{"complete":true,"how":"screen","text":"PASS — all fixes verified.","why":null}\\n' ;;
           get) printf '{"address":"t9f","state":"done","status":{"state":"done"},"name":"tob-flint","template":null,"turn":3}\\n' ;;
           interrupt)
             if [ "$FAKE_HC_MODE" = "interrupt-still" ]; then
@@ -135,8 +143,12 @@ final class NativeVerbsTests: XCTestCase {
               printf '{"outcome":"stopped","key":"esc"}\\n'
             fi
             ;;
-          rm) printf '{"removed":"t9f"}\\n' ;;
-          kill) printf '{"stopped":true}\\n' ;;
+          rm)
+            if [ "$FAKE_HC_MODE" = "notfound" ]; then echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3; fi
+            printf '{"removed":"t9f"}\\n' ;;
+          kill)
+            if [ "$FAKE_HC_MODE" = "notfound" ]; then echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3; fi
+            printf '{"stopped":true}\\n' ;;
           *) printf '{"error":{"kind":"unknown","message":"unknown command"}}' >&2; exit 3 ;;
         esac
         exit 0
@@ -362,7 +374,8 @@ final class NativeVerbsTests: XCTestCase {
 
     func testTaskRunBackgroundSpawnsAndPrintsTheNextSteps() async throws {
         try writeSeats()
-        var command = try TaskRun.parseAsRoot(["--bg", "--name", "build", "echo", "hi"])
+        let checkout = try makeCheckout()
+        var command = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build", "echo", "hi"])
         let captured = await capture { try await runParsed(command) }
         XCTAssertNil(captured.error)
         XCTAssertTrue(captured.stdout.contains("build started (t9f)"), "the session is named: \(captured.stdout)")
@@ -376,7 +389,8 @@ final class NativeVerbsTests: XCTestCase {
     func testTaskRunForegroundWaitsAndPassesTheExitCodeThrough() async throws {
         try writeSeats()
         setMode("exit3")
-        var command = try TaskRun.parseAsRoot(["--name", "build", "cargo", "test"])
+        let checkout = try makeCheckout()
+        var command = try TaskRun.parseAsRoot(["--cwd", checkout.path, "--name", "build", "cargo", "test"])
         let captured = await capture { try await runParsed(command) }
         XCTAssertEqual(captured.exitCode, 3, "the command's own exit code passes through (hc exec's convention)")
         XCTAssertTrue(captured.stdout.contains("PASS — all fixes verified."), "the command's output rides with the report: \(captured.stdout)")
@@ -387,7 +401,8 @@ final class NativeVerbsTests: XCTestCase {
     func testTaskRunForegroundTimeoutIsTheHonest124() async throws {
         try writeSeats()
         setMode("hang")
-        var command = try TaskRun.parseAsRoot(["--timeout", "2", "--name", "build", "cargo", "test"])
+        let checkout = try makeCheckout()
+        var command = try TaskRun.parseAsRoot(["--timeout", "2", "--cwd", checkout.path, "--name", "build", "cargo", "test"])
         let captured = await capture { try await runParsed(command) }
         XCTAssertEqual(captured.exitCode, 124, "the task is still running — hc's own convention")
         XCTAssertTrue(captured.stdout.contains("still running"), "the honest timeout says so: \(captured.stdout)")
@@ -404,7 +419,8 @@ final class NativeVerbsTests: XCTestCase {
 
     func testTaskRunRmFlagRidesThroughToHcRun() async throws {
         try writeSeats()
-        var command = try TaskRun.parseAsRoot(["--bg", "--rm", "--name", "build", "cargo", "test"])
+        let checkout = try makeCheckout()
+        var command = try TaskRun.parseAsRoot(["--bg", "--rm", "--cwd", checkout.path, "--name", "build", "cargo", "test"])
         let captured = await capture { try await runParsed(command) }
         XCTAssertNil(captured.error)
         let runLine = argsLog().components(separatedBy: "\n").first { $0.hasPrefix("run ") } ?? ""
@@ -441,14 +457,17 @@ final class NativeVerbsTests: XCTestCase {
     }
 
     /// A fake daemon rune socket: a python3 responder (the SelfUpdateTests
-    /// precedent) answering every request with one canned status list — the
-    /// wire is newline-delimited JSON. Returns the responder process so the
-    /// test terminates it.
-    private func startFakeDaemon(socketPath: String, sessionsJSON: String) throws -> Process {
+    /// precedent) answering the seam's ops off the request line — `status`
+    /// with the canned status list, `ls` with the canned session wires, `send`
+    /// settling the turn it was given, `wait` answering `.done`, `read` and
+    /// `kill` plainly. The wire is newline-delimited JSON. Returns the
+    /// responder process so the test terminates it.
+    private func startFakeDaemon(socketPath: String, sessionsJSON: String, sessionsWireJSON: String = "[]") throws -> Process {
         let script = """
         import socket, sys, json, os
         path = sys.argv[1]
-        payload = sys.argv[2]
+        statuses = json.loads(sys.argv[2])
+        wires = json.loads(sys.argv[3]) if len(sys.argv) > 3 else []
         os.makedirs(os.path.dirname(path), exist_ok=True)
         try: os.unlink(path)
         except OSError: pass
@@ -461,9 +480,27 @@ final class NativeVerbsTests: XCTestCase {
             except OSError:
                 break
             try:
-                conn.recv(65536)
-                body = json.dumps({"ok": True, "statuses": json.loads(payload)}).encode() + b"\\n"
-                conn.sendall(body)
+                data = conn.recv(65536)
+                try:
+                    req = json.loads(data.decode() or "{}")
+                except ValueError:
+                    req = {}
+                op = req.get("op")
+                if op == "status":
+                    resp = {"ok": True, "statuses": statuses}
+                elif op == "ls":
+                    resp = {"ok": True, "sessions": wires}
+                elif op == "send":
+                    resp = {"ok": True, "session": req.get("session"), "turnSession": req.get("session"), "turnNumber": 1}
+                elif op == "wait":
+                    resp = {"ok": True, "outcome": {"kind": "done"}}
+                elif op == "read":
+                    resp = {"ok": True, "transcriptSession": req.get("session"), "transcriptText": "PASS — all fixes verified.", "transcriptComplete": True, "transcriptHow": "screen"}
+                elif op == "kill":
+                    resp = {"ok": True, "session": req.get("session")}
+                else:
+                    resp = {"ok": True}
+                conn.sendall(json.dumps(resp).encode() + b"\\n")
             except OSError:
                 pass
             finally:
@@ -474,7 +511,7 @@ final class NativeVerbsTests: XCTestCase {
         try script.write(to: scriptURL, atomically: true, encoding: .utf8)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        process.arguments = ["python3", scriptURL.path, socketPath, sessionsJSON]
+        process.arguments = ["python3", scriptURL.path, socketPath, sessionsJSON, sessionsWireJSON]
         try process.run()
         let deadline = Date().addingTimeInterval(10)
         while !FileManager.default.fileExists(atPath: socketPath) {
@@ -485,6 +522,47 @@ final class NativeVerbsTests: XCTestCase {
             usleep(50_000)
         }
         return process
+    }
+
+    /// A real git checkout for the guard tests (the guard probes the git dir).
+    private func makeCheckout() throws -> URL {
+        let checkout = root.appendingPathComponent("checkout-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: checkout, withIntermediateDirectories: true)
+        let initResult = try Shell.run("git", arguments: ["init", "-q"], currentDirectory: checkout,
+                                       environment: ProcessInfo.processInfo.environment, timeout: 15)
+        XCTAssertEqual(initResult.exitCode, 0, "git init failed: \(initResult.standardError)")
+        return checkout
+    }
+
+    /// The checkout's holder-record directory (the guard's rendezvous point).
+    private func holdersDirectory(of checkout: URL) throws -> URL {
+        guard let gitDir = GitWriterGuard.gitDirectory(forCwd: checkout, environment: ProcessInfo.processInfo.environment) else {
+            throw NSError(domain: "NativeVerbsTests", code: 2, userInfo: [NSLocalizedDescriptionKey: "the test checkout has no git dir"])
+        }
+        return gitDir.appendingPathComponent("tob-writers", isDirectory: true)
+    }
+
+    /// Hold the checkout with a foreign live writer: a record naming pid 1
+    /// (always alive, no boot id to prune it) with a foreign cwd.
+    private func holdCheckoutWithAForeignWriter(_ checkout: URL) throws {
+        let holders = try holdersDirectory(of: checkout)
+        try FileManager.default.createDirectory(at: holders, withIntermediateDirectories: true)
+        let record = GitWriterGuard.Holder(pid: 1, cwd: "/some/other/worktree", recordedAt: Date(), bootID: nil)
+        let recordEncoder = JSONEncoder()
+        recordEncoder.dateEncodingStrategy = .iso8601
+        try recordEncoder.encode(record).write(to: holders.appendingPathComponent("1.json"))
+    }
+
+    /// A short /tmp home for the fake daemon socket (the sun_path bound is
+    /// 103 bytes) plus the bound responder; the caller terminates the
+    /// responder and removes the home.
+    private func startDaemonAtShortHome(sessionsJSON: String) throws -> (Process, URL) {
+        let shortHome = URL(fileURLWithPath: "/tmp/nv-\(UUID().uuidString.prefix(8))", isDirectory: true)
+        try FileManager.default.createDirectory(at: shortHome, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        setEnv("HOME", shortHome.path)
+        let socketPath = shortHome.appendingPathComponent(".local/state/tob/daemon-rune.sock").path
+        let responder = try startFakeDaemon(socketPath: socketPath, sessionsJSON: sessionsJSON)
+        return (responder, shortHome)
     }
 
     func testTaskRunFailsClosedWhenTheLiveCountIsUnknown() async throws {
@@ -503,20 +581,9 @@ final class NativeVerbsTests: XCTestCase {
     func testTaskRunRefusesAHeldCheckout() async throws {
         try writeSeats()
         // A real git checkout (the guard probes the git dir) held by another
-        // live writer: a record naming pid 1 (always alive, no boot id to
-        // prune it) with a foreign cwd.
-        let checkout = root.appendingPathComponent("checkout", isDirectory: true)
-        try FileManager.default.createDirectory(at: checkout, withIntermediateDirectories: true)
-        let initResult = try Shell.run("git", arguments: ["init", "-q"], currentDirectory: checkout,
-                                       environment: ProcessInfo.processInfo.environment, timeout: 15)
-        XCTAssertEqual(initResult.exitCode, 0, "git init failed: \(initResult.standardError)")
-        let gitDir = GitWriterGuard.gitDirectory(forCwd: checkout, environment: ProcessInfo.processInfo.environment)!
-        let holders = gitDir.appendingPathComponent("tob-writers", isDirectory: true)
-        try FileManager.default.createDirectory(at: holders, withIntermediateDirectories: true)
-        let record = GitWriterGuard.Holder(pid: 1, cwd: "/some/other/worktree", recordedAt: Date(), bootID: nil)
-        let recordEncoder = JSONEncoder()
-        recordEncoder.dateEncodingStrategy = .iso8601
-        try recordEncoder.encode(record).write(to: holders.appendingPathComponent("1.json"))
+        // live writer.
+        let checkout = try makeCheckout()
+        try holdCheckoutWithAForeignWriter(checkout)
 
         var command = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build", "cargo", "test"])
         let captured = await capture { try await runParsed(command) }
@@ -524,6 +591,62 @@ final class NativeVerbsTests: XCTestCase {
         XCTAssertTrue(captured.stderr.contains("task run refused:"), "the guard refusal wears the family's prefix: \(captured.stderr)")
         XCTAssertTrue(captured.stderr.contains("own worktree"), "the refusal tells the caller the fix: \(captured.stderr)")
         XCTAssertFalse(argsLog().components(separatedBy: "\n").contains { $0.hasPrefix("run ") }, "nothing spawns into a held checkout: \(argsLog())")
+    }
+
+    // MARK: - task run: the session hold (REVIEW-q142 F1)
+
+    func testTwoConcurrentBackgroundTaskRunsIntoOneCheckoutTheSecondRefuses() async throws {
+        try writeSeats()
+        let checkout = try makeCheckout()
+        // The first task spawns in the background and holds the checkout.
+        var first = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build1", "cargo", "test"])
+        let firstCaptured = await capture { try await runParsed(first) }
+        XCTAssertNil(firstCaptured.error, "the first task spawns: \(firstCaptured.error.map { String(describing: $0) } ?? "")")
+        XCTAssertTrue(firstCaptured.stdout.contains("build1 started (t9f)"), firstCaptured.stdout)
+
+        // The hold survives the launcher (F1): it is recorded under the
+        // session's name, and the launcher's pid record is gone — the record
+        // a pid-keyed guard would prune the moment the command returned.
+        let records = (try? FileManager.default.contentsOfDirectory(atPath: holdersDirectory(of: checkout).path)) ?? []
+        XCTAssertTrue(records.contains("session-build1.json"), "the hold is keyed by the session, not the pid: \(records)")
+        XCTAssertFalse(records.contains { $0.hasPrefix("\(ProcessInfo.processInfo.processIdentifier).json") }, "the launcher's pid record is relabelled away: \(records)")
+
+        // The second run into the same checkout: hc ls says build1 is still
+        // live, so the hold stands — refuse, and spawn nothing.
+        setMode("ls-live-build1")
+        var second = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build2", "cargo", "test"])
+        let secondCaptured = await capture { try await runParsed(second) }
+        XCTAssertEqual(secondCaptured.exitCode, 1)
+        XCTAssertTrue(secondCaptured.stderr.contains("task run refused:"), secondCaptured.stderr)
+        XCTAssertTrue(secondCaptured.stderr.contains("held by live task session 'build1'"), "the refusal names the holding session: \(secondCaptured.stderr)")
+        XCTAssertTrue(secondCaptured.stderr.contains("tob task stop"), "the refusal names the teardown that answers: \(secondCaptured.stderr)")
+        let runLines = argsLog().components(separatedBy: "\n").filter { $0.hasPrefix("run ") }
+        XCTAssertEqual(runLines.count, 1, "only the first task spawned: \(argsLog())")
+    }
+
+    func testAForegroundTimeoutHoldsTheCheckoutAndTheNextRunPrunesItOnceTheSessionIsGone() async throws {
+        try writeSeats()
+        let checkout = try makeCheckout()
+        // The wait bound fires: the task is still running, so the hold rides
+        // on the session (F1 — the old code released the record here while
+        // the command kept writing) and the run exits the honest 124.
+        setMode("hang")
+        var first = try TaskRun.parseAsRoot(["--timeout", "2", "--cwd", checkout.path, "--name", "build", "cargo", "test"])
+        let firstCaptured = await capture { try await runParsed(first) }
+        XCTAssertEqual(firstCaptured.exitCode, 124)
+        let holdersPath = try holdersDirectory(of: checkout).path
+        var records = (try? FileManager.default.contentsOfDirectory(atPath: holdersPath)) ?? []
+        XCTAssertTrue(records.contains("session-build.json"), "the still-running task holds the checkout under its session: \(records)")
+
+        // The session settled/exited (hc ls shows nothing live): the next run
+        // into the checkout prunes the settled hold and proceeds.
+        setMode("ls-empty")
+        var second = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build2", "cargo", "test"])
+        let secondCaptured = await capture { try await runParsed(second) }
+        XCTAssertNil(secondCaptured.error, "a settled hold must not refuse the next run: \(secondCaptured.error.map { String(describing: $0) } ?? "")")
+        records = (try? FileManager.default.contentsOfDirectory(atPath: holdersPath)) ?? []
+        XCTAssertFalse(records.contains("session-build.json"), "the settled hold was pruned: \(records)")
+        XCTAssertTrue(records.contains("session-build2.json"), "the new background task holds under its own session: \(records)")
     }
 
     // MARK: - task read / wait / stop / rm
@@ -576,6 +699,10 @@ final class NativeVerbsTests: XCTestCase {
         XCTAssertEqual(Tob.workItem(for: taskRun), Tob.UsageWorkItem(verb: "task-run", target: "cargo test"))
         let taskStop = try TaskStop.parseAsRoot(["build"])
         XCTAssertEqual(Tob.workItem(for: taskStop), Tob.UsageWorkItem(verb: "task-stop", target: "build"))
+        // F3 (REVIEW-q142): task rm removes state like agent rm does — it
+        // pays, and the old no-pay asymmetry is gone.
+        let taskRm = try TaskRm.parseAsRoot(["build"])
+        XCTAssertEqual(Tob.workItem(for: taskRm), Tob.UsageWorkItem(verb: "task-rm", target: "build"))
 
         let harnessRun = try Tob.parseAsRoot(["harness", "run", "flint", "do the thing"])
         XCTAssertEqual(Tob.workItem(for: harnessRun), Tob.UsageWorkItem(verb: "harness-run", target: "flint"),
@@ -585,9 +712,9 @@ final class NativeVerbsTests: XCTestCase {
     func testWorkItemLeavesTheReadsUnpaid() throws {
         XCTAssertNil(Tob.workItem(for: try TaskRead.parseAsRoot(["build"])), "task read never pays")
         XCTAssertNil(Tob.workItem(for: try TaskWait.parseAsRoot(["build"])), "task wait never pays")
-        XCTAssertNil(Tob.workItem(for: try TaskRm.parseAsRoot(["build"])), "task rm never pays (hc rm is cleanup, not a state change the ledger prices)")
         XCTAssertNil(Tob.workItem(for: try Agent.parseAsRoot(["flint", "read"])), "agent read never pays")
         XCTAssertNil(Tob.workItem(for: try Agent.parseAsRoot(["flint", "wait"])), "agent wait never pays")
+        // task rm is NOT here: F3 settled it as a paying removal, like agent rm.
     }
 
     func testUsageKeysForTheNewVerbs() {
@@ -599,6 +726,7 @@ final class NativeVerbsTests: XCTestCase {
         XCTAssertEqual(hashed.count, 12, "the free-text target is the 12-hex short hash: \(runKey)")
         XCTAssertTrue(hashed.allSatisfy { $0.isHexDigit }, "the hash is hex: \(runKey)")
         XCTAssertEqual(Tob.usageWorkItemKey(verb: "task-stop", target: "build"), "usage:task-stop:build")
+        XCTAssertEqual(Tob.usageWorkItemKey(verb: "task-rm", target: "build"), "usage:task-rm:build")
         XCTAssertEqual(Tob.usageWorkItemKey(verb: "agent-interrupt", target: "flint"), "usage:agent-interrupt:flint")
         XCTAssertEqual(Tob.usageWorkItemKey(verb: "agent-rm", target: "flint"), "usage:agent-rm:flint")
         XCTAssertEqual(Tob.usageWorkItemKey(verb: "harness-run", target: "flint"), "usage:harness-run:flint")
@@ -639,5 +767,159 @@ final class NativeVerbsTests: XCTestCase {
         XCTAssertEqual(allObject?["live"] as? Int, 1, "the finished terminal never counts against the cap")
         XCTAssertTrue(allAgents?.contains { ($0["finished"] as? Bool) == true } == true, "the finished row is marked")
         XCTAssertTrue(allAgents?.contains { $0["address"] as? String == "t9g" } == true, "the finished row carries its address")
+    }
+
+    // MARK: - the idle settle (REVIEW-q142 F4)
+
+    /// The documented hc status settle of an idle terminal: ended, no child
+    /// exit, `reason: "status"`, `status: "idle"`. The session-level wait maps
+    /// it to `.done` — "wait until it stops working": an idle session has
+    /// stopped working and answers at once, as the surfaces promise.
+    func testAgentWaitOnAnIdleSessionAnswersDoneAtOnce() async throws {
+        try writeSeats()
+        setMode("idle")
+        var command = try Agent.parseAsRoot(["flint", "wait"])
+        let captured = await capture { try await runParsed(command) }
+        XCTAssertNil(captured.error, "an idle session is a settled answer, never the unobserved exit 2: \(captured.error.map { String(describing: $0) } ?? "")")
+        XCTAssertTrue(captured.stdout.contains("t9f done"), captured.stdout)
+    }
+
+    func testTaskWaitOnAnIdleSessionIsDone() async throws {
+        try writeSeats()
+        setMode("idle")
+        var command = try TaskWait.parseAsRoot(["build"])
+        let captured = await capture { try await runParsed(command) }
+        XCTAssertNil(captured.error, "the task family shares the session-level wait: \(captured.error.map { String(describing: $0) } ?? "")")
+        XCTAssertTrue(captured.stdout.contains("task build done"), captured.stdout)
+    }
+
+    // MARK: - plain refusals for hc not_found (REVIEW-q142 F5)
+
+    func testTaskVerbsMapHcNotFoundToAPlainRefusal() async throws {
+        try writeSeats()
+        setMode("notfound")
+        for (verb, prefix) in [("read", "task read:"), ("wait", "task wait:"), ("stop", "task stop:"), ("rm", "task rm:")] {
+            let command: ParsableCommand
+            switch verb {
+            case "read": command = try TaskRead.parseAsRoot(["typo"])
+            case "wait": command = try TaskWait.parseAsRoot(["typo"])
+            case "stop": command = try TaskStop.parseAsRoot(["typo"])
+            default: command = try TaskRm.parseAsRoot(["typo"])
+            }
+            let captured = await capture { try await runParsed(command) }
+            XCTAssertEqual(captured.exitCode, 1, "\(verb) refuses")
+            XCTAssertTrue(captured.stderr.contains(prefix), captured.stderr)
+            XCTAssertTrue(captured.stderr.contains("no task session named \"typo\""), "\(verb): the plain line names the target: \(captured.stderr)")
+            XCTAssertTrue(captured.stderr.contains("tob agents --all"), "\(verb): the refusal names where to look: \(captured.stderr)")
+            XCTAssertFalse(captured.stderr.contains("exited 3"), "\(verb): no raw harness blob: \(captured.stderr)")
+        }
+    }
+
+    func testAgentReadOnAVanishedTerminalRefusesPlainly() async throws {
+        try writeSeats()
+        setMode("notfound")
+        var command = try Agent.parseAsRoot(["flint", "read"])
+        let captured = await capture { try await runParsed(command) }
+        XCTAssertEqual(captured.exitCode, 1)
+        XCTAssertTrue(captured.stderr.contains("agent read:"), captured.stderr)
+        XCTAssertTrue(captured.stderr.contains("gone (hc not_found)"), captured.stderr)
+        XCTAssertFalse(captured.stderr.contains("exited 3"), "no raw harness blob: \(captured.stderr)")
+    }
+
+    // MARK: - the agents --json honesty seam (REVIEW-q142 F7)
+
+    func testAgentsJsonEncodingFailureIsAPlainRefusalNotAnEmptyObject() throws {
+        XCTAssertThrowsError(try AgentsCommand.utf8Text(from: Data([0xff, 0xfe, 0xfd]))) { error in
+            XCTAssertTrue(String(describing: error).contains("UTF-8"), "the refusal is honest about the failure: \(error)")
+        }
+        XCTAssertEqual(try AgentsCommand.utf8Text(from: Data("{}".utf8)), "{}", "the happy path still prints")
+    }
+
+    // MARK: - cap headroom and ordering (REVIEW-q142 F8)
+
+    func testTaskRunSucceedsWithHeadroomUnderTheCap() async throws {
+        // The cap tests proved refusal only: with headroom (cap 2, one live
+        // daemon session, herdr answering empty) the run proceeds and spawns.
+        try writeSeats(extra: """
+        [agents]
+        max_live = 2
+        """)
+        let (responder, shortHome) = try startDaemonAtShortHome(sessionsJSON: "[{\"name\":\"q14-fake\",\"state\":\"live\",\"idle\":true}]")
+        defer {
+            responder.terminate()
+            try? FileManager.default.removeItem(at: shortHome)
+        }
+        setMode("ls-empty")
+        let checkout = try makeCheckout()
+        var command = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build", "cargo", "test"])
+        let captured = await capture { try await runParsed(command) }
+        XCTAssertNil(captured.error, "the run has headroom and proceeds: \(captured.error.map { String(describing: $0) } ?? "")")
+        XCTAssertTrue(captured.stdout.contains("build started (t9f)"), captured.stdout)
+        XCTAssertTrue(argsLog().components(separatedBy: "\n").contains { $0.hasPrefix("run ") }, "the task spawned: \(argsLog())")
+    }
+
+    func testTaskRunRefusesAtTheCapBeforeTheWriterGuard() async throws {
+        // Both would refuse: the cap fires FIRST (the harness run's own
+        // order), so the refusal names the cap — the held checkout never
+        // gets to speak.
+        try writeSeats(extra: """
+        [agents]
+        max_live = 1
+        """)
+        let (responder, shortHome) = try startDaemonAtShortHome(sessionsJSON: "[{\"name\":\"q14-fake\",\"state\":\"live\",\"idle\":true}]")
+        defer {
+            responder.terminate()
+            try? FileManager.default.removeItem(at: shortHome)
+        }
+        setMode("ls-empty")
+        let checkout = try makeCheckout()
+        try holdCheckoutWithAForeignWriter(checkout)
+        var command = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build", "cargo", "test"])
+        let captured = await capture { try await runParsed(command) }
+        XCTAssertEqual(captured.exitCode, 1)
+        XCTAssertTrue(captured.stderr.contains("live-agent cap reached: 1 of 1"), "the cap refusal names the count: \(captured.stderr)")
+        XCTAssertFalse(captured.stderr.contains("own worktree"), "the cap refuses before the guard ever speaks: \(captured.stderr)")
+        XCTAssertFalse(captured.stderr.contains("held by"), "the guard never speaks at the cap: \(captured.stderr)")
+        XCTAssertFalse(argsLog().components(separatedBy: "\n").contains { $0.hasPrefix("run ") }, "nothing spawns at the cap: \(argsLog())")
+    }
+
+    // MARK: - the rune addressed send, daemon up (REVIEW-q142 F8)
+
+    func testAgentSendAddressOnARuneSeatWithTheDaemonServingLandsTheReport() async throws {
+        try writeSeats()
+        let (responder, shortHome) = try startDaemonAtShortHome(sessionsJSON: "[{\"name\":\"runie-session\",\"state\":\"live\",\"idle\":true}]")
+        defer {
+            responder.terminate()
+            try? FileManager.default.removeItem(at: shortHome)
+        }
+        var command = try Agent.parseAsRoot(["runie", "send", "--address", "t9f", "the report"])
+        let captured = await capture { try await runParsed(command) }
+        XCTAssertNil(captured.error, "the daemon-up addressed send settles: \(captured.error.map { String(describing: $0) } ?? "")")
+        XCTAssertTrue(captured.stdout.contains("t9f done"), "the report lands on the daemon-owned session: \(captured.stdout)")
+    }
+
+    // MARK: - agents --json with both sources answering (REVIEW-q142 F8)
+
+    func testAgentsJsonWithBothSourcesAnswering() async throws {
+        try writeSeats()
+        let (responder, shortHome) = try startDaemonAtShortHome(sessionsJSON: "[{\"name\":\"q14-fake\",\"state\":\"live\",\"idle\":true}]")
+        defer {
+            responder.terminate()
+            try? FileManager.default.removeItem(at: shortHome)
+        }
+        // herdr answers too (the default mode: one live terminal).
+        var command = try AgentsCommand.parseAsRoot(["--json"])
+        let captured = await capture { try await runParsed(command) }
+        XCTAssertNil(captured.error)
+        let object = try JSONSerialization.jsonObject(with: Data(captured.stdout.utf8)) as? [String: Any]
+        XCTAssertNotNil(object, "the JSON surface prints: \(captured.stdout)")
+        XCTAssertEqual(object?["count_known"] as? Bool, true, "both sources answered — the count is known: \(captured.stdout)")
+        XCTAssertEqual(object?["live"] as? Int, 2, "one daemon session + one herdr terminal: \(captured.stdout)")
+        let agents = object?["agents"] as? [[String: Any]]
+        XCTAssertEqual(agents?.count, 2)
+        XCTAssertTrue(agents?.contains { ($0["source"] as? String) == "daemon-rune" && ($0["name"] as? String) == "q14-fake" } == true,
+                      "the daemon row is there: \(captured.stdout)")
+        XCTAssertTrue(agents?.contains { ($0["source"] as? String) == "herdr" && ($0["address"] as? String) == "t9f" } == true,
+                      "the herdr row carries its address: \(captured.stdout)")
     }
 }
