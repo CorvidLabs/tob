@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "tob-grows-the-native-verbs-that-retire-the-raw-hc-passthrough-seat-observation-and-control-the-addressed-report-channel",
   "slug": "tob-grows-the-native-verbs-that-retire-the-raw-hc-passthrough-seat-observation-and-control-the-addressed-report-channel",
   "title": "Tob grows the native verbs that retire the raw hc passthrough: seat observation and control, the addressed report channel, the task family with a session-scoped checkout writer hold, and the XP hooks for them",
   "description": "tob grows the native verbs that retire the raw hc passthrough: seat observation and control, the addressed report channel, the task family with a session-scoped checkout writer hold, and the XP hooks for them",
   "kind": "feature",
-  "state": "draft",
+  "state": "verifying",
+  "canonical_applied": true,
   "base_commit": "5202e95f89e212b6b86bc93b0df5c1e6f765a4d3",
   "created_at": 1797472484,
-  "updated_at": 1797472755,
+  "updated_at": 1797478720,
   "affected_specs": [
     "core"
   ],

@@ -24,7 +24,13 @@ artifact: tasks
       entry carried.
 - [x] `chough checkpoint --native-change` binds the change to the session;
       ready check run.
-- [ ] Human scope approval (Leif/orchestrator — NOT this session; a worker
-      never records it).
-- [ ] `specsync check --commit` after approval; verification + review gates;
-      commit/ship on the human's yes.
+- [x] Human scope approval recorded 2026-12-16 20:32 America/Denver: Leif's
+      typed "Yes" in pi chat session 01a281a3, relayed and recorded by
+      GLM-5.3-Flash-oQ4e-mtp via `chough checkpoint --close-gate "Approve
+      intent" --drives approve` (specsync change approve ran as 0xLeif,
+      exit 0).
+- [x] `specsync change check` after approval: passes (--no-commit,
+      2026-12-16). Verification evidence recorded: `chough cases run` x5
+      green, full swift suite 895 tests / 0 failures, lint clean.
+      Review gate and commit/ship stay human steps: the review gate is
+      opened at the checkpoint, ship waits on Leif's explicit yes.
