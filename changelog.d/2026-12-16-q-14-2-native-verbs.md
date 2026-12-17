@@ -19,8 +19,9 @@
   one-writer-per-checkout guard as `tob harness run`: a backgrounded task — or a
   foreground one whose wait bound fired — holds the checkout under the session's
   name/address until the session settles or exits, and a second task run into that
-  checkout is refused while the hold is live (a settled hold is pruned by the next
-  run); the foreground wait passes the
+  checkout is refused while the hold is live (a hold is pruned only when its
+  session is positively settled — finished, or no longer listed by the backend —
+  a blocked or idle session keeps its hold); the foreground wait passes the
   command's own exit code through (124 = still running). Backend: herdr when the
   Herdr install is present, the daemon-owned rune backend when the tob daemon is
   serving (needs `--name` and `--bg`), an honest refusal when neither answers.
@@ -37,6 +38,9 @@
   is a plain one-line refusal naming the target and `tob agents --all`, never the raw
   hc JSON blob; `agents --json` refuses plainly on an encode failure instead of
   printing `{}`; a session-level wait on an idle terminal answers at once with
-  `.done`, as promised.
+  `.done`, as promised — the mapping keys hc's documented session-wait shape for
+  an idle terminal (`ended: true` with `status: "idle"`); a terminal hc does not
+  report in that shape keeps the honest unsettled answer, so the promise is
+  stated for the documented shape and never weakened.
 - **Added**: `hc run --rm` pass-through on the harness spawn options (the task
   family's `--rm`; the default keeps every existing launch byte-identical).

@@ -88,10 +88,14 @@ final class NativeVerbsTests: XCTestCase {
     }
 
     /// The fake `hc`: records every argv line, answers canned JSON per
-    /// `FAKE_HC_MODE` (ok / exit3 / hang / idle / notfound / interrupt-still /
-    /// ls-empty / ls-fail / ls-live-build1 / finished-only). The shapes are the
+    /// `FAKE_HC_MODE` (ok / exit3 / hang / idle / notfound / wait-fail /
+    /// interrupt-still / ls-empty / ls-fail / ls-live-build1 /
+    /// ls-blocked-build1 / ls-idle-build1 / ls-finished-build1 /
+    /// finished-only / finished-rm-notfound). The shapes are the
     /// live hc captures of 2026-12-16 (the idle and not_found shapes are the
-    /// documented hc error/status contract — REVIEW-q142 F4/F5).
+    /// documented hc error/status contract — REVIEW-q142 F4/F5; the
+    /// blocked/idle/finished ls states are hc's alive-and-settled vocabulary
+    /// — review of d5f64e8, G2).
     private var fakeHcScript: String {
         """
         #!/bin/bash
@@ -104,7 +108,7 @@ final class NativeVerbsTests: XCTestCase {
               exit 2
             fi
             if [[ "$*" == *"--all"* ]]; then
-              if [ "$FAKE_HC_MODE" = "finished-only" ]; then
+              if [ "$FAKE_HC_MODE" = "finished-only" ] || [ "$FAKE_HC_MODE" = "finished-rm-notfound" ]; then
                 printf '{"terminals":[{"address":"t9g","state":"finished","name":"tob-flint","template":null}],"hidden_finished":0}\\n'
               else
                 printf '{"terminals":[{"address":"t9f","state":"live","name":"tob-flint","template":null},{"address":"t9g","state":"finished","name":"tob-flint","template":null}],"hidden_finished":0}\\n'
@@ -113,6 +117,12 @@ final class NativeVerbsTests: XCTestCase {
               printf '{"terminals":[],"hidden_finished":0}\\n'
             elif [ "$FAKE_HC_MODE" = "ls-live-build1" ]; then
               printf '{"terminals":[{"address":"t9f","state":"live","name":"build1","template":null}],"hidden_finished":0}\\n'
+            elif [ "$FAKE_HC_MODE" = "ls-blocked-build1" ]; then
+              printf '{"terminals":[{"address":"t9f","state":"blocked","name":"build1","template":null}],"hidden_finished":0}\\n'
+            elif [ "$FAKE_HC_MODE" = "ls-idle-build1" ]; then
+              printf '{"terminals":[{"address":"t9f","state":"idle","name":"build1","template":null}],"hidden_finished":0}\\n'
+            elif [ "$FAKE_HC_MODE" = "ls-finished-build1" ]; then
+              printf '{"terminals":[{"address":"t9f","state":"finished","name":"build1","template":null}],"hidden_finished":0}\\n'
             else
               printf '{"terminals":[{"address":"t9f","state":"live","name":"tob-flint","template":null}],"hidden_finished":0}\\n'
             fi
@@ -128,6 +138,7 @@ final class NativeVerbsTests: XCTestCase {
               exit3) printf '{"children":[],"ended":true,"exit_code":3,"reason":"exit","status":null,"turn":3}\\n' ;;
               hang) printf '{"children":[],"ended":false,"exit_code":null,"reason":"timeout","status":null,"turn":3}\\n' ;;
               idle) printf '{"children":[],"ended":true,"exit_code":null,"reason":"status","status":"idle","turn":3}\\n' ;;
+              wait-fail) echo '{"error":{"kind":"usage","message":"hc wait failed"}}' >&2; exit 2 ;;
               notfound) echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3 ;;
               *) printf '{"children":[],"ended":true,"exit_code":0,"reason":"exit","status":null,"turn":3}\\n' ;;
             esac
@@ -137,6 +148,7 @@ final class NativeVerbsTests: XCTestCase {
             printf '{"complete":true,"how":"screen","text":"PASS — all fixes verified.","why":null}\\n' ;;
           get) printf '{"address":"t9f","state":"done","status":{"state":"done"},"name":"tob-flint","template":null,"turn":3}\\n' ;;
           interrupt)
+            if [ "$FAKE_HC_MODE" = "notfound" ]; then echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3; fi
             if [ "$FAKE_HC_MODE" = "interrupt-still" ]; then
               printf '{"outcome":"still_working","key":"ctrl+c"}\\n'
             else
@@ -144,7 +156,7 @@ final class NativeVerbsTests: XCTestCase {
             fi
             ;;
           rm)
-            if [ "$FAKE_HC_MODE" = "notfound" ]; then echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3; fi
+            if [ "$FAKE_HC_MODE" = "notfound" ] || [ "$FAKE_HC_MODE" = "finished-rm-notfound" ]; then echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3; fi
             printf '{"removed":"t9f"}\\n' ;;
           kill)
             if [ "$FAKE_HC_MODE" = "notfound" ]; then echo '{"error":{"kind":"not_found","message":"no such terminal","hint":null}}' >&2; exit 3; fi
@@ -649,6 +661,113 @@ final class NativeVerbsTests: XCTestCase {
         XCTAssertTrue(records.contains("session-build2.json"), "the new background task holds under its own session: \(records)")
     }
 
+    // MARK: - hold liveness (review of d5f64e8: G1-G4)
+
+    /// G1: the 6h elapsed-time staleness backstop must not expire a session
+    /// hold — its liveness is the backend's answer, and a long `--bg` task
+    /// outliving the bound is normal. Pid-record expiry is unchanged.
+    func testSessionHoldsDoNotExpireByTheElapsedStalenessBackstop() throws {
+        let checkout = try makeCheckout()
+        let holdersDir = try holdersDirectory(of: checkout)
+        try FileManager.default.createDirectory(at: holdersDir, withIntermediateDirectories: true)
+        let old = Date().addingTimeInterval(-(GitWriterGuard.staleAfter + 3600))
+        let stamp = ISO8601DateFormatter().string(from: old)
+        let sessionRecord: [String: Any] = ["pid": 4242, "cwd": checkout.path, "session": "old-build", "recordedAt": stamp, "bootID": GitWriterGuard.currentBootID()]
+        try JSONSerialization.data(withJSONObject: sessionRecord, options: [.sortedKeys])
+            .write(to: holdersDir.appendingPathComponent("session-old-build.json"))
+        let selfPid = ProcessInfo.processInfo.processIdentifier
+        let pidRecord: [String: Any] = ["pid": Int(selfPid), "cwd": checkout.path, "recordedAt": stamp, "bootID": GitWriterGuard.currentBootID()]
+        try JSONSerialization.data(withJSONObject: pidRecord, options: [.sortedKeys])
+            .write(to: holdersDir.appendingPathComponent("\(selfPid).json"))
+
+        let holders = GitWriterGuard.sessionHolders(cwd: checkout, environment: ProcessInfo.processInfo.environment)
+        XCTAssertEqual(holders.map(\.session), ["old-build"], "G1: a session hold outlives the elapsed-time bound")
+        _ = GitWriterGuard.liveHolders(in: holdersDir, selfPid: selfPid)
+        let records = (try? FileManager.default.contentsOfDirectory(atPath: holdersDir.path)) ?? []
+        XCTAssertTrue(records.contains("session-old-build.json"), "the harness-run path does not expire session holds either: \(records)")
+        XCTAssertFalse(records.contains("\(selfPid).json"), "pid-record expiry is unchanged: \(records)")
+    }
+
+    /// G2: a hold is pruned only when the session is positively settled —
+    /// blocked and idle (hc's alive vocabulary) keep it; a finished session
+    /// is pruned and the next run proceeds.
+    func testPruneKeepsBlockedOrIdleHoldsAndPrunesOnlySettledOnes() async throws {
+        try writeSeats()
+        let checkout = try makeCheckout()
+        setMode("ok")
+        var first = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build1", "cargo", "test"])
+        let firstCaptured = await capture { try await runParsed(first) }
+        XCTAssertNil(firstCaptured.error, "the first task spawns: \(firstCaptured.error.map { String(describing: $0) } ?? "")")
+        let holdersPath = try holdersDirectory(of: checkout).path
+
+        // hc reports the session blocked — alive, not settled: the hold stands.
+        setMode("ls-blocked-build1")
+        var blocked = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build2", "cargo", "test"])
+        let blockedCaptured = await capture { try await runParsed(blocked) }
+        XCTAssertEqual(blockedCaptured.exitCode, 1, "a blocked session's hold keeps refusing")
+        XCTAssertTrue(blockedCaptured.stderr.contains("held by live task session 'build1'"), blockedCaptured.stderr)
+        var records = (try? FileManager.default.contentsOfDirectory(atPath: holdersPath)) ?? []
+        XCTAssertTrue(records.contains("session-build1.json"), "a blocked session's hold is kept: \(records)")
+
+        // idle likewise — hc's alive vocabulary is broader than "live".
+        setMode("ls-idle-build1")
+        var idle = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build3", "cargo", "test"])
+        let idleCaptured = await capture { try await runParsed(idle) }
+        XCTAssertEqual(idleCaptured.exitCode, 1, "an idle session's hold keeps refusing")
+        XCTAssertTrue(idleCaptured.stderr.contains("held by live task session 'build1'"), idleCaptured.stderr)
+
+        // finished: the hold is pruned and the run proceeds.
+        setMode("ls-finished-build1")
+        var settledRun = try TaskRun.parseAsRoot(["--bg", "--cwd", checkout.path, "--name", "build4", "cargo", "test"])
+        let settledCaptured = await capture { try await runParsed(settledRun) }
+        XCTAssertNil(settledCaptured.error, "a finished session's hold is pruned: \(settledCaptured.error.map { String(describing: $0) } ?? "")")
+        records = (try? FileManager.default.contentsOfDirectory(atPath: holdersPath)) ?? []
+        XCTAssertFalse(records.contains("session-build1.json"), "the settled hold was pruned: \(records)")
+        XCTAssertTrue(records.contains("session-build4.json"), "the new task holds under its own session: \(records)")
+        let runLines = argsLog().components(separatedBy: "\n").filter { $0.hasPrefix("run ") }
+        XCTAssertEqual(runLines.count, 2, "only the first and the settled run spawned: \(argsLog())")
+    }
+
+    /// G4: "build.1" and "build_1" slug to the same record name — a prune or
+    /// a relabel for one label must never touch the other session's record.
+    func testSessionRecordSlugCollisionKeepsTheOtherSessionsHold() throws {
+        let checkout = try makeCheckout()
+        let holdersDir = try holdersDirectory(of: checkout)
+        try FileManager.default.createDirectory(at: holdersDir, withIntermediateDirectories: true)
+        XCTAssertEqual(GitWriterGuard.sessionRecordName(session: "build.1"), GitWriterGuard.sessionRecordName(session: "build_1"), "the collision the guard must survive")
+        let record: [String: Any] = ["pid": 4242, "cwd": checkout.path, "session": "build_1", "recordedAt": ISO8601DateFormatter().string(from: Date()), "bootID": GitWriterGuard.currentBootID()]
+        try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
+            .write(to: holdersDir.appendingPathComponent("session-build_1.json"))
+        let env = ProcessInfo.processInfo.environment
+        // Pruning the OTHER label's slug keeps the record:
+        XCTAssertFalse(GitWriterGuard.pruneSession(cwd: checkout, environment: env, session: "build.1"), "a colliding record names another session — kept")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: holdersDir.appendingPathComponent("session-build_1.json").path))
+        // Relabelling onto a slug another session owns refuses:
+        XCTAssertThrowsError(try GitWriterGuard.relabel(cwd: checkout, environment: env, session: "build.1")) { error in
+            guard case GitWriterGuard.GuardError.sessionRecordCollision = error else {
+                return XCTFail("the collision refusal: \(error)")
+            }
+        }
+        XCTAssertEqual(GitWriterGuard.sessionHolders(cwd: checkout, environment: env).map(\.session), ["build_1"], "the other session's hold is untouched")
+        // Pruning the OWNING label still works:
+        XCTAssertTrue(GitWriterGuard.pruneSession(cwd: checkout, environment: env, session: "build_1"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: holdersDir.appendingPathComponent("session-build_1.json").path))
+    }
+
+    /// G3: a spawn that succeeded is never left unheld — when the wait leg
+    /// fails after the spawn, the session hold stands (the old code released
+    /// the record here while the task kept running).
+    func testSpawnThenWaitFailureKeepsTheSessionHold() async throws {
+        try writeSeats()
+        let checkout = try makeCheckout()
+        setMode("wait-fail")
+        var command = try TaskRun.parseAsRoot(["--cwd", checkout.path, "--name", "holdbuild", "cargo", "test"])
+        let captured = await capture { try await runParsed(command) }
+        XCTAssertNotNil(captured.error, "the wait failure is honest, not swallowed")
+        let records = (try? FileManager.default.contentsOfDirectory(atPath: holdersDirectory(of: checkout).path)) ?? []
+        XCTAssertTrue(records.contains("session-holdbuild.json"), "the spawned task's hold survives the failed wait leg: \(records)")
+    }
+
     // MARK: - task read / wait / stop / rm
 
     func testTaskObservationAndControlVerbsRouteThroughTheTrait() async throws {
@@ -824,6 +943,37 @@ final class NativeVerbsTests: XCTestCase {
         XCTAssertTrue(captured.stderr.contains("agent read:"), captured.stderr)
         XCTAssertTrue(captured.stderr.contains("gone (hc not_found)"), captured.stderr)
         XCTAssertFalse(captured.stderr.contains("exited 3"), "no raw harness blob: \(captured.stderr)")
+    }
+
+    /// G5 (review of d5f64e8): the not_found mapping covers the whole
+    /// session-verb family, not just `agent read` — wait, interrupt and rm
+    /// share the catch pattern and refuse plainly the same way.
+    func testAgentSessionVerbsMapHcNotFoundToAPlainRefusal() async throws {
+        try writeSeats()
+        setMode("notfound")
+        for (verb, prefix) in [("wait", "agent wait:"), ("interrupt", "agent interrupt:")] {
+            let command: ParsableCommand
+            switch verb {
+            case "wait": command = try Agent.parseAsRoot(["flint", "wait"])
+            default: command = try Agent.parseAsRoot(["flint", "interrupt"])
+            }
+            let captured = await capture { try await runParsed(command) }
+            XCTAssertEqual(captured.exitCode, 1, "\(verb) refuses")
+            XCTAssertTrue(captured.stderr.contains(prefix), captured.stderr)
+            XCTAssertTrue(captured.stderr.contains("hc not_found"), "\(verb): the plain line says what happened: \(captured.stderr)")
+            XCTAssertTrue(captured.stderr.contains("tob agents --all"), "\(verb): the refusal names where to look: \(captured.stderr)")
+            XCTAssertFalse(captured.stderr.contains("exited 3"), "\(verb): no raw harness blob: \(captured.stderr)")
+        }
+        // rm: the seat's terminal lists as finished, then hc rm answers
+        // not_found — the terminal vanished between listing and removing.
+        setMode("finished-rm-notfound")
+        var rm = try Agent.parseAsRoot(["flint", "rm"])
+        let rmCaptured = await capture { try await runParsed(rm) }
+        XCTAssertEqual(rmCaptured.exitCode, 1, "rm refuses")
+        XCTAssertTrue(rmCaptured.stderr.contains("agent rm:"), rmCaptured.stderr)
+        XCTAssertTrue(rmCaptured.stderr.contains("hc not_found"), rmCaptured.stderr)
+        XCTAssertTrue(rmCaptured.stderr.contains("tob agents --all"), rmCaptured.stderr)
+        XCTAssertFalse(rmCaptured.stderr.contains("exited 3"), "no raw harness blob: \(rmCaptured.stderr)")
     }
 
     // MARK: - the agents --json honesty seam (REVIEW-q142 F7)

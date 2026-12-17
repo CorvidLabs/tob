@@ -18,12 +18,14 @@ import TobKit
  foreground run holds the checkout for the run's duration; a `--bg` run, and
  a foreground run whose wait bound fired (124, the task is still alive to
  wait on again), hold the checkout under the session's name/address until the
- session settles or exits. A second task run into that checkout is refused
- while the hold is live, and a settled hold is pruned by the next task run
- into the checkout (the backend answers the session's liveness). Known limit:
- `tob harness run` claims the same pid-keyed guard but does not consult task
- session holds, and the cap's check-then-spawn race is the pre-existing
- harness-run pattern.
+ session settles or exits. The hold rides onto the session the moment the
+ spawn succeeds (G3, review of d5f64e8), so a spawn that succeeded is never
+ left unheld. A second task run into that checkout is refused while the hold
+ is live, and the next task run into the checkout prunes only a POSITIVELY
+ settled session's hold — a blocked or idle one keeps it (G2); the backend
+ answers the session's liveness. Known limit: `tob harness run` claims the
+ same pid-keyed guard but does not consult task session holds, and the cap's
+ check-then-spawn race is the pre-existing harness-run pattern.
 
  - `run`: spawn the command session; `--bg` comes back at once, the foreground
    waits for the command's exit and passes its exit code through (124 = the
@@ -174,9 +176,16 @@ struct TaskRun: AsyncParsableCommand {
                     name: name?.trimmingCharacters(in: .whitespaces),
                     bg: bg,
                     rm: rm,
-                    timeout: timeout
+                    timeout: timeout,
+                    environment: env
                 )
             } catch {
+                // G3 (review of d5f64e8): launch moves the hold onto the
+                // session record the moment the spawn succeeds, so by the
+                // time a post-spawn error reaches here the pid record is
+                // already gone and this release is a no-op — the session
+                // hold survives. A failure before the spawn (or before the
+                // relabel) leaves the pid record, which this releases.
                 GitWriterGuard.release(cwd: cwdURL, environment: env)
                 throw error
             }
@@ -208,25 +217,18 @@ struct TaskRun: AsyncParsableCommand {
         }
     }
 
-    /// The hold's life follows the task, not this process (F1): a settled
-    /// foreground run releases the record; a backgrounded task — or a
-    /// foreground one whose wait bound fired, the task still running —
-    /// relabels it onto the session so the checkout stays held until the
-    /// session settles or exits (then 124, hc's own convention).
+    /// The hold's life follows the task, not this process (F1, G3): launch
+    /// already moved the record onto the session the moment the spawn
+    /// succeeded, so a backgrounded task — or a foreground one whose wait
+    /// bound fired — needs nothing recorded here (then the honest 124, hc's
+    /// own convention: the task keeps running, held), and a settled run drops
+    /// the session record and passes the run's own exit code through.
     static func disposeWriterHold(result: TaskLaunchResult, cwdURL: URL, environment: [String: String]) throws {
         switch result {
-        case .backgrounded(let label), .stillRunning(let label):
-            do {
-                try GitWriterGuard.relabel(cwd: cwdURL, environment: environment, session: label)
-            } catch {
-                // Honest degradation: the task is already spawned and must
-                // not be failed by a record-write problem, but the lost
-                // hold is said once on stderr.
-                FileHandle.standardError.write(Data("task run: could not record the writer hold for \(label): \(error) — the checkout stays unguarded until the session ends\n".utf8))
-                GitWriterGuard.release(cwd: cwdURL, environment: environment)
-            }
+        case .backgrounded, .stillRunning:
             if case .stillRunning = result { throw ExitCode(124) }
-        case .settled(let code):
+        case .settled(let label, let code):
+            GitWriterGuard.pruneSession(cwd: cwdURL, environment: environment, session: label)
             GitWriterGuard.release(cwd: cwdURL, environment: environment)
             // The settled run's own exit code passes through (scripting sees
             // the real code, hc exec's own convention).
@@ -234,10 +236,44 @@ struct TaskRun: AsyncParsableCommand {
         }
     }
 
-    /// Prune the checkout's session holds whose session has settled or exited
-    /// (F1): the backend's live terminal list answers the liveness. When the
-    /// backend cannot be asked, nothing is pruned — the hold check below then
-    /// refuses fail closed instead of guessing the session is gone.
+    /// G3 (review of d5f64e8): the hold rides onto the session the moment
+    /// the spawn succeeds — before any leg that can throw — so a spawn that
+    /// succeeded is never left unheld. A record-write failure rolls the
+    /// spawn back (best-effort kill; a failed kill is said, not hidden),
+    /// releases the pid record and refuses plainly.
+    static func recordHoldOrRollbackSpawn(
+        label: String,
+        killSession: @escaping @Sendable () throws -> Void,
+        cwdURL: URL,
+        environment: [String: String]
+    ) async throws {
+        do {
+            try GitWriterGuard.relabel(cwd: cwdURL, environment: environment, session: label)
+        } catch {
+            do {
+                _ = try await AgentCommandHarness.offCooperativePool(killSession)
+            } catch {
+                FileHandle.standardError.write(Data("task run: could not roll back the spawned task \(label) after its writer hold failed (\(error)) — the checkout may be unheld while \(label) runs; stop it: tob task stop \(label)\n".utf8))
+            }
+            GitWriterGuard.release(cwd: cwdURL, environment: environment)
+            FileHandle.standardError.write(Data("task run: spawned \(label) but could not record its writer hold (\(error)) — the spawn was rolled back so the checkout is never left unheld; free the record write and run again\n".utf8))
+            throw ExitCode(1)
+        }
+    }
+
+    /// Prune the checkout's session holds whose session has settled or
+    /// exited (F1): the backend's live terminal list answers the liveness.
+    /// G2 (review of d5f64e8): a hold is pruned ONLY when the session is
+    /// positively settled — a ref whose state is in the known settled set
+    /// (finished/done/exited), or one the backend no longer lists at all
+    /// (the terminal is gone: bare `hc ls` hides finished terminals, and
+    /// `hc rm` removes them). Every other state hc can report — live,
+    /// blocked, idle, working, anything unknown — KEEPS the hold: hc's alive
+    /// vocabulary is broader than "live", and pruning a hold whose session
+    /// still runs lets a second writer into a checkout it is still writing
+    /// (fail closed). When the backend cannot be asked, nothing is pruned —
+    /// the hold check then refuses fail closed instead of guessing the
+    /// session is gone.
     static func pruneSettledSessionHolds(cwdURL: URL, backend: TaskBackendResolution.Backend, environment: [String: String]) {
         let holders = GitWriterGuard.sessionHolders(cwd: cwdURL, environment: environment)
         guard !holders.isEmpty else { return }
@@ -247,10 +283,12 @@ struct TaskRun: AsyncParsableCommand {
         case .runeDaemon(let proxy): refs = try? proxy.ls()
         }
         guard let refs else { return }
-        let liveLabels = Set(refs.filter { $0.state.lowercased() == "live" }.flatMap { ref -> [String] in
-            [ref.address] + (ref.name.map { [$0] } ?? [])
-        })
-        for holder in holders where !liveLabels.contains(holder.session) {
+        let settledStates: Set<String> = ["finished", "done", "exited"]
+        for holder in holders {
+            if let ref = refs.first(where: { $0.address == holder.session || $0.name == holder.session }),
+               !settledStates.contains(ref.state.lowercased()) {
+                continue // found and NOT settled: the session is alive — keep the hold
+            }
             GitWriterGuard.pruneSession(cwd: cwdURL, environment: environment, session: holder.session)
         }
     }
@@ -288,7 +326,7 @@ struct TaskRun: AsyncParsableCommand {
     enum TaskLaunchResult {
         case backgrounded(label: String)
         case stillRunning(label: String)
-        case settled(exitCode: Int32)
+        case settled(label: String, exitCode: Int32)
     }
 
     static func launch(
@@ -298,7 +336,8 @@ struct TaskRun: AsyncParsableCommand {
         name: String?,
         bg: Bool,
         rm: Bool,
-        timeout: Double?
+        timeout: Double?,
+        environment: [String: String]
     ) async throws -> TaskLaunchResult {
         switch backend {
         case .herdr(let harness):
@@ -307,6 +346,15 @@ struct TaskRun: AsyncParsableCommand {
                 try harness.spawn(name: name, task: commandText, cwd: cwdURL, options: options)
             }
             let label = name ?? sessionID
+            // G3 (review of d5f64e8): the hold rides onto the session the
+            // moment the spawn succeeds — before the wait leg below, which
+            // can throw — so a spawn that succeeded is never left unheld.
+            try await Self.recordHoldOrRollbackSpawn(
+                label: label,
+                killSession: { try harness.kill(sessionID) },
+                cwdURL: cwdURL,
+                environment: environment
+            )
             guard !bg else {
                 print("\(label) started (\(sessionID))")
                 print("read: tob task read \(label) · wait: tob task wait \(label) · stop: tob task stop \(label)")
@@ -331,12 +379,20 @@ struct TaskRun: AsyncParsableCommand {
                     print("task \(label): \(Self.settleStory(outcome: probe.outcome))")
                 }
             }
-            return .settled(exitCode: code)
+            return .settled(label: label, exitCode: code)
         case .runeDaemon(let proxy):
             let options = HarnessSpawnOptions(background: true, timeout: timeout, sessionTag: name)
             let (sessionID, _) = try await AgentCommandHarness.offCooperativePool {
                 try proxy.spawn(name: name, task: commandText, cwd: cwdURL, options: options)
             }
+            // G3: the hold rides onto the session the moment the spawn
+            // succeeds (the daemon backend always backgrounds).
+            try await Self.recordHoldOrRollbackSpawn(
+                label: name ?? sessionID,
+                killSession: { try proxy.kill(sessionID) },
+                cwdURL: cwdURL,
+                environment: environment
+            )
             print("\(sessionID) started (daemon rune)")
             print("state: tob daemon rune status · stop: tob task stop \(sessionID)")
             return .backgrounded(label: name ?? sessionID)

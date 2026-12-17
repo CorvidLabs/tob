@@ -83,6 +83,48 @@
         "REQ-core-63",
         "REQ-core-64"
       ]
+    },
+    {
+      "timestamp": 1797481349,
+      "commit": "c3a97501955309a1dba994b09181e9910ab2d36a",
+      "contract_digest": "a8b34feaeca2c4467fe978d85d6febe35faf0db76c2d41f1a01ae48ac285c331",
+      "execution_digest": "1b9026bd19bdc168e142cad06d3d5f983dd3cbd52aa3ede4eb4491b52a76a967",
+      "workspace_digest": "0bd93e028e4aed59c2d13ad8e6d780f8eeae5059a9d544d2ed923d3e2143219e",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-56",
+        "REQ-core-62",
+        "REQ-core-63",
+        "REQ-core-64"
+      ]
+    },
+    {
+      "timestamp": 1797481369,
+      "commit": "c3a97501955309a1dba994b09181e9910ab2d36a",
+      "contract_digest": "a8b34feaeca2c4467fe978d85d6febe35faf0db76c2d41f1a01ae48ac285c331",
+      "execution_digest": "1b9026bd19bdc168e142cad06d3d5f983dd3cbd52aa3ede4eb4491b52a76a967",
+      "workspace_digest": "0bd93e028e4aed59c2d13ad8e6d780f8eeae5059a9d544d2ed923d3e2143219e",
+      "passed": true,
+      "commands": [
+        {
+          "command": "specsync check --spec core",
+          "success": true,
+          "exit_code": 0
+        }
+      ],
+      "requirement_ids": [
+        "REQ-core-56",
+        "REQ-core-62",
+        "REQ-core-63",
+        "REQ-core-64"
+      ]
     }
   ]
 }
