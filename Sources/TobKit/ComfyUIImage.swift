@@ -82,11 +82,16 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     // live on the CI runner at PR-#114: main parked in waitUntilExit forever).
     let pid = task.processIdentifier
     let deadline = max(timeout, 1)
-    // Signal the pid directly. On Linux, Process.isRunning can be false while
-    // the child is still alive, so a terminate() gated on it never fires and
-    // only the later SIGKILL ends the process.
+    // Signal the pid directly and NEVER touch task.isRunning in the watchdog:
+    // Foundation's isRunning polls waitpid(WNOHANG), which can REAP the child —
+    // and a waitUntilExit that runs after someone else reaped it never gets the
+    // exit notification and parks forever (sampled locally: the drain thread
+    // sat in NSConcreteTask waitUntilExit for minutes while the child was long
+    // gone — the same class wedged the Linux CI exit). An unconditional kill is
+    // safe: signalling a dead or already-reaped pid is a harmless ESRCH, and
+    // the drain thread below stays the single waitUntilExit owner.
     let watchdog = DispatchWorkItem { _ = kill(pid, SIGTERM) }
-    let killHard = DispatchWorkItem { if task.isRunning { kill(pid, SIGKILL) } }
+    let killHard = DispatchWorkItem { _ = kill(pid, SIGKILL) }
     watchdogQueue.asyncAfter(deadline: .now() + .seconds(deadline), execute: watchdog)
     watchdogQueue.asyncAfter(deadline: .now() + .seconds(deadline + 5), execute: killHard)
 

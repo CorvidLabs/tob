@@ -1,7 +1,31 @@
+import Dispatch
 import Foundation
 import XCTest
 import TobKit
 @testable import tob
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+
+/// The watchdog bound flag for `runTob`: fired on the watchdog queue, read
+/// by the test thread after its single waitUntilExit. Locked because two
+/// threads touch it (Swift 6 strict concurrency).
+private final class RunTimeoutFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var fired = false
+    func fire() {
+        lock.lock()
+        fired = true
+        lock.unlock()
+    }
+    var value: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return fired
+    }
+}
 
 /**
  The retired raw `hc` passthrough (TOB-15, q-14-3): `struct Hc` forwarded
@@ -49,24 +73,66 @@ final class HcRetirementTests: XCTestCase {
         task.executableURL = binary
         task.arguments = arguments
         task.environment = env
+        // The child never inherits the suite's stdin; stdout/stderr are the
+        // capture pipes below, so nothing rides the test process's own stdio.
+        task.standardInput = FileHandle.nullDevice
         let outPipe = Pipe()
         let errPipe = Pipe()
         task.standardOutput = outPipe
         task.standardError = errPipe
         try task.run()
-        let deadline = Date().addingTimeInterval(30)
-        while task.isRunning && Date() < deadline {
-            Thread.sleep(forTimeInterval: 0.05)
+        // The 30 s bound is a watchdog kill, NOT an isRunning poll: Foundation's
+        // isRunning polls waitpid(WNOHANG), which can REAP the child, and a
+        // waitUntilExit that runs after someone else reaped it never gets the
+        // exit notification and parks forever (the exit wedge — the same class
+        // as Shell.run's fixed timeout). The watchdog kills the pid
+        // unconditionally at the bound — signalling a dead or already-reaped
+        // pid is a harmless ESRCH — and this thread stays the single
+        // waitUntilExit owner; the pipe reads stay drain-first.
+        let timedOut = RunTimeoutFlag()
+        let pid = task.processIdentifier
+        let watchdog = DispatchWorkItem {
+            timedOut.fire()
+            _ = kill(pid, SIGTERM)
+            DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(5)) {
+                _ = kill(pid, SIGKILL)
+            }
         }
-        if task.isRunning {
-            task.terminate()
-            XCTFail("tob \(arguments.joined(separator: " ")) did not finish within 30s")
-        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(30), execute: watchdog)
         let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
         let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-        task.waitUntilExit()
+        // A raw bounded reap, NOT Foundation's waitUntilExit: its runloop-based
+        // exit event can be MISSED when the child dies just before the call
+        // and the wait then parks forever (sampled live in the NativeVerbs
+        // defer wedge). waitpid polls the kernel's child state: cannot miss,
+        // cannot hang. The status comes from the raw wait status; the
+        // terminationStatus fallback covers a reap by anyone else (ECHILD).
+        var rawStatus: Int32 = 0
+        var reaped = false
+        let reapDeadline = Date().addingTimeInterval(10)
+        while Date() < reapDeadline {
+            let result = waitpid(pid, &rawStatus, WNOHANG)
+            if result == pid { reaped = true; break }
+            if result == -1 && errno != EINTR { break }
+            usleep(20_000)
+        }
+        watchdog.cancel()
+        let status: Int32
+        if reaped {
+            // POSIX wait-status bits (the WIF*/WEXIT* macros are not exposed
+            // to Swift on Darwin): low 7 bits zero = normal exit, code in
+            // bits 8-15; otherwise the child died on the low-7-bit signal.
+            status = (rawStatus & 0x7f) == 0
+                ? (rawStatus >> 8) & 0xff
+                : 128 + (rawStatus & 0x7f)
+        } else {
+            status = task.terminationStatus
+        }
+        if timedOut.value {
+            XCTFail("tob \(arguments.joined(separator: " ")) did not finish within 30s")
+        }
         return TobRun(
-            status: task.terminationStatus,
+            status: status,
             stdout: String(data: outData, encoding: .utf8) ?? "",
             stderr: String(data: errData, encoding: .utf8) ?? ""
         )
