@@ -29,11 +29,22 @@ public struct AgentsLiveAgent: Sendable, Equatable {
     public var name: String
     public var state: String
     public var source: String
+    /// The backend's session address when the source carries one (q-14-2):
+    /// herdr terminals do — the target the observation verbs and JSON
+    /// consumers aim at; daemon-rune statuses name the session, they do not
+    /// address it (nil).
+    public var address: String?
+    /// Whether the row is a FINISHED terminal (q-14-2: only the herdr source
+    /// under `--all` carries finished rows). Finished rows never count against
+    /// the live cap.
+    public var finished: Bool
 
-    public init(name: String, state: String, source: String) {
+    public init(name: String, state: String, source: String, address: String? = nil, finished: Bool = false) {
         self.name = name
         self.state = state
         self.source = source
+        self.address = address
+        self.finished = finished
     }
 }
 
@@ -41,8 +52,11 @@ public struct AgentsLive: Sendable, Equatable {
     public var rune: AgentsLiveSource
     public var herdr: AgentsLiveSource
 
-    /// The total live count across the sources that answered.
-    public var count: Int { rune.agents.count + herdr.agents.count }
+    /// The total LIVE count across the sources that answered: finished rows
+    /// (q-14-2, herdr `--all`) never count against the cap.
+    public var count: Int {
+        rune.agents.filter { !$0.finished }.count + herdr.agents.filter { !$0.finished }.count
+    }
 
     public init(rune: AgentsLiveSource, herdr: AgentsLiveSource) {
         self.rune = rune
@@ -97,10 +111,15 @@ extension AgentsLive {
     /// Gather the live view from both sources (FR-1). Each source degrades
     /// independently: an absent daemon is a plain unavailable note; a missing
     /// or failing `hc` is the same. Neither failure stops the other source.
+    ///
+    /// `all` (q-14-2, `tob agents --all`) adds the herdr source's FINISHED
+    /// terminals (marked `finished`, never counted against the cap); the
+    /// daemon-rune source answers live sessions only either way.
     public static func gather(
         daemonSocket: URL,
         hcPath: String = "hc",
-        environment: [String: String] = ProcessInfo.processInfo.environment
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        all: Bool = false
     ) -> AgentsLive {
         let rune: AgentsLiveSource
         if !DaemonRuneTransport.isAvailable(socketURL: daemonSocket) {
@@ -121,11 +140,17 @@ extension AgentsLive {
         let herdr: AgentsLiveSource
         do {
             let harness = HerdrHarness(client: HcClient(executable: hcPath), environment: environment)
-            let refs = try harness.ls()
+            let refs = all ? try harness.lsAll() : try harness.ls()
             herdr = AgentsLiveSource(
                 available: true,
                 agents: refs.map { ref in
-                    AgentsLiveAgent(name: ref.name ?? ref.address, state: ref.state, source: "herdr")
+                    AgentsLiveAgent(
+                        name: ref.name ?? ref.address,
+                        state: ref.state,
+                        source: "herdr",
+                        address: ref.address,
+                        finished: ref.state.lowercased() == "finished"
+                    )
                 }
             )
         } catch {
@@ -161,5 +186,77 @@ extension AgentsLive {
             lines.append("no cap set ([agents] max_live in the tob config), live \(count)")
         }
         return lines.joined(separator: "\n")
+    }
+
+    /// The pure JSON view behind `tob agents --json` (q-14-2): the cap view
+    /// plus every row the gather answered with — each herdr row carrying its
+    /// session address, finished rows only under `--all` — and each
+    /// unavailable source's honest reason. Snake-case keys, the shape agents
+    /// consume the hc payloads under.
+    public func json(cap: Int?) -> AgentsLiveJSON {
+        var rows: [AgentsLiveAgentJSON] = []
+        for agent in rune.agents {
+            rows.append(AgentsLiveAgentJSON(name: agent.name, state: agent.state, source: agent.source, address: agent.address, finished: agent.finished))
+        }
+        for agent in herdr.agents {
+            rows.append(AgentsLiveAgentJSON(name: agent.name, state: agent.state, source: agent.source, address: agent.address, finished: agent.finished))
+        }
+        var unavailable: [String: String] = [:]
+        if !rune.available { unavailable["daemon-rune"] = rune.reason ?? "unavailable" }
+        if !herdr.available { unavailable["herdr"] = herdr.reason ?? "unavailable" }
+        return AgentsLiveJSON(
+            cap: cap,
+            live: count,
+            headroom: headroom(cap: cap),
+            countKnown: countKnown,
+            agents: rows,
+            unavailable: unavailable
+        )
+    }
+}
+
+/// One agent row in the `tob agents --json` surface (q-14-2).
+public struct AgentsLiveAgentJSON: Sendable, Equatable, Codable {
+    public var name: String
+    public var state: String
+    public var source: String
+    public var address: String?
+    public var finished: Bool
+
+    public init(name: String, state: String, source: String, address: String? = nil, finished: Bool = false) {
+        self.name = name
+        self.state = state
+        self.source = source
+        self.address = address
+        self.finished = finished
+    }
+}
+
+/// The `tob agents --json` document (q-14-2): the cap view, every answered
+/// row with its address, and each unavailable source's reason.
+public struct AgentsLiveJSON: Sendable, Equatable, Codable {
+    public var cap: Int?
+    public var live: Int
+    public var headroom: Int?
+    public var countKnown: Bool
+    public var agents: [AgentsLiveAgentJSON]
+    public var unavailable: [String: String]
+
+    public init(cap: Int?, live: Int, headroom: Int?, countKnown: Bool, agents: [AgentsLiveAgentJSON], unavailable: [String: String]) {
+        self.cap = cap
+        self.live = live
+        self.headroom = headroom
+        self.countKnown = countKnown
+        self.agents = agents
+        self.unavailable = unavailable
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case cap
+        case live
+        case headroom
+        case countKnown = "count_known"
+        case agents
+        case unavailable
     }
 }

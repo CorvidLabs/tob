@@ -63,6 +63,12 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
     public var labels: [String: String]
     /// Herdr template for a template launch; nil for a plain command run.
     public var template: String?
+    /// Remove the terminal right after the program exits (`hc run --rm`,
+    /// q-14-2): a herdr-terminal flag for the task family's command runs.
+    /// Backends without terminal removal (the daemon-owned rune backend)
+    /// refuse it at the command layer; the trait default (false) keeps every
+    /// existing launch byte-identical.
+    public var rm: Bool
 
     /// The session tag this spawn carries into the backend's child environment
     /// (`TOB_SESSION_TAG`): the run-scoped identity of the session the spawn
@@ -88,7 +94,8 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
         labels: [String: String] = [:],
         template: String? = nil,
         runtime: [String]? = nil,
-        sessionTag: String? = nil
+        sessionTag: String? = nil,
+        rm: Bool = false
     ) {
         self.background = background
         self.timeout = timeout
@@ -96,6 +103,7 @@ public struct HarnessSpawnOptions: Sendable, Equatable {
         self.template = template
         self.runtime = runtime
         self.sessionTag = sessionTag
+        self.rm = rm
     }
 }
 

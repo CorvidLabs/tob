@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "tob-grows-the-native-verbs-that-retire-the-raw-hc-passthrough-seat-observation-and-control-the-addressed-report-channel",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "0cfb0ef7ac99bfeb18e39a95a9ed5da9a4404eeb",
+      "contract_digest": "a8b34feaeca2c4467fe978d85d6febe35faf0db76c2d41f1a01ae48ac285c331",
+      "execution_digest": "1b9026bd19bdc168e142cad06d3d5f983dd3cbd52aa3ede4eb4491b52a76a967",
+      "workspace_digest": "10c70069a28acebfee3714bba9ba4a47b158a7943f866ac98a19e4c5b5c11590",
+      "timestamp": 1797483912,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "ok yes continue",
+        "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, Leif's typed reply to the review-gate report, 2026-12-16 22:04 America/Denver",
+        "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
+      }
+    }
+  ]
+}

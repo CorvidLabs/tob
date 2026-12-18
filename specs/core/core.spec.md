@@ -70,6 +70,10 @@ files:
   - Sources/TobKit/XpSources.swift
   - Sources/TobKit/HarnessSessionStore.swift
   - Sources/TobKit/SeatsConfig.swift
+  - Sources/TobKit/GitWriterGuard.swift
+  - Sources/tob/Commands/AgentSession.swift
+  - Sources/tob/Commands/Task.swift
+  - Tests/TobKitTests/NativeVerbsTests.swift
 
 db_tables: []
 depends_on: []

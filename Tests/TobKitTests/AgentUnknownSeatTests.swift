@@ -17,7 +17,9 @@ final class AgentUnknownSeatTests: XCTestCase {
 
     func testDrivingVerbsAndBareFormsStillRenderTheRoster() {
         XCTAssertNil(Agent.unknownSeatRefusal(seatName: nil, rosterIDs: roster), "bare `tob agent` renders the roster")
-        for verb in ["status", "send", "stop", "do"] {
+        // q-14-2: the observation/control verbs join the driving-verb set —
+        // verb-led, they still render the roster, never an unknown-seat refusal.
+        for verb in ["status", "send", "stop", "do", "read", "wait", "interrupt", "rm"] {
             XCTAssertNil(Agent.unknownSeatRefusal(seatName: verb, rosterIDs: roster), "verb-led roster form '\(verb)' is unchanged")
         }
     }

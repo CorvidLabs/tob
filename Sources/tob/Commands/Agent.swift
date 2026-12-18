@@ -30,8 +30,8 @@ struct Agent: AsyncParsableCommand {
 
     static let configuration = CommandConfiguration(
         commandName: "agent",
-        abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest) and the character panel roster (tob agent status).",
-        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self]
+        abstract: "Seated agent driving (name-first: tob agent <name> status | send | stop | do quest | read | wait | interrupt | rm) and the character panel roster (tob agent status).",
+        subcommands: [AgentStatus.self, AgentSend.self, AgentStop.self, AgentDo.self, AgentRead.self, AgentWait.self, AgentInterrupt.self, AgentRm.self]
     )
 
     /// No subcommand dispatched: the optional seat positional above consumed
@@ -47,16 +47,16 @@ struct Agent: AsyncParsableCommand {
         if let seatName, ["party", "council"].contains(seatName) {
             let hint = seatName == "council"
                 ? "agent: unknown command 'council' — the advisor poll is `tob council party <party> <message>` (not nested under agent)\n"
-                : "agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest\n"
+                : "agent: unknown command '\(seatName)' — the documented shape is name-first: tob agent <name> status | send | stop | do quest | read | wait | interrupt | rm\n"
             FileHandle.standardError.write(Data(hint.utf8))
-            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
+            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest | read | wait | interrupt | rm\n".utf8))
             throw ExitCode(1)
         }
         let roster = try AgentStatus.characterRoster(env: ProcessInfo.processInfo.environment)
         let resolvedSeat = seatName.flatMap { name in roster.first { $0.id == name } }
         if let refusal = Agent.unknownSeatRefusal(seatName: seatName, rosterIDs: roster.map { $0.id }) {
             FileHandle.standardError.write(Data(refusal.utf8))
-            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest\n".utf8))
+            FileHandle.standardError.write(Data("Usage: tob agent <name> status | send | stop | do quest | read | wait | interrupt | rm\n".utf8))
             throw ExitCode(1)
         }
         let text = try await AgentStatus.render(
@@ -76,7 +76,10 @@ struct Agent: AsyncParsableCommand {
     /// a typoed seat must never silently render the roster. Nil when the
     /// roster should render (bare or verb-led forms) or the seat is known.
     static func unknownSeatRefusal(seatName: String?, rosterIDs: [String]) -> String? {
-        let drivingVerbs = ["status", "send", "stop", "do"]
+        // q-14-2: the observation verbs (read, wait, interrupt, rm) join the
+        // documented driving verbs — a verb-led form renders the roster like
+        // the others; a name that is neither verb nor seat still refuses.
+        let drivingVerbs = ["status", "send", "stop", "do", "read", "wait", "interrupt", "rm"]
         guard let name = seatName, !drivingVerbs.contains(name), !rosterIDs.contains(name) else {
             return nil
         }
@@ -181,7 +184,7 @@ struct PartyCast: AsyncParsableCommand {
    path.
  */
 struct AgentSend: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "send", abstract: "Send one turn to a seated agent through the harness trait (spawn-if-needed -> consume the launch handle -> send).")
+    static let configuration = CommandConfiguration(commandName: "send", abstract: "Send one turn to a seated agent through the harness trait (spawn-if-needed -> consume the launch handle -> send), or to one live address with --address (the report channel: never spawns).")
 
     @ParentCommand var parent: Agent
 
@@ -190,6 +193,13 @@ struct AgentSend: AsyncParsableCommand {
 
     @Option(name: .long, help: "Seconds to wait for the turn to settle. Default 600.")
     var timeout: Double?
+
+    /// q-14-2 report channel: target one live session address directly (a
+    /// conductor whose terminal was launched under another name) instead of
+    /// the seat's own spawn-name session — the verb routes to the address and
+    /// never runs the spawn-if-needed leg, so no duplicate session appears.
+    @Option(name: .long, help: "Send to this live session address directly (the report channel) instead of the seat's own session; never spawns.")
+    var address: String?
 
     mutating func run() async throws {
         let kit = TobKit()
@@ -200,6 +210,21 @@ struct AgentSend: AsyncParsableCommand {
         // when Herdr is absent (REQ-core-42) — and the driven turn runs through it:
         // spawn-if-needed → consume-the-launch → send → wait.
         let backend = try AgentCommandHarness.backendKind(for: seat, environment: ProcessInfo.processInfo.environment)
+        // The report channel (q-14-2): --address targets a live session
+        // directly — one send and settle, never the spawn-if-needed leg.
+        let addressed = address?.trimmingCharacters(in: .whitespaces) ?? ""
+        if !addressed.isEmpty {
+            let driven: (sessionID: String, outcome: Outcome)
+            do {
+                driven = try await AgentSend.toAddress(backend: backend, seat: seat, kit: kit, address: addressed, text: text, timeout: wait)
+            } catch let error as AgentDrivingError {
+                FileHandle.standardError.write(Data("agent send: \(error)\n".utf8))
+                throw ExitCode(1)
+            }
+            AgentSend.report(driven.sessionID, outcome: driven.outcome)
+            if let code = AgentSend.exitCode(for: driven.outcome) { throw code }
+            return
+        }
         let launchTask = "launched by tob agent send for seat \(seat.name)"
         let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         let driven: (sessionID: String, outcome: Outcome)
@@ -264,6 +289,38 @@ struct AgentSend: AsyncParsableCommand {
         case .message: return nil
         case .noTurn: return nil
         case .unobserved: return ExitCode(2)
+        }
+    }
+
+    /// The addressed send (q-14-2 report channel): one send + settle against
+    /// the named live session through the seat's backend — herdr sends to the
+    /// terminal at the address (the backend's own not_found refusal passes
+    /// through); a rune seat sends to a daemon-owned session and refuses
+    /// plainly when the daemon is not serving (rune sessions are daemon-owned;
+    /// there is no process-local address space to send into).
+    static func toAddress(backend: String, seat: SeatsSeat, kit: TobKit, address: String, text: String, timeout: TimeInterval) async throws -> (sessionID: String, outcome: Outcome) {
+        switch backend {
+        case "herdr":
+            let harness = try AgentCommandHarness.makeHerdrHarness(for: seat, kit: kit, environment: ProcessInfo.processInfo.environment)
+            return try await AgentCommandHarness.offCooperativePool {
+                let handle = try harness.send(address, text: text)
+                let outcome = try harness.wait(handle, timeout: timeout)
+                return (address, outcome)
+            }
+        case "rune":
+            let env = ProcessInfo.processInfo.environment
+            let socket = DaemonCore.runeSocketURL(env: env, config: try? DaemonConfig.load(env: env))
+            guard DaemonRuneTransport.isAvailable(socketURL: socket) else {
+                throw AgentDrivingError.addressNeedsDaemon(seat: seat.name, address: address)
+            }
+            let proxy = DaemonRuneProxy(socketURL: socket)
+            return try await AgentCommandHarness.offCooperativePool {
+                let handle = try proxy.send(address, text: text)
+                let outcome = try proxy.wait(handle, timeout: timeout)
+                return (address, outcome)
+            }
+        default:
+            throw AgentDrivingError.unimplementedHarness(seat: seat.name, harness: seat.harness)
         }
     }
 
