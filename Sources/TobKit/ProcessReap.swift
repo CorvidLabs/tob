@@ -12,8 +12,9 @@ struct ChildReapOutcome: Sendable {
     /// The child's exit code: `(status >> 8) & 0xff` when it exited normally,
     /// `128 + signum` when a signal ended it (the shell convention). When
     /// Foundation's own spawn monitor reaped the child first (waitpid answers
-    /// ECHILD), this is the `terminationStatus` Foundation recorded — the only
-    /// record left, and the value the old `waitUntilExit` code returned.
+    /// ECHILD), this is the `terminationStatus` Foundation recorded — read
+    /// only after the exit state has published (see `settledOutcome`), or -1
+    /// when the state stayed contradictory past the settle bound.
     let exitCode: Int32
     /// True when this call performed the reap; false when the child was
     /// already reaped elsewhere and `exitCode` comes from Foundation's record.
@@ -43,7 +44,10 @@ struct ChildReapOutcome: Sendable {
 
  Either way the child ends reaped by SOMEONE before this returns — never a
  zombie holding the pipe write-ends — and the exit code is reported in the
- shell convention (or, in the rare ECHILD case, Foundation's own record).
+ shell convention (or, in the ECHILD case, Foundation's own record — settled
+ first, because on Linux the monitor races us for the waitpid and its exit
+ state may not be published to the Process object when we look; reading
+ `terminationStatus` too early traps there, seen on Linux CI).
 */
 func reapChild(_ task: Process, backstop: TimeInterval? = nil) -> ChildReapOutcome {
     let pid = task.processIdentifier
@@ -65,8 +69,8 @@ func reapChild(_ task: Process, backstop: TimeInterval? = nil) -> ChildReapOutco
             }
             if result == -1 && errno != EINTR {
                 // ECHILD (or any other error): Foundation's monitor already
-                // reaped the child; its terminationStatus is the record.
-                return ChildReapOutcome(exitCode: task.terminationStatus, reapedByUs: false)
+                // reaped the child; settle before reading its record.
+                return settledOutcome(task)
             }
             usleep(20_000)
         }
@@ -86,8 +90,32 @@ func reapChild(_ task: Process, backstop: TimeInterval? = nil) -> ChildReapOutco
         if result == -1 && errno == EINTR {
             continue // a signal landed mid-wait; the child is still out there
         }
-        return ChildReapOutcome(exitCode: task.terminationStatus, reapedByUs: false)
+        // ECHILD (or any other error): Foundation's monitor already reaped the
+        // child; settle before reading its record.
+        return settledOutcome(task)
     }
+}
+
+/// After ECHILD, Foundation's spawn monitor won the race to reap the child;
+/// its record is only safe to read once the exit state has published. On
+/// Linux the `terminationStatus` getter TRAPS (fatalError) on an
+/// unfinished-state read (Linux CI, frame 0 in libFoundation.so, via
+/// Shell.run), so settle briefly before looking: up to ~2 s in 20 ms steps,
+/// read the record
+/// as soon as `isRunning` reports false, and report -1 if the state stays
+/// contradictory (reaped, yet "running") past the bound. Never read
+/// `terminationStatus` while `isRunning` could be true. `isRunning` itself is
+/// safe HERE — unlike in a live wait: the child is already reaped, so its
+/// `waitpid(WNOHANG)` has nothing left to reap; it only queries the state
+/// Foundation publishes.
+private func settledOutcome(_ task: Process) -> ChildReapOutcome {
+    for _ in 0..<100 {
+        if !task.isRunning {
+            return ChildReapOutcome(exitCode: task.terminationStatus, reapedByUs: false)
+        }
+        usleep(20_000)
+    }
+    return ChildReapOutcome(exitCode: -1, reapedByUs: false)
 }
 
 /// The wait-status bits, portably: the WIFEXITED/WEXITSTATUS/WTERMSIG macros

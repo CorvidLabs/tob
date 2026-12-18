@@ -65,4 +65,19 @@ final class ProcessReapTests: XCTestCase {
         )
         XCTAssertEqual(kill(pid, 0), -1, "the backstop left no zombie")
     }
+
+    func testFastExitHammeringExercisesTheReapRace() throws {
+        // The ECHILD/settle window: on Linux Foundation's spawn monitor can
+        // reap the child concurrently with our waitpid, and the terminationStatus
+        // getter traps if read before the exit state publishes. Hammer the
+        // fast-exit path so the race is exercised rather than sampled once.
+        // Either reaper reports exit 0, and either way no zombie is left.
+        for _ in 0..<20 {
+            // /bin/sh exists on both platforms (/bin/true does not on macOS).
+            let process = try spawn("/bin/sh", ["-c", ""])
+            let outcome = reapChild(process)
+            XCTAssertEqual(outcome.exitCode, 0, "a fast exit reports 0 from either record")
+            XCTAssertEqual(kill(process.processIdentifier, 0), -1, "no zombie left behind")
+        }
+    }
 }
