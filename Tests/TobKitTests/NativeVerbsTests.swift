@@ -1,4 +1,5 @@
 import ArgumentParser
+import Dispatch
 import XCTest
 @testable import TobKit
 @testable import tob
@@ -41,6 +42,10 @@ final class NativeVerbsTests: XCTestCase {
         let chmod = Process()
         chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
         chmod.arguments = ["0755", scriptURL.path]
+        // The child never inherits the suite's stdio pipes (the Linux CI exit
+        // wedge: a child holding the CI pipe write-ends past the suite).
+        chmod.standardOutput = FileHandle.nullDevice
+        chmod.standardError = FileHandle.nullDevice
         try chmod.run()
         chmod.waitUntilExit()
 
@@ -457,7 +462,7 @@ final class NativeVerbsTests: XCTestCase {
         let socketPath = shortHome.appendingPathComponent(".local/state/tob/daemon-rune.sock").path
         let responder = try startFakeDaemon(socketPath: socketPath, sessionsJSON: "[{\"name\":\"q14-fake\",\"state\":\"live\",\"idle\":true}]")
         defer {
-            responder.terminate()
+            terminateAndReap(responder)
             try? FileManager.default.removeItem(at: shortHome)
         }
         var command = try TaskRun.parseAsRoot(["--bg", "--name", "build", "cargo", "test"])
@@ -466,6 +471,68 @@ final class NativeVerbsTests: XCTestCase {
         XCTAssertTrue(captured.stderr.contains("task run refused:"), "the refusal wears the family's prefix: \(captured.stderr)")
         XCTAssertTrue(captured.stderr.contains("live-agent cap reached: 1 of 1"), "the cap refusal names the count: \(captured.stderr)")
         XCTAssertFalse(argsLog().components(separatedBy: "\n").contains { $0.hasPrefix("run ") }, "nothing spawns at the cap: \(argsLog())")
+    }
+
+    /// Stop a spawned test child and REAP it: SIGTERM to the pid, a raw
+    /// bounded `waitpid(WNOHANG)` reap loop with an unconditional SIGKILL
+    /// backstop at 5 s. A child left running or unreaped after the suite
+    /// holds its inherited stdio fds — on Linux the CI pipe write-ends — and
+    /// swift-test can wedge in its exit-time stdio teardown (the PR #158
+    /// Linux failure: five orphan python3 daemons, the process SIGKILLed at
+    /// 15 minutes after all 908 tests had passed).
+    ///
+    /// Two Foundation traps this helper is built around, both sampled live:
+    /// 1. It NEVER polls `isRunning`: that polls waitpid(WNOHANG), which can
+    ///    REAP the child — and a wait after someone else reaped it never gets
+    ///    the exit notification (the comfyui drain-thread wedge).
+    /// 2. It NEVER calls `waitUntilExit`: its runloop-based exit event can be
+    ///    MISSED when the child dies just before the call, and the wait then
+    ///    parks forever (sampled: a defer sat in NSConcreteTask waitUntilExit
+    ///    for minutes while the child was long dead and reaped). `waitpid`
+    ///    polls the kernel's child state directly: it cannot miss, and the
+    ///    loop is bounded, so it cannot hang.
+    private func terminateAndReap(_ process: Process) {
+        let pid = process.processIdentifier
+        guard pid > 0 else { return } // never launched: nothing to reap
+        _ = kill(pid, SIGTERM)
+        let killAt = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(10)
+        var status: Int32 = 0
+        var escalated = false
+        while Date() < deadline {
+            let result = waitpid(pid, &status, WNOHANG)
+            if result == pid { return } // reaped by us: no orphan, no zombie
+            if result == -1 && errno != EINTR { return } // reaped elsewhere (ECHILD)
+            if !escalated && Date() >= killAt {
+                _ = kill(pid, SIGKILL) // unconditional: ESRCH on a dead pid is fine
+                escalated = true
+            }
+            usleep(20_000)
+        }
+        // The bound elapsed: last-resort SIGKILL, never park on the child.
+        _ = kill(pid, SIGKILL)
+    }
+
+    /// The hygiene the fake-daemon defers rely on, proven on the real path:
+    /// after the reap the child's pid names NOTHING — not running, not even
+    /// a zombie (a zombie still answers `kill(pid, 0)`; only a reap gives
+    /// ESRCH). Without the reap this fails: the bare `terminate()` the old
+    /// defers used leaves the child dead-but-unreaped or still alive.
+    func testTerminateAndReapLeavesNoOrphanChild() throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        process.arguments = ["30"]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        let pid = process.processIdentifier
+        XCTAssertTrue(process.isRunning, "the child is up before the reap")
+        terminateAndReap(process)
+        // The pid check comes FIRST: a zombie still answers kill(pid, 0), and
+        // an isRunning poll could reap the zombie itself and mask a missing
+        // waitUntilExit. Only a full reap leaves the pid naming nothing.
+        XCTAssertEqual(kill(pid, 0), -1, "no orphan, no zombie — the child is fully reaped, its stdio fds closed")
+        XCTAssertFalse(process.isRunning, "the child is reaped, not left running")
     }
 
     /// A fake daemon rune socket: a python3 responder (the SelfUpdateTests
@@ -524,11 +591,16 @@ final class NativeVerbsTests: XCTestCase {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["python3", scriptURL.path, socketPath, sessionsJSON, sessionsWireJSON]
+        // The responder talks only over the socket: it must never inherit the
+        // suite's stdio pipes, or a leaked child holds the CI pipe write-ends
+        // open after the suite (the PR #158 Linux exit wedge).
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
         try process.run()
         let deadline = Date().addingTimeInterval(10)
         while !FileManager.default.fileExists(atPath: socketPath) {
             if Date() > deadline {
-                process.terminate()
+                terminateAndReap(process)
                 throw NSError(domain: "NativeVerbsTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "the fake daemon never bound \(socketPath)"])
             }
             usleep(50_000)
@@ -996,7 +1068,7 @@ final class NativeVerbsTests: XCTestCase {
         """)
         let (responder, shortHome) = try startDaemonAtShortHome(sessionsJSON: "[{\"name\":\"q14-fake\",\"state\":\"live\",\"idle\":true}]")
         defer {
-            responder.terminate()
+            terminateAndReap(responder)
             try? FileManager.default.removeItem(at: shortHome)
         }
         setMode("ls-empty")
@@ -1018,7 +1090,7 @@ final class NativeVerbsTests: XCTestCase {
         """)
         let (responder, shortHome) = try startDaemonAtShortHome(sessionsJSON: "[{\"name\":\"q14-fake\",\"state\":\"live\",\"idle\":true}]")
         defer {
-            responder.terminate()
+            terminateAndReap(responder)
             try? FileManager.default.removeItem(at: shortHome)
         }
         setMode("ls-empty")
@@ -1039,7 +1111,7 @@ final class NativeVerbsTests: XCTestCase {
         try writeSeats()
         let (responder, shortHome) = try startDaemonAtShortHome(sessionsJSON: "[{\"name\":\"runie-session\",\"state\":\"live\",\"idle\":true}]")
         defer {
-            responder.terminate()
+            terminateAndReap(responder)
             try? FileManager.default.removeItem(at: shortHome)
         }
         var command = try Agent.parseAsRoot(["runie", "send", "--address", "t9f", "the report"])
@@ -1054,7 +1126,7 @@ final class NativeVerbsTests: XCTestCase {
         try writeSeats()
         let (responder, shortHome) = try startDaemonAtShortHome(sessionsJSON: "[{\"name\":\"q14-fake\",\"state\":\"live\",\"idle\":true}]")
         defer {
-            responder.terminate()
+            terminateAndReap(responder)
             try? FileManager.default.removeItem(at: shortHome)
         }
         // herdr answers too (the default mode: one live terminal).

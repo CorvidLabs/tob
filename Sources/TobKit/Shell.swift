@@ -87,12 +87,30 @@ public enum Shell {
         }
 
         if let timeout {
-            let deadline = Date().addingTimeInterval(timeout)
-            while process.isRunning && Date() < deadline {
-                Thread.sleep(forTimeInterval: 0.02)
+            // The bound is a watchdog kill, NOT an isRunning poll: Foundation's
+            // isRunning polls waitpid(WNOHANG), which can REAP the child, and a
+            // waitUntilExit that runs after someone else reaped it never gets
+            // the exit notification and parks forever (the exit wedge — the
+            // same class as the comfyui drain-thread fix). The watchdog kills
+            // the pid unconditionally at the bound — signalling a dead or
+            // already-reaped pid is a harmless ESRCH — and this thread stays
+            // the single waitUntilExit owner. The old code also never reaped
+            // the child it terminated: the zombie held the pipe write-ends.
+            let timedOut = ShellTimeoutFlag()
+            let pid = process.processIdentifier
+            let watchdog = DispatchWorkItem {
+                timedOut.fire()
+                _ = kill(pid, SIGTERM)
+                DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(5)) {
+                    _ = kill(pid, SIGKILL)
+                }
             }
-            if process.isRunning {
-                process.terminate()
+            let boundNanoseconds = max(0, Int((timeout * 1_000_000_000).rounded()))
+            DispatchQueue.global().asyncAfter(deadline: .now() + .nanoseconds(boundNanoseconds), execute: watchdog)
+
+            process.waitUntilExit()
+            watchdog.cancel()
+            if timedOut.value {
                 // Give the pipes a moment to drain so the read threads finish.
                 if stdoutGroup.wait(timeout: .now() + 2) == .timedOut {
                     stdoutPipe.fileHandleForReading.closeFile()
@@ -102,9 +120,9 @@ public enum Shell {
                 }
                 throw ShellError.timedOut(executable: resolvedExecutable, seconds: timeout)
             }
+        } else {
+            process.waitUntilExit()
         }
-
-        process.waitUntilExit()
         stdoutGroup.wait()
         stderrGroup.wait()
 
@@ -116,6 +134,24 @@ public enum Shell {
             standardOutput: output,
             standardError: error
         )
+    }
+}
+
+/// The watchdog bound flag for `Shell.run`: fired on the watchdog queue,
+/// read by the caller after its single waitUntilExit. Locked because two
+/// threads touch it (Swift 6 strict concurrency).
+final class ShellTimeoutFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var fired = false
+    func fire() {
+        lock.lock()
+        fired = true
+        lock.unlock()
+    }
+    var value: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return fired
     }
 }
 
