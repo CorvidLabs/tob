@@ -110,14 +110,23 @@ public func runLocalSubprocess(executable: String, arguments: [String], timeout:
     async let errRead: Data = hop { errPipe.fileHandleForReading.readDataToEndOfFile() }
     let outData = await outRead
     let errData = await errRead
-    _ = await hop { task.waitUntilExit() }
+    // The raw reap replaces waitUntilExit: Foundation's runloop-based exit
+    // event can be MISSED when the child dies just before the wait (sampled
+    // live — the PR #157 run-1 wedge: this drain thread parked in
+    // NSConcreteTask waitUntilExit for minutes with the child long dead and
+    // reaped). The bounded raw waitpid poll asks the kernel directly and
+    // cannot miss. Its backstop sits past the watchdog's own schedule (SIGTERM
+    // at deadline, SIGKILL at deadline+5) as the last-resort kill; after a
+    // normal exit the poll reaps immediately and the cancelled work items
+    // never fire.
+    let reap = await hop { reapChild(task, backstop: Double(deadline) + 10) }
     watchdog.cancel()
     killHard.cancel()
 
     let output = String(decoding: outData, as: UTF8.self)
     let errorOutput = String(decoding: errData, as: UTF8.self)
-    guard task.terminationStatus == 0 else {
-        throw LocalSubprocessError.nonzeroExit(Int(task.terminationStatus))
+    guard reap.exitCode == 0 else {
+        throw LocalSubprocessError.nonzeroExit(Int(reap.exitCode))
     }
     return (output, errorOutput)
 }
