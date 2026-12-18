@@ -56,6 +56,63 @@
         "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, structured interview answers, 2026-12-17 07:04 America/Denver",
         "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797559722,
+      "digest": "e58457ab73e62f5dd522a668f4735ab77b895dce597bf5f953fdb0e4c695f05b",
+      "note": "Approved by 0xLeif at the Chough gate \"Approve intent\": \"Approve + include residue; migrate both (live-suite.sh lines to tob agents --json, retire the fledge.toml [tasks.hc] lane)\" (pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, structured interview answers approving exactly this change's scope, 2026-12-17 07:04 America/Denver). Relayed and recorded by GLM-5.3-Flash-oQ4e-mtp (pi orchestrator) at 2026-12-18T02:08:41Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the",
+        "title": "Retire the raw hc passthrough (TOB-15): remove tob's hc subcommand now that the native verbs cover the seat loop, the report channel and the task family; an invocation that still names hc is refused with one plain line pointing at tob agent / tob task / tob harness run, never forwarded; the hc binary dependency stays for HerdrHarness, AgentsLive, PartyDps, Dashboard and the surfaces that remain on hc",
+        "description": "Retire the raw hc passthrough (TOB-15): remove tob's hc subcommand now that the native verbs cover the seat loop, the report channel and the task family; an invocation that still names hc is refused with one plain line pointing at tob agent / tob task / tob harness run, never forwarded; the hc binary dependency stays for HerdrHarness, AgentsLive, PartyDps, Dashboard and the surfaces that remain on hc",
+        "kind": "refactor",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          ".chough/cases/core.hc-retirement.cases.toml",
+          "README.md",
+          "Sources/tob/Commands/Harness.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/HcRetirementTests.swift",
+          "Tests/TobKitTests/TobHelpSurfaceTests.swift",
+          "changelog.d/2026-12-17-q-14-3-retire-hc-passthrough.md",
+          "docs/AGENTS.md",
+          "docs/DESIGN-harness-layer.md",
+          "docs/DESIGN-party-layer.md",
+          "docs/MODELS.md",
+          "herdr-templates/glm53-orchestrator.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "tob hc <anything> (including tob hc -- --help) exits 1 with one plain refusal line on stderr naming tob agent / tob task / tob harness run; stdout stays empty and the hc binary is never invoked (real-binary test against a fake hc that records its argv). hc no longer renders in tob --help and the registered-surface help list no longer carries it. tob guide models teaches the native verbs and no longer teaches tob hc run. README.md, docs/AGENTS.md, docs/MODELS.md, docs/DESIGN-harness-layer.md, docs/DESIGN-party-layer.md and herdr-templates/glm53-orchestrator.md no longer teach tob hc. The internal hc consumers (HerdrHarness, AgentsLive, PartyDps, Dashboard via HcClient) are untouched and their existing tests pass. Full swift test suite green, fledge run lint clean, and the registered chough case TC-core-hc-passthrough-retired runs green."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "c843b840d4366c63f4f9e964a06c57cd9c8326a19d893779a3e20fab899ed7ac"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-1": "85a7e8855f193b10be647a88529757a1dcbecbe6af14529351ad33a7efa8f72b",
+        "core: REQUIREMENT REQ-core-11": "e0f1d16d95797618a85b3527dc1b6e9ac42a985a7049be47f81f662bc9689d7d",
+        "core: REQUIREMENT REQ-core-14": "3af48037223eb6f57b6716fa0d8ed4006081ecce542e029663abecf090098a0c",
+        "core: REQUIREMENT REQ-core-9": "db39eeed313b9aaf0e046a270334f92da3851efb4368cb3b8ddcfa07437dba9a"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve + include residue; migrate both (live-suite.sh lines to tob agents --json, retire the fledge.toml [tasks.hc] lane)",
+        "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, structured interview answers approving exactly this change's scope, 2026-12-17 07:04 America/Denver",
+        "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
+      }
     }
   ],
   "reopenings": []
