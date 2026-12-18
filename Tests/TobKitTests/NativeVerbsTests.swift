@@ -215,7 +215,7 @@ final class NativeVerbsTests: XCTestCase {
         // print() is block-buffered onto a pipe: flush both streams into the
         // pipes BEFORE the fds are restored, or every printed line is lost.
         flushStandardOut()
-        fflush(stderr)
+        flushStandardError()
         dup2(savedOut, STDOUT_FILENO)
         dup2(savedErr, STDERR_FILENO)
         close(savedOut)
