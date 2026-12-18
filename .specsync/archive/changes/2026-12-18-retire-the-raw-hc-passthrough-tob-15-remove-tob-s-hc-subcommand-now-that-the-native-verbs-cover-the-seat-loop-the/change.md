@@ -1,6 +1,6 @@
 ---
 id: retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the
-state: verifying
+state: archived
 type: refactor
 base_commit: 8e254695294c91d03989e8d8c5232717ecc67459
 ---

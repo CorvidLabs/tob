@@ -113,6 +113,13 @@
         "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, structured interview answers approving exactly this change's scope, 2026-12-17 07:04 America/Denver",
         "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797559819,
+      "digest": "8778611a31ba4abdfad7a6dddbfde5d034e7845dd709f1022d6f980d849b722a",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": []
