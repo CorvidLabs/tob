@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the",
+  "slug": "retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the",
+  "title": "Retire the raw hc passthrough (TOB-15): remove tob's hc subcommand now that the native verbs cover the seat loop, the report channel and the task family; an invocation that still names hc is refused with one plain line pointing at tob agent / tob task / tob harness run, never forwarded; the hc binary dependency stays for HerdrHarness, AgentsLive, PartyDps, Dashboard and the surfaces that remain on hc",
+  "description": "Retire the raw hc passthrough (TOB-15): remove tob's hc subcommand now that the native verbs cover the seat loop, the report channel and the task family; an invocation that still names hc is refused with one plain line pointing at tob agent / tob task / tob harness run, never forwarded; the hc binary dependency stays for HerdrHarness, AgentsLive, PartyDps, Dashboard and the surfaces that remain on hc",
+  "kind": "refactor",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "8e254695294c91d03989e8d8c5232717ecc67459",
+  "created_at": 1797484943,
+  "updated_at": 1797559819,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "Sources/tob/Commands/Harness.swift",
+    "Sources/tob/Tob.swift",
+    "Tests/TobKitTests/TobHelpSurfaceTests.swift",
+    "Tests/TobKitTests/HcRetirementTests.swift",
+    "README.md",
+    "docs/AGENTS.md",
+    "docs/MODELS.md",
+    "docs/DESIGN-harness-layer.md",
+    "docs/DESIGN-party-layer.md",
+    "herdr-templates/glm53-orchestrator.md",
+    "changelog.d/2026-12-17-q-14-3-retire-hc-passthrough.md",
+    ".chough/cases/core.hc-retirement.cases.toml"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "tob hc <anything> (including tob hc -- --help) exits 1 with one plain refusal line on stderr naming tob agent / tob task / tob harness run; stdout stays empty and the hc binary is never invoked (real-binary test against a fake hc that records its argv). hc no longer renders in tob --help and the registered-surface help list no longer carries it. tob guide models teaches the native verbs and no longer teaches tob hc run. README.md, docs/AGENTS.md, docs/MODELS.md, docs/DESIGN-harness-layer.md, docs/DESIGN-party-layer.md and herdr-templates/glm53-orchestrator.md no longer teach tob hc. The internal hc consumers (HerdrHarness, AgentsLive, PartyDps, Dashboard via HcClient) are untouched and their existing tests pass. Full swift test suite green, fledge run lint clean, and the registered chough case TC-core-hc-passthrough-retired runs green."
+  ],
+  "selected_artifacts": [
+    "context",
+    "plan",
+    "testing",
+    "design",
+    "tasks",
+    "requirements",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "yes"
+  }
+}

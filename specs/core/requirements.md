@@ -17,7 +17,7 @@ binaries plus the agent vault and HI files. The command handlers for `env`, `pro
 
 `tob` SHALL be a Swift 6 executable named `tob`, version `0.6.0`, whose
 subcommands are exactly: `env`, `projects`, `status`, `doctor`, `vault`,
-`state`, `log`, `context`, `quest`, `guide`, `image`, `voice`, `hc`,
+`state`, `log`, `context`, `quest`, `guide`, `image`, `voice`,
 `harness`, `seat`, `providers`, `omlx`, `dashboard`, `agent`, `council`,
 `party`, `ledger`, `onboard`, `daemon`. The version SHALL be held in a
 single shared constant — `TobKit.version`, public static in the TobKit
@@ -36,7 +36,14 @@ Acceptance Criteria:
 - `tob --help` prints the abstract and one line per subcommand, each with
   its own `--help`.
 - `tob --help` lists `daemon`; `tob daemon --help` exits 0 with usage; no
-  existing subcommand's help or behavior changes.
+  existing subcommand other than the retired `hc` (REQ-core-11) changes its
+  help or behavior.
+
+The subcommand list drops `hc` (REQ-core-11, retired). The list carries
+pre-existing drift this change does not own — it still names `state`, which
+does not exist, and omits registered subcommands such as `task` and `agents`
+— reported, not silently rewritten here (the approved delta is the only
+route to requirement text).
 
 ### REQ-core-2 — `tob env`
 
@@ -175,10 +182,11 @@ Acceptance criteria:
 (`hi`, `specsync`, `chough`, `models`). Each topic page states that the corresponding
 binary is run directly — `tob` does not forward `chough`, `specsync`, or `hi` — while
 `tob status` and `tob doctor` still call them when building dashboards. `tob guide models`
-prints the orchestra summary from the loaded roster plus `tob hc run …` launch examples
-for the seated templates (the shipped default names `glm53-orchestrator`,
-`qwen4-worker`, and `bonsai-worker`), the note that Pi's subagent package is off, and a
-pointer to `tob omlx status` and `docs/MODELS.md`.
+prints the orchestra summary from the loaded roster plus `tob harness run …` launch
+examples for the seated templates (the shipped default names `glm53-orchestrator`,
+`qwen4-worker`, and `bonsai-worker`), the note that Pi's subagent package is off, the
+line that the raw `hc` passthrough is retired — `hc` itself stays installed for the
+surfaces that remain on it — and a pointer to `tob omlx status` and `docs/MODELS.md`.
 
 Acceptance Criteria:
 - `tob guide models` output includes the served models from the loaded roster and
@@ -223,19 +231,6 @@ Acceptance Criteria:
   `--root` is honored (verified on a synthetic directory).
 - `TOB_CHOUGH=/nonexistent/chough tob doctor` prints the resolver's
   resolved path in its unavailability message (real-path proof).
-
-### REQ-core-11 — `tob hc` (Herdr Core passthrough)
-
-`tob hc` SHALL forward every remaining argument to the `hc` binary (default
-`~/.local/bin/hc`) unchanged — flags included, using `--` where needed
-(`tob hc -- --help`). It SHALL print `hc`'s stdout, forward `hc`'s stderr to stderr, and
-exit with `hc`'s exit code. When the `hc` binary is missing it SHALL print
-`hc binary not found at <path>` with an install hint and exit 1.
-
-Acceptance criteria:
-- `tob hc ls` and bare `hc ls` produce identical stdout and the same exit code.
-- A failing `hc` invocation (e.g. reading a stopped terminal) makes `tob hc` exit non-zero.
-- Satisfies TOB-2 (stable, non-interactive, non-zero on failure) and TOB-6.
 
 ### REQ-core-12 — `tob voice` (local TTS)
 
@@ -286,7 +281,9 @@ collect-then-return call sites keep their semantics. Satisfies TOB-2.
 
 Acceptance Criteria:
 - A unit test runs a child emitting 200 KB and completes under the timeout.
-- `tob hc read --lines 200` on a large transcript completes (no hang).
+- `tob agent <name> read --lines 200` on a large transcript completes (no
+  hang) — the surviving read surface over the same streaming Shell (the raw
+  `tob hc read` passthrough is retired, REQ-core-11).
 
 ### REQ-core-15 — Human Intent access (`HumanIntentClient`)
 
@@ -747,6 +744,8 @@ Acceptance Criteria:
 - One command runs all steps; each step prints a pass/fail line.
 - The suite's temp-root overrides keep the real quests/parties/ledger untouched (test: run with a sentinel in the real paths' place and assert untouched).
 - A stop removes only run-tagged sessions, named, with counts before/after.
+- The herdr leg's before/after counts come from `tob agents --json` (the raw
+  `hc` terminal list is retired, TOB-15, q-14-3).
 - Poll steps report honest verdicts or honest timeouts, never invented ones.
 - Non-zero exit names the failing step; README documents running and reading it.
 

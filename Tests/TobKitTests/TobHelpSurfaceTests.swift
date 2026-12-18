@@ -93,7 +93,7 @@ final class TobHelpSurfaceTests: XCTestCase {
   func testEveryRegisteredTopLevelCommandRendersHelpFromTheTree() throws {
     let commands: [ParsableCommand.Type] = [
       Env.self, Doctor.self, Status.self, VaultCommand.self, QuestCommand.self, Guide.self,
-      Image.self, Voice.self, Hc.self, Harness.self, SeatCommand.self, Omlx.self, Dashboard.self,
+      Image.self, Voice.self, Harness.self, SeatCommand.self, Omlx.self, Dashboard.self,
       Agent.self, AgentCouncil.self, Party.self, Ledger.self, Onboard.self, Context.self,
       Log.self, Projects.self,
     ]

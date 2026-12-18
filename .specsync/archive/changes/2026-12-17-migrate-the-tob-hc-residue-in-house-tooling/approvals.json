@@ -1,0 +1,57 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797523781,
+      "digest": "ef6454d8e543627ab9812e99791ccad448251b1da5b74ddd2574caef1e2e85f8",
+      "note": "Approved by 0xLeif at the Chough gate \"Approve the residue migration scope (live-suite.sh + fledge.toml off the retired passthrough)\": \"Approve + include residue; migrate both (live-suite.sh lines to tob agents --json, retire the fledge.toml [tasks.hc] lane)\" (pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, structured interview answers naming exactly this residue migration, 2026-12-17 07:04 America/Denver). Relayed and recorded by GLM-5.3-Flash-oQ4e-mtp (pi orchestrator) at 2026-12-17T16:09:40Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "migrate-the-tob-hc-residue-in-house-tooling",
+        "title": "Migrate the tob hc residue in house tooling",
+        "description": "migrate the tob hc residue in house tooling",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "Tests/TobKitTests/LiveSuiteSmokeTests.swift",
+          "fledge.toml",
+          "scripts/live-suite.sh"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "scripts/live-suite.sh counts run-tagged sessions via 'tob agents --json' (jq over the agents array) and never calls the retired 'tob hc' passthrough; the fledge.toml [tasks.hc] lane is deleted; the live-suite smoke tests pass (new: the suite's args never carry 'hc -- ls' and always carry 'agents --json'; the count expression counts the agents shape and returns 0 for the legacy terminals shape), the full swift test suite is green, and fledge run lint exits 0"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "no",
+          "public_contract": "no"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "956b84fa1e7bb35fbdd387bddcace6aa720918c02ee50c5b0b1e4508a10083d4"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-40": "021e1b1d166d47c01efde9f3dd58d2568a739d5170fd4e6fba2f530d3f298e65"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve + include residue; migrate both (live-suite.sh lines to tob agents --json, retire the fledge.toml [tasks.hc] lane)",
+        "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, structured interview answers naming exactly this residue migration, 2026-12-17 07:04 America/Denver",
+        "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797524444,
+      "digest": "af05f6b82a933e204122d0ec7b55a1aec418d1568467c29e54024eadd889f01d",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

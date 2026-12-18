@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the",
+  "implementation_commit": "f02856f9acef6a7e73b7d1b3908a36a6a32c1d94",
+  "implementation_tree": "f61d037572e9fa2053a8fa2123ae1bf33f3e88ed",
+  "contract_digest": "e58457ab73e62f5dd522a668f4735ab77b895dce597bf5f953fdb0e4c695f05b",
+  "workspace_digest": "9c623502ab8fc2c0127a4027f1a6a4caaa9cf9c9ba35487557e04bad8d0b6d84",
+  "closing_digest": "8778611a31ba4abdfad7a6dddbfde5d034e7845dd709f1022d6f980d849b722a",
+  "review_digest": "c043dda7a1a46df18ceeefe4d51759b2985dcae768f0546f7ca9c27806f0be1c",
+  "finalization_digest": "4907b971aa1c9e74ef6a4948a45de6c8aaff05fa7278cd417d244e3ed7534cd1",
+  "timestamp": 1797559819
+}

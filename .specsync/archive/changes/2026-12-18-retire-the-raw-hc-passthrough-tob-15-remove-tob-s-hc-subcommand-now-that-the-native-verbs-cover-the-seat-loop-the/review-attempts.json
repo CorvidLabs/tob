@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "reviews": [
+    {
+      "schema_version": 2,
+      "change_id": "retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the",
+      "reviewer": "0xLeif",
+      "provenance": {
+        "schema_version": 1,
+        "provider": "github_actions_check",
+        "required_check": "SpecSync scoped review"
+      },
+      "verdict": "pass",
+      "implementation_commit": "f02856f9acef6a7e73b7d1b3908a36a6a32c1d94",
+      "contract_digest": "e58457ab73e62f5dd522a668f4735ab77b895dce597bf5f953fdb0e4c695f05b",
+      "execution_digest": "c04254b4729edfc9846301d92f4eed64d23d9ff91c49f8309624f83a6e6d41f4",
+      "workspace_digest": "9c623502ab8fc2c0127a4027f1a6a4caaa9cf9c9ba35487557e04bad8d0b6d84",
+      "timestamp": 1797559806,
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "pass",
+        "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, Leif's typed reply to the stranded-change review request, 2026-12-17 19:09 America/Denver",
+        "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
+      }
+    }
+  ]
+}

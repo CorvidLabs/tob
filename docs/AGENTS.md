@@ -27,13 +27,25 @@ launch them. Inventory, measured context windows and thinking/effort:
 
 ## Spawning agents (Herdr Core)
 
-Agents run in visible terminals through Herdr Core (`hc`). From `tob`:
+Agents run in visible terminals through Herdr Core (`hc`). From `tob`, on
+tob's own verbs — the raw `hc` passthrough is retired (TOB-15): `tob hc …`
+refuses plainly and points at the verb family below, and nothing is forwarded:
 
 ```sh
-tob hc run --bg --name w-<issue> --cwd <checkout> qwen4-worker "<task>"
-tob hc read w-<issue>       # read a worker's transcript
-tob hc ls                   # list live sessions
+tob harness run <seat> "<task>" --cwd <checkout>   # launch a seat (tob seat list)
+tob agent <name> read            # read a worker's transcript
+tob agent <name> wait            # settle without sleep-polling
+tob agent <name> send "<text>"   # steer a worker; --address <addr> reports to any live session
+tob agents                       # list live sessions (addresses: tob agents --json --all)
+tob task run <cmd...>            # one-off command runs (cargo/test/CI)
 ```
+
+The `hc` binary stays installed: it drives tob's herdr backend (the default
+harness), and the surfaces that remain on it run on `hc` directly, never
+through tob — `hc attach` (human takeover), `hc keys` (trust dialogs — a human
+decision surface), `hc machine` / `hc file --on` (remote), `hc server` /
+`hc update` / `hc connect` / `hc schema` (admin), `hc events`, `hc keep`,
+`hc put`, `hc label`, `hc exec --on` (q-14-1 inventory step 7).
 
 Pool discipline (measured on this Mac): about **4 agents at once** is the
 usable limit; GLM is best at one request at a time. Stagger cold starts.

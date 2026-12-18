@@ -57,11 +57,9 @@ description = "Run the Pi extension completion tests (node --test pi-extensions/
 
 # --- Subcommand passthroughs -----------------------------------------------
 # chough, specsync, and hi are NOT forwarded (commit 823b280) — run them directly
-# as their own binaries. Only `hc` (Herdr Core) is forwarded by `tob`.
-[tasks.hc]
-cmd = "~/.local/bin/tob hc $@"
-description = "Drive Herdr Core (`hc`) terminals natively from TOB"
-
+# as their own binaries. No subcommand is forwarded by `tob`: the raw `hc`
+# passthrough was retired with TOB-15 (q-14-3), and the native verbs (`tob
+# agent`, `tob task`, `tob harness run`, `tob agents`) cover the seat loop.
 [tasks.log]
 cmd = "~/.local/bin/tob log $@"
 description = "Emit a log line through Scribe"
