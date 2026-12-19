@@ -3,7 +3,7 @@ module = "core"
 
 [[case]]
 id = "TC-core-version-single-constant"
-title = "CLI, instance and static version all equal and pinned to 0.6.0"
+title = "CLI, instance and static version all equal and pinned to 0.7.0"
 status = "active"
 track = "functional"
 method = "automated"
@@ -14,7 +14,7 @@ environments = ["local"]
 artifacts = ["test-log"]
 setup = []
 steps = ["run the version-constant test"]
-expected = ["three version sources equal", "pinned to 0.6.0"]
+expected = ["three version sources equal", "pinned to 0.7.0"]
 
 [case.bind]
 adapter = "command"

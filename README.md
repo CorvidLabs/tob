@@ -50,7 +50,7 @@ the exception — scheduled jobs always use Herdr), plus the
 [chough](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
-**Version 0.6.0.** See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.7.0.** See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 

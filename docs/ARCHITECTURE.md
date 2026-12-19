@@ -223,4 +223,4 @@ flowchart TB
 | Harness trait + rune port (#35) | shipped (#74): the six-op trait, HerdrHarness, and the Swift rune backend (`tob agent` + `tob harness run`); PlainPTY planned |
 | Portfolio plan (site#646) | audit in flight — worker w-q12-portfolio |
 | rook | spike part 1 shipped; part 2 queued |
-| Focus today | **tob**: provider profiles shipped and released (0.6.0); next: the front-door rule (tob owns agent driving and queuing; no direct backend calls — Leif, 2026-12-05, vault note 2026-12-05-tob-is-the-front-door-leif-decision) |
+| Focus today | **tob**: provider profiles shipped and released (0.7.0); next: the front-door rule (tob owns agent driving and queuing; no direct backend calls — Leif, 2026-12-05, vault note 2026-12-05-tob-is-the-front-door-leif-decision) |

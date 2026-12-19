@@ -4,12 +4,211 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
 ### Removed
-- **duplicate `/context` Pi extension** — `pi-extensions/context-usage.ts` is
-  gone and `fledge run install` now copies only `tob.ts` and `omlx-status.ts`
-  into `~/.pi/agent/extensions/`. Pi's `/context` comes from the user-installed
-  `pi-context-view` package; the repo no longer ships a second one (TOB-22;
-  REQ-pi-7 removed from the `pi` spec).
+- **the raw `hc` passthrough — `tob hc` is gone** (TOB-15, #158). The side
+  door forwarded every argument to the `hc` binary: unrecorded, uncapped and
+  ungated. The q-14-2 native verbs now cover the seat loop, the report channel
+  and the task family, so `struct Hc` and its registration are gone: `hc` no
+  longer renders in `tob --help` and the registered tree no longer parses it.
+  An invocation that still names `hc` — including `tob hc -- --help` and a
+  seat claim before it — is answered at the entry point with one plain line on
+  stderr pointing at the verb family that replaced it (`tob agent`, `tob
+  task`, `tob harness run`) and exit 1; stdout stays clean, nothing is
+  forwarded, and no XP is paid. The refusal is the migration path while docs,
+  scripts and house tooling outside this repo still cite `tob hc`. The `hc`
+  binary stays installed: it drives tob's herdr backend (the default harness),
+  and the surfaces that remain on it — `hc attach` (human takeover), `hc keys`
+  (trust dialogs), the remote and admin surfaces — run on `hc` directly, never
+  through tob. `tob guide models` teaches `tob harness run <seat>` per roster
+  member plus the retirement line. README, docs/AGENTS.md, docs/MODELS.md,
+  the harness and party design docs and the orchestrator template moved off
+  `tob hc`; declared residue (`scripts/live-suite.sh`'s herdr leg, fledge.toml's
+  `[tasks.hc]` lane) is named for the orchestrator. Specs: REQ-core-11
+  removed; REQ-core-1/9/14 modified — applied by SpecSync on approval, never
+  by hand.
+- **the duplicate `/context` Pi extension** (TOB-22) — `pi-extensions/
+  context-usage.ts` is gone and `fledge run install` now copies only `tob.ts`
+  and `omlx-status.ts` into `~/.pi/agent/extensions/`. Pi's `/context` comes
+  from the user-installed `pi-context-view` package; the repo no longer ships
+  a second one (REQ-pi-7 removed from the `pi` spec).
+- **the `chars/4` token estimate in the benchmark tools** (#144) — a server
+  that reports no usage now prints `usage: not reported by server` and the
+  tool exits 1 instead of printing a number it invented (REQ-omlx-11, TOB-4).
+- **the unused `AppState` dependency** (#147).
+
+### Added
+- **`tob update` — self-update with SHA-256 verification** (q-19, TOB-19,
+  #154). Downloads the release asset from the tag-pinned channel, verifies its
+  SHA-256, checks the payload is a regular arm64 Mach-O file, and installs
+  into the user's local bin directory, keeping the outgoing binary as
+  `tob.prev` so a bad release is survivable. An update must be strictly newer:
+  a retracted or rolled-back release refuses with a plain message naming both
+  versions, and `--force` is the one way past. A passive daily check reads a
+  cached stamp (a fresh stamp means no network call at all) and rides a
+  non-blocking hint on stderr only on a confirmed newer release; the hint
+  never self-installs. `tob guide chough` and `tob onboard` now teach the
+  chough-first session rule, so a machine that only installed the CLI learns
+  the cycle from it.
+- **Native verbs for seat observation and control** (q-14-2, TOB-15, #157):
+  `tob agent <name> read [--lines N]`, `wait [--timeout S]`, `interrupt` and
+  `rm`, plus `tob agent <name> send --address <t>` — the report channel: one
+  send and settle against a named live session, never the spawn-if-needed leg,
+  so a report can no longer duplicate the seat's session. The `tob task`
+  family (`run`, `read`, `wait`, `stop`, `rm`) covers the one-off non-seat
+  command runs that used to go through the raw passthrough; `task run` honors
+  the same `[agents] max_live` cap (fail closed, refused before the writer
+  guard is claimed) and the same one-writer-per-checkout guard as `tob harness
+  run`. XP hooks pay for task-run/task-stop/agent-interrupt/agent-rm and
+  `usage:harness-run:<seat>`. Rune-bound seats refuse the turn-level verbs
+  plainly and name the daemon surface that answers.
+- **The board renderer and the board vocabulary** (TOB-18): `BoardRenderer`
+  (#148) is a pure function over structured rows — the same rows always render
+  to the same bytes — with one status glyph per status (done ✅, active 🟢,
+  waiting ⬜, blocked ⛔) and tree alignment. `tob quest list` renders the
+  quest ledger through it (#148), the agent surfaces adopt the same glyph +
+  label vocabulary (#150, REQ-core-board-4), and the dashboard grows a Quests
+  card rendering the same ledger through the same seam (#152, REQ-dashboard-6,
+  absent when the ledger is empty). Every row keeps its status word beside the
+  glyph — the glyph decorates the status, it does not replace it — and ANSI
+  color is decoration only, on a terminal, with `NO_COLOR` turning it off.
+- **Dashboard cards**: Throughput — the day's total completion tokens and
+  weighted average generation speed per recorded day, newest 14 (#132,
+  REQ-dashboard-4, q-13-2; weighting the day's summed tokens over summed
+  generation seconds, so a short intern row cannot outvote a long orchestrator
+  row); Party — each seated character's level and XP toward the next level
+  beside every model's completion tokens and generation tok/s, from the same
+  `CharacterCompute` sources as the agent-status panel, with no second XP
+  formula (#141, REQ-dashboard-5, q-13-4); Daemon runs — the bounded run
+  history (#121, q-9). Each degrades like every other source: a missing or
+  unreadable input means no card, never an error, and every number is text —
+  nothing is conveyed by color alone.
+- **`tob omlx usage`** (q-13-1, REQ-omlx-10, #130) — records the local oMLX
+  usage report as daily history: one JSON row per (day, model) in
+  `~/.local/share/tob/usage/daily.jsonl` (`$TOB_USAGE` overrides). Idempotent
+  per day, integer counts, a field the server omits recorded as `0` never
+  invented, and it never calls the credential-bearing `/admin/api/stats`.
+- **`tob up`** (REQ-core-60, TOB-11/TOB-13, #113) — the one-command boot for
+  the self-driving Mac: the daemon's launchd keepalive, the dashboard
+  LaunchAgent and a readiness summary. Idempotent plist writes; the dry-run is
+  hermetic (it skips the real installs); the second run reports both agents
+  "already installed" and rewrites nothing (#119).
+- **Control plane slice 1** (q-12, REQ-core-62, #122) — `tob agents` live
+  view (daemon rune sessions + herdr terminals, independent honest
+  degradation) and the `[agents] max_live` concurrency cap enforced at
+  `tob harness run`, failing closed: an unavailable source makes the live
+  count unknown and the run refuses, naming the cap and each dead source.
+- **Morning lessons** (q-20, TOB-20, #155) — the morning sweep emits a
+  "process lessons in force" block: one rule line per open
+  process-classification bug (symptom and expected behavior — the detection
+  rule, not the story) and one line per `learned` journal post from the
+  trailing week. Malformed inputs are skipped, never a crash; absent inputs
+  mean an absent block.
+- **Leif's XP change** (#124, REQ-core-26/38/41) — the classic big level
+  curve (RPG-style exponential thresholds, cap 99) by default, four weighted
+  XP sources in `xp.toml` (requests, tokens-per-second, confidence, tob-use),
+  confidence-scaled change awards that never reprice history, and the shipped
+  seat name map.
+- **Daemon depth**: real run times, slot records and in-flight visibility
+  (#114, q-3 finding 1); the job terminal is killed after the run settles so
+  jobs become repeatable (#126, REQ-daemon-8); a bounded run history (cap 50)
+  in `daemon-state.json` with `tob daemon status` rendering the five newest
+  (#120, q-10) — a state file with no `history` key decodes as empty history
+  rather than classifying corrupt, because a corrupt state re-fires every
+  daily job.
+- **Party session selector**: picks the nearest start within the 5s skew
+  window instead of an arbitrary one (#123, q-8, Grok round 5 fix).
+- **CI**: the suite runs on a hosted Ubuntu runner (#145) beside the Mac job,
+  and CI runs on a hosted Mac (#142).
+
+### Changed
+- **CLI latency at the floor** (TOB-23, #149, the autoresearch arc) —
+  `tob omlx status` gathers run concurrently (`async let`); `serviceState`
+  uses `launchctl print` instead of `brew services list`; the oMLX client
+  lazy-memoizes its API key and warms one transport; live clients use a
+  minimal `URLSessionConfiguration` (no cache/cookies) and a raw POSIX-socket
+  HTTP GET for plain-http oMLX calls; EINTR retries and honest throws replace
+  the fatalError. In the latency harness `tob omlx status` went from ~777 ms
+  to ~26 ms and the help/guide/env/vault paths sit at the ~11 ms floor; every
+  step kept the suite green.
+- **Docs accuracy** — README command-surface fixes from a triple-check
+  (#153); Herdr is named as a download at herdr.dev with rune the fallback
+  (#146); a stranger-facing note on what a clone can and cannot do (#140);
+  this machine's name and hardware fingerprint removed from the tip (#137);
+  the README says plainly that main is macOS and Linux is not on this branch
+  (#143).
+- **The benchmark tools run against oMLX and report the server's numbers**
+  (#144, REQ-omlx-11, issue #18, q-17) — `tools/bench_cli.py`,
+  `bench_models.py` and `bench_tok.py` moved off the retired Ollama API to
+  oMLX's OpenAI-compatible endpoint with `--base-url`/`--api-key-env`
+  overrides. `bench_cli.py` used to throw the parsed `usage` block away (no
+  tokens, no tok/s at all); the tok/s was completion tokens over the whole
+  request including connect and queueing; the model list was a hardcoded name.
+  Now the task and speed lines print the server's own measurement (labelled
+  `server`, with the client's first-content-delta interval as the labelled
+  `measured` fallback), `--all` benches what `GET /v1/models` reports, and a
+  stream that carries no content is a failure with the cause named. Measured
+  against the live server this matters: a client-side interval read 4100 tok/s
+  for GLM's 75-token reply where the server reported 72.67 tok/s.
+- **`tob agent status` provenance and XP honesty** (q-5, q-3 finding 4,
+  #116) — the roster provenance line names a seated character that really has
+  a scorecard (or says none does, naming the path it looked for) instead of
+  printing `computed from  (0 rows)` beside a real ledger; scorecard and
+  ledger are separate clauses, so one source's row count can no longer be read
+  as the other's; ledger rows whose actor is off the roster are counted and
+  named instead of dropped silently; the default scorecard is one file per
+  seated character under `docs/evidence/`.
+- **The empty-roster pointer names the seats path actually resolved**
+  (REQ-core-27, #127) — with `TOB_SEATS`/`TOB_CONFIG_HOME` overriding the
+  path, the pointer used to name the hard-coded default while the roster load
+  read the overridden file; it now names the resolved path, and degrades to
+  ASCII under a non-UTF-8 terminal or `--ascii` (the #129 leak fix made the
+  empty case real).
+- **Grok external-audit follow-ups** — the runner-policy guard is YAML-real
+  two-phase (#111); remote reusable calls fail closed and nested trust blocks
+  (#112); the trust dialog's live shape exits 9 with REQ-core-54 restored and
+  unknown seats refused (#109); the docs seat sweep landed with a resolvable
+  default scorecard (#110); quest worker wording names any configured
+  seats-config seat (REQ-core-18, #118); party tok/s is per terminal, never a
+  borrowed newest-file rate (q-3 finding 3, #115).
+- **specs**: the `omlx` spec owns the Omlx command and client sources; the
+  duplicate ownership that made unscoped `specsync check` fail is gone (#151).
+
+### Fixed
+- **daemon: a seat's still-live session is reaped under its spawn name before
+  spawning** (REQ-daemon-reap-1, DAEMON-9/DAEMON-10, #156) — the fixed spawn
+  name `tob-<seat>` collided with a still-live prior session (`name_taken`),
+  so every later scheduled slot for that seat errored spawn-failed (the
+  bonsai/weekly-facts errors since 2026-12-10). The daemon now reaps its
+  seat's stale live session before spawning; a reap failure settles the slot
+  as error with the sanitized reason.
+- **single-owner child reaping — `swift test` exits promptly** (#158, the
+  Linux CI wedge) — the defers now reap through `terminateAndReap` (SIGTERM,
+  then SIGKILL +5s), never an `isRunning` poll: Foundation's `Process` waiting
+  is itself a trap (`isRunning` polls `waitpid(WNOHANG)` and can reap the
+  child out from under the record read), and on Linux corelibs Foundation the
+  spawn monitor races our `waitpid`, so the ECHILD branch settles before
+  reading Foundation's record. A zombie child holding a pipe write-end no
+  longer leaves the suite's log silent for 12.5 minutes after the last test.
+  `testTerminateAndReapLeavesNoOrphanChild` is red against the bare
+  `terminate()` the old defers used and green with the reap.
+- **`tob up` is registered and the dashboard agent is idempotent** (#119) —
+  #113 built `UpCommand` but never added it to Tob's subcommands, so `tob up`
+  died with "Unexpected argument" while all 674 tests called `UpRun.boot()`
+  directly; the live second run re-bootstrapped the dashboard every time.
+  Surface pin: `TobSurface` must expose `up`.
+- **Test isolation: `withEnv` restores the exact prior environment** (#129) —
+  the `[String: String?]` helper dropped unset names, leaking every test's
+  `TOB_SEATS`/`TOB_CONFIG_HOME`/`LC_ALL` into every later test; the suite
+  passed only on a lucky key order. All five copies now remember the names
+  that were unset and remove them on the way out; two pins are red against the
+  old helper.
+- **The release workflow creates the release object when missing** (#108,
+  REQ-ci-3) — a tag push alone now publishes: the workflow creates the GitHub
+  release when absent (the v0.6.0 run failed exactly there with "release not
+  found"), then uploads the tar.gz and its SHA-256; an already-uploaded asset
+  still fails visibly rather than silently overwriting.
 
 ## [0.6.0] - 2026-12-09
 

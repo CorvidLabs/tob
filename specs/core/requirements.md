@@ -15,7 +15,7 @@ binaries plus the agent vault and HI files. The command handlers for `env`, `pro
 
 ### REQ-core-1 — The tob command
 
-`tob` SHALL be a Swift 6 executable named `tob`, version `0.6.0`, whose
+`tob` SHALL be a Swift 6 executable named `tob`, version `0.7.0`, whose
 subcommands are exactly: `env`, `projects`, `status`, `doctor`, `vault`,
 `state`, `log`, `context`, `quest`, `guide`, `image`, `voice`,
 `harness`, `seat`, `providers`, `omlx`, `dashboard`, `agent`, `council`,
@@ -28,9 +28,9 @@ The `daemon` subcommand carries help text in the established one-screen
 style (TOB-1). Satisfies TOB-1 (readable help) and TOB-7 (Swift first).
 
 Acceptance Criteria:
-- `tob --version` prints `0.6.0`.
+- `tob --version` prints `0.7.0`.
 - `Tob.configuration.version`, `TobKit().version`, and `TobKit.version`
-  are equal in a test, and the current value is pinned to `0.6.0`.
+  are equal in a test, and the current value is pinned to `0.7.0`.
 - The pinning test is named `testCLIVersionLiteralAndTobKitVersionMatchThePinnedRelease`
   (version-free so future bumps cannot leave a stale name behind).
 - `tob --help` prints the abstract and one line per subcommand, each with
@@ -48,13 +48,13 @@ route to requirement text).
 ### REQ-core-2 — `tob env`
 
 `tob env` SHALL print the machine's local tooling environment: the `TobKit` name and
-version (`TobKit 0.6.0`), the one-line environment summary (macOS version + hostname),
+version (`TobKit 0.7.0`), the one-line environment summary (macOS version + hostname),
 the workspace path (`~/Development/_tob`), the vault root (`~/Vault`, the `tob vault`
 root, `TOB_VAULT` override), the paths of
 the `chough`, `specsync`, and `hc` binaries, and the model-orchestra summary.
 
 Acceptance Criteria:
-- Output starts with `🍎 TobKit v0.6.0` followed by the environment summary.
+- Output starts with `🍎 TobKit v0.7.0` followed by the environment summary.
 - It prints the fixed canonical paths from `TobKit` (see REQ-core-10) and the orchestra
   block describing the team the roster serves (the shipped default is
   GLM-5.3-Flash-oQ4e-mtp, Qwen4-35B-A3B-oQ6e-mtp, Ternary-Bonsai-2.5-27B-mlx-2bit on
