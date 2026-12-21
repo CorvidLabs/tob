@@ -1,0 +1,51 @@
+# .chough/cases/core.reconcile-080.cases.toml — reconcile q21-dogfood with main for 0.8.0 (quest q-24-6, module core).
+profile = "chough-testing/1"
+module = "core"
+
+[[case]]
+id = "TC-core-reconcile-080-integrity"
+title = "The reconciled branch carries main b27f6fb6 and keeps the five q-21 fixes (REQ-core-25 seat-list override among them)"
+status = "active"
+track = "functional"
+method = "manual"
+criteria = ["TOB-2"]
+requirements = ["REQ-core-25"]
+paths = ["Sources/tob/Commands/Harness.swift", "specs/core/requirements.md", "specs/daemon/requirements.md", "Tests/TobKitTests/DaemonTests.swift", "Tests/TobKitTests/TobCommandTests.swift"]
+environments = ["local"]
+artifacts = ["test-log"]
+setup = [
+  "Working tree is the reconciled q21-dogfood checkout at /Users/tob/Development/_tob with origin fetched",
+]
+steps = [
+  "Run `git merge-base --is-ancestor origin/main HEAD` (must exit 0)",
+  "Run `swift test` (full suite must exit 0)",
+  "Spot-check the five q-21 behaviors: seat list honors TOB_SEATS/TOB_CONFIG_HOME; up status prints the plain DaemonError message with non-zero exit; vault init git-inits; daemon status keeps JOB/SEAT/state columns; README documents up/update/morning-lessons",
+  "Confirm no raw `tob hc` passthrough remains in the surface (tob --help / TobSurface pin)",
+]
+expected = [
+  "merge-base --is-ancestor exits 0; swift test reports 0 failures",
+  "all five q-21 behaviors hold on the reconciled tree",
+  "no hc passthrough surfaces in tob's own commands",
+]
+
+[[case]]
+id = "TC-core-reconcile-080-readme-runtime"
+title = "The README seat shape names all four fields: runtime, model, provider, harness (REQ-core-25)"
+status = "active"
+track = "functional"
+method = "manual"
+criteria = ["TOB-2"]
+requirements = ["REQ-core-25"]
+paths = ["README.md"]
+environments = ["local"]
+artifacts = ["report-json"]
+setup = [
+  "README.md on the reconciled tree includes the merge result",
+]
+steps = [
+  "Open README.md's seat-shape section",
+  "Confirm it documents `runtime` alongside `model`, `provider`, `harness`",
+]
+expected = [
+  "the README seat-shape documentation names runtime, model, provider, and harness",
+]
