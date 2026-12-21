@@ -1,0 +1,70 @@
+{
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797478483,
+      "digest": "a8b34feaeca2c4467fe978d85d6febe35faf0db76c2d41f1a01ae48ac285c331",
+      "note": "Approved by 0xLeif at the Chough gate \"Approve intent\": \"Yes\" (pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, Leif's typed reply, 2026-12-16 20:32 America/Denver). Relayed and recorded by GLM-5.3-Flash-oQ4e-mtp (pi orchestrator) at 2026-12-17T03:34:42Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "tob-grows-the-native-verbs-that-retire-the-raw-hc-passthrough-seat-observation-and-control-the-addressed-report-channel",
+        "title": "Tob grows the native verbs that retire the raw hc passthrough: seat observation and control, the addressed report channel, the task family with a session-scoped checkout writer hold, and the XP hooks for them",
+        "description": "tob grows the native verbs that retire the raw hc passthrough: seat observation and control, the addressed report channel, the task family with a session-scoped checkout writer hold, and the XP hooks for them",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          ".chough/cases/core.native-verbs.cases.toml",
+          "Sources/TobKit/AgentCommandHarness.swift",
+          "Sources/TobKit/AgentsLive.swift",
+          "Sources/TobKit/GitWriterGuard.swift",
+          "Sources/TobKit/Harness.swift",
+          "Sources/TobKit/HerdrHarness.swift",
+          "Sources/tob/Commands/Agent.swift",
+          "Sources/tob/Commands/AgentSession.swift",
+          "Sources/tob/Commands/AgentsCommand.swift",
+          "Sources/tob/Commands/Task.swift",
+          "Sources/tob/Tob.swift",
+          "Tests/TobKitTests/AgentUnknownSeatTests.swift",
+          "Tests/TobKitTests/NativeVerbsTests.swift",
+          "changelog.d/2026-12-16-q-14-2-native-verbs.md",
+          "specs/core/core.spec.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "Every new verb works through the real command handler against the fake hc: correct exit codes (0/1/2/3/9/124), honest refusal lines, and no side effect on a refusal (an addressed send never spawns, rm never removes a live terminal). Two concurrent 'tob task run --bg' into one checkout: the second refuses while the first session is live; a settled hold is pruned by the next run. An idle session's session-level wait answers at once with .done on both surfaces. hc not_found refuses plainly, never as a raw JSON blob. 'agents --json' never prints an empty object on an encode failure. XP: task run/stop/rm, agent interrupt/rm and harness run pay; reads and waits never pay. Full suite green (895 tests, 0 failures at the recorded run) and fledge lint clean."
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "36d06898a71b7067e716289e0f7f9d91bbc81ea92b4402c85f77c52cac42d4c6"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-56": "1e1addce192829a16830161f454876f4de257ab7d69f717ab74501d5953bc63e",
+        "core: REQUIREMENT REQ-core-62": "e6d4e03c3614557211c7ef17d03c3fe7bff1aab86d210462304652bb030e01c8"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Yes",
+        "where": "pi chat session 01a281a3-d99f-7157-9573-996c6a5b4949, Leif's typed reply, 2026-12-16 20:32 America/Denver",
+        "recorded_by": "GLM-5.3-Flash-oQ4e-mtp (pi orchestrator)"
+      }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797483931,
+      "digest": "9f116d72b52e7135719b20fafc4bb46f8f922b502ce4ee60577414b8e54d65d0",
+      "note": "Same-PR finalization closing digest"
+    }
+  ],
+  "reopenings": []
+}

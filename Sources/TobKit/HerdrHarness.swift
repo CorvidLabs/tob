@@ -33,6 +33,17 @@ public enum HarnessError: Error, Equatable, CustomStringConvertible {
             return "harness: could not decode hc \(executable) \(arguments.joined(separator: " ")) output: \(output)"
         }
     }
+
+    /// Whether this hc failure is the backend's not_found (REVIEW-q142 F5):
+    /// a typoed or gone target (`hc` exits 3 with
+    /// `{"error":{"kind":"not_found"…}}`). The command layers map it to a
+    /// plain TOB-6 refusal line instead of passing the raw JSON blob through.
+    public static func isNotFound(_ error: Error) -> Bool {
+        if case HarnessError.hcExitedNonZero(_, _, let output) = error {
+            return output.contains("not_found")
+        }
+        return false
+    }
 }
 
 /// The `herdr` backend: a `Harness` that shells out through the `HcClient`.
@@ -84,6 +95,10 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
         args.append("--json")
         if let cwd { args += ["--cwd", cwd.path] }
         if let name, !name.isEmpty { args += ["--name", name] }
+        // q-14-2: the task family's --rm rides through to `hc run --rm` (the
+        // terminal is removed right after the program exits); the default
+        // (false) keeps every existing launch byte-identical.
+        if opts.rm { args.append("--rm") }
         if let template = opts.template, !template.isEmpty { args += [template, task] } else { args += [task] }
 
         let result = try client.run(args, cwd: cwd, environment: environment, timeout: opts.timeout)
@@ -165,7 +180,22 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
     // MARK: - read
 
     public func read(_ session: SessionID) throws -> Transcript {
-        let readResult = try client.run(["read", session, "--json"], environment: environment)
+        try readTranscript(session, lines: nil)
+    }
+
+    /// The user-facing read (q-14-2, `tob agent <name> read --lines N` /
+    /// `tob task read <t> --lines N`): `hc read --lines N` adds N lines of
+    /// history above the screen. nil (or a non-positive count) keeps the
+    /// trait read's screen-only shape byte-identical — the old input still
+    /// reads the old way.
+    public func read(_ session: String, lines: Int?) throws -> Transcript {
+        try readTranscript(session, lines: lines)
+    }
+
+    private func readTranscript(_ session: String, lines: Int?) throws -> Transcript {
+        var args: [String] = ["read", session, "--json"]
+        if let lines, lines > 0 { args += ["--lines", "\(lines)"] }
+        let readResult = try client.run(args, environment: environment)
         guard readResult.exitCode == 0 else {
             throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: readResult.exitCode, output: readResult.standardOutput + readResult.standardError)
         }
@@ -187,6 +217,84 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             how: decoded.how,
             why: decoded.why
         )
+    }
+
+    // MARK: - session-level observation and control (q-14-2)
+
+    /// `hc ls --all --json`: live AND finished terminals — the discovery the
+    /// `tob agents --all` view and the seat `rm` verb read from. The trait's
+    /// `ls()` (live only) is unchanged.
+    public func lsAll() throws -> [SessionRef] {
+        let result = try client.run(["ls", "--all", "--json"], environment: environment)
+        guard result.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
+        let decoded = try JSONDecoder().decode(HarnessListResult.self, from: Data(result.standardOutput.utf8))
+        return Self.refs(from: decoded)
+    }
+
+    /// The session-level wait (q-14-2, `tob agent <name> wait` / `tob task
+    /// wait`): `hc wait <t>` — "wait until it stops working" — for a session
+    /// this process never sent a turn to. The mapped typed outcome rides
+    /// beside the raw settle fields (`ended`, the child's `exit_code`) the
+    /// user-facing commands compose honest messages and exit codes from.
+    /// The conductor-side process bound covers hc's own wait plus a margin so
+    /// hc's timeout answer arrives before the bound kills the process.
+    public func waitIdle(_ session: String, timeout: TimeInterval?) throws -> HarnessSessionWait {
+        var args: [String] = ["wait", session, "--json"]
+        if let timeout { args += ["--timeout", "\(Int(timeout))"] }
+        let result = try client.run(args, environment: environment, timeout: timeout.map { $0 + 30 })
+        guard result.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
+        let decoded = try JSONDecoder().decode(HarnessWaitResult.self, from: Data(result.standardOutput.utf8))
+        // REVIEW-q142 F4: at the SESSION level an idle terminal is a settled
+        // answer, not an unobserved turn. "Wait until it stops working": a
+        // session hc reports as idle has stopped working, and the promise the
+        // agent/task surfaces make is that it answers at once with `.done`.
+        // The turn-level mapping (working/idle -> unobserved) is kept for the
+        // turn waits, where idle means "this turn's outcome is unknown".
+        let mapped = Self.outcome(from: decoded, turn: nil)
+        let sessionOutcome: Outcome
+        if mapped == .unobserved, decoded.ended == true, decoded.status == "idle" {
+            sessionOutcome = .done
+        } else {
+            sessionOutcome = mapped
+        }
+        return HarnessSessionWait(
+            outcome: sessionOutcome,
+            ended: decoded.ended ?? false,
+            exitCode: decoded.exitCode,
+            status: decoded.status,
+            reason: decoded.reason
+        )
+    }
+
+    /// The stop-key interrupt (q-14-2, `tob agent <name> interrupt`): `hc
+    /// interrupt <t>` presses the stop key and reports what happened — the
+    /// session keeps running, only the current turn stops (`agent stop` is the
+    /// blunt teardown). hc's own watch bound (default 10s) applies unless the
+    /// caller bounds it; the conductor-side process bound covers it plus a
+    /// margin.
+    public func interrupt(_ session: String, timeout: TimeInterval? = nil) throws -> HarnessInterrupt {
+        var args: [String] = ["interrupt", session, "--json"]
+        if let timeout { args += ["--timeout", "\(Int(timeout))"] }
+        let result = try client.run(args, environment: environment, timeout: (timeout ?? 10) + 30)
+        guard result.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
+        let decoded = try JSONDecoder().decode(HarnessInterruptPayload.self, from: Data(result.standardOutput.utf8))
+        return HarnessInterrupt(outcome: decoded.outcome, key: decoded.key)
+    }
+
+    /// Remove a FINISHED terminal (q-14-2, `tob task rm <t>` / `tob agent
+    /// <name> rm`): `hc rm <t> --json`. hc refuses a live one and the refusal
+    /// passes through unchanged — stop it first.
+    public func remove(_ session: String) throws {
+        let result = try client.run(["rm", session, "--json"], environment: environment)
+        guard result.exitCode == 0 else {
+            throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
+        }
     }
 
     // MARK: - wait
@@ -323,6 +431,12 @@ public final class HerdrHarness: Harness, @unchecked Sendable {
             throw HarnessError.hcExitedNonZero(executable: client.executable, exitCode: result.exitCode, output: result.standardOutput + result.standardError)
         }
         let decoded = try JSONDecoder().decode(HarnessListResult.self, from: Data(result.standardOutput.utf8))
+        return Self.refs(from: decoded)
+    }
+
+    /// The shared `hc ls` payload mapping (the live and --all shapes carry the
+    /// same terminals list).
+    static func refs(from decoded: HarnessListResult) -> [SessionRef] {
         return (decoded.terminals ?? []).compactMap { terminal -> SessionRef? in
             guard let address = terminal.address, let state = terminal.state else { return nil }
             return SessionRef(address: address, state: state, name: terminal.name, template: terminal.template)
@@ -570,6 +684,49 @@ struct HarnessReadResult: Codable {
         case how
         case text
         case why
+    }
+}
+
+/// The `hc interrupt --json` payload: the outcome word hc reports (stopped /
+/// exited / still_working / unknown) and the key it pressed (esc for programs
+/// that report status, else ctrl+c).
+struct HarnessInterruptPayload: Codable {
+    let outcome: String
+    let key: String
+}
+
+/// The session-level wait's answer (q-14-2): the mapped typed outcome plus
+/// the raw settle fields the user-facing commands compose honest messages and
+/// exit codes from.
+public struct HarnessSessionWait: Sendable, Equatable {
+    public let outcome: Outcome
+    /// Whether hc reported a settle (the terminal stopped, the child exited,
+    /// or the status settled) — false when the wait bound fired first.
+    public let ended: Bool
+    /// The child's exit code when hc reported one.
+    public let exitCode: Int?
+    public let status: String?
+    public let reason: String?
+
+    public init(outcome: Outcome, ended: Bool, exitCode: Int?, status: String?, reason: String?) {
+        self.outcome = outcome
+        self.ended = ended
+        self.exitCode = exitCode
+        self.status = status
+        self.reason = reason
+    }
+}
+
+/// The `hc interrupt` answer as the tob surface sees it.
+public struct HarnessInterrupt: Sendable, Equatable {
+    /// hc's outcome word: stopped, exited, still_working or unknown.
+    public let outcome: String
+    /// The key hc pressed: esc or ctrl+c.
+    public let key: String
+
+    public init(outcome: String, key: String) {
+        self.outcome = outcome
+        self.key = key
     }
 }
 

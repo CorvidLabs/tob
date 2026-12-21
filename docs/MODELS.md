@@ -97,7 +97,7 @@ Earlier removals from the local set on 2026-11-20: `qwen2.5-coder:32b` (context 
 
 ## 4. Tool matrix
 
-Any seated model can shell out to `chough`, `specsync`, and `hi` as the real binaries, and to `tob context`, `tob vault`, and `tob hc`. `tob` does not forward chough, specsync, or hi. Image and voice are not model seats.
+Any seated model can shell out to `chough`, `specsync`, and `hi` as the real binaries, and to `tob context` and `tob vault`. `tob` does not forward chough, specsync, or hi — and the raw `hc` passthrough is retired (TOB-15): `tob hc …` refuses plainly and points at `tob agent` / `tob task` / `tob harness run`. Image and voice are not model seats.
 
 | Seat | Template |
 |---|---|
@@ -133,7 +133,7 @@ removed).
 - `chough`, `specsync`, and `hi` — run the real binaries. `tob` does not forward them.
 - `tob vault` — the one agent vault (`~/Vault`, override with `TOB_VAULT`): init/add/new/find/ls/index/sync/push/path over the agent notes and human notes.
 - `tob image` / `tob voice` — Python and `say`, not an oMLX seat.
-- `tob hc` — forwards to Herdr Core. `hc` with the same arguments is the same command.
+- `tob hc` — retired (TOB-15): refuses plainly and points at `tob agent` / `tob task` / `tob harness run`. The `hc` binary stays installed for tob's herdr backend and the surfaces that remain on it (attach, keys, and the q-14-1 inventory step-7 residue).
 
 ## 8. Herdr templates
 
@@ -147,7 +147,7 @@ set: `glm53-*`, `qwen4-*`, `bonsai-*`, `grok-advisor`, `qwen-coder-worker`,
 `bonsai-reviewer`.
 
 ```sh
-tob hc run --bg --name w-issue --cwd . bonsai-worker "add the feature"
+tob harness run <seat> "add the feature" --cwd .    # a seat from tob.toml carrying the template (hc run --bg … stays for the surfaces that remain on hc)
 ```
 
 Retired template families (`flint-*`, `qwen38-*`, `deepseek-*`, `nemotron-*`)

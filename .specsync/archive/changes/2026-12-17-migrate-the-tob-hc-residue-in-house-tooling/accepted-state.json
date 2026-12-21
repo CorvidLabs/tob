@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "migrate-the-tob-hc-residue-in-house-tooling",
+  "slug": "migrate-the-tob-hc-residue-in-house-tooling",
+  "title": "Migrate the tob hc residue in house tooling",
+  "description": "migrate the tob hc residue in house tooling",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "8cc42d0416e1e3145e6a708632fd94055bb8d882",
+  "created_at": 1797519873,
+  "updated_at": 1797524444,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "scripts/live-suite.sh",
+    "fledge.toml",
+    "Tests/TobKitTests/LiveSuiteSmokeTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "scripts/live-suite.sh counts run-tagged sessions via 'tob agents --json' (jq over the agents array) and never calls the retired 'tob hc' passthrough; the fledge.toml [tasks.hc] lane is deleted; the live-suite smoke tests pass (new: the suite's args never carry 'hc -- ls' and always carry 'agents --json'; the count expression counts the agents shape and returns 0 for the legacy terminals shape), the full swift test suite is green, and fledge run lint exits 0"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "no",
+    "public_contract": "no"
+  }
+}

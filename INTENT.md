@@ -7,5 +7,6 @@ Captured from Leif's answers in a Claude Code interview on 2026-11-21 (multiple 
 ## Features
 
 <!-- hi:index -->
+- [daemon](hi/daemon.md): DAEMON (2 criteria)
 - [tob](hi/tob.md): TOB (23 criteria)
 <!-- /hi:index -->

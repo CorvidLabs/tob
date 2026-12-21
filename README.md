@@ -50,7 +50,7 @@ the exception — scheduled jobs always use Herdr), plus the
 [chough](https://github.com/CorvidLabs/chough) workflow binaries, the
 dashboard wants a local oMLX server.
 
-**Version 0.6.0.** See [CHANGELOG.md](CHANGELOG.md).
+**Version 0.7.0.** See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -143,7 +143,7 @@ against the five-minute budget.
 | Agent vault | a vault root (default `~/Vault`, override with `TOB_VAULT`) | `tob vault init` |
 | Durable memory | nothing — it creates `.tob/context/` on first use | `tob context remember "…"` |
 | Quests | nothing | `tob quest new "…"` |
-| Agent terminals | [Herdr](https://herdr.dev/) (`hc` on your PATH) | `tob hc ls` |
+| Agent terminals | [Herdr](https://herdr.dev/) (`hc` on your PATH) | `tob agents` |
 | Image generation | the Python backend in `tools/image-gen.py` (models download on first use) | `tob image list-models` |
 | Image → 3D | a local [ComfyUI](docs/COMFYUI.md) server on `:8188` | `tob image 3d <file>` |
 | Daemon | a configured seat; scheduled jobs run through [Herdr](https://herdr.dev/) (`hc` on your PATH). The daemon also hosts conductor rune sessions | `tob daemon status` |
@@ -227,7 +227,7 @@ tob omlx status --json    # local model server: memory, usage, live requests
 tob agent qwen4 status --json     # party DPS: combined generation tok/s of live seats + per-character averages (agent status flags are name-first)
 tob dashboard open        # the live HTML status page
 tob guide                 # copy-pasteable reference for chough/specsync/hi/models
-tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
+tob harness run <seat> "<task>" --cwd <checkout>   # a seat from tob.toml (tob seat list); the raw hc passthrough is retired
 ```
 
 ### Command reference
@@ -254,7 +254,7 @@ tob hc run --bg --name w-1 --cwd <checkout> qwen4-worker "<task>"
 | `tob seat <list\|show>` | Configured seats from `~/.config/tob/tob.toml` (explicit-only resolution) |
 | `tob image <generate\|list-models\|status\|3d>` | Local image generation and image→3D |
 | `tob voice <speak\|list-voices\|download\|generate>` | Text-to-speech (`say`, Kokoro-82M) |
-| `tob hc …` | Forward to Herdr Core (agent terminals); `tob hc -- --help` for its flags |
+| `tob hc …` | Retired (TOB-15): refuses plainly and points at `tob agent` / `tob task` / `tob harness run`; nothing is forwarded — the `hc` binary stays for the surfaces that remain on it |
 | `tob omlx status [--range <r>] [--json]` | Local oMLX server report (no secrets) |
 | `tob omlx usage [--range <r>] [--json]` | Record one idempotent JSON row per (day, model) into the daily usage history (`$TOB_USAGE` overrides the directory) |
 | `tob dashboard <install\|open\|run\|uninstall>` | The live one-screen HTML status page |

@@ -29,7 +29,7 @@ Short concrete flows, tied to the REQ ids:
 - [ ] `rg -n 'from:|\.\.\.|path:' Package.swift` → no version-range dependency survives; the only path entry is the in-repo RuneCore package (REQ-package-3).
 - [ ] Diff the five external pins in `Package.swift` against `Package.resolved` (REQ-pkg-4).
 - [ ] `rm -rf .build && swift build` → resolution reproducible over HTTPS for external deps, no GitHub SSH key needed (REQ-package-3).
-- [ ] `swift build -c release && .build/release/tob --version` → `0.6.0` (REQ-package-5).
+- [ ] `swift build -c release && .build/release/tob --version` → `0.7.0` (REQ-package-5).
 
 ## Gaps
 

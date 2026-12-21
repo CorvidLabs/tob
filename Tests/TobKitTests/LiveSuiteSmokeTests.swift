@@ -93,8 +93,11 @@ printf '%s\\n' "$*" >> "${FAKE_TOB_ARGS_FILE}"
 env | grep -E '^TOB_' > "${FAKE_TOB_ENV_FILE}"
 if [ -n "${TOB_SEATS:-}" ]; then cp "${TOB_SEATS}" "${FAKE_TOB_TOBTOML}"; fi
 case "$1" in
-  hc)
-    printf '{"terminals":[],"hidden_finished":0}\\n'
+  agents)
+    # The real `tob agents --json` shape (verified against .build/debug/tob):
+    # one sorted-key object, the `agents` array of live sessions; finished
+    # terminals only with --all. The suite's stop step counts via this.
+    printf '{"agents":[]}\\n'
     exit 0
     ;;
   ledger)
@@ -224,5 +227,84 @@ exit 0
         XCTAssertNotEqual(code, 0, "a touched sentinel must fail the suite")
         XCTAssertTrue(err.contains("FAIL sentinel"), "the touched sentinel must be named as a failing step; got: \(err)")
         XCTAssertEqual((try? String(contentsOf: sentinelURL, encoding: .utf8)) ?? "", "tampered\n", "the tampering must be visible, not rewritten")
+    }
+
+    // MARK: - the stop-step session count (TOB-15 residue migration)
+
+    /// The jq filter embedded in `scripts/live-suite.sh` (first occurrence of
+    /// the count pipeline) — the same expression the suite runs on the herdr
+    /// leg to count run-tagged sessions.
+    private func suiteCountExpression() throws -> String {
+        let text = try String(contentsOf: suiteScriptURL, encoding: .utf8)
+        let marker = "jq -r --arg p \"$LIVE_SESSION_TAG_PREFIX\" '"
+        guard let markerRange = text.range(of: marker) else {
+            XCTFail("the suite's session-count jq expression is missing from scripts/live-suite.sh")
+            return ""
+        }
+        let rest = text[markerRange.upperBound..<text.endIndex]
+        guard let end = rest.firstIndex(of: "'") else {
+            XCTFail("could not find the end of the suite's session-count jq expression")
+            return ""
+        }
+        return String(rest[..<end])
+    }
+
+    /// Run one jq expression over one input string, returning the exit code
+    /// and stdout (no shell: the expression is a single argv entry).
+    private func runJq(expression: String, input: String) throws -> (code: Int32, out: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/jq")
+        process.arguments = ["-r", "--arg", "p", "tob-live-1", expression]
+        let inputPipe = Pipe()
+        let outputPipe = Pipe()
+        process.standardInput = inputPipe
+        process.standardOutput = outputPipe
+        try process.run()
+        inputPipe.fileHandleForWriting.write(input.data(using: .utf8) ?? Data())
+        try inputPipe.fileHandleForWriting.close()
+        let out = String(data: outputPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        process.waitUntilExit()
+        return (process.terminationStatus, out)
+    }
+
+    func testSessionCountExpressionCountsTheAgentsShapeAndToleratesTheLegacyTerminalsShape() throws {
+        // The stop step counts run-tagged sessions with the jq expression
+        // embedded in the suite. The reader moved from the retired
+        // `hc ls --json` (`.terminals[]`) to `tob agents --json`
+        // (`.agents[]`): the expression must count the new shape and still
+        // answer 0 for the legacy terminals shape instead of crashing.
+        let expression = try suiteCountExpression()
+        XCTAssertTrue(!expression.isEmpty, "the count expression must be present in the suite script")
+        let newShape = """
+            {"agents":[
+              {"address":"t1h4","finished":false,"name":"tob-live-1-lead","source":"herdr","state":"live"},
+              {"address":"t1js","finished":false,"name":"t1js","source":"herdr","state":"live"}
+            ]}
+        """
+        let (code, out) = try runJq(expression: expression, input: newShape)
+        XCTAssertEqual(code, 0, "jq must succeed on the new agents shape; got: \(out)")
+        XCTAssertEqual(out.trimmingCharacters(in: .whitespacesAndNewlines), "1",
+                       "the new shape must count exactly the run-tagged session; got: \(out)")
+        let legacyShape = """
+            {"terminals":[],"hidden_finished":0}
+        """
+        let (legacyCode, legacyOut) = try runJq(expression: expression, input: legacyShape)
+        XCTAssertEqual(legacyCode, 0, "jq must not crash on the legacy terminals shape; got: \(legacyOut)")
+        XCTAssertEqual(legacyOut.trimmingCharacters(in: .whitespacesAndNewlines), "0",
+                       "the legacy shape must count as 0; got: \(legacyOut)")
+    }
+
+    func testLiveSuiteCountsSessionsViaAgentsJsonNotHcPassthrough() throws {
+        // The suite's stop step must count run-tagged sessions through
+        // `tob agents --json` (the native verbs cover the seat loop after
+        // TOB-15), never through the retired `tob hc` passthrough.
+        let (code, out, err) = try runSuite()
+        XCTAssertEqual(code, 0, "the suite must exit 0 when every step passes; stderr: \(err)")
+        let args = try String(contentsOf: fakeTobArgsFile, encoding: .utf8)
+        XCTAssertTrue(args.contains("agents --json"),
+                      "the suite must count sessions via `tob agents --json`; args: \(args)")
+        XCTAssertFalse(args.contains("hc -- ls"),
+                       "the suite must not call the retired `tob hc` passthrough; args: \(args)")
+        _ = out
     }
 }

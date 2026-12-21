@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job",
+  "implementation_commit": "f217410daea7fb27408775522b99a42d4e184f5b",
+  "implementation_tree": "140db7cab5652102bf5143df53c9b13f5b265db7",
+  "contract_digest": "fc10940bdf7ee4d7b4d820a54e80d12f14da3ebce4b5611f8200dea5e6fecb93",
+  "workspace_digest": "a6d8eb252a5f270de056306e2e45272e392618d06732cfca2c81c25d6b1eb21a",
+  "closing_digest": "4b41fb7e8fe202fd8e1d7119fc20686fb3ae5204d1b977429e19834edb458eba",
+  "review_digest": "952f22e3531bea3c5624951635098ee84fcff8ae1a38a5bddb4121ce87e5e74a",
+  "finalization_digest": "f74cf89d9831fe2fa5c4888a738aabf1f9b741a69c98d4b8a2d77586270a99f0",
+  "timestamp": 1797215565
+}

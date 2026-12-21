@@ -2,48 +2,41 @@ import ArgumentParser
 import Foundation
 import TobKit
 
-// MARK: - hc
+// MARK: - hc (retired passthrough)
 
 /**
- Drive Herdr Core (`hc`) from TOB.
+ The retired raw `hc` passthrough (TOB-15, q-14-3): `tob hc` used to forward
+ every argument to the `hc` binary — the unrecorded, uncapped, ungated side
+ door. The subcommand is gone from the registered tree (it no longer renders
+ in `tob --help`); the native verbs replaced it — `tob agent` (the seat loop
+ and the report channel), `tob task` (the one-off command runs) and
+ `tob harness run` (the seat launch). An invocation that still names `hc` is
+ refused here, before ASP parses, with one plain line pointing at that verb
+ family, so agents following older docs get the pointer instead of a raw
+ "unknown subcommand" — and never a forward. Nothing here touches `HcClient`
+ or the `hc` binary: the binary stays installed for tob's internal consumers
+ (HerdrHarness, AgentsLive, PartyDps, Dashboard) and for the surfaces that
+ remain on it directly (attach, keys, machine, `file --on`, server, update,
+ connect, schema, events, keep, put, label, `exec --on`).
+*/
+enum HcRetirement {
+    /// The one plain refusal line for an invocation that still names `hc`,
+    /// or nil when the argv does not start with the retired verb. Pure over
+    /// argv so the real entry point is testable (the `interceptUsageClaim`
+    /// pattern).
+    static func refusal(for arguments: [String]) -> String? {
+        guard arguments.first == "hc" else { return nil }
+        return "tob hc is retired — tob talks to agents through its own verbs: tob agent (seat read/wait/send/interrupt), tob task (command runs), tob harness run (seat launches); the hc binary stays installed for the surfaces that remain on it"
+    }
 
- `hc` runs programs and coding agents in terminals that stay alive.
- This subcommand forwards every argument to that binary. chough, specsync,
- and hi are not forwarded here.
-
- Examples:
-
-     tob hc ls
-     tob hc run --bg --name w-issue --cwd . qwen4-worker "add the feature"
-     tob hc read w-issue
-     tob hc -- --help
- */
-struct Hc: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
-        commandName: "hc",
-        abstract: "Forward arguments to Herdr Core (`hc`)."
-    )
-
-    @Argument(parsing: .remaining, help: "Arguments forwarded to `hc`. Use `--` before flags (for example `tob hc -- --help`).")
-    var args: [String] = []
-
-    mutating func run() throws {
-        let kit = TobKit()
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: kit.hcBinary) else {
-            print("hc binary not found at \(kit.hcBinary)")
-            print("Install Herdr Core, or point TOB at a different hc path.")
-            throw ExitCode(1)
-        }
-        let client = HcClient(executable: kit.hcBinary)
-        let result = try client.run(args)
-        print(result.standardOutput, terminator: "")
-        if !result.standardError.isEmpty {
-            FileHandle.standardError.write(Data(result.standardError.utf8))
-        }
-        if result.exitCode != 0 {
-            throw ExitCode(result.exitCode)
-        }
+    /// The entry-point intercept: when the argv names the retired verb, write
+    /// the plain refusal to stderr (stdout stays clean) and throw `ExitCode(1)`;
+    /// otherwise do nothing. Called from `Tob.main()` before ASP parses, so a
+    /// refused invocation also never reaches the XP pay site.
+    static func refuseIfNamed(_ arguments: [String]) throws {
+        guard let line = refusal(for: arguments) else { return }
+        FileHandle.standardError.write(Data((line + "\n").utf8))
+        throw ExitCode(1)
     }
 }
 

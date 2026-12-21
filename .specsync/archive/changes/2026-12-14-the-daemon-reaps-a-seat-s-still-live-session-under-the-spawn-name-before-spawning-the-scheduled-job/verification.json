@@ -1,0 +1,684 @@
+{
+  "timestamp": 1797215505,
+  "commit": "f217410daea7fb27408775522b99a42d4e184f5b",
+  "contract_digest": "fc10940bdf7ee4d7b4d820a54e80d12f14da3ebce4b5611f8200dea5e6fecb93",
+  "execution_digest": "122b9ccea020e4cc93cb1c360c59a0a3c816164b06859366e95ff31d1c9e564c",
+  "workspace_digest": "a6d8eb252a5f270de056306e2e45272e392618d06732cfca2c81c25d6b1eb21a",
+  "acceptance_input_digest": "ff1aa90a4dbf027bab72076e93ade1a5c053f4acd7f18399d1f44592bc95bf8b",
+  "acceptance_manifest": {
+    "schema_version": 1,
+    "entries": [
+      {
+        "path": "INTENT.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9f5cf2f17ecb20fe7826c3d42b3da6ac9214824a426df0fa5443b474c76b1359",
+        "entry_digest": "5af9b189129120ffcdd8b0951554d7706e0f4a85779d0c42e54b53a590c9d9a3",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "Sources/TobKit/DaemonRunner.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "bac702892ec38f835595757ddb4b6124c4e43b9b337d1509d1334a4523f9ac9d",
+        "entry_digest": "1600d312bb1116e6c77cabf90385bfe7efcf1ff20ea5e82e2191a7fc69e0ca09",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests",
+        "kind": "non_file",
+        "mode": 0,
+        "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "entry_digest": "0af829fd6d920dc92c92f1d4e7d61e33eef8222b5d45fd7c2696001cd02d58b5",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/AgentCommandHarnessTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "00b89b1169999d3906f61b8cd944e3897cb9e103725b785d4a9795a9a09c6432",
+        "entry_digest": "cea546ad6d2e70d7a134b41b89e30c6128d7e553c1dd6c16668ec03378c4e6e6",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/AgentDefaultScorecardTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f44f04dc919477aa24d182da37dd9e9c94bfd9327b1952037b7402f2608177d6",
+        "entry_digest": "a787867594d0cbaf8babcf2172119cc6d6a03e828fdb22a9709f67e2c4da1f82",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/AgentPartyCouncilTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "be40ca9b619067597e76ad7c4a5719764b94f9a5ebd372ed03fe7e8a4d1dfe6d",
+        "entry_digest": "8ec80301dac9691888f76e3936cd0f847ae21f515eaead5e6d3c88e13763f231",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/AgentUnknownSeatTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a7c8b86516240c4d40a298bc0a46b3aa0abb153ef2d47b6bb7c45623e9d915a4",
+        "entry_digest": "713ee4cd40452a72423c9e44f21bef507e329abf1569ff3338d12ebf6a084761",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/AgentsLiveTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "7c3e6aba9b241da044a25a5a26ea54aafe28a07218fba0352474695485bef8bb",
+        "entry_digest": "c1ca1e6db9d1f03c4d1bf8bdca3c6ecf7c744aab83d69e2b29e331652b26459b",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/BoardRendererTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "93feecbd27c09719c69b16b23e8f76cf218052728ae9ccb97d4e13bca62e41f8",
+        "entry_digest": "ca9ab04245f92022b40c43febb48ac77d94c7186b061323d617633eb66be5d6b",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/CharacterTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9539496d2a03cd005abe5d3118f433873d419e789519571d95b7cb56ad2179e8",
+        "entry_digest": "75149a630f4c386aff9de6ad8e80dd8d4ad9e60c94b0fa4204e3933cec75895a",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ComfyUIFixtures.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "1bfba785be846c74c25d98afa43d69d65be6fcaebcb4d06293333d3cf43d59dd",
+        "entry_digest": "2a0fc8de867e64245e704f5d5cf07ef00a6cee7de0bbb28d61f3dfd4c4378579",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ComfyUITests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "ed2e7cf9017cf2c3d7e3f4047dcf4d8ccc55ec9f1651a031ac4ceb7cd544a9ed",
+        "entry_digest": "f104c87a0bdb1f4668c9e9e995c3adace352bafe145907ec935a67659d04c911",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/CouncilMemoryTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "04067d432f2fddb3640b474e8ea2dc436d23b92ba8570c81dc5b59079ae5f36a",
+        "entry_digest": "d3a07251772a63365bf441ece5a8e47e36f838e02c0642f34001878388c97d6e",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/DaemonTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2dc0b029750325ba091b9f3c3b1d9bceb1f439984256c75246f313957be221b1",
+        "entry_digest": "836a936877bd1cbdb44cc6bc59afe6679afb3e9fa2e1fbc42fc4e15e411128a6",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/DashboardTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "3a06a4d9c1e1357d17ce8272de3814b203d0f6608bb79c9840832476556cdfe8",
+        "entry_digest": "c0db6c3303097ab92d81f9200f98affc25da3974308c88b8b7c05474c7714cec",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/EvidenceLedgerTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "47f7168e9ce92a5abc974c403aab9c1d49c7da38b1aab90bea0b2f0ff9c616e6",
+        "entry_digest": "469b70cb96d4dfece795b206e81e2ed598253938cc5890c225b378bb7b7012be",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/GitWriterGuardTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5e8b9cebe95e83a01592c605092c0bf158c1c1f0c2021c9bdc927d905fc989d5",
+        "entry_digest": "dee1237b08cbae74834cb2c90b1323cba08b4fa532e1ef3974bbc5e20045392c",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/HarnessFakeHcTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a3fb70274757f46225579e0ced79c63f29060951218a5e71531abbd2444ab606",
+        "entry_digest": "00178844eb2af832f5da404d7daf754f2b38b8e1206798f0843a612ad77a1dfb",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/HarnessRealPathTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "728e7756f857b5934531138d6c0908bac6a0e0b151003ab603bfd05c201cef65",
+        "entry_digest": "6c1769594215e21e1a6869e83209898fce2315ff0d8fe5349d230e7ac0fb6ade",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/HarnessTurnHandleTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8c78538fca470faa6b84b38a864528d14fdce13ebaefdb96d267d1df60b6a9ac",
+        "entry_digest": "768d0e2b392cdb76431b13854584a344fdd283ff4872f3a3a568d329082e665e",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/Image3DTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "e30ad1532f3c3747f002866080a1cb3fcd4295a67318a3a49c50bb8b4033fb22",
+        "entry_digest": "7906b074b95f3254825a76c75fcbe900f0346a18d33be4b8a0782ea5b0e325f1",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ImageModelsTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c4f0a2bd9de82aaab243393b5b630e7c4bd0530bdfae8540628d7945a15fcc08",
+        "entry_digest": "7372e312a45aba05ef73b63c90c3be0da49fa1632f2450dfe8b5b058f93d32b4",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/LiveSuiteSmokeTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "4bb1772ee4c95391b4104840421ef68ebdb00b2c6c85b49a38f49f58b4d75ef1",
+        "entry_digest": "c041a2d8c6ba094e105101d4ced394a2102195e6db6a1b57a8d4fd343ede59b3",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/OmlxTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2a31edbe0e9da24fbfd44aeec8111e9bb118ec2f63a3970ae72d04ff3f0495fe",
+        "entry_digest": "d4bad9bbaf59cb60b878c577bd96d72a4835899db29cf2a20fe2dd429c94273c",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/OmlxUsageHistoryTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0df9c86cb2ec63308c34d3f933b9608205d15d2f1f22b4ae34de19b20cf3d057",
+        "entry_digest": "3a2888933b7aca01482a67bfb6f2529173f72feda056053ed243e9fee939fdb5",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/OnboardLiveTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "39bcdb5eb5c198424e6e4b6210402244f842e02e852cd0974e0d9aa8f711ad82",
+        "entry_digest": "e985f2418ab50d0bdb2d8b4212cf738318887f90b420bd49a2714c7d41d17655",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/OnboardTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "139231fa61dfde6d48840bd90e870aca4334db9ba9ace96d82fac8bcba8836f0",
+        "entry_digest": "6aa8ddcdf3faa1aee455faa1450b67e187c752b75579cc80ffb3d9f60f80e649",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/PartyCastTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "19bfbe29c02b29c2a89ec4d28b73330ce2267085e638d29b9e211d0cf6eb34d2",
+        "entry_digest": "960c5a7edeed630d4fd9393ea5dde760631a74ff1b9a65ca0b76482ef35cd139",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/PartyDpsTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "da1b02de09d3cdf9805e4c5b829e3c5125712cad92a9458eaca4876f41b6f18d",
+        "entry_digest": "6c262d8c2e444aabe136d5cf0a2626835ecc23fb524e58289000e31b1c3b4105",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/PartyHarnessTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0ca9c1034af9b210614d712af1608040c32b1ba11c666d76d06821bc2287bf8d",
+        "entry_digest": "562f01276cd6708b34f5e2383d1a8ebdc066622ccc0906106b48c4eba6703967",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/PiSessionUsageTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2b011cd400a323feb1e07d4c9e8dc712daca37d1b64d6fa96b42e4db7ff04d95",
+        "entry_digest": "59cfd17123f54fe2bab9c13e6ff75e48d49bbbd194c03ad0e52ed44d558d603f",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/PosixShims.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "f29651806e4dc85e3613b184a65a9cc7533bea8a7c5fdfa729e1ff17b89babe5",
+        "entry_digest": "ef41d136cbe8f7dc6ea4f86f1cf2571865da4199782630aa81204f12f56cd61f",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ProjectScanTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5b68c2dc3ecdc81a86a6eb1152d0b1b794173b796916af2199d3bfdfff84fa07",
+        "entry_digest": "c5f632147508e34c4b9938fcb9028dc8fc2b7d1bac898e4ace00a15dbf7e77a0",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ProviderKeysTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "6a9f80eeb9c83d99ac34aab22d372bada1885b45d83ed7efbd0bf42e58fb9b73",
+        "entry_digest": "0bf6a22d24f50674397e45efca9b3488e63c87aea10b8c146adaf41e460624ff",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ProviderRegistryTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "219da373d35ade8d95d81f0227393ff6dedb3c105b044ef996fdf0a0231e4ef4",
+        "entry_digest": "f3ed2cadac7a7b64aaa676a4c5d6b6e79f3262b4d96985ed3e41be0cee6727d2",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/QuestTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "66426c86735e666476414110e12d220a0e1416b979862dfc94cecb8edd4ea380",
+        "entry_digest": "524c6156996df1391b8e34affd49e4868de8014c96b02cefff1239463bc2a3d4",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/RawHTTPTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "d00a7063d07a0fb48b9f5ba7bcc3a528c8bdf1c7401fd2db3bf79e4056ada625",
+        "entry_digest": "94a3253c61532e8cf2f28cb2d09c082046946d10c9c483488e90be8c23069351",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/RuneHarnessTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "de1f03886cd4c037428c79045595d32c1ad019b9293007effd90d82b79e4d920",
+        "entry_digest": "9025e999dde90a8eaaa4db9381ff5b70f374a736817ed11ca967e2e7c5cb607a",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/RunePTYTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a904db15d3329b4f37797c3f4d0d4d438e250b7fe8caedca0cd85c2cfe053293",
+        "entry_digest": "df4fd34ed19a23654c1d01d83ea1022f94db38a5687328c66022dd639b55269e",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/RuneParsersTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "8cf0fe732ebc84c853853720b44f0321a1ca433b7bb3ca04a5cee2ff9cd8b000",
+        "entry_digest": "f0eadbac61ee5cd9732e7e798ac887b42462440038c1cca5719a6b3c99ce16db",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/RuneSessionTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2e1c9b8500186a39e911a197c2d745265244ed03cb9f774683702b1e70a0badf",
+        "entry_digest": "aa31a155bec1e223d7964f004dc7560ef6e015c5afc368f316bb46fca63f9ec2",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/SeatsConfigTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c3b5e0ffbd6f70a54dec3f58c9d9742ef263d7d76f006b9fa91521d42c4651e3",
+        "entry_digest": "a5aca1c82fbac49b9deedccdaee6b36f67410d2b3f7abca39b4cf14f998d5e52",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/SelfUpdateTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "6b1f75ab586abaf4af32cb43478a7e5ee1dd82358fbe27062598ae89bc8b9429",
+        "entry_digest": "0e0b93e63509e0323381ec938eec4e7bb00f3cf23d5fb98d1d9f8b987c32e0c7",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/ShellStreamingTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0c1b087256e2963551c3ae9f478f922ff7fb0e8967b8c1149cb7fcda1c96cde9",
+        "entry_digest": "232d15cc8eb0ec99be49bd2aa64c6d4f6cd32da25bc02823d0ee7dead5104406",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/TeamRosterTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a02f71f72e76727b6a4dad4918062d343d2f073a849c619655c7b7f5a9557c5c",
+        "entry_digest": "bd5cee14ab0934d93ea2114b57c259e1a6ba379d06690b608ff709715f170d5e",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/TobCommandTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0df514799960263c5921a144af0ac57154e3cf5f4f2967c798783f4c9f7e16ed",
+        "entry_digest": "266c9da619dde4bda0ef69f37fdd899e21f52b8bae25d816130786445c91ed9a",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/TobFailuresTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "1df3ea9eebdb30bd22e071b2dee682a212cf21d08a5303f0518fbf5a1b71341e",
+        "entry_digest": "89600b02406e244bf30e48edab139711dc7c1f39b92d791dd0b7bf6945953e66",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/TobHelpSurfaceTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5e389ba6db07ea59dccb86598ebbe979789ac5dfe6cc0118ca3b62cffe9a7b32",
+        "entry_digest": "537aa4573749a5cd8a0e1d98c9fdd6a7e3726be40cfe4d10d4734648acee2957",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/UpCommandTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "b5926cc75d68897416ee6ac564af024e2e1e426350967541d0e73c5c61b931e8",
+        "entry_digest": "cf8318bf9afa5c1e4a7c8a87289cc547157110a16bb154edace64425d6f42afc",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/UsageXPTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "973452be8c2bc4f1958adf500c1c5de9e8c8c2301e3a478ecc6a13273ece5768",
+        "entry_digest": "5ba69b67041884c45b0de2bece4b4811828fbef8804546da88d57dbb2e6cb1f3",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/VaultTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5f961b4acb4324237bb561f2795c4fd3ce316b513c0d68171ed8905c48009dce",
+        "entry_digest": "871f30b7be1a0f0645a83de8a1eb1854e833dade72f97a01471cf6d1aaee3c88",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/WordingDriftTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "0546c5c50305338506712a9a8b61fb4683696103eeeb708f43030ab01f35e9cd",
+        "entry_digest": "ef3ef91112834390d75f3b875c5dbd76ab7427e3b4c07da2b6410589e023ec93",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "Tests/TobKitTests/XpSourcesTests.swift",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "d0ee99171e89446eeca406aef9519ae53437dd55d056e9e01d510688151c3d6c",
+        "entry_digest": "2537cf18d61ca0af6f0f37b25670df2ca1927857aed5a6952e4e2bb9d3b056fe",
+        "owners": [
+          "@exact:test"
+        ]
+      },
+      {
+        "path": "changelog.d/2026-12-14-daemon-reap-before-spawn.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "35e0108ae9261bb8d60ac0a1883590b4be2a6d4a6ad5c169ad49b5778e74920d",
+        "entry_digest": "579433c5b4b3bbaca02e354c658978e6ed1b03e9e8bf790e386b9cfca739d3c0",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "hi/daemon.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "e1bad29e0aeb48e97de0874340daad2210cf40d0b9bcfbdeed6d430190b39c85",
+        "entry_digest": "2472765c30eca4e7409672c96064cec695fa5bf2080fa515d4c7ee34d86a62ed",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "knowledge/journal/2026-12-13-readme-stranger-lens-recheck-tob-0-6-0-pass-3.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "624ed7540e32351f094231bddcba8cee577c2b3a0b8d5246b90e4c258b248c4a",
+        "entry_digest": "5137c0ae6c6bd0f20a63b10737c17837dbeb0ca126239b730c8ec4597dcc46a9",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/daemon",
+        "kind": "non_file",
+        "mode": 0,
+        "payload_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "entry_digest": "8bbdd752c0136b425f2843a4998c88fe536a31976c03f8b3959a65004b3c0a44",
+        "owners": [
+          "@exact:delivery"
+        ]
+      },
+      {
+        "path": "specs/daemon/daemon.spec.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "47502caad599788dedb279a942e86037748f9f912dbf763efe3cff7fd2e42e04",
+        "entry_digest": "11ca90050e8088c9c9374e56e44e8baee241ff618bbf2cabf8f42ffd35a8e744",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "specs/daemon/history/bounded-daemon-run-history.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "a7acf28768103b594605c136dd82b4c8cf08813240b50d8c8a135814e0fd9cb5",
+        "entry_digest": "43e02198db2b19f517a3359590d2dbd70632d2a72ee5362a257a89a770ba3e70",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "specs/daemon/history/daemon-job-terminal-cleanup.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "9731844a4ead69fe1dd3f330ea8fd83421ac9088817e173d8e21bf457223337c",
+        "entry_digest": "ca1cc1a4bbc43a121631302f52ee9c7f049f85d83edb9634de019f0ddf65f6a7",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "specs/daemon/history/daemon-records-real-run-times-slots-and-in-flight-state.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "2ac4f865c4270b2120b489edc92592adcba8e92efaa65b0425b9de43211a3fb3",
+        "entry_digest": "545130c2664d4fb00f52b97665615978d4d30e3a019630d32290a65232c1c082",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "specs/daemon/history/party-conductor-launches-through-the-harness-backend.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "590d90c90d666d771a9b24c8db06e4b77203afe327de908b0f8115a7e2dc574a",
+        "entry_digest": "61255536b072cefadb50f091a139db28c5e092cb067432c9c99e12ce4c908873",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "specs/daemon/history/persistent-rune-workers-owned-by-the-tob-daemon-the-daemon-owns-rune-sessions-that-survive-the-tob-process-and-auto.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "fa19fadda1b43877433b1e6a9c9506262da8c9ad4908210e2d72df3083f66653",
+        "entry_digest": "e065e7312ba2af24bb2c6e59710203be594d555f2df3ce1e372ac6145828ff13",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "specs/daemon/history/the-daemon-reaps-a-seat-s-still-live-session-under-the-spawn-name-before-spawning-the-scheduled-job.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "bf68dcd8d44f87f6b751d6a9d163130afe2157705af1894f02a42c07181d2ac6",
+        "entry_digest": "36cf8e968f0c129203a1842db1c22996ebbc008f806008a7a07d1d1f3bd8556a",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "specs/daemon/history/tob-daemon-a-resident-tob-process-that-owns-scheduled-jobs-and-drives-seats-through-the-harness-trait-tob-11.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "5017a5d3f2183cf1b971296a77ba187c3ef4eb03d52031e727f1626f086b75f1",
+        "entry_digest": "af38192909fe12ab94ae6d96ee02e41dc9f3e01ff18cc4d0cbd24aab8f1628ef",
+        "owners": [
+          "daemon"
+        ]
+      },
+      {
+        "path": "specs/daemon/requirements.md",
+        "kind": "file",
+        "mode": 33188,
+        "payload_digest": "c848fe032a4b6d5ad0a25c993984c85974f0ee60f79459a372d0225cc06b7f2c",
+        "entry_digest": "d9a924794958498aec7dbc379c52f5f1d0d3caf83b4d25ae5b0ccdc6d8bee5df",
+        "owners": [
+          "daemon"
+        ]
+      }
+    ]
+  },
+  "passed": true,
+  "commands": [
+    {
+      "command": "specsync check --spec core --spec daemon",
+      "success": true,
+      "exit_code": 0
+    }
+  ],
+  "requirement_ids": [
+    "REQ-daemon-reap-1"
+  ]
+}

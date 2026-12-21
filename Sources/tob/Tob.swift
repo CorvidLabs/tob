@@ -101,6 +101,20 @@ struct Tob: AsyncParsableCommand {
         if let agentSend = command as? AgentSend { return Tob.UsageWorkItem(verb: "agent-send", target: agentSend.text) }
         if command is AgentStop { return Tob.UsageWorkItem(verb: "agent-stop", target: "-") }
         if let agentDoQuest = command as? AgentDoQuest { return Tob.UsageWorkItem(verb: "agent-do", target: agentDoQuest.quest) }
+        // q-14-2 (Leif, 2026-12-16): the session-control verbs that change
+        // state pay like agent-stop does; the seat launches through the trait
+        // (`tob harness run`) pay as usage:harness-run:<seat> — the pre-existing
+        // pay gap the inventory step 4 settled. `task rm` pays like `agent rm`
+        // (REVIEW-q142 F3): a removal changes state, it is not an observation
+        // read. The observation reads (agent read/wait, task read/wait,
+        // agents) are not here: reads never pay (TOB-10). The task-run target
+        // is the command prose, keyed by the existing shortHash rule below.
+        if let harnessRun = command as? HarnessRun { return Tob.UsageWorkItem(verb: "harness-run", target: harnessRun.seat) }
+        if let taskRun = command as? TaskRun { return Tob.UsageWorkItem(verb: "task-run", target: taskRun.command.joined(separator: " ")) }
+        if let taskStop = command as? TaskStop { return Tob.UsageWorkItem(verb: "task-stop", target: taskStop.target) }
+        if let taskRm = command as? TaskRm { return Tob.UsageWorkItem(verb: "task-rm", target: taskRm.target) }
+        if let agentInterrupt = command as? AgentInterrupt { return Tob.UsageWorkItem(verb: "agent-interrupt", target: agentInterrupt.parent.seatName ?? "-") }
+        if let agentRm = command as? AgentRm { return Tob.UsageWorkItem(verb: "agent-rm", target: agentRm.parent.seatName ?? "-") }
         return nil
     }
 
@@ -151,6 +165,7 @@ struct Tob: AsyncParsableCommand {
             return
         }
         do {
+            try HcRetirement.refuseIfNamed(arguments)
             let command = try Tob.parseAsRoot(arguments)
             var runnable = command
             if var asyncCommand = runnable as? AsyncParsableCommand {
@@ -173,8 +188,8 @@ struct Tob: AsyncParsableCommand {
         discussion: """
         TOB's value-add layer: durable cross-project memory (context), a workspace
         dashboard (status/doctor), local image and voice, and an environment
-        snapshot. `tob hc` forwards to Herdr Core (`hc`) unchanged. chough,
-        specsync, and hi are not forwarded — run those binaries directly.
+        snapshot. The raw `hc` passthrough is retired — `tob hc …` refuses plainly; tob agent,
+        tob task and tob harness run replace it. chough, specsync, and hi: not forwarded — run them directly.
         TobKit links Scribe and Plugin on macOS.
         """,
         version: TobKit.version,
@@ -190,8 +205,8 @@ struct Tob: AsyncParsableCommand {
             Guide.self,
             Image.self,
             Voice.self,
-            Hc.self,
             Harness.self,
+            TaskCommand.self,
             AgentsCommand.self,
             SeatCommand.self,
             Providers.self,
@@ -767,12 +782,12 @@ struct Guide: AsyncParsableCommand {
         }
         print(TobKit.orchestraSummary(for: roster))
         print()
-        print("Launch (tob hc forwards to hc; both are the same Herdr Core):")
+        print("Launch (tob's own verbs — the raw hc passthrough is retired; hc stays installed for the surfaces that remain on it):")
         for member in roster.members {
-            print("  tob hc run --bg --name w-<issue> --cwd <checkout> \(member.template) \"<task>\"")
+            print("  tob harness run <seat> \"<task>\" --cwd <checkout>   # seat template: \(member.template)")
         }
         print()
-        print("Pi's subagent package is off. Start agents with hc or tob hc.")
+        print("Pi's subagent package is off. Start agents with tob harness run, tob task and tob agent — or hc directly for the surfaces that stay on it (attach, keys).")
         print("The orchestra is all on oMLX at http://127.0.0.1:8000/v1 (Pi provider `omlx`).")
         if let general = roster.members.first(where: { $0.seat.lowercased().contains("default") }) {
             print("Pi's default chat model is omlx/\(general.modelID). Herdr templates pin their own models.")

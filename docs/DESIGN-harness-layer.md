@@ -197,8 +197,8 @@ Findings that shape the mapping:
 **Prerequisite (F11, measured, adopted, and shipped):** `Shell.run` originally waited for the child
 to exit before reading pipe output, hanging past roughly 64 KB of child output. The fix round
 specified streaming pipe reads before exit plus a timeout; the shipped `Shell.run` drains both
-pipes concurrently while the child runs, and `tob hc read --lines <N>` no longer hangs on large
-transcripts.
+pipes concurrently while the child runs, and large-transcript reads no longer hang
+(today: `tob agent <name> read --lines <N>`; the raw `tob hc read` passthrough is retired).
 
 ### 3.2 Rune backends — `rune-shell` now, native embed deferred
 
@@ -233,7 +233,7 @@ spawn → detached supervisor process owning the PTY; read → transcript store 
 
 This is the backend for **embedded sessions**: `tob` drives a driven agent without a human-visible
 terminal in the loop. On this Mac the default is **herdr** (visible terminals are its strength; `hc` is
-on PATH and `tob hc …` already forwards). The rune backend is for when the conductor wants
+on PATH and tob's herdr backend already shells out to it). The rune backend is for when the conductor wants
 agent-driving-agent without a visible pane.
 
 The second backend, `rune-shell`, is specified above (adopted sequencing step 5, COUNCIL-FINDINGS);

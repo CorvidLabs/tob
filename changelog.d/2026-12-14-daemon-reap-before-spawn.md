@@ -1,0 +1,1 @@
+- Fixed: the daemon reaps a seat's still-live session under its spawn name (`tob-<seat>`) before spawning the scheduled job, so a stuck prior worker no longer starves that seat's schedule with spawn-failed slots (root cause of the bonsai/weekly-facts errors since 2026-12-10). A reap failure settles the slot as error with the sanitized reason.

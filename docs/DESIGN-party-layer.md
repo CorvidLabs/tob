@@ -777,9 +777,10 @@ The user-facing surface is `tob agent <name> …` and `tob agent party <party> �
 goes through the **approved Harness trait**, so the backend is pluggable: **herdr first** (the
 default on this Mac), **rune-shell second** (the adopted second backend, harness doc §3.2),
 others later. No agent-facing command touches a backend directly — harness doc §4 already
-requires that commands consume the trait exclusively, and this surface obeys it. `tob hc`
-stays as the **escape hatch** (the raw Herdr passthrough that exists today); it is not the
-interface.
+requires that commands consume the trait exclusively, and this surface obeys it. The raw Herdr
+passthrough (`tob hc`) is retired (TOB-15): it refuses plainly and points at the native verbs;
+the `hc` binary itself stays installed for the surfaces that remain on it (attach, keys, and the
+q-14-1 inventory step-7 residue). It was never the interface.
 
 ### 9.2 Agent commands
 
