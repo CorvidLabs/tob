@@ -1,4 +1,49 @@
 {
-  "approvals": [],
+  "approvals": [
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797874309,
+      "digest": "0cca63875929be3ffd39c85a968203715d20c02c50bc6d78102275807eca7f87",
+      "note": "Approved by leif at the Chough gate \"Scope approval of reconcile-q21-dogfood-with-main-for-0-8-0\": \"Approve (Recommended)\" (pi chat 01a289c2-aa70-74fc-b05b-36f1490eb102, t1x6 scope interview, answer toolResult 2026-12-21T17:30:35.491Z = 10:30:35 MT — tob-0.8 reconcile scope: merge origin/main b27f6fb6 into q21-dogfood keeping the 5 q-21 fixes, README seat-shape runtime field (REQ-core-25), TobKit 0.8.0 bump, suite green, rebuild+install, close q-21; release prep stays q-24-4. Checker APPROVE (t2fz), zero product-code edits at approval time. daemon-reap archived record missing on this branch is expected (predates #156); merge restores it (Leif's historical ruling).). Relayed and recorded by GLM-5.3-Flash-oQ4e-mtp glm53-orchestrator pi t1x6 at 2026-12-21T17:31:48Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "reconcile-q21-dogfood-with-main-for-0-8-0",
+        "title": "Reconcile q21-dogfood with main for 0.8.0",
+        "description": "reconcile q21-dogfood with main for 0.8.0",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md Sources/tob/Commands/Harness.swift Sources/TobKit/TobKit.swift specs/core/core.spec.md specs/core/requirements.md specs/daemon/requirements.md Tests/TobKitTests/DaemonTests.swift Tests/TobKitTests/TobCommandTests.swift"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "origin/main b27f6fb6 is an ancestor of q21-dogfood (git merge-base --is-ancestor exits 0); all five q-21 fixes survive (seat list honors TOB_SEATS/TOB_CONFIG_HOME, up status prints DaemonError's plain message non-zero, vault init git-inits or sync says so, daemon status keeps JOB/SEAT/state columns, README rows for up/update/morning-lessons); README seat shape names runtime, model, provider, harness per REQ-core-25; no raw hc passthrough in tob's surface; swift test full suite exits 0; installed binary reports 0.8.0"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "ef46e6a27ba168db281ea262e5bca0ba64374e6b1db588418d85472f2a4b0106"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-25": "f9ce6effa0f840925dc7c1dd4fc6a1897630595bf90df9e3896c2760bc6ff4b4",
+        "core: SPEC SECTION Merge-carried spec updates from main b27f6fb6": "e6ab2185c1bb5cd41c698bc85744b0b07bd7bbab2ab99c82ae002824ec9711b8"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Approve (Recommended)",
+        "where": "pi chat 01a289c2-aa70-74fc-b05b-36f1490eb102, t1x6 scope interview, answer toolResult 2026-12-21T17:30:35.491Z = 10:30:35 MT — tob-0.8 reconcile scope: merge origin/main b27f6fb6 into q21-dogfood keeping the 5 q-21 fixes, README seat-shape runtime field (REQ-core-25), TobKit 0.8.0 bump, suite green, rebuild+install, close q-21; release prep stays q-24-4. Checker APPROVE (t2fz), zero product-code edits at approval time. daemon-reap archived record missing on this branch is expected (predates #156); merge restores it (Leif's historical ruling).",
+        "recorded_by": "GLM-5.3-Flash-oQ4e-mtp glm53-orchestrator pi t1x6"
+      }
+    }
+  ],
   "reopenings": []
 }

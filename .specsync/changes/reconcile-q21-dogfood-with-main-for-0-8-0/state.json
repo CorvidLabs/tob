@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "workflow_version": 2,
+  "workflow_version": 3,
   "workflow_origin_version": 2,
   "id": "reconcile-q21-dogfood-with-main-for-0-8-0",
   "slug": "reconcile-q21-dogfood-with-main-for-0-8-0",
   "title": "Reconcile q21-dogfood with main for 0.8.0",
   "description": "reconcile q21-dogfood with main for 0.8.0",
   "kind": "feature",
-  "state": "draft",
+  "state": "approved",
   "base_commit": "d8c1dff9289c3d1227298ce95724abdae11822ee",
   "created_at": 1797871672,
-  "updated_at": 1797871922,
+  "updated_at": 1797874309,
   "affected_specs": [
     "core"
   ],

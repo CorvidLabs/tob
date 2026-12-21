@@ -1,6 +1,6 @@
 ---
 id: reconcile-q21-dogfood-with-main-for-0-8-0
-state: draft
+state: approved
 type: feature
 base_commit: d8c1dff9289c3d1227298ce95724abdae11822ee
 ---
