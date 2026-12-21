@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "change_id": "reconcile-q21-dogfood-with-main-for-0-8-0",
+  "reviewer": "0xLeif",
+  "provenance": {
+    "schema_version": 1,
+    "provider": "github_actions_check",
+    "required_check": "SpecSync scoped review"
+  },
+  "verdict": "pass",
+  "implementation_commit": "0aafbae8bd80993f2c41349efa830a265da481f3",
+  "contract_digest": "ecc770bbe37e290081c96cb8b3129a228f616fa61eae03f17a7c0ce13b51a437",
+  "execution_digest": "190b47199c1076b93d4620079d7ba28d42f6831e6ad3881887976fef6c7657a9",
+  "workspace_digest": "54680650311cd2ad420020831da4a0dbd67f05d7d2f1b4115fdacf9aaca05ec1",
+  "timestamp": 1797883687,
+  "relayed_by": {
+    "decided_by": "0xLeif",
+    "words": "Pass + ship (Recommended)",
+    "where": "pi chat 01a289c2-aa70-74fc-b05b-36f1490eb102, t1x6 interview 1/4, answer toolResult 2026-12-21T20:06:45.963Z = 13:06:45 MT — tob-0.8 implementation review: reviewer PASS (nothing blocking; strict-check exit 1 pre-existing debt), 918 tests 0 fail independent run, tob 0.8.0 installed (providers ok), spec prose byte-identical, q-21 closed, all 8 paths declared.",
+    "recorded_by": "GLM-5.3-Flash-oQ4e-mtp glm53-orchestrator pi t1x6"
+  }
+}

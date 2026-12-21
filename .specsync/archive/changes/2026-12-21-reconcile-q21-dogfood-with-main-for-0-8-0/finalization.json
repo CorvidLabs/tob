@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "change_id": "reconcile-q21-dogfood-with-main-for-0-8-0",
+  "implementation_commit": "0aafbae8bd80993f2c41349efa830a265da481f3",
+  "implementation_tree": "68057bdf27671b45203ecd05570d844f076b2a4b",
+  "contract_digest": "ecc770bbe37e290081c96cb8b3129a228f616fa61eae03f17a7c0ce13b51a437",
+  "workspace_digest": "54680650311cd2ad420020831da4a0dbd67f05d7d2f1b4115fdacf9aaca05ec1",
+  "closing_digest": "2478095f58eb4ec7ef1cdc65a002c81f1539e21cb22c9207e251533f35120c5f",
+  "review_digest": "ec6b1997155604066f97017b0ad293cec15d0f6e476f4b510d531354d3320659",
+  "finalization_digest": "71c429e791fb8423ee16f9984935d16f9b970fdd0062bcc6b89e06c1f8072951",
+  "timestamp": 1797883708
+}

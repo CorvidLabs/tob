@@ -93,6 +93,13 @@
         "where": "pi chat 01a289c2-aa70-74fc-b05b-36f1490eb102, t1x6 route interview, answer toolResult 2026-12-21T18:45:27.979Z = 11:45:27 MT — Leif chose route a (strip SPEC SECTION, restate REQ-core-25 with current full text byte-identical, no spec rewrite); he then approved the send-back to fix the malformed path declaration ('Yes, send-back (Recommended)', toolResult 2026-12-21T19:17:08.968Z = 12:17:08 MT); paths re-declared as 8 separate entries (comma-split verified); chough change ready exits 0 'Nothing is missing'; 918 tests green on the built tree (tob --version 0.8.0).",
         "recorded_by": "GLM-5.3-Flash-oQ4e-mtp glm53-orchestrator pi t1x6"
       }
+    },
+    {
+      "gate": "finalization",
+      "actor": "specsync:finalization",
+      "timestamp": 1797883708,
+      "digest": "2478095f58eb4ec7ef1cdc65a002c81f1539e21cb22c9207e251533f35120c5f",
+      "note": "Same-PR finalization closing digest"
     }
   ],
   "reopenings": [],

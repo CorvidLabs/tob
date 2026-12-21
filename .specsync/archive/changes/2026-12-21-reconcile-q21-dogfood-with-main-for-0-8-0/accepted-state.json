@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "workflow_version": 3,
+  "workflow_origin_version": 2,
+  "id": "reconcile-q21-dogfood-with-main-for-0-8-0",
+  "slug": "reconcile-q21-dogfood-with-main-for-0-8-0",
+  "title": "Reconcile q21-dogfood with main for 0.8.0",
+  "description": "reconcile q21-dogfood with main for 0.8.0",
+  "kind": "feature",
+  "state": "accepted",
+  "canonical_applied": true,
+  "base_commit": "d8c1dff9289c3d1227298ce95724abdae11822ee",
+  "created_at": 1797871672,
+  "updated_at": 1797883708,
+  "affected_specs": [
+    "core"
+  ],
+  "affected_paths": [
+    "README.md",
+    "Sources/tob/Commands/Harness.swift",
+    "Sources/TobKit/TobKit.swift",
+    "specs/core/core.spec.md",
+    "specs/core/requirements.md",
+    "specs/daemon/requirements.md",
+    "Tests/TobKitTests/DaemonTests.swift",
+    "Tests/TobKitTests/TobCommandTests.swift"
+  ],
+  "no_spec_change": false,
+  "no_spec_change_rationale": null,
+  "acceptance_criteria": [
+    "origin/main b27f6fb6 is an ancestor of q21-dogfood (git merge-base --is-ancestor exits 0); all five q-21 fixes survive (seat list honors TOB_SEATS/TOB_CONFIG_HOME, up status prints DaemonError's plain message non-zero, vault init git-inits or sync says so, daemon status keeps JOB/SEAT/state columns, README rows for up/update/morning-lessons); README seat shape names runtime, model, provider, harness per REQ-core-25; no raw hc passthrough in tob's surface; swift test full suite exits 0; installed binary reports 0.8.0"
+  ],
+  "selected_artifacts": [
+    "context",
+    "requirements",
+    "plan",
+    "tasks",
+    "testing",
+    "docs",
+    "research",
+    "design"
+  ],
+  "dependencies": [],
+  "answers": {
+    "architecture_risk": "yes",
+    "public_contract": "yes"
+  }
+}
