@@ -21,7 +21,7 @@ Merge `origin/main` (b27f6fb6, Release 0.7.0) into the local `q21-dogfood` branc
 2. `git merge origin/main` on `q21-dogfood`; resolve conflicts in the seven files touched on both sides (README.md, Sources/tob/Commands/Harness.swift, specs/core/core.spec.md, specs/core/requirements.md, specs/daemon/requirements.md, Tests/TobKitTests/DaemonTests.swift, Tests/TobKitTests/TobCommandTests.swift): keep main's structure, re-apply each q-21 fix.
 3. README: add the `runtime` field to the seat-shape documentation (REQ-core-25).
 4. Verify the five q-21 behaviors + hc retirement by hand and by the existing test pins.
-5. Bump the version constant to 0.8.0 (single-constant pin TC-core-version-single-constant).
+5. Bump the version constant to 0.8.0 (single-constant pin TC-core-version-single-constant); update the version-pin case record `.chough/cases/core.version-constant.cases.toml`, whose title/expected hardcode "0.6.0", to expect 0.8.0 (checker finding F5: a .chough/ record path, consistent with convention).
 6. `swift test` full suite green; `swift build -c release`; install to `~/.local/bin/tob`; `tob --version` reports 0.8.0.
 7. Commit the merge and the README/version records.
 
