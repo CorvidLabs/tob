@@ -18,7 +18,7 @@ public struct TobKit {
     /// The single source of truth for the version (the 0.3.0 drift finding,
     /// quest q-6-3): the CLI's `CommandConfiguration`, the instance
     /// `version` property, and every version print read this one constant.
-    public static let version = "0.7.0"
+    public static let version = "0.8.0"
 
     /// Instance accessor on the shared constant, so existing `kit.version`
     /// call sites keep working while the second literal is gone.
