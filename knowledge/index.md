@@ -24,16 +24,16 @@ changes. Changes archived before the journal began are in [.specsync/archive/cha
 
 Newest posts:
 
-- [Quest q-21 (2026-12-14 dogfood of tob 0.6.0)](journal/2026-12-14-quest-q-21-2026-12-14-dogfood-of-tob-0-6-0.md) (2026-12-14, shipped)
-- [q-20: morning lessons](journal/2026-12-13-q-20-morning-lessons.md) (2026-12-13, shipped)
-- [q-19: tob CLI self-update + in-binary experience](journal/2026-12-13-q-19-tob-cli-self-update-in-binary-experience.md) (2026-12-13, shipped)
-- [q-18-4: the dashboard's quests card renders the quest ledger through…](journal/2026-12-13-q-18-4-the-dashboard-s-quests-card-renders-the-quest-ledger.md) (2026-12-13, shipped)
-- [q-18-3: tob agent status and tob agents adopt the shared…](journal/2026-12-13-q-18-3-tob-agent-status-and-tob-agents-adopt-the-shared.md) (2026-12-13, shipped)
-- [spec-sync 6.4.2: an ## Added delta can never re-verify once materialized — the marker asymmetry bug and the ## Modified re-pin workaround](journal/2026-12-12-specsync-6-4-2-added-delta-refuses-to-re-verify-after-materialize.md) (2026-12-12, lesson)
-- [Remove the duplicate /context extension](journal/2026-12-12-remove-the-duplicate-context-extension.md) (2026-12-12, shipped)
-- [Bench change shipped: fair Herdr-vs-Rune run + harness fixes](journal/2026-12-12-bench-change-shipped-fair-herdr-vs-rune-run-harness-fixes.md) (2026-12-12, closed)
-- [Describe the current objective before beginning work](journal/2026-12-12-describe-the-current-objective-before-beginning-work.md) (2026-12-12, closed)
-- [README stranger-lens re-check #2 against the installed tob 0.6.0 binary](journal/2026-12-12-readme-stranger-lens-recheck-tob-0-6-0.md) (2026-12-12, review)
+- [Leif ruling: 3 thin-provenance tob records accepted as historical (10:1x MT)](journal/2026-12-21-leif-ruling-3-thin-provenance-tob-records-accepted-as.md) (2026-12-21, learned)
+- [Switch all tob CI workflows to the self-hosted runner while the repo…](journal/2026-12-21-switch-all-tob-ci-workflows-to-the-self-hosted-runner-while.md) (2026-12-21, closed)
+- [The daemon's fixed seat spawn names](journal/2026-12-21-the-daemon-s-fixed-seat-spawn-names.md) (2026-12-21, closed)
+- [TOB-18 (Leif, pi chat line 1156](journal/2026-12-21-tob-18-leif-pi-chat-line-1156.md) (2026-12-21, closed)
+- [Morning lessons (Leif](journal/2026-12-21-morning-lessons-leif.md) (2026-12-21, closed)
+- [Ticket B: daemon-owned persistent rune workers + template-body…](journal/2026-12-21-ticket-b-daemon-owned-persistent-rune-workers-template-body.md) (2026-12-21, closed)
+- [TOB-19 (Leif, pi chat 2026-12-12 ~line 1190)](journal/2026-12-21-tob-19-leif-pi-chat-2026-12-12-line-1190.md) (2026-12-21, closed)
+- [tob agent \<unknown-name\> status silently renders the whole roster](journal/2026-12-21-tob-agent-unknown-name-status-silently-renders-the-whole.md) (2026-12-21, closed)
+- [tob up: one command that boots the self-driving Mac - starts the…](journal/2026-12-21-tob-up-one-command-that-boots-the-self-driving-mac-starts-the.md) (2026-12-21, closed)
+- [Morning hygiene sweep: lint limits, build warnings, test suite](journal/2026-12-21-morning-hygiene-sweep.md) (2026-12-21, review)
 
 ## Where things live
 

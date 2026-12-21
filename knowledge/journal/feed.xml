@@ -2,147 +2,147 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
 <title>Project journal</title>
 <id>urn:chough:journal</id>
-<updated>2026-12-14T16:39:42Z</updated>
+<updated>2026-12-21T17:10:58Z</updated>
 <author><name>Chough</name></author>
 <link rel="self" href="feed.xml"/>
   <entry>
-<title>Quest q-21 (2026-12-14 dogfood of tob 0.6.0)</title>
-<id>urn:chough:journal:2026-12-14-quest-q-21-2026-12-14-dogfood-of-tob-0-6-0</id>
-<updated>2026-12-14T16:39:42Z</updated>
-<link href="2026-12-14-quest-q-21-2026-12-14-dogfood-of-tob-0-6-0.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>q-20: morning lessons</title>
-<id>urn:chough:journal:2026-12-13-q-20-morning-lessons</id>
-<updated>2026-12-13T19:09:39Z</updated>
-<link href="2026-12-13-q-20-morning-lessons.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>q-19: tob CLI self-update + in-binary experience</title>
-<id>urn:chough:journal:2026-12-13-q-19-tob-cli-self-update-in-binary-experience</id>
-<updated>2026-12-13T19:08:08Z</updated>
-<link href="2026-12-13-q-19-tob-cli-self-update-in-binary-experience.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>q-18-4: the dashboard&apos;s quests card renders the quest ledger through…</title>
-<id>urn:chough:journal:2026-12-13-q-18-4-the-dashboard-s-quests-card-renders-the-quest-ledger</id>
-<updated>2026-12-13T05:20:07Z</updated>
-<link href="2026-12-13-q-18-4-the-dashboard-s-quests-card-renders-the-quest-ledger.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>q-18-3: tob agent status and tob agents adopt the shared…</title>
-<id>urn:chough:journal:2026-12-13-q-18-3-tob-agent-status-and-tob-agents-adopt-the-shared</id>
-<updated>2026-12-13T01:49:32Z</updated>
-<link href="2026-12-13-q-18-3-tob-agent-status-and-tob-agents-adopt-the-shared.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>spec-sync 6.4.2: an ## Added delta can never re-verify once materialized — the marker asymmetry bug and the ## Modified re-pin workaround</title>
-<id>urn:chough:journal:2026-12-12-specsync-6-4-2-added-delta-refuses-to-re-verify-after-materialize</id>
-<updated>2026-12-12T19:30:00Z</updated>
-<link href="2026-12-12-specsync-6-4-2-added-delta-refuses-to-re-verify-after-materialize.md"/>
-<category term="lesson"/>
-</entry>
-  <entry>
-<title>Remove the duplicate /context extension</title>
-<id>urn:chough:journal:2026-12-12-remove-the-duplicate-context-extension</id>
-<updated>2026-12-12T17:17:11Z</updated>
-<link href="2026-12-12-remove-the-duplicate-context-extension.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>Bench change shipped: fair Herdr-vs-Rune run + harness fixes</title>
-<id>urn:chough:journal:2026-12-12-bench-change-shipped-fair-herdr-vs-rune-run-harness-fixes</id>
-<updated>2026-12-12T16:17:50Z</updated>
-<link href="2026-12-12-bench-change-shipped-fair-herdr-vs-rune-run-harness-fixes.md"/>
-<category term="closed"/>
-</entry>
-  <entry>
-<title>Describe the current objective before beginning work</title>
-<id>urn:chough:journal:2026-12-12-describe-the-current-objective-before-beginning-work</id>
-<updated>2026-12-12T15:13:26Z</updated>
-<link href="2026-12-12-describe-the-current-objective-before-beginning-work.md"/>
-<category term="closed"/>
-</entry>
-  <entry>
-<title>README stranger-lens re-check #2 against the installed tob 0.6.0 binary</title>
-<id>urn:chough:journal:2026-12-12-readme-stranger-lens-recheck-tob-0-6-0</id>
-<updated>2026-12-12T07:36:00Z</updated>
-<link href="2026-12-12-readme-stranger-lens-recheck-tob-0-6-0.md"/>
-<category term="review"/>
-</entry>
-  <entry>
-<title>Port the model-benchmark tools</title>
-<id>urn:chough:journal:2026-12-12-port-the-model-benchmark-tools</id>
-<updated>2026-12-12T04:46:24Z</updated>
-<link href="2026-12-12-port-the-model-benchmark-tools.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>Add a Party card to the rendered tob dashboard page</title>
-<id>urn:chough:journal:2026-12-12-add-a-party-card-to-the-rendered-tob-dashboard-page</id>
-<updated>2026-12-12T03:09:44Z</updated>
-<link href="2026-12-12-add-a-party-card-to-the-rendered-tob-dashboard-page.md"/>
-<category term="shipped"/>
-</entry>
-  <entry>
-<title>Process compounding: session-first intent and push verification become house rules</title>
-<id>urn:chough:journal:2026-12-12-process-compounding-session-first-intent-and-push-verification</id>
-<updated>2026-12-12T00:57:24Z</updated>
-<link href="2026-12-12-process-compounding-session-first-intent-and-push-verification.md"/>
+<title>Leif ruling: 3 thin-provenance tob records accepted as historical (10:1x MT)</title>
+<id>urn:chough:journal:2026-12-21-leif-ruling-3-thin-provenance-tob-records-accepted-as</id>
+<updated>2026-12-21T17:10:58Z</updated>
+<link href="2026-12-21-leif-ruling-3-thin-provenance-tob-records-accepted-as.md"/>
 <category term="learned"/>
 </entry>
   <entry>
-<title>2026-12-12-specsync-delta-subheadings-must-be-level-4</title>
-<id>urn:chough:journal:2026-12-12-specsync-delta-subheadings-must-be-level-4</id>
-<updated>2026-12-12T00:00:00Z</updated>
-<link href="2026-12-12-specsync-delta-subheadings-must-be-level-4.md"/>
-<category term=""/>
+<title>Switch all tob CI workflows to the self-hosted runner while the repo…</title>
+<id>urn:chough:journal:2026-12-21-switch-all-tob-ci-workflows-to-the-self-hosted-runner-while</id>
+<updated>2026-12-21T16:43:42Z</updated>
+<link href="2026-12-21-switch-all-tob-ci-workflows-to-the-self-hosted-runner-while.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>The daemon&apos;s fixed seat spawn names</title>
+<id>urn:chough:journal:2026-12-21-the-daemon-s-fixed-seat-spawn-names</id>
+<updated>2026-12-21T16:43:42Z</updated>
+<link href="2026-12-21-the-daemon-s-fixed-seat-spawn-names.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>TOB-18 (Leif, pi chat line 1156</title>
+<id>urn:chough:journal:2026-12-21-tob-18-leif-pi-chat-line-1156</id>
+<updated>2026-12-21T16:43:42Z</updated>
+<link href="2026-12-21-tob-18-leif-pi-chat-line-1156.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Morning lessons (Leif</title>
+<id>urn:chough:journal:2026-12-21-morning-lessons-leif</id>
+<updated>2026-12-21T16:43:41Z</updated>
+<link href="2026-12-21-morning-lessons-leif.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>Ticket B: daemon-owned persistent rune workers + template-body…</title>
+<id>urn:chough:journal:2026-12-21-ticket-b-daemon-owned-persistent-rune-workers-template-body</id>
+<updated>2026-12-21T16:43:41Z</updated>
+<link href="2026-12-21-ticket-b-daemon-owned-persistent-rune-workers-template-body.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>TOB-19 (Leif, pi chat 2026-12-12 ~line 1190)</title>
+<id>urn:chough:journal:2026-12-21-tob-19-leif-pi-chat-2026-12-12-line-1190</id>
+<updated>2026-12-21T16:43:41Z</updated>
+<link href="2026-12-21-tob-19-leif-pi-chat-2026-12-12-line-1190.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>tob agent &lt;unknown-name&gt; status silently renders the whole roster</title>
+<id>urn:chough:journal:2026-12-21-tob-agent-unknown-name-status-silently-renders-the-whole</id>
+<updated>2026-12-21T16:43:41Z</updated>
+<link href="2026-12-21-tob-agent-unknown-name-status-silently-renders-the-whole.md"/>
+<category term="closed"/>
+</entry>
+  <entry>
+<title>tob up: one command that boots the self-driving Mac - starts the…</title>
+<id>urn:chough:journal:2026-12-21-tob-up-one-command-that-boots-the-self-driving-mac-starts-the</id>
+<updated>2026-12-21T16:43:41Z</updated>
+<link href="2026-12-21-tob-up-one-command-that-boots-the-self-driving-mac-starts-the.md"/>
+<category term="closed"/>
 </entry>
   <entry>
 <title>Morning hygiene sweep: lint limits, build warnings, test suite</title>
-<id>urn:chough:journal:2026-12-11-morning-hygiene-sweep</id>
-<updated>2026-12-11T14:43:14Z</updated>
-<link href="2026-12-11-morning-hygiene-sweep.md"/>
+<id>urn:chough:journal:2026-12-21-morning-hygiene-sweep</id>
+<updated>2026-12-21T15:13:38Z</updated>
+<link href="2026-12-21-morning-hygiene-sweep.md"/>
 <category term="review"/>
 </entry>
   <entry>
 <title>Dogfood pass: tob end-to-end in an isolated scratch HOME</title>
-<id>urn:chough:journal:2026-12-11-dogfood-tob-scratch-home-e2e</id>
-<updated>2026-12-11T09:20:30Z</updated>
-<link href="2026-12-11-dogfood-tob-scratch-home-e2e.md"/>
+<id>urn:chough:journal:2026-12-21-dogfood-tob-scratch-home-e2e</id>
+<updated>2026-12-21T09:05:00Z</updated>
+<link href="2026-12-21-dogfood-tob-scratch-home-e2e.md"/>
 <category term="review"/>
 </entry>
   <entry>
-<title>README stranger-lens re-check against the installed tob 0.6.0 binary</title>
-<id>urn:chough:journal:2026-12-11-readme-stranger-lens-recheck-tob-0-6-0</id>
-<updated>2026-12-11T07:37:33Z</updated>
-<link href="2026-12-11-readme-stranger-lens-recheck-tob-0-6-0.md"/>
+<title>README stranger-lens re-check #9 against the installed tob 0.7.0 binary (the task text expected 0.6.0)</title>
+<id>urn:chough:journal:2026-12-21-readme-stranger-lens-recheck-tob-0-7-0</id>
+<updated>2026-12-21T07:36:39Z</updated>
+<link href="2026-12-21-readme-stranger-lens-recheck-tob-0-7-0.md"/>
 <category term="review"/>
 </entry>
   <entry>
-<title>Leif&apos;s XP change on PR #124</title>
-<id>urn:chough:journal:2026-12-11-leif-s-xp-change-on-pr-124</id>
-<updated>2026-12-11T03:49:00Z</updated>
-<link href="2026-12-11-leif-s-xp-change-on-pr-124.md"/>
-<category term="shipped"/>
+<title>Dogfood pass: tob end-to-end in an isolated scratch HOME</title>
+<id>urn:chough:journal:2026-12-20-dogfood-tob-scratch-home-e2e</id>
+<updated>2026-12-20T09:06:00Z</updated>
+<link href="2026-12-20-dogfood-tob-scratch-home-e2e.md"/>
+<category term="review"/>
 </entry>
   <entry>
-<title>Straggler sweep merged (PR #105); Grok dogfood round 2 triaged</title>
-<id>urn:chough:journal:2026-12-09-straggler-sweep-merged-pr-105-grok-dogfood-round-2-triaged</id>
-<updated>2026-12-09T07:04:34Z</updated>
-<link href="2026-12-09-straggler-sweep-merged-pr-105-grok-dogfood-round-2-triaged.md"/>
-<category term="shipped"/>
+<title>README stranger-lens re-check #8 against the installed tob 0.6.0 binary</title>
+<id>urn:chough:journal:2026-12-20-readme-stranger-lens-recheck-tob-0-6-0</id>
+<updated>2026-12-20T07:30:20Z</updated>
+<link href="2026-12-20-readme-stranger-lens-recheck-tob-0-6-0.md"/>
+<category term="review"/>
 </entry>
   <entry>
-<title>Re-seat the dashboard on the current model team</title>
-<id>urn:chough:journal:2026-12-09-re-seat-the-dashboard-on-the-current-model-team</id>
-<updated>2026-12-09T00:50:52Z</updated>
-<link href="2026-12-09-re-seat-the-dashboard-on-the-current-model-team.md"/>
-<category term="shipped"/>
+<title>Morning hygiene sweep: lint limits, build warnings, test suite</title>
+<id>urn:chough:journal:2026-12-19-morning-hygiene-sweep</id>
+<updated>2026-12-19T14:41:36Z</updated>
+<link href="2026-12-19-morning-hygiene-sweep.md"/>
+<category term="review"/>
+</entry>
+  <entry>
+<title>Dogfood pass: tob end-to-end in an isolated scratch HOME</title>
+<id>urn:chough:journal:2026-12-19-dogfood-tob-scratch-home-e2e</id>
+<updated>2026-12-19T09:06:00Z</updated>
+<link href="2026-12-19-dogfood-tob-scratch-home-e2e.md"/>
+<category term="review"/>
+</entry>
+  <entry>
+<title>README stranger-lens re-check #7 against the installed tob 0.6.0 binary</title>
+<id>urn:chough:journal:2026-12-19-readme-stranger-lens-recheck-tob-0-6-0</id>
+<updated>2026-12-19T07:30:02Z</updated>
+<link href="2026-12-19-readme-stranger-lens-recheck-tob-0-6-0.md"/>
+<category term="review"/>
+</entry>
+  <entry>
+<title>Morning hygiene sweep: lint limits, build warnings, test suite</title>
+<id>urn:chough:journal:2026-12-18-morning-hygiene-sweep</id>
+<updated>2026-12-18T14:37:15Z</updated>
+<link href="2026-12-18-morning-hygiene-sweep.md"/>
+<category term="review"/>
+</entry>
+  <entry>
+<title>Dogfood pass: tob end-to-end in an isolated scratch HOME</title>
+<id>urn:chough:journal:2026-12-18-dogfood-tob-scratch-home-e2e</id>
+<updated>2026-12-18T09:10:00Z</updated>
+<link href="2026-12-18-dogfood-tob-scratch-home-e2e.md"/>
+<category term="review"/>
+</entry>
+  <entry>
+<title>README stranger-lens re-check #6 against the installed tob 0.6.0 binary</title>
+<id>urn:chough:journal:2026-12-18-readme-stranger-lens-recheck-tob-0-6-0</id>
+<updated>2026-12-18T07:30:00Z</updated>
+<link href="2026-12-18-readme-stranger-lens-recheck-tob-0-6-0.md"/>
+<category term="review"/>
 </entry>
 </feed>
