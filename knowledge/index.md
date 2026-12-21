@@ -24,6 +24,8 @@ changes. Changes archived before the journal began are in [.specsync/archive/cha
 
 Newest posts:
 
+- [Chain ruling: unsigned q21-dogfood chain accepted as canonical (Leif 13:55 MT); signed backup kept](journal/2026-12-21-chain-ruling-unsigned-q21-dogfood-chain-accepted-as-canonical.md) (2026-12-21, learned)
+- [Audit fold-in q-24-6](journal/2026-12-21-audit-fold-in-q-24-6.md) (2026-12-21, shipped)
 - [tob-0.8 scope APPROVED (Leif 10:30:35 MT); review gate open; merge-then-materialize sequencing learned](journal/2026-12-21-tob-0-8-scope-approved-leif-10-30-35-mt-review-gate-open-merge.md) (2026-12-21, learned)
 - [Leif ruling: 3 thin-provenance tob records accepted as historical (10:1x MT)](journal/2026-12-21-leif-ruling-3-thin-provenance-tob-records-accepted-as.md) (2026-12-21, learned)
 - [Switch all tob CI workflows to the self-hosted runner while the repo…](journal/2026-12-21-switch-all-tob-ci-workflows-to-the-self-hosted-runner-while.md) (2026-12-21, closed)
@@ -32,8 +34,6 @@ Newest posts:
 - [Morning lessons (Leif](journal/2026-12-21-morning-lessons-leif.md) (2026-12-21, closed)
 - [Ticket B: daemon-owned persistent rune workers + template-body…](journal/2026-12-21-ticket-b-daemon-owned-persistent-rune-workers-template-body.md) (2026-12-21, closed)
 - [TOB-19 (Leif, pi chat 2026-12-12 ~line 1190)](journal/2026-12-21-tob-19-leif-pi-chat-2026-12-12-line-1190.md) (2026-12-21, closed)
-- [tob agent \<unknown-name\> status silently renders the whole roster](journal/2026-12-21-tob-agent-unknown-name-status-silently-renders-the-whole.md) (2026-12-21, closed)
-- [tob up: one command that boots the self-driving Mac - starts the…](journal/2026-12-21-tob-up-one-command-that-boots-the-self-driving-mac-starts-the.md) (2026-12-21, closed)
 
 ## Where things live
 
@@ -88,9 +88,9 @@ Lessons that span projects:
 
 Lesson bundles of the newest 3 archived changes:
 
-- [the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status](../.specsync/archive/changes/2026-12-14-the-tob-0-6-0-dogfood-closes-five-gaps-seat-list-honors-the-tob-seats-override-the-way-seat-show-does-tob-up-status/lesson-bundle.md), The tob 0.6.0 dogfood closes five gaps: seat list honors the TOB_SEATS override the way seat show does, tob up status prints DaemonError's plain description instead of error 0, tob vault init makes agents/ a git repo so a fresh vault can tob vault sync, tob daemon status keeps JOB SEAT and state in separate columns on long job names, and the README names tob up, tob update and tob morning-lessons in the binary's own words
-- [the-morning-sweep-emits-a-process-lessons-in-force-block-in-the-morning-facts-from-open-process-classification-bugs-and](../.specsync/archive/changes/2026-12-13-the-morning-sweep-emits-a-process-lessons-in-force-block-in-the-morning-facts-from-open-process-classification-bugs-and/lesson-bundle.md), The morning sweep emits a 'process lessons in force' block in the morning facts from open process-classification bugs and the week's learned journal posts; each lesson cites its detection rule (symptom and expected), absent inputs mean an absent block
-- [tob-updates-itself-from-github-releases-with-sha-256-verification-checks-passively-once-a-day-with-a-non-blocking-hint](../.specsync/archive/changes/2026-12-13-tob-updates-itself-from-github-releases-with-sha-256-verification-checks-passively-once-a-day-with-a-non-blocking-hint/lesson-bundle.md), Tob updates itself from GitHub releases with SHA-256 verification, checks passively once a day with a non-blocking hint, and the in-binary guide and onboard carry the chough-first workflow so a CLI-only machine learns the cycle
+- [reconcile-q21-dogfood-with-main-for-0-8-0](../.specsync/archive/changes/2026-12-21-reconcile-q21-dogfood-with-main-for-0-8-0/lesson-bundle.md), Reconcile q21-dogfood with main for 0.8.0
+- [retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the](../.specsync/archive/changes/2026-12-18-retire-the-raw-hc-passthrough-tob-15-remove-tob-s-hc-subcommand-now-that-the-native-verbs-cover-the-seat-loop-the/lesson-bundle.md), Retire the raw hc passthrough (TOB-15): remove tob's hc subcommand now that the native verbs cover the seat loop, the report channel and the task family; an invocation that still names hc is refused with one plain line pointing at tob agent / tob task / tob harness run, never forwarded; the hc binary dependency stays for HerdrHarness, AgentsLive, PartyDps, Dashboard and the surfaces that remain on hc
+- [migrate-the-tob-hc-residue-in-house-tooling](../.specsync/archive/changes/2026-12-17-migrate-the-tob-hc-residue-in-house-tooling/lesson-bundle.md), Migrate the tob hc residue in house tooling
 
 ## Snapshots and briefs
 

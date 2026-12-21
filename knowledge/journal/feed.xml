@@ -2,9 +2,23 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
 <title>Project journal</title>
 <id>urn:chough:journal</id>
-<updated>2026-12-21T17:35:11Z</updated>
+<updated>2026-12-21T20:55:37Z</updated>
 <author><name>Chough</name></author>
 <link rel="self" href="feed.xml"/>
+  <entry>
+<title>Chain ruling: unsigned q21-dogfood chain accepted as canonical (Leif 13:55 MT); signed backup kept</title>
+<id>urn:chough:journal:2026-12-21-chain-ruling-unsigned-q21-dogfood-chain-accepted-as-canonical</id>
+<updated>2026-12-21T20:55:37Z</updated>
+<link href="2026-12-21-chain-ruling-unsigned-q21-dogfood-chain-accepted-as-canonical.md"/>
+<category term="learned"/>
+</entry>
+  <entry>
+<title>Audit fold-in q-24-6</title>
+<id>urn:chough:journal:2026-12-21-audit-fold-in-q-24-6</id>
+<updated>2026-12-21T20:09:03Z</updated>
+<link href="2026-12-21-audit-fold-in-q-24-6.md"/>
+<category term="shipped"/>
+</entry>
   <entry>
 <title>tob-0.8 scope APPROVED (Leif 10:30:35 MT); review gate open; merge-then-materialize sequencing learned</title>
 <id>urn:chough:journal:2026-12-21-tob-0-8-scope-approved-leif-10-30-35-mt-review-gate-open-merge</id>
@@ -129,20 +143,6 @@
 <id>urn:chough:journal:2026-12-19-readme-stranger-lens-recheck-tob-0-6-0</id>
 <updated>2026-12-19T07:30:02Z</updated>
 <link href="2026-12-19-readme-stranger-lens-recheck-tob-0-6-0.md"/>
-<category term="review"/>
-</entry>
-  <entry>
-<title>Morning hygiene sweep: lint limits, build warnings, test suite</title>
-<id>urn:chough:journal:2026-12-18-morning-hygiene-sweep</id>
-<updated>2026-12-18T14:37:15Z</updated>
-<link href="2026-12-18-morning-hygiene-sweep.md"/>
-<category term="review"/>
-</entry>
-  <entry>
-<title>Dogfood pass: tob end-to-end in an isolated scratch HOME</title>
-<id>urn:chough:journal:2026-12-18-dogfood-tob-scratch-home-e2e</id>
-<updated>2026-12-18T09:10:00Z</updated>
-<link href="2026-12-18-dogfood-tob-scratch-home-e2e.md"/>
 <category term="review"/>
 </entry>
 </feed>
