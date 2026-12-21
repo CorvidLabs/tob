@@ -43,7 +43,71 @@
         "where": "pi chat 01a289c2-aa70-74fc-b05b-36f1490eb102, t1x6 scope interview, answer toolResult 2026-12-21T17:30:35.491Z = 10:30:35 MT — tob-0.8 reconcile scope: merge origin/main b27f6fb6 into q21-dogfood keeping the 5 q-21 fixes, README seat-shape runtime field (REQ-core-25), TobKit 0.8.0 bump, suite green, rebuild+install, close q-21; release prep stays q-24-4. Checker APPROVE (t2fz), zero product-code edits at approval time. daemon-reap archived record missing on this branch is expected (predates #156); merge restores it (Leif's historical ruling).",
         "recorded_by": "GLM-5.3-Flash-oQ4e-mtp glm53-orchestrator pi t1x6"
       }
+    },
+    {
+      "gate": "definition",
+      "actor": "0xLeif",
+      "timestamp": 1797880736,
+      "digest": "ecc770bbe37e290081c96cb8b3129a228f616fa61eae03f17a7c0ce13b51a437",
+      "note": "Approved by leif at the Chough gate \"Definition re-approval of reconcile-q21-dogfood-with-main-for-0-8-0 (route a)\": \"Route a: full-text Modified (Recommended)\" (pi chat 01a289c2-aa70-74fc-b05b-36f1490eb102, t1x6 route interview, answer toolResult 2026-12-21T18:45:27.979Z = 11:45:27 MT — Leif chose route a (strip SPEC SECTION, restate REQ-core-25 with current full text byte-identical, no spec rewrite); he then approved the send-back to fix the malformed path declaration ('Yes, send-back (Recommended)', toolResult 2026-12-21T19:17:08.968Z = 12:17:08 MT); paths re-declared as 8 separate entries (comma-split verified); chough change ready exits 0 'Nothing is missing'; 918 tests green on the built tree (tob --version 0.8.0).). Relayed and recorded by GLM-5.3-Flash-oQ4e-mtp glm53-orchestrator pi t1x6 at 2026-12-21T19:18:53Z through chough checkpoint --close-gate; a relayed claim, not authenticated.",
+      "approved_scope": {
+        "schema_version": 1,
+        "change_id": "reconcile-q21-dogfood-with-main-for-0-8-0",
+        "title": "Reconcile q21-dogfood with main for 0.8.0",
+        "description": "reconcile q21-dogfood with main for 0.8.0",
+        "kind": "feature",
+        "affected_specs": [
+          "core"
+        ],
+        "affected_paths": [
+          "README.md",
+          "Sources/TobKit/TobKit.swift",
+          "Sources/tob/Commands/Harness.swift",
+          "Tests/TobKitTests/DaemonTests.swift",
+          "Tests/TobKitTests/TobCommandTests.swift",
+          "specs/core/core.spec.md",
+          "specs/core/requirements.md",
+          "specs/daemon/requirements.md"
+        ],
+        "no_spec_change": false,
+        "no_spec_change_rationale": null,
+        "acceptance_criteria": [
+          "origin/main b27f6fb6 is an ancestor of q21-dogfood (git merge-base --is-ancestor exits 0); all five q-21 fixes survive (seat list honors TOB_SEATS/TOB_CONFIG_HOME, up status prints DaemonError's plain message non-zero, vault init git-inits or sync says so, daemon status keeps JOB/SEAT/state columns, README rows for up/update/morning-lessons); README seat shape names runtime, model, provider, harness per REQ-core-25; no raw hc passthrough in tob's surface; swift test full suite exits 0; installed binary reports 0.8.0"
+        ],
+        "dependencies": [],
+        "supersedes": [],
+        "answers": {
+          "architecture_risk": "yes",
+          "public_contract": "yes"
+        }
+      },
+      "approved_delta_digests": {
+        "core": "9bb91a0f77c1d1ca15109a8c983904b6aadc9ee99b738b56505c3edd5ce66970"
+      },
+      "approved_delta_bases": {
+        "core: REQUIREMENT REQ-core-25": "f9ce6effa0f840925dc7c1dd4fc6a1897630595bf90df9e3896c2760bc6ff4b4"
+      },
+      "relayed_by": {
+        "decided_by": "0xLeif",
+        "words": "Route a: full-text Modified (Recommended)",
+        "where": "pi chat 01a289c2-aa70-74fc-b05b-36f1490eb102, t1x6 route interview, answer toolResult 2026-12-21T18:45:27.979Z = 11:45:27 MT — Leif chose route a (strip SPEC SECTION, restate REQ-core-25 with current full text byte-identical, no spec rewrite); he then approved the send-back to fix the malformed path declaration ('Yes, send-back (Recommended)', toolResult 2026-12-21T19:17:08.968Z = 12:17:08 MT); paths re-declared as 8 separate entries (comma-split verified); chough change ready exits 0 'Nothing is missing'; 918 tests green on the built tree (tob --version 0.8.0).",
+        "recorded_by": "GLM-5.3-Flash-oQ4e-mtp glm53-orchestrator pi t1x6"
+      }
     }
   ],
-  "reopenings": []
+  "reopenings": [],
+  "send_backs": [
+    {
+      "schema_version": 1,
+      "change_id": "reconcile-q21-dogfood-with-main-for-0-8-0",
+      "actor": "0xLeif",
+      "reason": "Leif send-back ruling 12:17:08 MT (toolResult 2026-12-21T19:17:08.968Z via t1x6): affected_paths stored as ONE space-joined string (G6 trap) — re-declare as 8 separate path entries per archived precedent format (comma-separated answers split into separate paths), then re-approve the route-a definition",
+      "timestamp": 1797880663,
+      "from_state": "approved",
+      "to_state": "draft",
+      "cancelled_approvals": 1,
+      "cancelled_review_attempts": 0,
+      "canonical_applied": false
+    }
+  ]
 }

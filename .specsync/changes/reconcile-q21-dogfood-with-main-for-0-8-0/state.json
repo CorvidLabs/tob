@@ -10,12 +10,19 @@
   "state": "approved",
   "base_commit": "d8c1dff9289c3d1227298ce95724abdae11822ee",
   "created_at": 1797871672,
-  "updated_at": 1797874309,
+  "updated_at": 1797880736,
   "affected_specs": [
     "core"
   ],
   "affected_paths": [
-    "README.md Sources/tob/Commands/Harness.swift Sources/TobKit/TobKit.swift specs/core/core.spec.md specs/core/requirements.md specs/daemon/requirements.md Tests/TobKitTests/DaemonTests.swift Tests/TobKitTests/TobCommandTests.swift"
+    "README.md",
+    "Sources/tob/Commands/Harness.swift",
+    "Sources/TobKit/TobKit.swift",
+    "specs/core/core.spec.md",
+    "specs/core/requirements.md",
+    "specs/daemon/requirements.md",
+    "Tests/TobKitTests/DaemonTests.swift",
+    "Tests/TobKitTests/TobCommandTests.swift"
   ],
   "no_spec_change": false,
   "no_spec_change_rationale": null,
