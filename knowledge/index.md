@@ -24,6 +24,7 @@ changes. Changes archived before the journal began are in [.specsync/archive/cha
 
 Newest posts:
 
+- [tob-0.8 scope APPROVED (Leif 10:30:35 MT); review gate open; merge-then-materialize sequencing learned](journal/2026-12-21-tob-0-8-scope-approved-leif-10-30-35-mt-review-gate-open-merge.md) (2026-12-21, learned)
 - [Leif ruling: 3 thin-provenance tob records accepted as historical (10:1x MT)](journal/2026-12-21-leif-ruling-3-thin-provenance-tob-records-accepted-as.md) (2026-12-21, learned)
 - [Switch all tob CI workflows to the self-hosted runner while the repo…](journal/2026-12-21-switch-all-tob-ci-workflows-to-the-self-hosted-runner-while.md) (2026-12-21, closed)
 - [The daemon's fixed seat spawn names](journal/2026-12-21-the-daemon-s-fixed-seat-spawn-names.md) (2026-12-21, closed)
@@ -33,7 +34,6 @@ Newest posts:
 - [TOB-19 (Leif, pi chat 2026-12-12 ~line 1190)](journal/2026-12-21-tob-19-leif-pi-chat-2026-12-12-line-1190.md) (2026-12-21, closed)
 - [tob agent \<unknown-name\> status silently renders the whole roster](journal/2026-12-21-tob-agent-unknown-name-status-silently-renders-the-whole.md) (2026-12-21, closed)
 - [tob up: one command that boots the self-driving Mac - starts the…](journal/2026-12-21-tob-up-one-command-that-boots-the-self-driving-mac-starts-the.md) (2026-12-21, closed)
-- [Morning hygiene sweep: lint limits, build warnings, test suite](journal/2026-12-21-morning-hygiene-sweep.md) (2026-12-21, review)
 
 ## Where things live
 

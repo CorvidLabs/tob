@@ -2,9 +2,16 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
 <title>Project journal</title>
 <id>urn:chough:journal</id>
-<updated>2026-12-21T17:10:58Z</updated>
+<updated>2026-12-21T17:35:11Z</updated>
 <author><name>Chough</name></author>
 <link rel="self" href="feed.xml"/>
+  <entry>
+<title>tob-0.8 scope APPROVED (Leif 10:30:35 MT); review gate open; merge-then-materialize sequencing learned</title>
+<id>urn:chough:journal:2026-12-21-tob-0-8-scope-approved-leif-10-30-35-mt-review-gate-open-merge</id>
+<updated>2026-12-21T17:35:11Z</updated>
+<link href="2026-12-21-tob-0-8-scope-approved-leif-10-30-35-mt-review-gate-open-merge.md"/>
+<category term="learned"/>
+</entry>
   <entry>
 <title>Leif ruling: 3 thin-provenance tob records accepted as historical (10:1x MT)</title>
 <id>urn:chough:journal:2026-12-21-leif-ruling-3-thin-provenance-tob-records-accepted-as</id>
@@ -136,13 +143,6 @@
 <id>urn:chough:journal:2026-12-18-dogfood-tob-scratch-home-e2e</id>
 <updated>2026-12-18T09:10:00Z</updated>
 <link href="2026-12-18-dogfood-tob-scratch-home-e2e.md"/>
-<category term="review"/>
-</entry>
-  <entry>
-<title>README stranger-lens re-check #6 against the installed tob 0.6.0 binary</title>
-<id>urn:chough:journal:2026-12-18-readme-stranger-lens-recheck-tob-0-6-0</id>
-<updated>2026-12-18T07:30:00Z</updated>
-<link href="2026-12-18-readme-stranger-lens-recheck-tob-0-6-0.md"/>
 <category term="review"/>
 </entry>
 </feed>
