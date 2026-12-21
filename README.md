@@ -163,9 +163,9 @@ agent-safety-1 scope 2: the one seats file):
 
 - **Path:** `~/.config/tob/tob.toml`; the `TOB_SEATS` environment variable
   overrides it (tests and local runs pin it to a temp file).
-- **Shape:** one `[seats.<name>]` table per character seat with `harness`,
-  `template`, `model`, `provider` and the optional `role`
-  (`lead | reviewer | worker | advisor`).
+- **Shape:** one `[seats.<name>]` table per character seat with `runtime`,
+  `model`, `provider` and `harness` (all four required to bind a harness run),
+  plus the optional `template` and `role` (`lead | reviewer | worker | advisor`).
 - **Missing or empty file:** an honest empty roster — no built-in example roster,
   no sample scorecard. The panel renders no characters until a roster is
   configured, and a configured seat with no evidence renders an empty sheet at
